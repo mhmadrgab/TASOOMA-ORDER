@@ -6005,4 +6005,5 @@ export default {
 "ضعف المصروف":"times the spend",
 "الإعلانات الممولة:":"Paid ads:",
 "أقل تكلفة للنقرة:":"Lowest cost per click:",
+"إغلاق النافذة؟ ما كتبته لن يُحفظ.":"Close this window? What you typed will not be saved.",
 };

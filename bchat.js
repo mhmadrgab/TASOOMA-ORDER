@@ -882,22 +882,19 @@ export function openBr(peer,rq){
   if(typeof peer==="string"&&peer.includes("@")&&!/^w-/.test(peer))peer="w-"+peer;
   let m=g("bcm");
   if(!m){m=document.createElement("div");m.id="bcm";m.innerHTML=`<div class="bcp"></div>`;document.body.appendChild(m);ROOT=buildRoot();m.firstChild.appendChild(ROOT);
-    m.addEventListener("click",e=>{if(e.target===m)closeBr()});addEventListener("keydown",e=>{if(e.key==="Escape"&&g("bcm")&&g("bcm").classList.contains("on")&&!REC)closeBr()});addEventListener("popstate",onPop)}
-  m.className="on";hPush();
+    m.addEventListener("click",e=>{if(e.target===m)closeBr()});addEventListener("keydown",e=>{if(e.key==="Escape"&&g("bcm")&&g("bcm").classList.contains("on")&&!REC)closeBr()})}
+  m.className="on";
   if(rq){PEND=rq;setCode(null);ROOT.classList.remove("open");if(TB()){FILT="w";ROOT.querySelectorAll("[data-bcf]").forEach(b=>b.classList.toggle("on",b.dataset.bcf===FILT))}}
   else if(peer&&typeof peer==="string"&&/^([bdpw]-.|g_.)/.test(peer)&&peer!==X.me){setCode(cidFor(peer));ROOT.classList.add("open")}
   else if(!CUR)ROOT.classList.remove("open");
   paintPend();paintList();markRead();
   if(CUR&&!isMob())setTimeout(()=>{const i=g("bcin");if(i)i.focus()},60);
 }
-// (v285) زرار الرجوع في الموبايل والتطبيق: النافذة بتتسجّل كخطوة في السجل، فالرجوع يقفلها (أو يرجع من المحادثة للقائمة)
-let HST=false,HSKIP=false;
-function hPush(){if(HST)return;try{history.pushState({tzbc:1},"");HST=true}catch(e){}}
-function hDrop(){if(!HST)return;HST=false;if(history.state&&history.state.tzbc){HSKIP=true;try{history.back()}catch(e){HSKIP=false}}}
-function onPop(){if(HSKIP){HSKIP=false;return}if(!HST)return;HST=false;const m=g("bcm");if(!m||!m.classList.contains("on"))return;
-  const l=ROOT&&ROOT.querySelector(".bcl");if(ROOT&&ROOT.classList.contains("open")&&l&&!l.getBoundingClientRect().width){ROOT.classList.remove("open");setCode(null);paintList();hPush();return}
-  closeBr(true)}
-function closeBr(pop){if(!pop)hDrop();const m=g("bcm");if(m)m.className="";PEND=null;setCode(null);if(ROOT)ROOT.classList.remove("open");paintFab()}
+// (v286) زرار الرجوع: ui.js (tzBack) بيسجّل أي نافذة مفتوحة كخطوة في السجل وبينادي دي الأول: من المحادثة للقائمة، وإلا تتقفل النافذة
+window.__tzBackBc=()=>{const m=g("bcm");if(!m||!m.classList.contains("on"))return false;const l=ROOT&&ROOT.querySelector(".bcl");
+  if(ROOT&&ROOT.classList.contains("open")&&l&&!l.getBoundingClientRect().width){ROOT.classList.remove("open");setCode(null);paintList();return true}
+  closeBr();return true};
+function closeBr(){const m=g("bcm");if(m)m.className="";PEND=null;setCode(null);if(ROOT)ROOT.classList.remove("open");paintFab()}
 // ---------- التشغيل ----------
 // ctx = {db, party:"b-003"|"w-email"|"d-drv1", name:()=>اسم الكاتب, myLabel?:()=>اسمي في القايمة عند المجدداً, brn:code=>اسم الفرع,
 //        codes:[قائمة الفروع], canBr (المستودع: يقدر يكلّم الفروع؟), toast, beep, notify, ping:cid=>..., visible:()=>المحادثة قدامه؟,

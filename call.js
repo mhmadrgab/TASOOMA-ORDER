@@ -262,6 +262,7 @@ const CSS=`#tzc{--lv:0;position:fixed;inset:0;z-index:99995;display:none;overflo
 @media (max-height:640px){#tzc .tzc-ava{width:120px;height:120px;margin-bottom:12px}#tzc .tzc-av{width:108px;height:108px;font-size:42px}#tzc .tzc-mid{margin-top:0}}
 /* (v285) حبة المكالمة كانت بتغطي زرار ✕ ورأس النوافذ اللي بتملا الشاشة على الموبايل */
 @media (max-width:600px){html.tzcp-on #bcm .bcp{padding-top:calc(54px + env(safe-area-inset-top,0px))}}
+html.tz-ov #tzcp b{display:none}/* (v286) نافذة مفتوحة: الحبة تصغر (علامة ومؤقّت بس) علشان ماتغطيش رأس النافذة */
 @media (prefers-reduced-motion:reduce){#tzc .tzc-bg,#tzc.ring .tzc-ava i,#tzc .tzc-b.green.ring>span:first-child,#tzc.on,#tzcp.on{animation:none}}`;
 function ui(){
  if(g("tzc"))return;const s=document.createElement("style");s.id="tzc-css";s.textContent=CSS;document.head.appendChild(s);

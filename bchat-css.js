@@ -189,8 +189,8 @@ html[dir="rtl"] #bcsend svg{animation:none}
 .bcr2 .ok svg{width:22px;height:22px}html[dir="rtl"] .bcr2 .ok svg{transform:scaleX(-1)}
 @keyframes bc-pulse{50%{opacity:.25;transform:scale(.8)}}
 /* القايمة + المحادثة */
-.bcw{display:grid;grid-template-columns:340px 1fr;height:calc(100dvh - 112px);min-height:460px;background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.06)}
-.bcl{border-inline-end:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--card)}
+.bcw{display:grid;grid-template-columns:340px minmax(0,1fr);height:calc(100dvh - 112px);min-height:460px;background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.06)}
+.bcl{border-inline-end:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0;/* (v286) رسالة طويلة في المعاينة كانت بتمدّ القائمة برّه الشاشة وزرار الإغلاق يختفي */background:var(--card)}
 .bclh{display:flex;align-items:center;gap:10px;padding:14px 16px 4px;flex:none}
 .bclh>div{flex:1;min-width:0}.bclh b{display:block;font-size:22px;font-weight:800}.bclh small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
 .bcs{padding:10px 14px 8px;flex:none}
@@ -199,7 +199,7 @@ html[dir="rtl"] #bcsend svg{animation:none}
 .bcfl{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}/* كل الأقسام ظاهرة (كانت سطر بيتسحب ومابيتسحبش على الكمبيوتر) */
 .bcfl button{font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;border-radius:999px;border:0;background:var(--field,#f2e9dd);color:var(--mut);padding:5px 10px;cursor:pointer;transition:background .15s,color .15s}
 .bcfl button.on{background:#2a1d2c;color:#e3c8dd}
-.bcli{overflow-y:auto;flex:1;padding:2px 6px 8px}
+.bcli{overflow-y:auto;overflow-x:hidden;flex:1;min-width:0;padding:2px 6px 8px}
 .bcr{display:flex;gap:12px;align-items:center;width:100%;padding:9px 10px;border:0;border-radius:14px;background:none;text-align:start;font:inherit;color:var(--ink);cursor:pointer;transition:background .15s}
 .bcr:hover{background:var(--soft,#f6eee3)}.bcr.on{background:#f4e9f0}
 .bcr .av{width:50px;height:50px}
@@ -222,13 +222,13 @@ html[dir="rtl"] #bcsend svg{animation:none}
 .bcback{display:none!important}
 html[dir="ltr"] .bcback{transform:scaleX(-1)}
 @media (max-width:760px){
- .bcw:not(.one){grid-template-columns:1fr;height:auto;min-height:0}.bcw:not(.one) .bcl{border:0}.bcw:not(.one) .bcli{overflow:visible}
+ .bcw:not(.one){grid-template-columns:minmax(0,1fr);height:auto;min-height:0}.bcw:not(.one) .bcl{border:0}.bcw:not(.one) .bcli{overflow:visible}
  .bcw:not(.one)>.bcv{display:none}.bcw:not(.one).open>.bcv{display:flex;position:fixed;inset:0;z-index:60;height:100dvh;padding-bottom:env(safe-area-inset-bottom,0px)}
  .bcw .bcback{display:grid!important}
  .bcg{max-width:86%}
 }
 /* صفحة الفرع والسائق: نافذة فيها القايمة أو المحادثة (عمود واحد) */
-.bcw.one{grid-template-columns:1fr;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none}
+.bcw.one{grid-template-columns:minmax(0,1fr);height:100%;min-height:0;border:0;border-radius:0;box-shadow:none}
 .bcw.one .bcl{border:0}.bcw.one>.bcv{display:none}.bcw.one.open>.bcv{display:flex}.bcw.one.open>.bcl{display:none}
 .bcw.one .bcback{display:grid!important}
 #bcfab{position:fixed;left:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#2d2131,#2a1d2c);color:#e3c8dd;border:2px solid #b48aab;box-shadow:0 10px 26px rgba(0,0,0,.3);cursor:pointer;display:grid;place-items:center;animation:ui-fade .3s ease both}

@@ -458,7 +458,7 @@
 // ⚠️ نافذة جديدة: أضف معرّفها هنا لو فيها نموذج. وتهتز اللوحة هزة خفيفة (tz-stay) ليعرف المستخدم أن الضغطة وصلت.
 (()=>{
  const HOLD="#mkm,#tkm,#tzset,#pws,#prm,#mtm,#pom,#clm,#osh,#xm,#wkm,#annm,#annp,#bcgm,#bcgi,#bcm,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,.cm,.fm,.gfm,.mdl,.wkm,.xm";
- const stop=e=>{const t=e.target;if(!(t instanceof Element)||!t.matches(HOLD)||!t.classList.contains("on")&&getComputedStyle(t).display==="none")return;
+ const stop=e=>{if(window.__tzBk)return;const t=e.target;if(!(t instanceof Element)||!t.matches(HOLD)||!t.classList.contains("on")&&getComputedStyle(t).display==="none")return;
   e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();
   if(e.type!=="click")return;const p=t.firstElementChild;if(!p||document.documentElement.classList.contains("lite"))return;
   p.classList.remove("tz-stay");void p.offsetWidth;p.classList.add("tz-stay");setTimeout(()=>p.classList.remove("tz-stay"),420)};
@@ -614,4 +614,53 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
   window.addEventListener("resize",req);scan()}
  start();
  window.tzGlide={scan:scan,list:function(){return live.length}};
+})();
+
+// ↩️ (v286، 28 نوفمبر 2026) زرار الرجوع في الموبايل والتطبيق يقفل النافذة المفتوحة بدل ما «مايعملش حاجة».
+// أي نافذة أو درج يتفتح بيتسجّل كخطوة واحدة في سجل الصفحة (pushState)، والرجوع يقفل اللي فوق الكل؛ لو فضل حاجة مفتوحة بنسجّل تاني.
+// مكان واحد لكل الصفحات: مفيش ملف تاني محتاج يتغيّر. ⚠️ نافذة جديدة بتملا الشاشة: ضيف معرّفها في OV.
+(()=>{
+ if(window.top!==window||!history.pushState)return;
+ const H=document.documentElement;
+ const OV="#mkm,#msd,#tkm,#tzset,#pws,#prm,#mtm,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
+ const DRW=["bnv-open","tzn-open","tzn-more"];
+ const STUCK=new WeakSet(),DIRTY=new WeakSet();
+ let depth=0,skip=0,tm=0;
+ const isOpen=el=>{if(!el.isConnected||el.classList.contains("is-closing")||STUCK.has(el)||!el.getClientRects().length)return false;
+  const cs=getComputedStyle(el);return cs.position==="fixed"&&cs.visibility!=="hidden"&&cs.pointerEvents!=="none"};
+ const list=()=>{let L=[];try{L=[].slice.call(document.querySelectorAll(OV)).filter(isOpen)}catch(e){}
+  return L.map((el,i)=>({el:el,i:i,z:parseInt(getComputedStyle(el).zIndex,10)||0})).sort((a,b)=>a.z-b.z||a.i-b.i).map(x=>x.el)};
+ const drawer=()=>DRW.some(c=>H.classList.contains(c));
+ const sync=()=>{tm=0;const n=list().length>0||drawer();H.classList.toggle("tz-ov",n);
+  if(n&&!depth){try{history.pushState({tzov:1},"");depth=1}catch(e){}}
+  else if(!n&&depth){depth=0;if(history.state&&history.state.tzov){skip++;try{history.back()}catch(e){skip--}}}};
+ const req=()=>{if(!tm)tm=setTimeout(sync,70)};
+ const esc=()=>{try{(document.activeElement||document.body).dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}))}catch(e){}};
+ // زرار قفل آمن: «إغلاق/إلغاء/رجوع» بالاسم فقط. علامة × لوحدها تتقبل لو مالهاش وصف غير الإغلاق (ممكن تكون «حذف سطر»).
+ const CLOSE_W=/^(إغلاق|إلغاء|رجوع|close|cancel|back)$/i,CLOSE_X=/^[✕×✖]$/;
+ const btn=el=>{const b=el.querySelector("[data-bcclose],[data-close]");if(b)return b;const B=[].slice.call(el.querySelectorAll("button")).filter(x=>!x.disabled&&x.getClientRects().length);
+  const tx=x=>String(x.textContent||"").trim(),al=x=>String(x.getAttribute("aria-label")||x.title||"").trim();
+  return B.find(x=>CLOSE_W.test(al(x)))||B.find(x=>CLOSE_W.test(tx(x).replace(/^[^؀-ۿa-zA-Z]+/,"")))||B.find(x=>CLOSE_X.test(tx(x))&&(!al(x)||CLOSE_W.test(al(x)))&&x.getBoundingClientRect().top-(el.firstElementChild||el).getBoundingClientRect().top<70)};
+ const closeTop=()=>{const L=list();
+  if(!L.length){if(drawer())esc();return}
+  const el=L[L.length-1];
+  if(DIRTY.has(el)&&!confirm("إغلاق النافذة؟ ما كتبته لن يُحفظ."))return;
+  DIRTY.delete(el);
+  if(el.id==="bcm"&&window.__tzBackBc&&window.__tzBackBc())return;
+  if(el.id==="tzc"){const m=el.querySelector('[data-tzc="min"]');if(m)m.click();else STUCK.add(el);return}
+  if(el.classList.contains("bcv")){const b=el.querySelector("[data-bcback]");if(b)b.click();else STUCK.add(el);return}
+  window.__tzBk=1;try{el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}catch(e){}window.__tzBk=0;
+  setTimeout(()=>{if(!isOpen(el))return;esc();
+   setTimeout(()=>{if(!isOpen(el))return;const b=btn(el);if(b)b.click();
+    setTimeout(()=>{if(isOpen(el)){STUCK.add(el);(window.__tzStuck=window.__tzStuck||[]).push(el.id||el.className)}req()},60)},40)},40)};
+ addEventListener("popstate",()=>{if(skip>0){skip--;return}if(!depth)return;depth=0;closeTop();setTimeout(sync,220)});
+ // كتب حاجة في نموذج جوّا نافذة؟ الرجوع يسأله الأول (الدردشة والبحث مستثنيين)
+ document.addEventListener("input",e=>{if(!e.isTrusted)return;const t=e.target;if(!t||!t.closest||t.type==="search"||t.type==="checkbox"||t.type==="radio")return;
+  let el=null;try{el=t.closest(OV)}catch(x){}if(el&&el.id!=="bcm"&&!el.classList.contains("bcv"))DIRTY.add(el)},true);
+ const go=()=>{if(history.state&&history.state.tzov){skip++;try{history.back()}catch(e){skip--}}
+  try{new MutationObserver(req).observe(H,{subtree:true,attributes:true,attributeFilter:["class","hidden","style"]});
+   new MutationObserver(req).observe(document.body,{childList:true})}catch(e){}
+  addEventListener("click",req,true);req()};
+ if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
+ window.tzBack={sync:sync,list:list};
 })();
