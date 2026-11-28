@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <script>/* 🌙 المظهر: نفس اختيار المنصة (localStorage.tz_theme)، وإلا حسب الجهاز */(function(){var h=document.documentElement,m=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null,f=function(){var t="auto";try{t=localStorage.getItem("tz_theme")||"auto"}catch(e){}h.setAttribute("data-theme",t==="dark"||(t!=="light"&&!!m&&m.matches)?"dark":"light")};f();if(m){if(m.addEventListener)m.addEventListener("change",f);else if(m.addListener)m.addListener(f)}window.addEventListener("storage",f)})()</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; font-src 'self'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2a1d2c">
 <title>الشروط والأحكام · منصة تاسومة</title>
 <link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./fonts/ipsa.css">
 <link rel="stylesheet" href="./legal.css">
 </head>
 <body>

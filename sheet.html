@@ -5,13 +5,13 @@
 <script>/* 🌙 المظهر (تلقائي/نهاري/ليلي) يُحدَّد قبل الرسم حتى لا تومض الصفحة: localStorage.tz_theme، والتبديل من tzTheme في ui.js */(function(){var h=document.documentElement,t="auto";try{t=localStorage.getItem("tz_theme")||"auto"}catch(e){}if(t!=="dark"&&t!=="light")t="auto";var d=t==="dark"||(t==="auto"&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);h.setAttribute("data-theme",d?"dark":"light");h.setAttribute("data-thp",t)})()</script>
 <script src="./i18n.js"></script><script src="./icons.js" defer></script>
 <script>/* الورقة اليدوية بتفتح جوه لوحة المستودع بس (بعد تسجيل الدخول). لو حد فتح الرابط لوحده: مايشوفش حاجة ويروح لصفحة الدخول */if(window.top===window){document.documentElement.style.display="none";location.replace("./admin.html")}</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script>/* منع فتح المنصة داخل إطار في موقع آخر (Clickjacking). الإطار من نفس الموقع مسموح */(function(){var ok=true;try{ok=window.top===window.self||window.top.location.origin===location.origin}catch(e){ok=false}if(!ok){document.documentElement.style.display="none";try{window.top.location=window.self.location.href}catch(e){}}})()</script>
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
 
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ورقة نواقص يدوية - تاسومة</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./fonts/ipsa.css">
 <style>
 :root{--bg:#ebe0d1;--card:#fffaf3;--ink:#2a1d2c;--mut:#74687a;--line:#e3d5c3;--acc:#8a5a83;--soft:#f6eee3;--btn:#2a1d2c;--btnink:#fff;--field:#f2e9dd;--ring:rgba(138,90,131,.22)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141015;--card:#1d1720;--ink:#f3edf1;--mut:#a498a7;--line:#382d3b;--acc:#b48aab;--soft:#261c28;--btn:#f3edf1;--btnink:#2a1d2c;--field:#282029;--ring:rgba(180,138,171,.25)}}
