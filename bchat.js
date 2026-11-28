@@ -19,7 +19,7 @@ const N=x=>Number.isFinite(+x)?+x:0;
 const g=id=>document.getElementById(id);
 const isMob=()=>/android|iphone|ipad|ipod|mobile/i.test(navigator.userAgent);
 const SILENT="data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-const QUICK={b:["نحتاج بضاعة بشكل عاجل 🙏","أين طلبنا؟","حسناً، شكراً 👍"],w:["حسناً 👍","جاري التجهيز ⏳","سيصلكم اليوم 🚚","الصنف غير متوفر حالياً"],d:["في الطريق 🚚","وصلت ✅","سأتأخر قليلاً ⏳","حسناً 👍"]};
+const QUICK={b:["نحتاج بضاعة بشكل عاجل 🙏","أين طلبنا؟","حسناً، شكراً 👍"],w:["حسناً 👍","جارٍ التجهيز ⏳","سيصلكم اليوم 🚚","الصنف غير متوفر حالياً"],d:["في الطريق 🚚","وصلت ✅","سأتأخر قليلاً ⏳","حسناً 👍"]};
 // المحادثات الجديدة (سواقين، موظفين مع بعض، فروع مع بعض): dm/{طرف1}__{طرف2} مترتبين = {ps:[الطرفين], nm:{طرف:اسمه}, last:{by:الطرف,...},
 //   l0/l1 آخر رسالة من الطرف 0/1، r0/r1 قرا إلى إمتى، n0/n1 لا يزال ماقراش كام}، والرسائل by = الطرف. ddir/{drv1} = {n} أسماء السائقين
 const QALL=new Set([].concat(...Object.values(QUICK)));// الردود السريعة تُترجم، أما ما يكتبه الناس فلا (data-notr)
@@ -85,12 +85,12 @@ const TB=()=>T()==="b"||T()==="p";
 let BP={},UNBP=null;
 const bpRole=v=>{const d=BP[v];return d?(d.r==="m"?"مدير الفرع":"موظف")+" · "+(X&&X.brn?X.brn(d.br):d.br):""};
 const isOld=c=>/^\d{3}__/.test(c);// فرع مع المستودع: الشكل القديم {كود}__{إيميل}
-// 👥 الجروبات (نوفمبر 2026): grp/{gid} = {name, ms:[الأعضاء], ad:[مديرين الجروب], by, ts, last, u:{مفتاح:لسه ماقراش كام}, r:{مفتاح:قرا لحد إمتى}, nm:{مفتاح:اسمه}}
+// 👥 المجموعات (نوفمبر 2026): grp/{gid} = {name, ms:[الأعضاء], ad:[مديرين الجروب], by, ts, last, u:{مفتاح:لسه ماقراش كام}, r:{مفتاح:قرا لحد إمتى}, nm:{مفتاح:اسمه}}
 //   الرسايل grp/{gid}/msgs والصوت aud والصور img. اسم المحادثة جوه الصفحة = "g_"+gid. المفتاح = الطرف من غير رموز (gk)
 const isG=c=>/^g_/.test(String(c||""));
 const gidOf=c=>String(c).slice(2);
 const gk=p=>String(p).replace(/[^A-Za-z0-9]/g,"_");
-// مكان الرسايل/الصوت/الصور للمحادثة دي (خاصة أو جروب)
+// مكان الرسايل/الصوت/الصور للمحادثة دي (خاصة أو مجموعة)
 const sub=(cid,s)=>isG(cid)?collection(X.db,"grp",gidOf(cid),s):collection(X.db,"dm",cid,s);
 const subDoc=(cid,s,id)=>isG(cid)?doc(X.db,"grp",gidOf(cid),s,id):doc(X.db,"dm",cid,s,id);
 // اسم المحادثة مع الطرف ده: فرع مع المستودع بالشكل القديم، والباقي {طرف}__{طرف} مترتبين
@@ -101,7 +101,7 @@ const mine=(c,by)=>isOld(c)?by===oldBy():by===X.me;// (الجروب زي الج�
 // صاحب الرسالة (كطرف): القديمة br/wh، الجديدة الطرف نفسه
 const byParty=(c,by)=>isOld(c)?(by==="br"?"b-"+c.slice(0,c.indexOf(SEP)):"w-"+c.slice(c.indexOf(SEP)+SEP.length)):String(by||"");
 function pname(p,c){const t=p[0],v=pv(p),s=c&&SUMS[c];
-  if(isG(p)){const G=SUMS[p];return (G&&G.name)||"جروب"}
+  if(isG(p)){const G=SUMS[p];return (G&&G.name)||"مجموعة"}
   if(t==="b")return X.brn(v)||v;
   if(t==="p"){const d=BP[v];return (d&&d.n)||(s&&s.nm&&s.nm[p])||("شخص "+v)}
   if(t==="d"){const d=DDIR[v];return (d&&d.n)||(s&&s.nm&&s.nm[p])||v}
@@ -118,7 +118,7 @@ export function unreadTotal(){if(!X)return 0;return Object.values(SUMS).reduce((
 // زرار "كلّم ... عن الطلب ده" على كارت الطلب (cls = شكل الزرار في الصفحة)
 export const rqBtn=(r,cls)=>X&&T()!=="d"?`<button class="${cls||"bcrqb"}" data-bcrq="${E(r.id)}" data-no="${E(r.no||"")}" data-br="${E(r.br==="001"&&r.tr&&r.tr.fr?r.tr.fr:(r.br||""))/* 🏭 (v248) تحويل إلى المستودع: المحادثة مع الفرع المُرسِل */}" type="button" title="محادثة خاصة بخصوص هذا الطلب">💬 ${TB()?"تواصل مع المستودع":"تواصل مع الفرع"}</button>`:"";
 const modal=()=>T()!=="w";// الفرع والسائق: نافذة. المستودع: تبويب
-const GRP={w:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 الجروبات"],["b","الفروع"],["d","السائقين"],["s","الموظفين"]],b:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 الجروبات"],["d","السائقين"],["b","الفروع"]],d:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 الجروبات"],["b","الفروع"],["s","الموظفين"]]};
+const GRP={w:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["b","الفروع"],["d","السائقين"],["s","الموظفين"]],b:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["d","السائقين"],["b","الفروع"]],d:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["b","الفروع"],["s","الموظفين"]]};
 // (v175) الزر صار مشبك مرفقات: صور وملفات معاً
 const IMG_IC=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.1a6 6 0 0 1-8.5-8.4l9.2-9.2a4 4 0 0 1 5.7 5.6l-9.2 9.2a2 2 0 0 1-2.9-2.8l8.5-8.5"/></svg>`;
 // ---------- المحادثة نفسها (مشتركة بين اللوحة والفرع والسائق) ----------
@@ -137,7 +137,7 @@ function convHtml(){
 const emptyTxt=()=>`<div class="bcnone"><b>💬</b>اختر من القائمة لتبدأ محادثة<br><small>🔒 محادثاتك خاصة بك، لا يراها أحد غيرك</small></div>`;
 function buildRoot(){
   const r=document.createElement("div");r.className="bcw"+(modal()?" one":"");
-  r.innerHTML=`<aside class="bcl"><div class="bclh"><div><b>المحادثات</b><small id="bcpend">${modal()?"":"🔒 كل محادثة خاصة بين طرفيها فقط"}</small></div>${X.canGroup?`<button class="bcng" data-bcng type="button" title="جروب جديد">👥 جروب جديد</button>`:""}${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div><div class="bcs"><input id="bcqs" type="search" placeholder="🔎 ابحث عن اسم أو فرع" autocomplete="off"><div class="bcfl">${(GRP[T()]||[]).filter(([k])=>!(T()==="w"&&k==="b"&&!X.canBr)).map(([k,l])=>`<button type="button" data-bcf="${k}" class="${FILT===k?"on":""}">${E(l)}</button>`).join("")}</div></div><div class="bcli"></div></aside><section class="bcv empty">${convHtml()}</section>`;
+  r.innerHTML=`<aside class="bcl"><div class="bclh"><div><b>المحادثات</b><small id="bcpend">${modal()?"":"🔒 كل محادثة خاصة بين طرفيها فقط"}</small></div>${X.canGroup?`<button class="bcng" data-bcng type="button" title="مجموعة جديدة">👥 مجموعة جديدة</button>`:""}${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div><div class="bcs"><input id="bcqs" type="search" placeholder="🔎 ابحث عن اسم أو فرع" autocomplete="off"><div class="bcfl">${(GRP[T()]||[]).filter(([k])=>!(T()==="w"&&k==="b"&&!X.canBr)).map(([k,l])=>`<button type="button" data-bcf="${k}" class="${FILT===k?"on":""}">${E(l)}</button>`).join("")}</div></div><div class="bcli"></div></aside><section class="bcv empty">${convHtml()}</section>`;
   wire(r);touchWire(r.querySelector("#bcms"));
   r.addEventListener("scroll",e=>{const t=e.target;if(t.id==="bcms"){SCR={...SCR,t:t.scrollTop,end:t.scrollHeight-t.scrollTop-t.clientHeight<90};paintDown()}else if(t.classList&&t.classList.contains("bcli"))SCR.l=t.scrollTop},true);
   r.querySelector("#bcms").innerHTML=modal()?"":emptyTxt();
@@ -294,7 +294,7 @@ function paintMsgs(){
   const grp=isG(CUR),G=grp?SUMS[CUR]||{}:null,gms=grp&&Array.isArray(G.ms)?G.ms:[];
   // الجروب: كام عضو قرا الرسالة (من r في ملخّص الجروب)
   const readN=m=>gms.filter(p=>p!==m.by&&N((G.r||{})[gk(p)])>=N(m.ts)).length;
-  if(!ALL.length)I.push({k:"empty",h:grp?`<div class="bcmt ok"><b>👥</b>لا توجد رسائل في الجروب بعد.<br>اكتب أول رسالة، أو أرسل صورة 📷 أو رسالة صوتية 🎤.<br><small>🔒 لا يرى الرسائل إلا أعضاء الجروب (${gms.length})</small></div>`:`<div class="bcmt ok"><b>👋</b>لا توجد رسائل بعد.<br>اكتب لـ ${E(pname(peerOf(CUR),CUR))} أي شيء، أو اضغط 🎤 وسجّل رسالة صوتية.<br><small>🔒 الرسائل هنا لا يراها أحد غيركم</small></div>`});
+  if(!ALL.length)I.push({k:"empty",h:grp?`<div class="bcmt ok"><b>👥</b>لا توجد رسائل في المجموعة بعد.<br>اكتب أول رسالة، أو أرسل صورة 📷 أو رسالة صوتية 🎤.<br><small>🔒 لا يرى الرسائل إلا أعضاء الجروب (${gms.length})</small></div>`:`<div class="bcmt ok"><b>👋</b>لا توجد رسائل بعد.<br>اكتب لـ ${E(pname(peerOf(CUR),CUR))} أي شيء، أو اضغط 🎤 وسجّل رسالة صوتية.<br><small>🔒 الرسائل هنا لا يراها أحد غيركم</small></div>`});
   ALL.forEach(m=>{const dd=dayOf(m.ts);if(dd!==d){d=dd;prev=null;I.push({k:"d:"+m.id,h:`<div class="bcday">${E(dd)}</div>`})}
     const me=mine(CUR,m.by),isNew=!firstPaint&&!SEENM.has(m.id);if(isNew){added++;SEENM.add(m.id);NEWIDS.push(m.id)}
     // رسايل ورا بعض من نفس الشخص خلال 5 دقايق = مجموعة واحدة (من غير اسم ولا ذيل)، زي تطبيقات التواصل
@@ -353,7 +353,7 @@ function paintPin(){const b=g("bcpin");if(!b)return;const s=CUR&&SUMS[CUR],p=s&&
   const h=`${IM.pin}<span><b>رسالة مثبّتة${p.pb?` · <bdi data-notr>${E(p.pb)}</bdi>`:""}</b><i data-notr>${E(p.t)}</i></span>`;if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h;b.dataset.id=String(p.id||"")}b.hidden=false}
 async function pinMsg(m,on){if(!CUR)return;const cid=CUR;
   try{await withTimeout(updateDoc(sumRef(cid),on?{pin:{id:String(m.id).slice(0,40),t:snip(m).slice(0,200),n:String(mine(cid,m.by)?(X.name()||""):whoName(byParty(cid,m.by),m)).slice(0,60),pb:String(X.myLabel?X.myLabel():X.name()||"").slice(0,60),at:Date.now()}}:{pin:deleteField()}),15000);X.toast(on?"📌 ثُبّتت الرسالة":"أُلغي التثبيت")}
-  catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر التثبيت. ربما لم تتحدّث القواعد بعد":FAIL_MSG[w]||"تعذّر التثبيت",true)}}
+  catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر التثبيت. ربما لم تُحدَّث القواعد بعد":FAIL_MSG[w]||"تعذّر التثبيت",true)}}
 // ---------- ✍️ (v179) يكتب الآن… (قناة Realtime خاصة لطرفي المحادثة، بلا أي كتابة في القاعدة) ----------
 function typingJoin(cid){
   if(TCH){const c0=X&&X.app&&X.app.sb;try{if(c0)c0.removeChannel(TCH);else TCH.unsubscribe()}catch(e){}TCH=null}TCID=null;TYP={};TYLAST=0;clearTimeout(TYT);
@@ -370,7 +370,7 @@ const typingTxt=()=>{const L=Object.entries(TYP).filter(e=>e[1].u>Date.now());if
   const dots="<i><b></b><b></b><b></b></i>";return isG(CUR)?`<span class="bcty"><bdi data-notr>${E(L[0][1].n.split(" ")[0]||"عضو")}</bdi>${L.length>1?" وآخرون":""} يكتب ${dots}</span>`:`<span class="bcty">يكتب الآن ${dots}</span>`};
 // ---------- ↪️ (v179) تحويل رسالة لمحادثة أخرى ----------
 let FWM=null;
-const kindLbl=p=>p[0]==="g"?"جروب":p[0]==="b"?"فرع":p[0]==="d"?"سائق":"";
+const kindLbl=p=>p[0]==="g"?"مجموعة":p[0]==="b"?"فرع":p[0]==="d"?"سائق":"";
 function fwdOpen(m){FWM=m;let v=g("bcfw");if(v)v.remove();v=document.createElement("div");v.id="bcfw";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");
   v.innerHTML=`<div class="fwp"><div class="fwh"><b>تحويل الرسالة إلى…</b><button data-fwx type="button" aria-label="إغلاق">${IM.x}</button></div><div class="fwm" data-notr>${E(snip(m))}</div><input class="fwq" type="search" placeholder="ابحث عن اسم أو فرع" autocomplete="off"><div class="fwl"></div></div>`;
   document.body.appendChild(v);const L=v.querySelector(".fwl"),q=v.querySelector(".fwq");
@@ -388,14 +388,14 @@ function fwdOpen(m){FWM=m;let v=g("bcfw");if(v)v.remove();v=document.createEleme
 async function fwdTo(m,p){if(!m||!p)return;const src=CUR,cid=cidFor(p),nm=pname(p,cid),ok=()=>X.toast("↪️ حُوّلت إلى "+nm);
   for(let w=0;busy&&w<300;w++)await new Promise(r=>setTimeout(r,200));
   try{
-    if(m.img){X.toast("⏳ جاري التحويل…");const s=await withTimeout(getDoc(subDoc(src,"img",m.id)),30000),full=s.exists()?String(s.data().i||""):"";
+    if(m.img){X.toast("⏳ جارٍ التحويل…");const s=await withTimeout(getDoc(subDoc(src,"img",m.id)),30000),full=s.exists()?String(s.data().i||""):"";
       const mm={img:1,w:N(m.w)||4,h:N(m.h)||3,th:String(m.th||""),fw:1};if(m.t)mm.t=String(m.t);return void deliver(cid,mm,null,ok,/^data:image\/jpeg;base64,/.test(full)?full:null)}
-    if(m.v){if(m.gone)return void X.toast("انتهت مدة حفظ هذه الرسالة الصوتية، فلا يمكن تحويلها",true);X.toast("⏳ جاري التحويل…");const s=await withTimeout(getDoc(subDoc(src,"aud",m.id)),30000),a=s.exists()?String(s.data().a||""):"";if(!a)throw new Error("gone");return void deliver(cid,{v:true,d:N(m.d)||1,fw:1},a,ok)}
-    if(m.f&&N(m.fp)){X.toast("⏳ جاري تحويل الملف…");const fv=await withTimeout(getParts(j=>subDoc(src,"fil",m.id+"_"+j),m.fp,m.fs),150000),mid=doc(sub(cid,"msgs")).id;
+    if(m.v){if(m.gone)return void X.toast("انتهت مدة حفظ هذه الرسالة الصوتية، فلا يمكن تحويلها",true);X.toast("⏳ جارٍ التحويل…");const s=await withTimeout(getDoc(subDoc(src,"aud",m.id)),30000),a=s.exists()?String(s.data().a||""):"";if(!a)throw new Error("gone");return void deliver(cid,{v:true,d:N(m.d)||1,fw:1},a,ok)}
+    if(m.f&&N(m.fp)){X.toast("⏳ جارٍ تحويل الملف…");const fv=await withTimeout(getParts(j=>subDoc(src,"fil",m.id+"_"+j),m.fp,m.fs),150000),mid=doc(sub(cid,"msgs")).id;
       const pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),fv.b64,1),150000);return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fp:pn,fw:1},null,ok,null,mid)}
-    if(m.f){X.toast("⏳ جاري تحويل الملف…");const s=await withTimeout(getDoc(subDoc(src,"fil",m.id)),30000),pp=s.exists()?String(s.data().p||""):"";if(!pp)throw new Error("gone");return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fw:1},null,ok,pp)}
+    if(m.f){X.toast("⏳ جارٍ تحويل الملف…");const s=await withTimeout(getDoc(subDoc(src,"fil",m.id)),30000),pp=s.exists()?String(s.data().p||""):"";if(!pp)throw new Error("gone");return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fw:1},null,ok,pp)}
     if(typeof m.t==="string"&&m.t)return void deliver(cid,{t:m.t.slice(0,LEN),fw:1},null,ok);
-  }catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر التحويل. ربما لم تتحدّث القواعد بعد":x&&x.message==="gone"?"المحتوى الأصلي لم يعد موجوداً":FAIL_MSG[w]||"تعذّر التحويل",true)}}
+  }catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر التحويل. ربما لم تُحدَّث القواعد بعد":x&&x.message==="gone"?"المحتوى الأصلي لم يعد موجوداً":FAIL_MSG[w]||"تعذّر التحويل",true)}}
 // ---------- 💬 (v178) قائمة الرسالة: رد · نسخ · تعديل · حذف ----------
 let MENU=null;
 function closeMenu(){const v=g("bcamv"),m=g("bcam");if(v)v.remove();if(m)m.remove();if(MENU&&MENU.el)MENU.el.classList.remove("sel");MENU=null}
@@ -453,7 +453,7 @@ async function saveEdit(){
   if(t===String(m.t))return void cancelEdit();if(!canEdit(m)){cancelEdit();return void X.toast("انتهت مهلة التعديل (15 دقيقة)",true)}
   const cid=CUR,b=writeBatch(X.db),now=Date.now();b.update(subDoc(cid,"msgs",m.id),{t,ed:now});lastFix(b,cid,m,t);
   EDT=null;i.value=e.draft||"";GLEN=Infinity;grow();paintBar();
-  try{await withTimeout(b.commit(),20000);X.toast("✏️ عُدّلت الرسالة")}catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر التعديل: انتهت المهلة أو لم تتحدّث القواعد بعد":FAIL_MSG[w]||"تعذّر التعديل",true)}
+  try{await withTimeout(b.commit(),20000);X.toast("✏️ عُدّلت الرسالة")}catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر التعديل: انتهت المهلة أو لم تُحدَّث القواعد بعد":FAIL_MSG[w]||"تعذّر التعديل",true)}
 }
 // لو الرسالة هي آخر رسالة في المحادثة: نحدّث سطرها في القائمة كمان
 function lastFix(b,cid,m,t){const s=SUMS[cid],l=s&&s.last;if(!l||N(l.ts)!==N(m.ts)||!mine(cid,l.by))return;
@@ -546,7 +546,7 @@ async function deliver(cid,m,a,onOk,full,mid){
     if(there){onOk&&onOk();X.ping(cid)}
     else if(w==="slow"||w==="offline")X.toast(w==="offline"?FAIL_MSG.offline:"الإنترنت بطيء: لم تُرسل. حاول مجدداً",true);
     else{const p=peerOf(cid),gone=(p[0]==="w"&&!DIR[pv(p)])||(p[0]==="d"&&!DDIR[pv(p)]);
-      X.toast(w==="denied"?(gone?"هذا الشخص لم يعد موجوداً. اختر شخصاً آخر":"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تتحدّث القواعد بعد)"):FAIL_MSG[w]||"تعذر الإرسال",true)}
+      X.toast(w==="denied"?(gone?"هذا الشخص لم يعد موجوداً. اختر شخصاً آخر":"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تُحدَّث القواعد بعد)"):FAIL_MSG[w]||"تعذر الإرسال",true)}
   }
   busy=false;
 }
@@ -590,7 +590,7 @@ async function pendSend(p){
   if(!X||PQ.indexOf(p)<0)return;
   if(ok){p.st="s";p.a=p.full=null;X.ping(p.cid)}
   else{p.st="f";p.why=why;
-    if(why==="denied"){const pr=peerOf(p.cid),gone=(pr[0]==="w"&&!DIR[pv(pr)])||(pr[0]==="d"&&!DDIR[pv(pr)]);X.toast(gone?"هذا الشخص لم يعد موجوداً. اختر شخصاً آخر":"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تتحدّث القواعد بعد)",true)}
+    if(why==="denied"){const pr=peerOf(p.cid),gone=(pr[0]==="w"&&!DIR[pv(pr)])||(pr[0]==="d"&&!DDIR[pv(pr)]);X.toast(gone?"هذا الشخص لم يعد موجوداً. اختر شخصاً آخر":"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تُحدَّث القواعد بعد)",true)}
     else if(why==="quota")X.toast(FAIL_MSG.quota,true)}
   if(MSGS.some(x=>x.id===p.id))PQ=PQ.filter(q=>q!==p);
   if(CUR===p.cid){if(p.st==="f")TOEND=SCR.end;paintMsgs()}
@@ -631,9 +631,9 @@ async function sendFiles(files){
     if(CUR!==cid)return;
     let x;try{x=await readFile(f)}catch(e){X.toast(fileErr(e),true);continue}
     const mid=doc(sub(cid,"msgs")).id;let pn=0;
-    busy=true;X.toast("⏳ جاري إرسال الملف...");
-    try{pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),x.b64,1,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جاري إرسال الملف... ${a} من ${n}`)}),150000)}
-    catch(e){busy=false;const w=await failReason(e);X.toast(w==="denied"?"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تتحدّث القواعد بعد)":w==="slow"?"الإنترنت بطيء: تعذّر رفع الملف، حاول مجدداً":FAIL_MSG[w]||"تعذّر رفع الملف",true);continue}
+    busy=true;X.toast("⏳ جارٍ إرسال الملف...");
+    try{pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),x.b64,1,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جارٍ إرسال الملف... ${a} من ${n}`)}),150000)}
+    catch(e){busy=false;const w=await failReason(e);X.toast(w==="denied"?"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تُحدَّث القواعد بعد)":w==="slow"?"الإنترنت بطيء: تعذّر رفع الملف، حاول مجدداً":FAIL_MSG[w]||"تعذّر رفع الملف",true);continue}
     busy=false;
     pendMsg(cid,{f:1,fn:x.nm,fs:x.sz,fp:pn},null,null,mid);
   }
@@ -645,8 +645,8 @@ async function viewFile(id){
     // ملف مقسوم: ننزّل الأجزاء ونجمعها، ثم PDF يُفتح في تبويب جديد وأي نوع آخر يُنزَّل (لا يُعرض داخل الصفحة أبداً)
     const key=cid+"/"+id;let v=FILN.get(key);
     if(!v){
-      if(FBUSY)return;FBUSY=true;X.toast("⏳ جاري تحميل الملف...");
-      try{v=await withTimeout(getParts(j=>subDoc(cid,"fil",id+"_"+j),m.fp,m.fs,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جاري تحميل الملف... ${a} من ${n}`)}),150000);FILN.set(key,v);if(FILN.size>3)FILN.delete(FILN.keys().next().value)}
+      if(FBUSY)return;FBUSY=true;X.toast("⏳ جارٍ تحميل الملف...");
+      try{v=await withTimeout(getParts(j=>subDoc(cid,"fil",id+"_"+j),m.fp,m.fs,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جارٍ تحميل الملف... ${a} من ${n}`)}),150000);FILN.set(key,v);if(FILN.size>3)FILN.delete(FILN.keys().next().value)}
       catch(e){FBUSY=false;X.toast(e&&e.message==="gone"?"الملف غير مكتمل أو حُذف":e&&e.message==="bad"?"الملف تالف ولا يمكن فتحه":"تعذر تحميل الملف",true);return}
       FBUSY=false;
     }
@@ -654,7 +654,7 @@ async function viewFile(id){
     return;
   }
   let p=FILC.get(cid+"/"+id);
-  if(!p){X.toast("⏳ جاري تحميل الملف...");try{const s=await withTimeout(getDoc(subDoc(cid,"fil",id)),30000);p=s.exists()?String(s.data().p||""):""}catch(e){p=""}
+  if(!p){X.toast("⏳ جارٍ تحميل الملف...");try{const s=await withTimeout(getDoc(subDoc(cid,"fil",id)),30000);p=s.exists()?String(s.data().p||""):""}catch(e){p=""}
     if(/^data:application\/pdf;base64,/.test(p)){FILC.set(cid+"/"+id,p);if(FILC.size>5)FILC.delete(FILC.keys().next().value)}}
   if(!/^data:application\/pdf;base64,/.test(p)){X.toast("تعذر تحميل الملف",true);return}
   openPdf(p,m.fn);
@@ -672,7 +672,7 @@ async function sendImages(files){
 async function sendImage(file,withCap=true,lbl=""){
   if(!CUR)return;const cid=CUR,i=withCap?g("bcin"):null;
   if(!/^image\//.test(file.type||"")){X.toast("اختر صورة فقط");return}
-  X.toast(lbl?`⏳ جاري تجهيز الصورة ${lbl}...`:"⏳ جاري تجهيز الصورة بأعلى جودة...");
+  X.toast(lbl?`⏳ جارٍ تجهيز الصورة ${lbl}...`:"⏳ جارٍ تجهيز الصورة بأعلى جودة...");
   let im;try{im=await loadImg(file)}catch(e){X.toast("تعذر قراءة الصورة",true);return}
   // نبدأ بأعلى جودة ونقلّل لحد ما تدخل في المساحة
   let best=null;
@@ -697,7 +697,7 @@ async function viewImg(id){
   if(l)l.innerHTML=`<a href="${full}" download="tasooma-${new Date(N(m.ts)).toISOString().slice(0,10)}.jpg">⬇️ حفظ الصورة</a>${m.t?`<div data-notr>${E(m.t)}</div>`:""}`;
 }
 
-// ---------- 👥 إنشاء/تعديل جروب (المالك والمديرين) ----------
+// ---------- 👥 إنشاء/تعديل مجموعة (المالك والمديرين) ----------
 let GF=null;// {gid, name, sel:Set}
 function allParties(){
   const out=[];(X.codes||[]).forEach(b=>out.push({p:"b-"+String(b).split("-")[0],n:String(b),t:"b"}));
@@ -712,16 +712,16 @@ function groupForm(gid){
 function paintGF(){
   let m=g("bcgm");if(!m){m=document.createElement("div");m.id="bcgm";m.addEventListener("click",gfClick);m.addEventListener("input",e=>{if(e.target.id==="gfq"){GF.q=e.target.value.trim().toLowerCase();paintGFList()}if(e.target.id==="gfn")GF.name=e.target.value});document.body.appendChild(m)}
   m.className="on";
-  m.innerHTML=`<div class="gfk2"><div class="gfh"><b>${GF.gid?"✏️ تعديل الجروب":"👥 جروب جديد"}</b><button data-gfx type="button" aria-label="إغلاق">✕</button></div>
-  <div class="gfb"><label>اسم الجروب</label><input id="gfn" maxlength="60" value="${E(GF.name)}" placeholder="مثلاً: فروع الرياض + المستودع">
+  m.innerHTML=`<div class="gfk2"><div class="gfh"><b>${GF.gid?"✏️ تعديل المجموعة":"👥 مجموعة جديدة"}</b><button data-gfx type="button" aria-label="إغلاق">✕</button></div>
+  <div class="gfb"><label>اسم المجموعة</label><input id="gfn" maxlength="60" value="${E(GF.name)}" placeholder="مثلاً: فروع الرياض + المستودع">
   <div class="gfr"><label>الأعضاء <b id="gfc"></b></label><input id="gfq" type="search" placeholder="🔎 ابحث بالاسم أو رقم الفرع"></div>
   <div class="gfs"><button type="button" data-gfall="b">+ كل الفروع</button><button type="button" data-gfall="w">+ كل المستودع</button><button type="button" data-gfall="d">+ كل السائقين</button><button type="button" data-gfnone>إلغاء الكل</button></div>
   <div id="gfl" class="gfl"></div></div>
-  <div class="gff"><button class="ok" data-gfsave type="button">${GF.gid?"💾 حفظ":"✅ إنشاء الجروب"}</button>${GF.gid?`<button class="del" data-gfdel type="button">🗑 حذف الجروب</button>`:""}<button data-gfx type="button">إلغاء</button></div></div>`;
+  <div class="gff"><button class="ok" data-gfsave type="button">${GF.gid?"💾 حفظ":"✅ إنشاء المجموعة"}</button>${GF.gid?`<button class="del" data-gfdel type="button">🗑 حذف المجموعة</button>`:""}<button data-gfx type="button">إلغاء</button></div></div>`;
   paintGFList();
 }
 function paintGFList(){
-  const l=g("gfl");if(!l)return;const P=allParties(),T0={b:"🏬 الفروع",w:"🏭 المستودع",d:"🚚 السائقين"};
+  const l=g("gfl");if(!l)return;const P=allParties(),T0={b:"🏬 الفروع",w:"🏭 المستودع",d:"🚚 السائقون"};
   l.innerHTML=["w","b","d"].map(t=>{const L=P.filter(x=>x.t===t&&(!GF.q||x.n.toLowerCase().includes(GF.q)||x.p.toLowerCase().includes(GF.q)));if(!L.length)return "";
     return `<div class="gft">${T0[t]}</div>${L.map(x=>`<label class="gfi${GF.sel.has(x.p)?" on":""}"><input type="checkbox" data-gfp="${E(x.p)}" ${GF.sel.has(x.p)?"checked":""} ${x.p===X.me?"disabled":""}>${avHtml(x.p,x.n," sm")}<span><bdi${t==="b"?' dir="ltr"':""}>${E(x.n)}</bdi>${x.p===X.me?" (أنت)":""}</span></label>`).join("")}`}).join("");
   const c=g("gfc");if(c)c.textContent=`(${GF.sel.size})`;
@@ -732,19 +732,19 @@ async function gfClick(e){
   const cb=t.closest("[data-gfp]");if(cb){cb.checked?GF.sel.add(cb.dataset.gfp):GF.sel.delete(cb.dataset.gfp);cb.closest(".gfi").classList.toggle("on",cb.checked);const c=g("gfc");if(c)c.textContent=`(${GF.sel.size})`;return}
   const al=t.closest("[data-gfall]");if(al){allParties().filter(x=>x.t===al.dataset.gfall).forEach(x=>GF.sel.add(x.p));paintGFList();return}
   if(t.closest("[data-gfnone]")){GF.sel=new Set([X.me]);paintGFList();return}
-  if(t.closest("[data-gfdel]")){if(!confirm(`حذف الجروب "${GF.name}" نهائياً؟ ستختفي المحادثة عند كل الأعضاء.`))return;
-    try{await withTimeout(deleteDoc(doc(X.db,"grp",GF.gid)),15000);if(CUR==="g_"+GF.gid){setCode(null);if(ROOT)ROOT.classList.remove("open")}m.className="";GF=null;X.toast("🗑 حُذف الجروب")}catch(x){X.toast("تعذر الحذف (غير مسموح؟)",true)}return}
+  if(t.closest("[data-gfdel]")){if(!confirm(`حذف المجموعة "${GF.name}" نهائياً؟ ستختفي المحادثة عند كل الأعضاء.`))return;
+    try{await withTimeout(deleteDoc(doc(X.db,"grp",GF.gid)),15000);if(CUR==="g_"+GF.gid){setCode(null);if(ROOT)ROOT.classList.remove("open")}m.className="";GF=null;X.toast("🗑 حُذفت المجموعة")}catch(x){X.toast("تعذر الحذف (غير مسموح؟)",true)}return}
   if(t.closest("[data-gfsave]")){
-    const name=String(GF.name||"").trim().slice(0,60);if(!name){X.toast("اكتب اسم الجروب");return}
+    const name=String(GF.name||"").trim().slice(0,60);if(!name){X.toast("اكتب اسم المجموعة");return}
     GF.sel.add(X.me);const ms=[...GF.sel].slice(0,80);if(ms.length<2){X.toast("اختر عضواً واحداً على الأقل");return}
     try{
       if(GF.gid){const G=SUMS["g_"+GF.gid]||{},ad=(Array.isArray(G.ad)?G.ad:[X.me]).filter(p=>ms.includes(p));
-        await withTimeout(updateDoc(doc(X.db,"grp",GF.gid),{name,ms,ad:ad.length?ad:[X.me]}),15000);X.toast("💾 تم حفظ الجروب")}
+        await withTimeout(updateDoc(doc(X.db,"grp",GF.gid),{name,ms,ad:ad.length?ad:[X.me]}),15000);X.toast("💾 تم حفظ المجموعة")}
       else{const ref=doc(collection(X.db,"grp")),ts=Date.now(),n=String(X.myLabel?X.myLabel():X.name()||"").slice(0,60);
-        await withTimeout(setDoc(ref,{name,ms,ad:[X.me],by:X.me,ts,last:{by:X.me,n,t:"👥 أنشأ الجروب",ts,v:false},u:{},r:{[gk(X.me)]:ts},nm:{[gk(X.me)]:n}}),15000);
-        X.toast("✅ أُنشئ الجروب");m.className="";GF=null;setCode("g_"+ref.id);if(ROOT)ROOT.classList.add("open");X.ping("g_"+ref.id);return}
+        await withTimeout(setDoc(ref,{name,ms,ad:[X.me],by:X.me,ts,last:{by:X.me,n,t:"👥 أنشأ المجموعة",ts,v:false},u:{},r:{[gk(X.me)]:ts},nm:{[gk(X.me)]:n}}),15000);
+        X.toast("✅ أُنشئت المجموعة");m.className="";GF=null;setCode("g_"+ref.id);if(ROOT)ROOT.classList.add("open");X.ping("g_"+ref.id);return}
       m.className="";GF=null;
-    }catch(x){const w=await failReason(x);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w]||"تعذر الحفظ",true)}
+    }catch(x){const w=await failReason(x);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w]||"تعذر الحفظ",true)}
   }
 }
 // معلومات الجروب: الأعضاء (ولمدير الجروب: تعديل)
@@ -753,8 +753,8 @@ function groupInfo(){
   let m=g("bcgi");if(!m){m=document.createElement("div");m.id="bcgi";m.addEventListener("click",e=>{if(e.target===m||e.target.closest("[data-gix]"))m.className="";if(e.target.closest("[data-gied]")){m.className="";groupForm(gidOf(CUR))}});document.body.appendChild(m)}
   m.className="on";
   m.innerHTML=`<div class="gfk2"><div class="gfh"><b>👥 ${E(G.name||"")}</b><button data-gix type="button" aria-label="إغلاق">✕</button></div>
-  <div class="gfb"><div class="off" style="font-size:13px;margin-bottom:8px">${ms.length} عضو · لا يرى الرسائل إلا أعضاء الجروب</div>
-  ${ms.map(p=>{const n=pname(p,CUR)||(G.nm||{})[gk(p)]||pv(p);return `<div class="gfi">${avHtml(p,n," sm")}<span><bdi${p[0]==="b"?' dir="ltr"':""}>${E(n)}</bdi>${p===X.me?" (أنت)":""}${ad.includes(p)?' <small class="gfa">مدير الجروب</small>':""}</span></div>`}).join("")}</div>
+  <div class="gfb"><div class="off" style="font-size:13px;margin-bottom:8px">${ms.length} عضو · لا يرى الرسائل إلا أعضاء المجموعة</div>
+  ${ms.map(p=>{const n=pname(p,CUR)||(G.nm||{})[gk(p)]||pv(p);return `<div class="gfi">${avHtml(p,n," sm")}<span><bdi${p[0]==="b"?' dir="ltr"':""}>${E(n)}</bdi>${p===X.me?" (أنت)":""}${ad.includes(p)?' <small class="gfa">مدير المجموعة</small>':""}</span></div>`}).join("")}</div>
   ${canEd?`<div class="gff"><button class="ok" data-gied type="button">✏️ تعديل الأعضاء والاسم</button></div>`:""}</div>`;
 }
 
@@ -914,7 +914,7 @@ export function initBChat(ctx){
     const old=SUMS;SUMS={};
     Object.entries(SO).forEach(([cid,s])=>{if(s&&s.br&&s.wh)SUMS[cid]={...s,cid,_old:true,_peer:peerOf(cid)}});
     Object.entries(SN).forEach(([cid,s])=>{if(s&&Array.isArray(s.ps)&&s.ps.includes(X.me))SUMS[cid]={...s,cid,_peer:peerOf(cid)}});
-    // 👥 الجروبات اللي أنا عضو فيها
+    // 👥 المجموعات اللي أنا عضو فيها
     Object.entries(SG).forEach(([id,s])=>{if(s&&Array.isArray(s.ms)&&s.ms.includes(X.me)){const cid="g_"+id;SUMS[cid]={...s,cid,_g:true,_peer:cid}}});
     if(!first)Object.entries(SUMS).forEach(([cid,s])=>{const l=s.last,o=old[cid]&&old[cid].last;
       if(l&&!mine(cid,l.by)&&N(l.ts)>N(o&&o.ts)&&!(CUR===cid&&X.visible()&&!document.hidden)){

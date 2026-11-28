@@ -13,7 +13,7 @@ const N=x=>Number.isFinite(+x)?+x:0;
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 const DAY=864e5;
-// المراحل بالترتيب (الحاوية من أمر الشراء لحد المستودع). wh = الاستلام (للمالك و rcv بس)، x = ملغي
+// المراحل بالترتيب (الحاوية من أمر الشراء لحد المستودع). wh = الاستلام (للمالك و rcv بس)، x = ملغى
 export const STG=[
  ["new","أمر شراء جديد","📋","#8a5a83","أُنشئ أمر الشراء"],
  ["sent","أُرسل للمورد","📤","#7d6b91","وصل الأمر إلى المورد"],
@@ -27,7 +27,7 @@ export const STG=[
  ["wh","وصل المستودع","✅","#6f7d45","تم الاستلام في المستودع"]
 ];
 const SI={};STG.forEach((s,i)=>{SI[s[0]]=i});// (من غير Object.fromEntries: الموبايلات القديمة)
-const XST=["x","ملغي","❌","#e5372b"];
+const XST=["x","ملغى","❌","#e5372b"];
 const stOf=k=>k==="x"?XST:(STG[SI[k]]||STG[0]);
 export const CTY=[["tr","تركيا","🇹🇷"],["cn","الصين","🇨🇳"],["es","إسبانيا","🇪🇸"],["it","إيطاليا","🇮🇹"],["ot","أخرى","🌍"]];
 const ctyOf=k=>CTY.find(c=>c[0]===k)||CTY[4];
@@ -254,7 +254,7 @@ function card(r){
  if(open&&canRcv())ac+=`<button class="g" data-po="rcv" data-id="${E(r.id)}" type="button">✅ تأكيد الاستلام في المستودع</button>`;
  const sup=S.get(r.sup),ph=sup&&sup.ph?String(sup.ph).replace(/[^\d+]/g,""):"";
  if(ph)ac+=`<a href="tel:${E(ph)}">📞 المورد</a><a href="https://wa.me/${E(ph.replace(/^\+/,""))}" target="_blank" rel="noopener">💬 واتساب</a>`;
- if(Array.isArray(r.it)&&r.it.length)ac+=`<button data-po="items" data-id="${E(r.id)}" type="button">📋 الأصناف</button><button data-po="xlsx" data-id="${E(r.id)}" type="button" title="ملف إكسل بالأصناف وUPC لرفعه على سيستم الشركة">📥 تصدير إكسل</button>`;
+ if(Array.isArray(r.it)&&r.it.length)ac+=`<button data-po="items" data-id="${E(r.id)}" type="button">📋 الأصناف</button><button data-po="xlsx" data-id="${E(r.id)}" type="button" title="ملف إكسل بالأصناف وUPC لرفعه على نظام الشركة">📥 تصدير إكسل</button>`;
  ac+=`<button data-po="att" data-id="${E(r.id)}" type="button">📎 المرفقات${N(r.ac)?` (${N(r.ac)})`:""}</button>`;
  if(open&&canEdit())ac+=`<button class="r" data-po="cx" data-id="${E(r.id)}" type="button">إلغاء الأمر</button>`;
  if(X.owner)ac+=`<button class="r" data-po="del" data-id="${E(r.id)}" type="button">🗑 حذف</button>`;
@@ -311,7 +311,7 @@ function box(){let m=g("pom");if(!m){m=document.createElement("div");m.id="pom";
 function openM(html,v){const m=box();m.innerHTML=`<div class="mk">${html}</div>`;m.dataset.v=v||"";m.className="on"}
 function closeM(){const m=g("pom");if(m){m.className="";m.innerHTML="";m.dataset.v=""}PK=null;busy=false;PDRAFT=null}
 let PDRAFT=null;// 🛟 (v238) رقم أمر الشراء الجديد ثابت طول ما النموذج مفتوح (الضغط تاني بعد رد متأخر مابيعملش أمر تاني)
-const err=async e=>{const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد أو تغيّرت الحالة":FAIL_MSG[w],"er")};
+const err=async e=>{const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد أو تغيّرت الحالة":FAIL_MSG[w],"er")};
 const btnBusy=(sel,t)=>{const b=document.querySelector(sel);if(b){b.disabled=!!t;if(t){b.dataset.t=b.dataset.t||b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t}};
 
 // أمر شراء جديد / تعديل
@@ -325,7 +325,7 @@ function form(id){
  ${sups.length?"":`<div class="warn">أضف المورد أولاً من زر «مورد» بجانب القائمة (الاسم والدولة ورقم الجوال).</div>`}
  <div class="row"><div><label>تاريخ أمر الشراء *</label><input id="po-dt" type="date" value="${E(dstr(o.dt||o.ts))}" max="${today()}"></div>
  <div><label>رقم فاتورة المورد (PI)</label><input id="po-ref" maxlength="60" dir="ltr" value="${E(o.ref||"")}"></div></div>
- <label>وصف البضاعة * (يُكتب تلقائياً إن أضفت أصنافاً وتركته فارغاً)</label><textarea id="po-ds" maxlength="1000" placeholder="مثلاً: أحذية رجالي شتوي، 4,800 زوج">${E(o.desc||"")}</textarea>
+ <label>وصف البضاعة * (يُكتب تلقائياً إن أضفت أصنافاً وتركته فارغاً)</label><textarea id="po-ds" maxlength="1000" placeholder="مثلاً: أحذية رجالية شتوية، 4,800 زوج">${E(o.desc||"")}</textarea>
  <div class="row"><div><label>عدد الحاويات *</label><input id="po-cn" inputmode="numeric" value="${E(o.cn||1)}"></div>
  <div><label>نوع الحاوية</label><select id="po-ct">${CTYPE.map(([k,l])=>`<option value="${k}" ${o.ctype===k?"selected":""}>${l}</option>`).join("")}</select></div></div>
  <div class="it"><button type="button" class="it-tg" data-po="ittog" aria-expanded="false" aria-controls="po-itbx"><span>📦 إضافة أصناف</span><small id="po-itt"></small><i class="ar">▾</i></button>
@@ -388,7 +388,7 @@ async function save(id){
   busy=false;PDRAFT=null;if(X.ping)X.ping([ref.id]);
   X.toast(bad?`أُنشئ الأمر، لكن تعذّر رفع ${bad} من المرفقات`:"✅ أُنشئ أمر الشراء "+o.no,bad?"er":undefined);closeM();
  }catch(e){
-  if(!id&&PDRAFT){try{const s=await withTimeout(getDoc(doc(X.db,"po",PDRAFT)),8000);if(s.exists()){const pid=PDRAFT;busy=false;PDRAFT=null;if(X.ping)X.ping([pid]);X.toast("✅ أُنشئ أمر الشراء "+(s.data().no||"")+" (الاتصال كان بطيئاً). لو المرفقات ناقصة أضفها من الأمر");closeM();return}}catch(x){}}
+  if(!id&&PDRAFT){try{const s=await withTimeout(getDoc(doc(X.db,"po",PDRAFT)),8000);if(s.exists()){const pid=PDRAFT;busy=false;PDRAFT=null;if(X.ping)X.ping([pid]);X.toast("✅ أُنشئ أمر الشراء "+(s.data().no||"")+" (الاتصال كان بطيئاً). إذا نقصت المرفقات فأضفها من الأمر");closeM();return}}catch(x){}}
   busy=false;btnBusy('[data-po="save"]',"");err(e)}
 }
 // تحديث المرحلة (مسؤول المشتريات): المرحلة + تاريخ حصولها الفعلي + ملاحظة، ولو "تم الشحن" بيانات الشحن
@@ -399,7 +399,7 @@ function upForm(id){const r=A.get(id);if(!r)return;const cur=SI[r.st];
  openM(`<h3>⏭ تحديث المرحلة · <bdi dir="ltr">${E(r.no)}</bdi></h3><p style="margin:0;color:var(--mut)">🏭 <bdi data-notr>${E(r.supn)}</bdi> · الآن: ${stOf(r.st)[2]} ${stOf(r.st)[1]}</p>
  <label>المرحلة الجديدة *</label><div class="chs" id="po-stg">${STG.filter(x=>x[0]!=="wh"&&x[0]!==r.st).map(x=>`<button type="button" data-s="${x[0]}" class="${x[0]===UPS?"on":""} ${SI[x[0]]<cur?"pa":""}">${x[2]} ${x[1]}</button>`).join("")}</div>
  <p id="po-sd" style="margin:8px 0 0;color:var(--mut);font-size:14px"></p><div id="po-sh"></div>
- <label>متى حصلت؟ *</label><input id="po-at" type="date" value="${today()}" max="${today()}">
+ <label>متى حدثت؟ *</label><input id="po-at" type="date" value="${today()}" max="${today()}">
  <label>ملاحظة (اختياري)</label><input id="po-un" maxlength="200" placeholder="مثلاً: المورد أرسل صورة البوليصة على الواتساب">
  <div class="warn" id="po-bk" hidden>⚠️ اخترت مرحلة سابقة. استخدمها فقط لتصحيح خطأ.</div>
  <p style="margin:12px 0 0;color:var(--mut);font-size:13px">آخر تاريخ مسجّل: <bdi dir="ltr">${dstr(last)}</bdi>. «وصل المستودع» يسجّله المسؤولون عن الاستلام فقط.</p>
@@ -474,7 +474,7 @@ async function showAtt(id){const r=A.get(id);if(!r)return;
 }
 async function attSave(id){if(busy)return;if(!PK){closeM();return}if(PK.busy()){X.toast("انتظر حتى تنتهي الصور والملفات");return}
  const ATT=PK.imgs().concat(PK.files());if(!ATT.length){X.toast("اختر صورة أو ملفاً واحداً على الأقل");return}
- busy=true;btnBusy('[data-po="attsave"]',"⏳ جاري الرفع...");
+ busy=true;btnBusy('[data-po="attsave"]',"⏳ جارٍ الرفع...");
  try{const ex=await loadExtras(X.db,"poatt",id),st=ex.length?Math.max(...ex.map(x=>x.k))+1:2;const bad=await saveExtras(X.db,"poatt",id,ATT,st);
   await setAc(id,ex.length+ATT.length-bad);
   busy=false;X.toast(bad?`تعذّر رفع ${bad} من المرفقات`:"✅ رُفعت المرفقات",bad?"er":undefined);showAtt(id)}
@@ -547,10 +547,10 @@ function itMark(){
  IT.forEach((x,i)=>{const K=itEl(i,"c"),C=itEl(i,"cl"),Z=itEl(i,"z");if(!K)return;
   const r=has?catCheck(x.c,x.cl,x.z):{k:false,c:false,z:false,o:null};
   const w=(el,on,t)=>{if(!el)return;el.classList.toggle("catw",!!on);if(on)el.title=t;else if(el===K)el.title=r.o&&r.o.n?r.o.n:"";else el.removeAttribute("title")};
-  w(K,r.k,"الكود غير موجود في سيستم الشركة (ربما صنف جديد)");w(C,r.c,"هذا اللون غير موجود لهذا الكود في السيستم");w(Z,r.z,"هذا المقاس غير موجود لهذا الكود واللون في السيستم");
+  w(K,r.k,"الكود غير موجود في نظام الشركة (ربما صنف جديد)");w(C,r.c,"هذا اللون غير موجود لهذا الكود في النظام");w(Z,r.z,"هذا المقاس غير موجود لهذا الكود واللون في النظام");
   if(r.k)nw++;else if(r.c||r.z)bad++});
  let n=g("po-itw");const bx=g("po-itbx");if(!n&&bx){n=document.createElement("div");n.id="po-itw";n.className="it-w";n.setAttribute("role","status");const tw=bx.querySelector(".it-tw");if(tw)tw.insertAdjacentElement("afterend",n)}
- if(n){const P=[];if(nw)P.push(`${nw} ${nw===1?"كود غير موجود":"أكواد غير موجودة"} في سيستم الشركة (صنف جديد؟)`);if(bad)P.push(`${bad} ${bad===1?"سطر فيه":"أسطر فيها"} لون أو مقاس غير مسجّل لهذا الكود`);n.hidden=!P.length;n.textContent=P.length?"⚠️ "+P.join(" · ")+". مُعلَّمة بالأصفر، ويمكنك الحفظ.":""}
+ if(n){const P=[];if(nw)P.push(`${nw} ${nw===1?"كود غير موجود":"أكواد غير موجودة"} في نظام الشركة (صنف جديد؟)`);if(bad)P.push(`${bad} ${bad===1?"سطر فيه":"أسطر فيها"} لون أو مقاس غير مسجّل لهذا الكود`);n.hidden=!P.length;n.textContent=P.length?"⚠️ "+P.join(" · ")+". مُعلَّمة بالأصفر، ويمكنك الحفظ.":""}
 }
 const itMarkLater=()=>{clearTimeout(MKT);MKT=setTimeout(itMark,150)};
 // الكود اتكتب/اتغيّر: نكتبه زي السيستم، ولو ليه لون واحد أو مقاس واحد والخانة فاضية نملاها

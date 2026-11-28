@@ -166,7 +166,7 @@ function openM(h){const m=box();m.innerHTML=`<div class="k">${h}</div>`;m.classN
 function closeM(){const m=g("clm");if(m){m.className="cl-m";m.innerHTML=""}busy=false}
 const planOf=k=>{const p=weekPlan(satOf(fromKey(k))).find(x=>x.k===k);return p||{k,as:[],rec:C[k]}};
 const who=()=>({e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60)});
-const err=async e=>{const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w],"er")};
+const err=async e=>{const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w],"er")};
 // التقييم: مين نضّف فعلاً (المكلّفين متعلّم عليهم) + النجوم + ملاحظة
 function evForm(k){
  const p=planOf(k),r=p.rec||{},did=r.st==="done"&&Array.isArray(r.ws)?r.ws:(r.st==="miss"?[]:p.as);ST=N(r.r)||0;

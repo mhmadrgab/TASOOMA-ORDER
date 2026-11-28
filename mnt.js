@@ -152,7 +152,7 @@ function form(){
  openM(`<h3>➕ طلب صيانة جديد</h3>
  ${wh?`<label>الجهة *</label><select id="mt-fb"><option value="المستودع">🏭 المستودع</option>${brs.map(b=>`<option>${E(b)}</option>`).join("")}</select>`:""}
  <label>نوع العطل *</label><div class="cats" id="mt-cats">${CATS.map(([c,i])=>`<button type="button" data-c="${E(c)}" class="${c===cat?"on":""}">${i} ${E(c)}</button>`).join("")}</div>
- <label>الشيء المطلوب صيانته *</label><input id="mt-it" maxlength="100" placeholder="مثلاً: مكيف الصالة، باب المخزن، لمبة الواجهة">
+ <label>الشيء المطلوب صيانته *</label><input id="mt-it" maxlength="100" placeholder="مثلاً: مكيف الصالة، باب المخزن، مصباح الواجهة">
  <label>وصف المشكلة</label><textarea id="mt-ds" maxlength="1000" placeholder="اكتب ما الذي يحدث بالضبط"></textarea>
  <label>الأولوية</label><div class="pr" id="mt-pr">${Object.entries(PRI).map(([k,[l,c]])=>`<button type="button" data-p="${k}" class="${k===pri?"on":""}" ${k===pri?`style="background:${c}"`:""}>${l}</button>`).join("")}</div>
  <label>صور المشكلة أو ملفات (اختياري)</label><div id="mt-mp"></div>
@@ -174,15 +174,15 @@ async function save(){
  const ref=doc(X.db,"mnt",MDRAFT);
  const d={br,brn:brn.slice(0,40),no:`M-${br}-${p(dd.getMonth()+1)}${p(dd.getDate())}-${p(dd.getHours())}${p(dd.getMinutes())}`,ts,dt:dd.toLocaleDateString("en-CA"),cat,item,pri,st:wh?"ok":"new",by:{e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60)},src:wh?"eng":"br"};
  if(desc)d.desc=desc;if(IMS.length||PDFS.length)d.img=1;
- const btn=document.querySelector('[data-mt="save"]');busy=true;if(btn){btn.disabled=true;btn.textContent="⏳ جاري الإرسال..."}
+ const btn=document.querySelector('[data-mt="save"]');busy=true;if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ الإرسال..."}
  try{const b=writeBatch(X.db);b.set(ref,d);if(IMS[0])b.set(doc(X.db,"mntimg",ref.id),{img:IMS[0]});await withTimeout(b.commit(),20000);
   let bad=0;if(EXTRA.length){if(btn)btn.textContent=`⏳ رفع المرفقات (${IMS.length+PDFS.length})...`;bad=await saveExtras(X.db,"mntimg",ref.id,EXTRA)}
   if(X.ping)X.ping([ref.id]);busy=false;MDRAFT=null;
   X.toast(bad?`أُرسل الطلب، لكن تعذّر رفع ${bad} من الصور`:wh?(br==="WH"?"✅ فُتح طلب صيانة باسم المستودع":"✅ فُتح طلب الصيانة للفرع"):"✅ أُرسل طلب الصيانة للمهندس",bad?"er":undefined);
   if(wh)closeM();else openBranch();
  }catch(e){
-  try{const s=await withTimeout(getDoc(ref),8000);if(s.exists()){busy=false;MDRAFT=null;if(X.ping)X.ping([ref.id]);X.toast(EXTRA.length?"✅ أُرسل الطلب (الاتصال كان بطيئاً). لو الصور الإضافية ناقصة أضفها من الطلب":"✅ أُرسل طلب الصيانة");if(wh)closeM();else openBranch();return}}catch(x){}
-  busy=false;if(btn){btn.disabled=false;btn.textContent="إرسال الطلب"}const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w],"er")}
+  try{const s=await withTimeout(getDoc(ref),8000);if(s.exists()){busy=false;MDRAFT=null;if(X.ping)X.ping([ref.id]);X.toast(EXTRA.length?"✅ أُرسل الطلب (الاتصال كان بطيئاً). إذا نقصت الصور الإضافية فأضفها من الطلب":"✅ أُرسل طلب الصيانة");if(wh)closeM();else openBranch();return}}catch(x){}
+  busy=false;if(btn){btn.disabled=false;btn.textContent="إرسال الطلب"}const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w],"er")}
 }
 // المهندس: اعتماد/تعديل الموعد
 function apForm(id){const r=A.get(id);if(!r)return;const pl=r.plan||{};
@@ -194,7 +194,7 @@ function apForm(id){const r=A.get(id);if(!r)return;const pl=r.plan||{};
 async function upd(id,patch,okMsg){
  if(busy)return false;busy=true;
  try{await withTimeout(updateDoc(doc(X.db,"mnt",id),{...patch,upd:Date.now()}),15000);busy=false;if(X.ping)X.ping([id]);X.toast(okMsg);return true}
- catch(e){busy=false;const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما الطلب تغيّر أو القواعد لم تتحدّث":FAIL_MSG[w],"er");return false}
+ catch(e){busy=false;const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما الطلب تغيّر أو القواعد لم تُحدَّث":FAIL_MSG[w],"er");return false}
 }
 const who=()=>({e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60)});
 async function apSave(id){const r=A.get(id);if(!r)return;

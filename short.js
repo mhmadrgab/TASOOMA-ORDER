@@ -1,7 +1,7 @@
 // 🛒 تحليل النواقص + 📊 التقرير الأسبوعي (نوفمبر 2026، طلب محمد)
 // النواقص: كل صنف المستودع علّمه "غير متوفر" (rows[].na) في آخر 30 يوم، متجمّع بالكود+اللون+المقاس.
-//   لو اتعلّم 3 مرات أو أكتر في آخر 14 يوم ومحدش علّم "اتعمل طلب شراء" بعدها ← "🛒 محتاج طلب شراء" (نفس حساب السيرفر shortages()).
-//   buy/{key} = {k,c,z,at,by,n} لما حد يدوس "اتعمل طلب شراء".
+//   لو اتعلّم 3 مرات أو أكتر في آخر 14 يوم ومحدش علّم "أُنشئ طلب الشراء" بعدها ← "🛒 يحتاج طلب شراء" (نفس حساب السيرفر shortages()).
+//   buy/{key} = {k,c,z,at,by,n} لما حد يدوس "أُنشئ طلب الشراء".
 // التقرير الأسبوعي: نافذة في اللوحة (آخر 7 أيام) + "حفظ PDF"، بتتفتح من الإشعار (admin.html?rep=week) أو من زرار في لوحة الأداء.
 //   cfg/weekly = {to:[إيميلات]} مين يوصله الإشعار يوم الخميس (المالك بيختار من تبويب الموظفين).
 import {collection,doc,setDoc,onSnapshot} from "./fb.js";
@@ -42,12 +42,12 @@ export function shortList(){
 // ---------- لوحة النواقص (فوق تبويب الطلبات) ----------
 export function shortView(){
   if(!X)return "";const L=shortList();if(!L.length)return "";const hot=L.filter(o=>o.hot);
-  return `${hot.length?`<div class="sh-ban" data-shopen><span style="font-size:26px">🛒</span><div><b>${hot.length} كود محتاج طلب شراء</b><div style="font-size:13px">${hot.slice(0,3).map(o=>`<bdi dir="ltr">${E(label(o))}</bdi> (${o.n14}×)`).join(" · ")}</div></div><span>عرض التفاصيل</span></div>`:""}
+  return `${hot.length?`<div class="sh-ban" data-shopen><span style="font-size:26px">🛒</span><div><b>${hot.length} كود يحتاج طلب شراء</b><div style="font-size:13px">${hot.slice(0,3).map(o=>`<bdi dir="ltr">${E(label(o))}</bdi> (${o.n14}×)`).join(" · ")}</div></div><span>عرض التفاصيل</span></div>`:""}
   <details class="pan sh-p" id="shp" ${open?"open":""}><summary>🛒 تحليل النواقص غير المتوفرة (آخر 30 يوماً) · ${L.length} صنف</summary>
-  <p class="off" style="font-size:13px;margin:6px 0 0">كل صنف علّمه المستودع "غير متوفر" في الطلبات. إذا تكرّر ${MIN} مرات أو أكثر خلال ${WIN} يوماً يظهر "محتاج طلب شراء"، ويصلك في ملخّص اليوم.</p>
+  <p class="off" style="font-size:13px;margin:6px 0 0">كل صنف علّمه المستودع "غير متوفر" في الطلبات. إذا تكرّر ${MIN} مرات أو أكثر خلال ${WIN} يوماً يظهر "يحتاج طلب شراء"، ويصلك في ملخّص اليوم.</p>
   <div class="tw"><table class="sh-t"><thead><tr><th>الصنف</th><th>مرات غير متوفر</th><th>الكمية المطلوبة</th><th>الفروع</th><th>آخر مرة</th><th></th></tr></thead><tbody>
   ${L.map(o=>`<tr class="${o.hot?"hot":""}"><td class="k">${E(label(o))}</td><td><b>${o.n}</b>${o.n14!==o.n?` <small class="off">(${o.n14} آخر ${WIN} يوم)</small>`:""}</td><td>${fmt(o.q)}</td><td style="font-size:13px">${[...o.brs].slice(0,4).map(b=>`<bdi dir="ltr">${E(b)}</bdi>`).join("، ")}${o.brs.size>4?` +${o.brs.size-4}`:""}</td><td style="font-size:13px">${new Date(o.last).toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"})}</td>
-   <td>${o.hot?`<span class="sh-tag">🛒 محتاج طلب شراء</span>${X.canBuy?` <button class="bt s" data-shbuy="${E(key(o))}" type="button">✔ اتعمل طلب شراء</button>`:""}`:o.bought?`<span class="sh-ok">✔ طلب شراء · ${E(o.bought.n||"")}</span>`:""}</td></tr>`).join("")}</tbody></table></div></details>`;
+   <td>${o.hot?`<span class="sh-tag">🛒 يحتاج طلب شراء</span>${X.canBuy?` <button class="bt s" data-shbuy="${E(key(o))}" type="button">✔ أُنشئ طلب الشراء</button>`:""}`:o.bought?`<span class="sh-ok">✔ طلب شراء · ${E(o.bought.n||"")}</span>`:""}</td></tr>`).join("")}</tbody></table></div></details>`;
 }
 // ---------- التقرير الأسبوعي ----------
 function weekData(){
@@ -71,7 +71,7 @@ function weekBody(w,print){
   ${w.T.length?`<p>🔄 ${w.T.length} تحويل بين الفروع</p>`:""}
   <h4>🏬 أكثر الفروع طلباً</h4>${tb(["الفرع","طلبات","قطع"],w.per.slice(0,8).map(([b,v])=>`<tr><td><bdi dir="ltr">${E(b)}</bdi></td><td>${v.n}</td><td>${fmt(v.p)}</td></tr>`))}
   <h4>📦 أكثر الأكواد طلباً</h4>${tb(["الكود","الكمية"],w.codes.slice(0,10).map(([c,q])=>`<tr><td><bdi dir="ltr">${E(c)}</bdi></td><td>${fmt(q)}</td></tr>`))}
-  <h4>🛒 الأصناف غير المتوفرة هذا الأسبوع${w.sh.filter(o=>o.hot).length?` · ${w.sh.filter(o=>o.hot).length} محتاج طلب شراء`:""}</h4>${tb(["الصنف","مرات","الكمية","الحالة"],w.sh.slice(0,12).map(o=>`<tr><td><bdi dir="ltr">${E(label(o))}</bdi></td><td>${o.n}</td><td>${fmt(o.q)}</td><td>${o.hot?"محتاج طلب شراء":o.bought?"اتعمل طلب شراء":""}</td></tr>`))}
+  <h4>🛒 الأصناف غير المتوفرة هذا الأسبوع${w.sh.filter(o=>o.hot).length?` · ${w.sh.filter(o=>o.hot).length} يحتاج طلب شراء`:""}</h4>${tb(["الصنف","مرات","الكمية","الحالة"],w.sh.slice(0,12).map(o=>`<tr><td><bdi dir="ltr">${E(label(o))}</bdi></td><td>${o.n}</td><td>${fmt(o.q)}</td><td>${o.hot?"يحتاج طلب شراء":o.bought?"أُنشئ طلب الشراء":""}</td></tr>`))}
   <h4>🎁 الهدايا والعينات</h4>${tb(["مسجّلة","معتمدة","قطع (صافي)","بانتظار الاعتماد","مرفوضة"],[`<tr><td>${w.G.length}</td><td>${w.gOk.length}</td><td>${fmt(w.gPcs)}</td><td>${w.G.filter(r=>r.st==="pend").length}</td><td>${w.G.filter(r=>r.st==="no").length}</td></tr>`])}`;
 }
 export function openWeek(){
@@ -83,7 +83,7 @@ function printWeek(){const w=weekData();printStmt(`<div class="st"><div class="p
 // ---------- مين يوصله التقرير (المالك، تبويب الموظفين) ----------
 export function weeklyCfgView(){
   if(!X||!X.owner)return "";const ppl=[{e:X.ownerEmail,n:X.root===false?"الأدمن":"أنت (الأدمن)"},...STF.filter(s=>s.enabled&&(s.admin||s.v)).map(s=>({e:s.id,n:s.name||s.id}))];
-  return `<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">📊 التقرير الأسبوعي</h3><p class="off" style="margin:0 0 10px;font-size:13px">كل خميس الساعة 7 مساءً يصل إشعار "التقرير الأسبوعي جاهز" للأشخاص المحدّدين فقط، ويفتح التقرير ويقدر يحفظه PDF.</p>
+  return `<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">📊 التقرير الأسبوعي</h3><p class="off" style="margin:0 0 10px;font-size:13px">كل خميس الساعة 7 مساءً يصل إشعار "التقرير الأسبوعي جاهز" للأشخاص المحدّدين فقط، ويفتح التقرير ويمكنه حفظه PDF.</p>
   <div style="display:flex;flex-wrap:wrap;gap:10px">${ppl.map(p=>`<label style="display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer"><input type="checkbox" data-wkto="${E(p.e)}" ${WK.includes(p.e)?"checked":""}> <b>${E(p.n)}</b> <small class="off" dir="ltr">${E(p.e)}</small></label>`).join("")}</div>
   <button class="bt s" type="button" data-wropen style="margin-top:10px">👁 معاينة التقرير</button></div>`;
 }

@@ -68,7 +68,7 @@ async function save(type){
  const IMS=PKL?PKL.imgs():[],PDFS=PKL?PKL.files():[],NEW=IMS.length+PDFS.length,keep=!!(edit&&(edit.img||edit.att)),addOnly=keep&&!X.owner&&NEW>0,replace=NEW>0&&!addOnly;
  // replace = الصور الجديدة مكان القديمة (تسجيل جديد، أو المالك، أو مفيش صورة قبل كده) / addOnly = صور زيادة بعد الموجودة
  const amt=Math.round(N(toEn(g("fa").value))*100)/100;
- if(!(amt>0)||amt>10000000){X.toast("اكتب مبلغ صحيح");return}
+ if(!(amt>0)||amt>10000000){X.toast("اكتب مبلغاً صحيحاً");return}
  const ex=type==="exp",car=ex?g("fcar").value:"",c=(X.cars?X.cars():[]).find(x=>x.id===car);
  let cat=ex?g("fcat").value:"عهدة";
  if(ex&&cat==="__new"){cat=String(g("fcatn").value||"").replace(/\s+/g," ").trim().slice(0,40);
@@ -77,7 +77,7 @@ async function save(type){
   const ex0=allCats().find(x=>x.toLowerCase()===cat.toLowerCase());
   if(ex0)cat=ex0;
   else if(XC.length>=40){X.toast("وصلت للحد الأقصى من البنود (40)");return}
-  else{try{await setDoc(doc(X.db,"cfg","cus"),{cats:XC.concat([cat]),at:Date.now()});XC=XC.concat([cat])}catch(x){X.toast("تعذر حفظ البند الجديد. ربما القواعد (Rules) لم تتحدّث بعد","er");return}}}
+  else{try{await setDoc(doc(X.db,"cfg","cus"),{cats:XC.concat([cat]),at:Date.now()});XC=XC.concat([cat])}catch(x){X.toast("تعذر حفظ البند الجديد. ربما القواعد (Rules) لم تُحدَّث بعد","er");return}}}
  const d={br:"WH",type,amt,cat,dt:g("fdt").value||today(),st:"approved",ts:edit?edit.ts:Date.now()};
  const note=g("fnote").value.trim().slice(0,300);d.note=note;
  if(ex){d.inv=g("finv").value.trim().slice(0,60);d.car=car;d.carn=c?c.name+(c.plate?" "+c.plate:""):""}
@@ -115,7 +115,7 @@ function adjForm(){
  const k=cur();if(!k.last)return;mode="adj";
  const m=box();m.className="cm on";
  m.innerHTML=`<div class="ck2"><h3>✏️ تصحيح الرصيد الافتتاحي</h3>
- <p class="off" style="margin:0 0 6px">الرصيد الحالي: <b dir="ltr">${fmt(k.opening)}</b> (رصيد الفترة المقفولة <bdi dir="ltr">${E(k.last.no||"")}</bdi>)</p>
+ <p class="off" style="margin:0 0 6px">الرصيد الحالي: <b dir="ltr">${fmt(k.opening)}</b> (رصيد الفترة المُقفلة <bdi dir="ltr">${E(k.last.no||"")}</bdi>)</p>
  <label>الرصيد الافتتاحي الصحيح</label><input id="adn" type="text" inputmode="decimal" placeholder="0.00" autocomplete="off" value="${E(k.opening)}">
  <label>سبب التصحيح *</label><input id="adt" type="text" maxlength="200" placeholder="مثلاً: المبلغ المستلم كان 5,000 وليس 50,000">
  <p class="off" style="margin:8px 0 0;font-size:13px">يُسجَّل التصحيح بالقيمة القديمة والجديدة واسم من صحّحه، ويتغيّر رصيد العهدة الحالي بفرق المبلغ.</p>
@@ -132,7 +132,7 @@ async function adjSave(){
  const old=Math.round(N(s.bal)*100)/100,adj=(Array.isArray(s.adj)?s.adj:[]).slice(-9).concat([{at:Date.now(),from:old,to:nv,note}]);
  if(!confirm("تصحيح الرصيد الافتتاحي من "+fmt(old)+" إلى "+fmt(nv)+"؟"))return;
  await updateDoc(doc(X.db,"settlements",s.id),{bal:nv,adj});
- closeM();X.toast("✅ اتصحّح الرصيد الافتتاحي إلى "+fmt(nv));
+ closeM();X.toast("✅ صُحِّح الرصيد الافتتاحي إلى "+fmt(nv));
 }
 // ↩️ (v189، 21 نوفمبر 2026، محمد: «عملت إقفال واكتشفت أخطاء، ينفع نرجع نعدّلها؟») إعادة فتح آخر إقفال فقط:
 // حركاته ترجع للفترة المفتوحة (تتعدّل وتُحذف ويُضاف عليها)، والإقفال نفسه لا يُمسح بل يُعلَّم st:"reopened" مع السبب ومن فتحه (يبقى في السجل).
@@ -151,7 +151,7 @@ async function roSave(){
  const k=cur(),s=k.last;if(!s)return;const note=String(g("rot").value||"").trim().slice(0,200);
  if(!note){X.toast("اكتب سبب إعادة الفتح");g("rot").focus();return}
  const L=LA.filter(e=>e.sid===s.id);
- if(!confirm("إعادة فتح الإقفال "+(s.no||"")+"؟\n"+fmt(L.length)+" حركة ترجع قابلة للتعديل، والرصيد الافتتاحي يرجع لما قبل هذا الإقفال."))return;
+ if(!confirm("إعادة فتح الإقفال "+(s.no||"")+"؟\n"+fmt(L.length)+" حركة تعود قابلة للتعديل، والرصيد الافتتاحي يعود إلى ما قبل هذا الإقفال."))return;
  // الحركات أولاً ثم علامة الإقفال في آخر دفعة: لو انقطع النت في المنتصف يبقى الإقفال كما هو والزر يكمل ما بقي
  const ro={at:Date.now(),note,bal:Math.round(N(s.bal)*100)/100,cnt:L.length};
  for(let i=0;i<L.length||i===0;i+=399){const bt=writeBatch(X.db),part=L.slice(i,i+399);part.forEach(e=>bt.update(doc(X.db,"ledger",e.id),{sid:deleteField()}));if(i+399>=L.length)bt.update(doc(X.db,"settlements",s.id),{st:"reopened",ro});await bt.commit();if(i+399>=L.length)break}

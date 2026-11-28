@@ -519,9 +519,9 @@ async function save(){
   if(X.mode==="branch")openBranch();else{MINE.set(ref.id,{...d,id:ref.id});closeM();viewGift(ref.id);if(X.redraw)X.redraw()}
  }catch(e){
   if(!edit&&GDRAFT){try{const id=GDRAFT,s=await withTimeout(getDoc(doc(X.db,"gifts",id)),8000);if(s.exists()){GDRAFT=null;if(X.ping)X.ping([id]);
-   X.toast(EXTRA.length?"سُجّلت ✅ (الاتصال كان بطيئاً). لو المرفقات الإضافية ناقصة افتحها وأضفها":"سُجّلت ✅ وبانتظار اعتماد مدير التسويق");
+   X.toast(EXTRA.length?"سُجّلت ✅ (الاتصال كان بطيئاً). إذا كانت المرفقات الإضافية ناقصة افتحها وأضفها":"سُجّلت ✅ وبانتظار اعتماد مدير التسويق");
    if(X.mode==="branch")openBranch();else{MINE.set(id,Object.assign({id},s.data()));closeM();viewGift(id);if(X.redraw)X.redraw()}return}}catch(x){}}
-  if(btn){btn.disabled=false;btn.textContent=edit?"💾 حفظ التعديل":"✅ تسجيل"}const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w],"er")}
+  if(btn){btn.disabled=false;btn.textContent=edit?"💾 حفظ التعديل":"✅ تسجيل"}const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w],"er")}
 }
 // ---------- الاعتماد / الرفض ----------
 async function decide(id,ok,rt){
@@ -599,13 +599,13 @@ async function loadAcc(id,open){
 async function accSave(id){
  if(!ACC||!canAcc())return;if(ACC.busy()){X.toast("انتظر حتى تنتهي الصور");return}
  const IMS=ACC.imgs().filter(s=>JPEG.test(s)).concat(ACC.files());if(!IMS.length){X.toast("اختر صورة أو ملفاً واحداً على الأقل");return}
- const btn=document.querySelector('[data-gf="accsave"]');if(btn){btn.disabled=true;btn.textContent="⏳ جاري الرفع..."}
+ const btn=document.querySelector('[data-gf="accsave"]');if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ الرفع..."}
  const start=ACCL.reduce((m,x)=>Math.max(m,x.k),0)+1,nm=String(X.me.n||X.me.e||"").slice(0,60);let ok=0,bad=0,denied=false;
  for(let k=0;k<IMS.length;k++){const n=start+k;if(n>10){bad+=IMS.length-k;break}
   try{await withTimeout(putAtt(X.db,"giftimg",id,"a",n,IMS[k],{n:nm,at:Date.now(),e:meE()}),150000);ok++}/* (v264) e = بريد اللي رفع: علشان يقدر يمسحه */// الملف: أجزاؤه في af ثم رأسه في a
   catch(e){bad++;if((await failReason(e))==="denied")denied=true}}
  if(!bad)X.toast("📎 تم إرفاق المرفقات ✅");
- else X.toast(denied&&!ok?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":"تعذّر رفع بعض المرفقات، حاول مرة أخرى","er");
+ else X.toast(denied&&!ok?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":"تعذّر رفع بعض المرفقات، حاول مرة أخرى","er");
  loadAcc(id,false);
 }
 // 🗑 (v264) المحاسب يمسح مرفقه الغلط (محمد): اللي رفعه (e = بريده) طول ما الهدية لسه ماتسوّتش، أو خلال 24 ساعة من الرفع بعدها. المالك أي وقت.
@@ -648,7 +648,7 @@ async function retSave(id){
  const rb={e:X.me.e,n:by,at:Date.now(),q,lines};if(note)rb.note=note;
  try{await withTimeout(updateDoc(doc(X.db,"gifts",id),{rb}),15000);
   if(X.ping)X.ping([id]);X.toast("↩️ سُجّل رجوع العينة، وأُبلغ المحاسب");if(X.mode==="branch")openBranch();else{closeM();if(X.redraw)X.redraw()}}
- catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w])}
+ catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w])}
 }
 // ---------- التسوية (المحاسب) ----------
 async function settle(id,el){
@@ -657,12 +657,12 @@ async function settle(id,el){
  const inp=near||[...document.querySelectorAll("[data-gfref]")].find(x=>x.dataset.gfref===id&&x.value.trim())||[...document.querySelectorAll("[data-gfref]")].find(x=>x.dataset.gfref===id),ref=String(inp&&inp.value||"").trim().slice(0,60);
  if(!ref){X.toast("اكتب رقم أو مرجع السند في النظام أولاً");if(inp)inp.focus();return}
  const dup=all().find(x=>x.id!==id&&x.sa&&String(x.sa.ref||"").trim().toLowerCase()===ref.toLowerCase());
- if(dup&&!confirm(`⚠️ المرجع ${ref} مستخدم قبل كده في هدية ${dup.no} (${dup.brn||brName(dup.br)}).\n\nمتأكد إنه نفس المرجع؟`))return;
+ if(dup&&!confirm(`⚠️ المرجع ${ref} مستخدم من قبل في هدية ${dup.no} (${dup.brn||brName(dup.br)}).\n\nهل أنت متأكد أنه المرجع نفسه؟`))return;
  if(waitRet(r)&&!confirm(`العينة ${r.no} لم ترجع بعد. تسويتها الآن كاملة (${N(r.pcs)} قطعة)؟\n\nالأفضل الانتظار حتى ترجع وتسوية الصافي فقط.`))return;
- if(!confirm(`تسوية ${r.no} (${r.brn||brName(r.br)} · الصافي ${net(r)} قطعة${r.rb?` بعد رجوع ${retQ(r)}`:""}) بمرجع ${ref}؟\nسيصل الفرع إشعار بأنها خُصمت من مخزونه.`))return;
+ if(!confirm(`تسوية ${r.no} (${r.brn||brName(r.br)} · الصافي ${net(r)} قطعة${r.rb?` بعد رجوع ${retQ(r)}`:""}) بمرجع ${ref}؟\nسيصل إلى الفرع إشعار بأنها خُصمت من مخزونه.`))return;
  const sa={e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60),at:Date.now(),ref,net:net(r)};
  try{await withTimeout(updateDoc(doc(X.db,"gifts",id),{st:"set",sa,sm:ymOf(r.ts)}),15000);L.delete(id);OLD.set(id,{...r,st:"set",sa,sm:ymOf(r.ts)});if(X.ping)X.ping([id]);X.toast("🧾 تمت التسوية، وأُبلغ الفرع");{const m=g("gfm");if(m&&m.dataset.v==="view")closeM()}if(X.redraw)X.redraw()}
- catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w])}
+ catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w])}
 }
 // ---------- السند ----------
 async function showImg(id){
@@ -688,7 +688,7 @@ function printReport(){
 }
 function csv(){
  const rs=reportRows(),q=v=>{const s=String(v==null?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
- const head=["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","فيه سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"];
+ const head=["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","يوجد سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"];
  const lines=rs.map(r=>[r.dt,new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),r.brn||brName(r.br),r.no,r.to&&r.to.n,r.to&&r.to.ph?`="${r.to.ph}"`:"",r.why,r.note,itemsTxt(r),N(r.pcs),(STL[r.st]||"").replace(/^\S+\s/,""),r.by&&r.by.n,r.ap&&r.ap.n,r.ap&&r.ap.at?new Date(N(r.ap.at)).toLocaleString("en-GB"):"",r.st==="no"&&r.ap?r.ap.note:"",r.img?"نعم":"لا",r.sa?r.sa.ref:"",r.sa?r.sa.n:"",r.sa&&r.sa.at?new Date(N(r.sa.at)).toLocaleString("en-GB"):"",r.rt===true?"نعم":r.rt===false?"لا":"",r.rb?retQ(r):"",isAp(r)?net(r):"",isSample(r)?"عينة":"هدية"].map(q).join(","));
  const blob=new Blob(["﻿"+[head.join(","),...lines].join("\r\n")],{type:"text/csv;charset=utf-8"});
  const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=`tasooma-${KIND==="s"?"samples":"gifts"}-${F.br||"all"}-${F.from}-${F.to}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);

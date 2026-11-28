@@ -4,7 +4,7 @@
 // ألوان الرسم (ذهبي = طلبات، تركواز = سُلِّم) متجرّبة لعمى الألوان في الوضع الفاتح والغامق.
 let X=null,PER="7",SEEN={};
 try{PER=localStorage.getItem("dz_per")||"7"}catch(e){}
-const PERS=[["1","اليوم"],["7","آخر 7 أيام"],["30","آخر 30 يوم"]];
+const PERS=[["1","اليوم"],["7","آخر 7 أيام"],["30","آخر 30 يوماً"]];
 const H=36e5,D=864e5,N=x=>Number.isFinite(+x)?+x:0;
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Math.round(n).toLocaleString("en-US");
@@ -175,7 +175,7 @@ export function dashView(R){
   const lbl=(PERS.find(p=>p[0]===PER)||PERS[1])[1];
   // المراحل حالياً (مهما كان تاريخ الطلب)
   const stage=(st,icon,name,k)=>{const L=RQ.filter(r=>r.st===st),old=L.length?Math.min(...L.map(r=>st==="new"?N(r.ts):st==="prep"?(N(r.prep&&r.prep.at)||N(r.ts)):st==="go"?(N(r.dep)||N(r.ts)):(dlvAt(r)||N(r.ts)))):0;
-    return `<button class="dz-st" data-s="${st}" type="button" style="--k:var(${k})" aria-label="${E(name)}: ${L.length}"><span class="ic">${icon}</span><b><span ${cu("st"+st,L.length)}>${fmt(L.length)}</span></b><span class="nm">${E(name)}</span><small>${L.length?"أقدم واحد منذ "+dur(now-old):"لا يوجد"}</small></button>`};
+    return `<button class="dz-st" data-s="${st}" type="button" style="--k:var(${k})" aria-label="${E(name)}: ${L.length}"><span class="ic">${icon}</span><b><span ${cu("st"+st,L.length)}>${fmt(L.length)}</span></b><span class="nm">${E(name)}</span><small>${L.length?"أقدمها منذ "+dur(now-old):"لا يوجد"}</small></button>`};
   // يوماً بيوم: طلبات اتعملت (ذهبي) مقابل سُلِّمت (تركواز)
   const days=Math.max(7,+PER),d0=midnight(now)-(days-1)*D,rows=[];
   for(let i=0;i<days;i++){const a=d0+i*D,b=a+D;rows.push({a,n:RQ.filter(r=>N(r.ts)>=a&&N(r.ts)<b).length,d:RQ.filter(r=>{const t=dlvAt(r);return t>=a&&t<b}).length})}
@@ -197,7 +197,7 @@ export function dashView(R){
   requestAnimationFrame(countUp);setTimeout(countUp,50);// (الاتنين: لو الفريمات واقفة؛ countUp مابيشتغلش مرتين على نفس الرقم)
   return `<section class="dz" aria-label="لوحة الأداء">
   <div class="dz-hd"><h2>📊 لوحة الأداء <small>${E(lbl)}</small></h2><div class="dz-per" role="group" aria-label="الفترة">${PERS.map(([k,n])=>`<button type="button" data-dp="${k}" class="${PER===k?"on":""}" aria-pressed="${PER===k}">${n}</button>`).join("")}</div></div>
-  <div class="dz-sum">${C.length?`${sum("k1","🧾",C.length,"طلب")}${sum("k2","🏬",brs,"فرع قدّموا طلبات")}${sum("k3","📦",pcs,"قطعة")}${stg("⏰","حتى يبدأ التجهيز",tPrep,"من وصول الطلب إلى المستودع حتى يضغط أحدهم \"بدء التجهيز\"")}${stg("🧰","التجهيز حتى خروج السائق",tWait,"من \"بدء التجهيز\" حتى يبدأ السائق الرحلة بالطلب (التجهيز نفسه + انتظار السائق)")}${stg("🚚","الطريق",tRoad,"من خروج السائق حتى يسلّم للفرع")}`:`<span>💤 لم يتم إنشاء طلبات ${PER==="1"?"اليوم":"في هذه الفترة"} لا يزال</span>`}</div>
+  <div class="dz-sum">${C.length?`${sum("k1","🧾",C.length,"طلب")}${sum("k2","🏬",brs,"فرع قدّمت طلبات")}${sum("k3","📦",pcs,"قطعة")}${stg("⏰","حتى يبدأ التجهيز",tPrep,"من وصول الطلب إلى المستودع حتى يضغط أحدهم \"بدء التجهيز\"")}${stg("🧰","التجهيز حتى خروج السائق",tWait,"من \"بدء التجهيز\" حتى يبدأ السائق الرحلة بالطلب (التجهيز نفسه + انتظار السائق)")}${stg("🚚","الطريق",tRoad,"من خروج السائق حتى يسلّم للفرع")}`:`<span>💤 لم يتم إنشاء طلبات ${PER==="1"?"اليوم":"في هذه الفترة"} لا يزال</span>`}</div>
   <div class="dz-rings">
    ${ring("r1",ringC(p1),p1,"سُلِّمت",C.length?`${fmt(dl.length)} من ${fmt(C.length)} طلب`:"لا توجد طلبات في هذه الفترة")}
    ${ring("r2",ringC(p2),p2,"أكّدوا الاستلام",dl.length?`${fmt(rc.length)} من ${fmt(dl.length)} سُلِّم`:"لا يوجد تسليم بعد",pill(p2))}

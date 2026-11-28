@@ -218,7 +218,7 @@ export function initTasks(ctx){
  stopTasks();X=ctx;X.me={e:String(ctx.me&&ctx.me.e||"").toLowerCase(),n:String(ctx.me&&ctx.me.n||"").slice(0,60)};V=loadV();css();
  document.addEventListener("click",onClick);document.addEventListener("input",onInput);document.addEventListener("change",onChange);document.addEventListener("keydown",onKey);
  document.addEventListener("dragstart",onDrag);document.addEventListener("dragover",onOver);document.addEventListener("dragleave",onLeave);document.addEventListener("drop",onDrop);
- const err=()=>{if(X)X.toast("تعذّرت قراءة المهام. ربما لم تتحدّث القواعد بعد","er")};
+ const err=()=>{if(X)X.toast("تعذّرت قراءة المهام. ربما لم تُحدَّث القواعد بعد","er")};
  UN.push(onSnapshot(query(collection(X.db,"tasks"),where("st","in",["todo","doing"])),s=>{OPN=new Map();LOADED=true;s.docs.forEach(d=>OPN.set(d.id,Object.assign({id:d.id},d.data())));paint()},err));
  UN.push(onSnapshot(query(collection(X.db,"tasks"),where("dt",">=",Date.now()-DONE_DAYS*DAY)),s=>{DNE=new Map();s.docs.forEach(d=>{const v=d.data();if(v.st==="done")DNE.set(d.id,Object.assign({id:d.id},v))});paint()},()=>{}));
  UN.push(onSnapshot(collection(X.db,"whdir"),s=>{DIR=new Map();s.docs.forEach(d=>{const v=d.data()||{};if(v.n)DIR.set(String(d.id).toLowerCase(),{e:String(d.id).toLowerCase(),n:String(v.n)})});paint()},()=>{}));
@@ -274,7 +274,7 @@ function listHtml(L){
  return groupsOf(L.sort(sortT)).map(([k,n,a])=>`<div class="tkx-g"><h4${k==="late"?' class="late"':""}>${n} <b>${a.length}</b></h4><div class="tkx-ls">${a.map(rowHtml).join("")}</div></div>`).join("");
 }
 function emptyHtml(){
- const msg={today:"لا شيء لليوم. يومك فاضي 🎉",up:"لا مهام مجدولة",late:"لا مهام متأخرة. ممتاز",mine:"لا مهام لك الآن",all:"لا مهام بعد",done:"لا مهام منتهية في آخر 30 يوماً"}[V.l]||"";
+ const msg={today:"لا شيء لليوم. يومك فارغ 🎉",up:"لا مهام مجدولة",late:"لا مهام متأخرة. ممتاز",mine:"لا مهام لك الآن",all:"لا مهام بعد",done:"لا مهام منتهية في آخر 30 يوماً"}[V.l]||"";
  return `<div class="tkx-e"><b>✓</b>${E(msg)}<br><small>اكتب مهمة في الخانة بالأعلى واضغط Enter</small></div>`;
 }
 function boardHtml(L){
@@ -304,7 +304,7 @@ export function tkView(){
  const opt=(v,n,cur)=>`<option value="${E(v)}"${v===cur?" selected":""}>${E(n)}</option>`,whoOpts=dirL.map(p=>opt(p.e,p.n,V.who)).join("");
  return `<div class="tkx">
  <div class="tkx-hd"><h2>✅ المهام والتذكيرات</h2><div class="tkx-seg" role="tablist">${[["list","☰ قائمة"],["board","▦ لوحة"],["cal","📅 تقويم"]].map(([k,n])=>`<button type="button" data-tk="mode" data-v="${k}" class="${V.mode===k?"on":""}">${n}</button>`).join("")}</div></div>
- <div class="tkx-add"><span class="pl">＋</span><input id="tkq" maxlength="220" autocomplete="off" placeholder="مهمة جديدة… مثال: اتصل بالمورد بكرة 10ص #موردين !!"><button type="button" class="b p" data-tk="qadd">إضافة</button><button type="button" class="b" data-tk="new">تفاصيل…</button></div>
+ <div class="tkx-add"><span class="pl">＋</span><input id="tkq" maxlength="220" autocomplete="off" placeholder="مهمة جديدة… مثال: اتصل بالمورد غداً 10ص #موردين !!"><button type="button" class="b p" data-tk="qadd">إضافة</button><button type="button" class="b" data-tk="new">تفاصيل…</button></div>
  <div class="tkx-qp" id="tkqp"></div>
  <div class="tkx-sl">${LISTS.map(([k,n,ic])=>`<button type="button" data-tk="list" data-v="${k}" class="${V.l===k?"on":""}" style="--c:${col[k]}"><i>${ic}</i><b data-tzn="tkl:${k}">${cnt(k)}</b><span>${n}</span></button>`).join("")}</div>
  <div class="tkx-f">
@@ -349,7 +349,7 @@ async function quickAdd(){
  const id=gid();BUSY=true;
  try{await setDoc(doc(X.db,"tasks",id),d);el.value="";const qp=g("tkqp");if(qp)qp.innerHTML="";if(d.as.some(e=>e!==X.me.e))pg([id]);
   const here=inList(d,V.l)&&filt([d]).length;X.toast(here?"✓ أُضيفت المهمة":"✓ أُضيفت المهمة في «"+(d.du?"المجدولة":"الكل")+"»")}
- catch(e){X.toast("تعذّرت الإضافة. ربما لم تتحدّث القواعد بعد","er")}
+ catch(e){X.toast("تعذّرت الإضافة. ربما لم تُحدَّث القواعد بعد","er")}
  finally{BUSY=false;if(X.redraw)X.redraw();setTimeout(()=>{const q=g("tkq");if(q)q.focus()},30)}
 }
 function qPreview(){
@@ -399,7 +399,7 @@ function drawForm(){
  </div>
  <div class="sx"><div><label class="k">☑ قائمة فرعية</label><div class="v" id="tkf-cl"></div></div></div>
  <div class="sx"><div><label class="k">📎 المرفقات</label><div class="v"><div class="ax" id="tkf-ax"></div>${t&&ac||!t?`<div id="tkf-pk" style="width:100%"></div>`:""}</div></div></div>
- ${t?`<div class="sx"><div><label class="k">💬 التعليقات</label><div class="v"><div class="tkcms" id="tkf-cm"><p class="h">جاري التحميل…</p></div>
+ ${t?`<div class="sx"><div><label class="k">💬 التعليقات</label><div class="v"><div class="tkcms" id="tkf-cm"><p class="h">جارٍ التحميل…</p></div>
   <div class="tkcmw"><textarea id="tkf-cmt" rows="2" maxlength="1000" placeholder="اكتب تعليقاً… (يصل إشعار للمسؤولين ومن أنشأها)"></textarea><button type="button" class="b p" data-tk="cmsend">إرسال</button></div></div></div></div>`:""}
  ${t?`<p class="mt">أنشأها ${E(t.by&&t.by.n||"")} · ${E(dayLbl(t.ts))} ${E(t12(t.ts))}${t.dn?` · أنهاها ${E(t.dn.n||"")}`:""}${t.ld?` · آخر إنجاز ${E(t.ld.n||"")} ${E(dayLbl(t.ld.at))}`:""}${N(t.rc)?` · أُنجزت ${N(t.rc)} مرة`:""}${ed?"":` · <b>يمكنك تغيير الحالة والقائمة الفرعية والتعليق فقط</b>`}</p>`:""}
  <div class="ft">${t&&ed?`<button type="button" class="b del" data-tk="del">🗑 حذف</button>`:""}<span class="sp"></span><button type="button" class="b" data-tk="close">إلغاء</button>${ac?`<button type="button" class="b p" data-tk="save">${t?"حفظ":"إضافة المهمة"}</button>`:""}</div>
@@ -412,7 +412,7 @@ function drawParts(){
  if(!F)return;const ed=ED(),t=F._t,ac=!t||canAct(t);
  const st=g("tkf-st");if(st)st.innerHTML=STS.map(([k,n])=>`<button type="button" class="pp${F.st===k?" on":""}" data-tkf="st" data-v="${k}"${ac?"":" disabled"}>${n}</button>`).join("");
  const pr=g("tkf-pr");if(pr)pr.innerHTML=PRS.map(([k,n])=>`<button type="button" class="pp p${k}${F.pr===k?" on":""}" data-tkf="pr" data-v="${k}"${ed?"":" disabled"}>${k?"!".repeat(k)+" ":""}${n}</button>`).join("");
- const rm=g("tkf-rm");if(rm)rm.innerHTML=F.du?RMS.map(([k,n])=>`<button type="button" class="pp${F.rm.indexOf(k)>=0?" on":""}" data-tkf="rm" data-v="${k}"${ed?"":" disabled"}>${n}</button>`).join("")+`<p class="h">حتى 3 تذكيرات، تصل على موبايل المسؤولين (أو موبايلك لو بلا مسؤول). الدقة حتى 5 دقائق.</p>`:`<p class="h">حدّد موعداً أولاً لتضيف تذكيراً</p>`;
+ const rm=g("tkf-rm");if(rm)rm.innerHTML=F.du?RMS.map(([k,n])=>`<button type="button" class="pp${F.rm.indexOf(k)>=0?" on":""}" data-tkf="rm" data-v="${k}"${ed?"":" disabled"}>${n}</button>`).join("")+`<p class="h">حتى 3 تذكيرات، تصل على جوال المسؤولين (أو جوالك إن لم يُحدَّد مسؤول). الدقة حتى 5 دقائق.</p>`:`<p class="h">حدّد موعداً أولاً لتضيف تذكيراً</p>`;
  const as=g("tkf-as");if(as)as.innerHTML=(F.as.length?F.as.map(e=>`<span class="who"><span data-notr>${E(nameOf(e))}</span>${ed?`<button type="button" data-tkf="asx" data-v="${E(e)}" aria-label="إزالة">×</button>`:""}</span>`).join(""):`<span class="h" style="width:auto">بلا مسؤول (لك أنت)</span>`);
  const sa=g("tkf-asadd");if(sa)[...sa.options].forEach(o=>{if(o.value)o.hidden=F.as.indexOf(o.value)>=0});
  const cl=g("tkf-cl");if(cl){const k=F.cl.filter(c=>c.k).length;cl.innerHTML=(F.cl.length?`<div class="clb"><div class="tkbar"><i style="width:${Math.round(k/F.cl.length*100)}%"></i></div><small class="h">${k} من ${F.cl.length}</small></div>`:"")+
@@ -468,7 +468,7 @@ async function saveForm(){
   for(const f of files){if(n>10){bad++;continue}try{await putAtt(X.db,"tasks",id,"x",n,f)}catch(e){bad++}n++}
   if(ids.length)pg(ids);
   X.toast(bad?`حُفظت المهمة، وتعذّر رفع ${bad} من المرفقات`:t?"✓ حُفظت المهمة":"✓ أُضيفت المهمة",bad?"er":undefined);closeForm();
- }catch(e){X.toast("تعذّر الحفظ. ربما لم تتحدّث القواعد بعد","er");if(btn)btn.disabled=false}
+ }catch(e){X.toast("تعذّر الحفظ. ربما لم تُحدَّث القواعد بعد","er");if(btn)btn.disabled=false}
  finally{BUSY=false}
 }
 async function delTask(){

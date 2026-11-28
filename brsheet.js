@@ -166,7 +166,7 @@ async function pics(which,btn){
   if(which==="sig"){const s=isImg(pod.sig)?pod.sig:d.sig;if(isImg(s))L.push({src:s})}
   else{const s=isImg(pod.img)?pod.img:d.img;if(isImg(s))L.push({src:s});const ex=await loadExtras(X.db,"pods",r.id);ex.forEach(x=>L.push({src:x.src,nm:x.nm}))}
   if(L.length)zoomGallery(L,`${r.no||""} · ${which==="sig"?"التوقيع":"صور التسليم"}`,0);else X.toast("لا توجد مرفقات (ربما حُذفت)");
- }catch(e){X.toast(e&&e.code==="permission-denied"?"غير مسموح بعرض المرفقات. ربما القواعد (Rules) لم تتحدّث بعد":"تعذر تحميل المرفقات، تأكد من الإنترنت","er")}
+ }catch(e){X.toast(e&&e.code==="permission-denied"?"غير مسموح بعرض المرفقات. ربما القواعد (Rules) لم تُحدَّث بعد":"تعذر تحميل المرفقات، تأكد من الإنترنت","er")}
  btn.disabled=false;btn.textContent=t0;
 }
 document.addEventListener("click",e=>{

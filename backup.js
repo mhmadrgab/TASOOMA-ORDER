@@ -43,14 +43,14 @@ async function runAll(ctx){
   if(first.error){const m=String(first.error.code||"")+" "+String(first.error.message||"");if(/PGRST202|Could not find the function|does not exist/i.test(m))return false;throw first.error}
   if(!first.data||!Array.isArray(first.data.rows))return false;
   if(!confirm("ستأخذ نسخة كاملة من كل بيانات المنصة (كل الأقسام والصور)، وستُحمَّل كملف على هذا الجهاز. قد تستغرق دقيقة أو أكثر.\n\nلا تشمل الدردشة الخاصة ولا كلمات المرور.\n\nهل تريد المتابعة؟"))return true;
-  busy=true;ctx.toast("⏳ جاري تجهيز النسخة الاحتياطية...");
+  busy=true;ctx.toast("⏳ جارٍ تجهيز النسخة الاحتياطية...");
   try{
     const at=Date.now(),parts=[`{"app":"tasooma","v":2,"at":${at},"full":true,"docs":{`];let n=0,r=first,sep="";
     for(let i=0;i<20000;i++){
       const rows=r.data.rows;
       if(rows.length){parts.push(sep+rows.map(x=>JSON.stringify(String(x[0]))+":"+JSON.stringify(x[1])).join(","));sep=",";n+=rows.length}
       if(!r.data.next)break;
-      if(n%2000<rows.length)ctx.toast(`⏳ جاري النسخ... ${n} سجل`);
+      if(n%2000<rows.length)ctx.toast(`⏳ جارٍ النسخ... ${n} سجل`);
       r=await withTimeout(c.rpc("backup_page",{p_after:r.data.next,p_max:4000000}),120000);
       if(r.error||!r.data||!Array.isArray(r.data.rows))throw new Error("page");
     }
@@ -72,7 +72,7 @@ async function run(){
   const full=!N(META.at),from=full?0:N(META.at)-OVERLAP;
   if(!confirm(full?"ستأخذ نسخة كاملة من كل بيانات المنصة، وستُحمَّل كملف على هذا الجهاز. قد تستغرق دقيقة.\n\nهل تريد المتابعة؟"
     :`ستأخذ نسخة من بيانات المنصة (الطلبات والرحلات ورسائل الدردشة من ${dd(from)} حتى اليوم، وكل الباقي كاملاً).\n\nاحفظ هذا الملف مع النسخ القديمة في مكان واحد (مثلاً Google Drive).\n\nهل تريد المتابعة؟`))return;
-  busy=true;ctx.toast("⏳ جاري تجهيز النسخة الاحتياطية...");
+  busy=true;ctx.toast("⏳ جارٍ تجهيز النسخة الاحتياطية...");
   try{
     const at=Date.now(),out={app:"tasooma",v:1,at,from,full,data:{},chat:{}};let n=0;
     const take=(sn,o={})=>{sn.docs.forEach(d=>{if(!(d.id in o))n++;o[d.id]=d.data()});return o};

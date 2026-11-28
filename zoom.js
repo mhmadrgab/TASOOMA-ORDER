@@ -67,8 +67,8 @@ function draw(){
  if(fref){
   // الملف يُنزَّل على أجزاء عند الضغط فقط، والحالة تُكتب تحت الكارت (العارض يعمل أيضاً في صفحات بلا toast)
   const st=b.querySelector("#zbs"),say=(m,er)=>{if(st&&cur&&cur.list[cur.i]===it){st.textContent=m||"";st.className="zs"+(er?" er":"")}};
-  const go=async how=>{const bs=[...b.querySelectorAll('[data-zx="fopen"],[data-zx="fsave"]')];bs.forEach(x=>x.disabled=true);say("⏳ جاري تحميل الملف...");
-   const okk=await openRef((C&&C.db)||attDb(),it.src,it.nm,how,(m)=>say(m,true),(a,n)=>say(`⏳ جاري تحميل الملف... ${a} من ${n}`));
+  const go=async how=>{const bs=[...b.querySelectorAll('[data-zx="fopen"],[data-zx="fsave"]')];bs.forEach(x=>x.disabled=true);say("⏳ جارٍ تحميل الملف...");
+   const okk=await openRef((C&&C.db)||attDb(),it.src,it.nm,how,(m)=>say(m,true),(a,n)=>say(`⏳ جارٍ تحميل الملف... ${a} من ${n}`));
    if(okk)say(how==="open"?"فُتح الملف في تبويب جديد":"نُزِّل الملف ✅");bs.forEach(x=>x.disabled=false)};
   const fo=b.querySelector('[data-zx="fopen"]'),fs=b.querySelector('[data-zx="fsave"]');if(fo)fo.onclick=()=>go("open");if(fs)fs.onclick=()=>go("save");
  }

@@ -69,7 +69,7 @@ async function load(){
 const mapUrl=p=>p?`https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`:"";
 function draw(){
  const ship=T.type==="ship",st=T.stops||[],left=st.filter(s=>!s.arr);
- g("sub").textContent=ship?"شركة الشحن: "+T.co:"عربية خارجية";
+ g("sub").textContent=ship?"شركة الشحن: "+T.co:"سيارة خارجية";
  g("app").innerHTML=`<div class="card"><div class="who"><span class="ic">${ship?"🚚":"🚐"}</span><div><b>أهلاً ${E(T.n)}</b><span class="mut">${E(T.carn||"")} · بدأت ${hm(T.start)} · سلّمت ${st.length-left.length} من ${st.length}</span></div></div>
  <div class="gps ${LOC?"on":""}" id="gps">${LOC?"📡 مكانك يصل إلى المستودع والفرع الآن":"📍 اسمح بالموقع ليعرف الفرع موعد وصولك"}</div>
  ${ship?`<p class="mut" style="margin:10px 0 0">عند استلامك البضاعة سجّل رقم البوليصة (أو صوّر الإيصال) لكل طلب.</p>`:`<p class="mut" style="margin:10px 0 0">عند كل فرع: سلّم البضاعة واضغط "سلّمت"، واكتب اسم المستلم واجعله يوقّع.</p>`}</div>

@@ -60,7 +60,7 @@ function paint(force){
  const seg=g("ws-seg");if(seg){const h=SECS.map(s=>`<button type="button" role="tab" data-ws="sec" data-v="${s[0]}" class="${S.sec===s[0]?"on":""}" aria-selected="${S.sec===s[0]}"><span>${s[1]}</span> ${s[2]}${s[0]==="tasks"&&X.tk&&X.tk.count()?` <i class="ws-n">${X.tk.count()}</i>`:""}</button>`).join("");if(seg._h!==h){seg._h=h;seg.innerHTML=h}}
  svState();
  const b=g("ws-body");if(!b)return;
- if(ERR&&!(LD.f||LD.n||LD.m)){b.innerHTML=`<div class="ws-empty">تعذّرت القراءة. ربما لم تتحدّث القواعد بعد</div>`;return}
+ if(ERR&&!(LD.f||LD.n||LD.m)){b.innerHTML=`<div class="ws-empty">تعذّرت القراءة. ربما لم تُحدَّث القواعد بعد</div>`;return}
  const sec=S.sec;if(sec!==LASTSEC){force=true;LASTSEC=sec}
  if(sec==="home")keepUi(b,()=>{b.innerHTML=homeView()});
  else if(sec==="notes")notesPaint(b,force);
@@ -142,7 +142,7 @@ function foldHtml(){const cnt=f=>[...NTS.values()].filter(n=>f==="all"?true:f===
 function listHtml(){const L=notesOf(),fn=S.fold==="all"?"كل الملاحظات":S.fold==="none"?"بلا مجلد":(FLD.get(S.fold)||{}).n||"";
  return `<div class="ws-lh"><h4 data-notr>${E(fn)}</h4><button type="button" class="ws-new" data-ws="newnote" aria-label="ملاحظة جديدة" title="ملاحظة جديدة">✏️</button></div>
  <input id="ws-q" class="ws-q" type="search" placeholder="بحث في الملاحظات" value="${E(S.q)}" autocomplete="off">
- ${!LD.n?`<p class="ws-h">جاري التحميل…</p>`:L.length?L.map(n=>`<button type="button" class="ws-it${S.nid===n.id?" on":""}" data-ws="opennote" data-id="${E(n.id)}"><b data-notr>${n.pin===true?"📌 ":""}${E(ttl(n))}</b><small><time>${E(when(n.upd))}</time> <span data-notr>${E(snip(n))}</span></small></button>`).join("")
+ ${!LD.n?`<p class="ws-h">جارٍ التحميل…</p>`:L.length?L.map(n=>`<button type="button" class="ws-it${S.nid===n.id?" on":""}" data-ws="opennote" data-id="${E(n.id)}"><b data-notr>${n.pin===true?"📌 ":""}${E(ttl(n))}</b><small><time>${E(when(n.upd))}</time> <span data-notr>${E(snip(n))}</span></small></button>`).join("")
  :`<p class="ws-h">${S.q?"لا نتائج":"لا ملاحظات هنا بعد"}</p>`}`}
 let EDID=null;
 function edPaint(force){const ed=g("ws-ed");if(!ed)return;const n=S.nid?NTS.get(S.nid):null;
@@ -179,7 +179,7 @@ async function saveNote(id,patch){const n=NTS.get(id);if(!n)return;await flush()
 async function dropEmpty(id){const n=id&&NTS.get(id);if(!n||String(n.b||"").trim())return;if(DIRTY&&DIRTY.id===id)DIRTY=null;NTS.delete(id);try{await deleteDoc(doc(X.db,"wsn",id))}catch(e){}}
 async function newNote(){await flush();const prev=S.nid;const id=gid(),f=S.fold!=="all"&&S.fold!=="none"&&FLD.has(S.fold)?S.fold:"";const rec={u:me(),b:"",ts:Date.now(),upd:Date.now()};if(f)rec.f=f;
  NTS.set(id,Object.assign({id},rec));if(prev&&prev!==id)dropEmpty(prev);S.sec="notes";S.nid=id;S.mob=true;S.q="";saveS();paint(true);setTimeout(()=>{const t=g("ws-tt");if(t)t.focus()},40);
- try{await setDoc(doc(X.db,"wsn",id),rec)}catch(e){X.toast("تعذّرت الإضافة. ربما لم تتحدّث القواعد بعد","er")}}
+ try{await setDoc(doc(X.db,"wsn",id),rec)}catch(e){X.toast("تعذّرت الإضافة. ربما لم تُحدَّث القواعد بعد","er")}}
 
 // ---------- المهام ----------
 function tasksView(){const st=X.tk?X.tk.stats():null;if(!st)return "";const m=st.mine,a=st.all,tm=m.todo+m.doing+m.done,ta=a.todo+a.doing+a.done;
@@ -188,7 +188,7 @@ function tasksView(){const st=X.tk?X.tk.stats():null;if(!st)return "";const m=st
   <section class="ws-card"><header><h3>مهامي</h3></header>${chart("t-mine",taskParts(m),{b:pct(m.done,tm)+"%",s:"نسبة الإنجاز"},{empty:"لا مهام لك بعد"})}</section>
   <section class="ws-card"><header><h3>أنشأتُها أو أُسندت إليّ</h3></header>${chart("t-all",taskParts(a),{b:pct(a.done,ta)+"%",s:"نسبة الإنجاز"},{empty:"لا مهام بعد"})}</section>
   <section class="ws-card"><header><h3>المفتوح حسب الأولوية</h3></header>${chart("t-pr",prp(m),{b:String(m.todo+m.doing),s:"مفتوحة لي"},{empty:"لا مهام مفتوحة"})}</section>
- </div><p class="ws-h ws-tn">المخططات تتحدّث فور إضافة مهمة أو إنهائها · المنتهية تُحسب عن آخر 30 يوماً</p>
+ </div><p class="ws-h ws-tn">المخططات تُحدَّث فور إضافة مهمة أو إنهائها · المنتهية تُحسب عن آخر 30 يوماً</p>
  <div class="ws-tk">${X.tk.view()}</div>`}
 
 // ---------- الدخل والمصروفات ----------
@@ -217,7 +217,7 @@ function moneyView(){
   <button type="button" class="b p" data-ws="msave">${S.ed?"حفظ":"إضافة"}</button>${S.ed?`<button type="button" class="b" data-ws="mcancel">إلغاء</button>`:""}</div>
   <div class="ws-chips">${(FK==="in"?INC:OUTC).slice(0,8).map(c=>`<button type="button" data-ws="fcat" data-v="${E(c)}" class="${FV.c===c?"on":""}">${E(c)}</button>`).join("")}</div></section>
  <section class="ws-card"><header><h3>الحركات${S.mk?` · <span data-notr>${E(S.mk)}</span> <button type="button" class="ws-lnk" data-ws="mclr">✕ عرض الكل</button>`:""}</h3><button type="button" class="ws-lnk" data-ws="mcsv">⬇️ إكسل</button></header>
-  ${!LD.m?`<p class="ws-h">جاري التحميل…</p>`:L.length?`<div class="ws-ml">${L.map(m=>`<div class="ws-mr ${m.k==="in"?"in":"out"}${S.ed===m.id?" on":""}"><span class="dt">${E(String(m.dt).slice(8))}/${E(String(m.dt).slice(5,7))}</span><span class="c"><b data-notr>${E(m.c)}</b>${m.nt?`<small data-notr>${E(m.nt)}</small>`:""}</span><b class="a">${m.k==="in"?"+":"−"}${E(fm(m.a))}</b><span class="ac"><button type="button" class="ws-ib" data-ws="medit" data-id="${E(m.id)}" aria-label="تعديل">✏️</button><button type="button" class="ws-ib" data-ws="mdel" data-id="${E(m.id)}" aria-label="حذف">🗑</button></span></div>`).join("")}</div>`
+  ${!LD.m?`<p class="ws-h">جارٍ التحميل…</p>`:L.length?`<div class="ws-ml">${L.map(m=>`<div class="ws-mr ${m.k==="in"?"in":"out"}${S.ed===m.id?" on":""}"><span class="dt">${E(String(m.dt).slice(8))}/${E(String(m.dt).slice(5,7))}</span><span class="c"><b data-notr>${E(m.c)}</b>${m.nt?`<small data-notr>${E(m.nt)}</small>`:""}</span><b class="a">${m.k==="in"?"+":"−"}${E(fm(m.a))}</b><span class="ac"><button type="button" class="ws-ib" data-ws="medit" data-id="${E(m.id)}" aria-label="تعديل">✏️</button><button type="button" class="ws-ib" data-ws="mdel" data-id="${E(m.id)}" aria-label="حذف">🗑</button></span></div>`).join("")}</div>`
   :`<p class="ws-h">${S.mk?"لا حركات لهذا البند في هذا الشهر":"لا حركات في هذا الشهر. أضف أول حركة من الأعلى."}</p>`}
   <p class="ws-h">حساباتك الشخصية: لا يراها أحد غيرك، وليست جزءاً من عهدة المستودع.</p></section>
  </div>`}
@@ -230,7 +230,7 @@ async function moneySave(){readForm();const a=numIn(FV.a);if(!(a>0)){X.toast("ا
  if(!/^\d{4}-\d{2}-\d{2}$/.test(FV.d))FV.d=ymd(Date.now());if(MBUSY)return;MBUSY=true;
  const id=S.ed||gid(),old=S.ed?MNY.get(S.ed):null;const rec={u:me(),k:FK,a,c:FV.c.slice(0,30),dt:FV.d,ts:old?N(old.ts):Date.now()};if(old)rec.upd=Date.now();if(FV.n)rec.nt=FV.n.slice(0,200);
  MNY.set(id,Object.assign({id},rec));const ym=FV.d.slice(0,7);if(ym!==S.ym){S.ym=ym;saveS()}S.ed=null;FV={a:"",c:"",d:FV.d,n:""};paint();
- try{await setDoc(doc(X.db,"wsm",id),rec);LASTOK=Date.now();X.toast(old?"✓ حُفظ التعديل":"✓ أُضيفت الحركة")}catch(e){X.toast("تعذّر الحفظ. ربما لم تتحدّث القواعد بعد","er")}finally{MBUSY=false;svState()}}
+ try{await setDoc(doc(X.db,"wsm",id),rec);LASTOK=Date.now();X.toast(old?"✓ حُفظ التعديل":"✓ أُضيفت الحركة")}catch(e){X.toast("تعذّر الحفظ. ربما لم تُحدَّث القواعد بعد","er")}finally{MBUSY=false;svState()}}
 function moneyCsv(){const L=[...MNY.values()].filter(m=>String(m.dt||"").slice(0,7)===S.ym).sort((a,b)=>String(a.dt).localeCompare(String(b.dt)));
  const q=v=>{v=String(v==null?"":v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
  const rows=[["التاريخ","النوع","البند","المبلغ","ملاحظة"]].concat(L.map(m=>[m.dt,m.k==="in"?"دخل":"مصروف",m.c,m.a,m.nt||""]));
@@ -244,7 +244,7 @@ async function onClick(ev){const b=ev.target&&ev.target.closest?ev.target.closes
  if(a==="fadd"){S.nf=true;paint();setTimeout(()=>{const i=g("ws-nfn");if(i)i.focus()},20);return}
  if(a==="faddx"){S.nf=false;paint();return}
  if(a==="faddok"){const n=((g("ws-nfn")||{}).value||"").trim().slice(0,40);if(!n){X.toast("اكتب اسم المجلد","er");return}const fid=gid(),rec={u:me(),n,ts:Date.now()};FLD.set(fid,Object.assign({id:fid},rec));S.nf=false;S.fold=fid;saveS();paint();
-  try{await setDoc(doc(X.db,"wsf",fid),rec)}catch(e){X.toast("تعذّرت الإضافة. ربما لم تتحدّث القواعد بعد","er")}return}
+  try{await setDoc(doc(X.db,"wsf",fid),rec)}catch(e){X.toast("تعذّرت الإضافة. ربما لم تُحدَّث القواعد بعد","er")}return}
  if(a==="fren"){const f=FLD.get(id);if(!f)return;const n=(prompt("اسم المجلد:",f.n)||"").trim().slice(0,40);if(!n||n===f.n)return;const rec={u:me(),n,ts:N(f.ts)||Date.now(),upd:Date.now()};FLD.set(id,Object.assign({id},rec));paint();
   try{await setDoc(doc(X.db,"wsf",id),rec)}catch(e){X.toast("تعذّر الحفظ، حاول مرة أخرى","er")}return}
  if(a==="fdel"){const f=FLD.get(id);if(!f)return;const k=[...NTS.values()].filter(n=>n.f===id).length;if(!confirm("حذف المجلد «"+f.n+"»؟"+(k?" ملاحظاته ("+k+") لن تُحذف وستنتقل إلى «بلا مجلد».":"")))return;

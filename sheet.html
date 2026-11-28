@@ -439,11 +439,11 @@ function toqUI(){
  const b=$("#tr2"),q=$("#toq");if(!INADM||!b||!q)return;
  // الزرار ظاهر دايماً: لو الورقة المفتوحة اتبعتت قبل كده بيقول كده وبيبقى "ابدأ ورقة جديدة" (علشان ماتتبعتش مرتين)
  const tr=st.ty==="tr";b.hidden=false;q.hidden=!st.sent;b.classList.toggle("sent",!!st.sent);
- if(st.sent)q.innerHTML=st.sentFr?`✅ تم إرسال التحويل: من فرع <bdi dir="ltr">${E(st.sentFr)}</bdi> ← ${(st.sentBr||st.br)===WHB?"المستودع":`فرع <bdi dir="ltr">${E(st.sentBr||st.br)}</bdi>`} (رقم <bdi dir="ltr">${E(st.sent)}</bdi>)<small>وصل الفرعين إشعار. تابعه من تبويب "الطلبات" (فلتر 🔄 تحويلات)، وعيّن السائق من "السيارات". لتحويل آخر اضغط "+ ورقة جديدة".</small>`
+ if(st.sent)q.innerHTML=st.sentFr?`✅ تم إرسال التحويل: من فرع <bdi dir="ltr">${E(st.sentFr)}</bdi> ← ${(st.sentBr||st.br)===WHB?"المستودع":`فرع <bdi dir="ltr">${E(st.sentBr||st.br)}</bdi>`} (رقم <bdi dir="ltr">${E(st.sent)}</bdi>)<small>وصل إلى الفرعين إشعار. تابعه من تبويب "الطلبات" (فلتر 🔄 تحويلات)، وعيّن السائق من "السيارات". لتحويل آخر اضغط "+ ورقة جديدة".</small>`
   :`✅ هذه الورقة أُرسلت إلى فرع <bdi dir="ltr">${E(st.sentBr||st.br)}</bdi> كطلب رقم <bdi dir="ltr">${E(st.sent)}</bdi><small>تابعه من تبويب "الطلبات" كأي طلب. أي تعديل بعد ذلك من زر ✏️ تعديل على الطلب. لطلب آخر اضغط "+ ورقة جديدة".</small>`;
  // نفس الأصناف لفرع مجدداً (من غير ما تكتبها مجدداً)
  if(st.sent)q.insertAdjacentHTML("beforeend",`<button id="tr3" type="button" style="display:block;margin-top:8px;font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;background:#2a1d2c;color:#fff;cursor:pointer">📋 أرسل نفس الأصناف لفرع آخر</button>`);
- b.disabled=toqBusy;b.textContent=toqBusy?"⏳ جاري الإرسال...":st.sent?`✅ هذه الورقة أُرسلت (${st.sent}) · اضغط هنا لورقة جديدة`:tr?(st.br===WHB?"🔄 أرسل التحويل للفرع المُرسِل":"🔄 أرسل التحويل للفرعين"):"📤 أرسلها طلباً للفرع";
+ b.disabled=toqBusy;b.textContent=toqBusy?"⏳ جارٍ الإرسال...":st.sent?`✅ هذه الورقة أُرسلت (${st.sent}) · اضغط هنا لورقة جديدة`:tr?(st.br===WHB?"🔄 أرسل التحويل للفرع المُرسِل":"🔄 أرسل التحويل للفرعين"):"📤 أرسلها طلباً للفرع";
 }
 const rid20=()=>{const a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";return [...crypto.getRandomValues(new Uint32Array(20))].map(x=>a[x%a.length]).join("")};
 $("#tr2").addEventListener("click",()=>{
@@ -460,7 +460,7 @@ $("#tr2").addEventListener("click",()=>{
  const tail=`${codes} صنف · ${pcs} قطعة${half?`\nتنبيه: ${half} سطر فيه كود دون كمية ولن يُرسل`:""}`;
  if(tr&&st.br===WHB){if(!confirm(`تحويل من فرع ${fr} ← إلى المستودع\n${tail}\n\n• فرع ${fr} سيصله إشعار بأن المستودع يطلب منه هذه الأصناف ليبدأ تجهيزها\n• بعد ذلك تعيّن سائقاً من "السيارات" ليستلم من ${fr} ويسلّم إلى المستودع\n• عند الوصول يؤكد المستودع الاستلام من "الطلبات"\n\nهل تريد المتابعة؟`))return}
  else if(!confirm(tr?`تحويل من فرع ${fr} ← لفرع ${st.br}\n${tail}\n\n• فرع ${fr} سيصله إشعار بأن المستودع يطلب منه هذه الأصناف ليبدأ تجهيزها\n• فرع ${st.br} سيصله إشعار بأن هناك تحويلاً متجهاً إليه\n• بعد ذلك تعيّن سائقاً من "السيارات" ليستلم من ${fr} ويسلّم إلى ${st.br}\n\nهل تريد المتابعة؟`
-   :`سيتم إنشاء طلب باسم فرع ${st.br}\n${tail}\n\nسيصل الفرع إشعار بأن المستودع أنشأ له طلباً، وسيظهر الطلب في "الطلبات" لتجهّزه وترسله مع سائق عادي.\n\nهل تريد المتابعة؟`))return;
+   :`سيتم إنشاء طلب باسم فرع ${st.br}\n${tail}\n\nسيصل إلى الفرع إشعار بأن المستودع أنشأ له طلباً، وسيظهر الطلب في "الطلبات" لتجهّزه وترسله مع سائق عادي.\n\nهل تريد المتابعة؟`))return;
  // فرع مختلف (أو نوع مختلف) = طلب مختلف
  const key=st.br+"|"+fr;
  if(!st.rid||st.ridBr!==key){st.rid=rid20();st.ridBr=key}

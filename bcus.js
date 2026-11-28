@@ -63,7 +63,7 @@ function start(){
  if(ON||!X)return;ON=true;
  const qo=X.mode==="branch"?query(collection(X.db,"bled"),where("br","==",X.code),where("o","==",1)):query(collection(X.db,"bled"),where("o","==",1));
  const qs=X.mode==="branch"?query(collection(X.db,"bset"),where("br","==",X.code)):collection(X.db,"bset");
- const err=()=>{if(X)X.toast("تعذّرت قراءة العهدة. ربما لم تتحدّث القواعد بعد","er")};
+ const err=()=>{if(X)X.toast("تعذّرت قراءة العهدة. ربما لم تُحدَّث القواعد بعد","er")};
  UN.push(onSnapshot(qo,s=>{OPEN=new Map();s.docs.forEach(d=>OPEN.set(d.id,Object.assign({id:d.id},d.data())));paint()},err));
  UN.push(onSnapshot(qs,s=>{SETS=new Map();s.docs.forEach(d=>SETS.set(d.id,Object.assign({id:d.id},d.data())));paint()},()=>{}));
 }
@@ -79,7 +79,7 @@ function calc(br){
 }
 function tiles(c){
  return `<div class="bcx-t"><div class="${c.bal<0?"neg":""}"><small>الرصيد الآن</small><b>${money(c.bal)}</b></div><div><small>استُلم في هذه الفترة</small><b>${money(c.inn)}</b></div><div><small>المصروف المعتمد</small><b>${money(c.ok)}</b></div><div class="pend"><small>بانتظار المراجعة (${c.pend})</small><b>${money(c.pendA)}</b></div></div>
- <p class="off" style="margin:0 0 12px;font-size:13px">${c.last?`الرصيد الافتتاحي <b dir="ltr">${money(c.open)}</b> من إقفال ${E(dts(c.last.at))}`:"لا توجد فترة مقفولة بعد: الرصيد الافتتاحي صفر"}</p>`;
+ <p class="off" style="margin:0 0 12px;font-size:13px">${c.last?`الرصيد الافتتاحي <b dir="ltr">${money(c.open)}</b> من إقفال ${E(dts(c.last.at))}`:"لا توجد فترة مُقفلة بعد: الرصيد الافتتاحي صفر"}</p>`;
 }
 function rowsHtml(L,br,closed){
  const R=L.slice().sort((a,b)=>String(b.dt).localeCompare(String(a.dt))||N(b.ts)-N(a.ts));
@@ -96,11 +96,11 @@ function rowsHtml(L,br,closed){
 }
 function setsHtml(c,br){
  if(!c.sets.length)return "";
- return `<div class="bcx-p"><h4>🔒 الفترات المقفولة</h4><div style="overflow-x:auto"><table class="bcx-br"><thead><tr><th>تاريخ الإقفال</th><th>الرصيد المرحَّل</th><th>الحركات</th><th>بواسطة</th></tr></thead><tbody>${c.sets.map(s=>`<tr data-bx="set" data-i="${E(s.id)}" data-b="${E(br)}"><td>${E(dts(s.at))}</td><td class="n">${money(s.bal)}</td><td>${N(s.cnt)}</td><td data-notr>${E(s.by&&s.by.n||"")}</td></tr>`).join("")}</tbody></table></div></div>`;
+ return `<div class="bcx-p"><h4>🔒 الفترات المُقفلة</h4><div style="overflow-x:auto"><table class="bcx-br"><thead><tr><th>تاريخ الإقفال</th><th>الرصيد المرحَّل</th><th>الحركات</th><th>بواسطة</th></tr></thead><tbody>${c.sets.map(s=>`<tr data-bx="set" data-i="${E(s.id)}" data-b="${E(br)}"><td>${E(dts(s.at))}</td><td class="n">${money(s.bal)}</td><td>${N(s.cnt)}</td><td data-notr>${E(s.by&&s.by.n||"")}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 function viewHtml(){
  if(!VIEW)return "";const s=SETS.get(VIEW.id);
- return `<div class="pan bcx-p"><div class="bcx-h"><h3>🔒 فترة مقفولة ${s?E(dts(s.at)):""} · الرصيد المرحَّل <span dir="ltr">${s?money(s.bal):""}</span></h3><button type="button" class="b" data-bx="vx">إغلاق</button></div>${VIEW.L?rowsHtml(VIEW.L,VIEW.br,true):`<p class="off">جاري التحميل…</p>`}</div>`;
+ return `<div class="pan bcx-p"><div class="bcx-h"><h3>🔒 فترة مقفولة ${s?E(dts(s.at)):""} · الرصيد المرحَّل <span dir="ltr">${s?money(s.bal):""}</span></h3><button type="button" class="b" data-bx="vx">إغلاق</button></div>${VIEW.L?rowsHtml(VIEW.L,VIEW.br,true):`<p class="off">جارٍ التحميل…</p>`}</div>`;
 }
 function branchHtml(){
  const c=calc(X.code);
@@ -155,7 +155,7 @@ function readForm(needCat){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)||dt>today()){X.toast("اختر تاريخاً صحيحاً (ليس في المستقبل)","er");return null}
  return {cat,amt,dt,note};
 }
-async function fail(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما لم تتحدّث القواعد بعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}
+async function fail(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما لم تُحدَّث القواعد بعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}
 function csv(br,L){
  const R=L.slice().sort((a,b)=>String(a.dt).localeCompare(String(b.dt))),c=calc(br);let bal=c.open;
  const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};

@@ -309,13 +309,13 @@ function listenReqs(){
 function ensureSince(t){
  if(ALLREQ||!Number.isFinite(t)||t>=SINCE)return;SINCE=t;if(unOld)unOld();RQ1.r=true;RQ.r=new Map();
  unOld=onSnapshot(query(collection(db,"requests"),where("ts",">=",SINCE)),sn=>onReqs("r",sn),()=>toast("تعذر تحميل الطلبات الأقدم"));
- toast("جاري تحميل الطلبات الأقدم...");
+ toast("جارٍ تحميل الطلبات الأقدم...");
 }
 // زرار "الطلبات الأقدم": نبدّل سماع آخر 60 يوم بسماع كل الطلبات (للجلسة دي بس)
 function loadAllReqs(){
  if(ALLREQ)return;ALLREQ=true;if(unOld)unOld();RQ1.r=true;RQ.r=new Map();
  unOld=onSnapshot(collection(db,"requests"),sn=>onReqs("r",sn),()=>toast("تعذر تحميل الطلبات القديمة"));
- toast("جاري تحميل كل الطلبات القديمة...");
+ toast("جارٍ تحميل كل الطلبات القديمة...");
 }
 function onReqs(k,sn){
  const was1=RQ1[k];RQ1[k]=false;

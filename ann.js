@@ -145,7 +145,7 @@ async function fillMore(a){for(let k=2;k<=icOf(a);k++){const v=await getImg(a.id
 async function viewImg(id,start=1){
   const a=A.find(x=>x.id===id)||{};
   if(icOf(a)>1){
-    X.toast(`⏳ جاري تحميل ${icOf(a)} صور بالجودة الكاملة...`);
+    X.toast(`⏳ جارٍ تحميل ${icOf(a)} صور بالجودة الكاملة...`);
     const ks=Array.from({length:icOf(a)},(_,j)=>j+1),L=await Promise.all(ks.map(async k=>(await getImg(id,k===1?"f":"f"+k))||(await getImg(id,k===1?"t":"t"+k))));
     return void zoomGallery(L.filter(Boolean).map(src=>({src})),`📢 ${a.n||"الإدارة"}`,Math.max(0,start-1));
   }let v=g("anniv");if(!v){v=document.createElement("div");v.id="anniv";document.body.appendChild(v);v.addEventListener("click",e=>{if(e.target===v||e.target.closest("[data-annivx]"))v.className=""})}
@@ -223,7 +223,7 @@ async function delAnn(id){
     // (v239) سجلات «مين قرا» (rd) كانت بتفضل في القاعدة للأبد بعد حذف التعميم
     try{const rd=await getDocs(collection(X.db,"ann",id,"rd"));const ids=rd.docs.map(d=>d.id);for(let i=0;i<ids.length;i+=20)await Promise.all(ids.slice(i,i+20).map(k=>deleteDoc(doc(X.db,"ann",id,"rd",k)).catch(()=>{})))}catch(x){}
     await withTimeout(deleteDoc(doc(X.db,"ann",id)),20000);X.toast("🗑 حُذف التعميم")}
-  catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w])}
+  catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w])}
 }
 
 function box(){let m=g("annm");if(!m){m=document.createElement("div");m.id="annm";m.addEventListener("click",e=>{if(e.target===m)close()});document.body.appendChild(m)}return m}
@@ -260,7 +260,7 @@ async function post(){
   if(!t&&!PICS.length&&!VO){X.toast("اكتب التعميم أو أضف صورة أو سجّل صوتاً");return}
   const bg=!PICS.length&&!!t;// الكلام من غير صورة = على خلفية تاسومة دايماً
   if(!confirm("إرسال هذا التعميم إلى كل الفروع والمستودع؟"))return;
-  busy=true;const b=document.querySelector("[data-anns]");if(b){b.disabled=true;b.textContent=PICS.length||VO?"⏳ جاري الرفع...":"⏳ جاري الإرسال..."}
+  busy=true;const b=document.querySelector("[data-anns]");if(b){b.disabled=true;b.textContent=PICS.length||VO?"⏳ جارٍ الرفع...":"⏳ جارٍ الإرسال..."}
   try{
     // الصورة والصوت الأول (علشان لما التعميم يوصل للفروع يكونوا موجودين)، وبعدين التعميم نفسه
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,10),ps=PICS.slice(0,PMAX),p=ps[0],vo=VO;
@@ -268,8 +268,8 @@ async function post(){
     for(let k=2;k<=ps.length;k++){const q=ps[k-1];if(b)b.textContent=`⏳ رفع الصورة ${k} من ${ps.length}...`;await withTimeout(setDoc(doc(X.db,"ann",id,"img","f"+k),{i:q.f}),90000);await withTimeout(setDoc(doc(X.db,"ann",id,"img","t"+k),{i:q.t}),30000);IMG[id]["f"+k]=q.f;IMG[id]["t"+k]=q.t}
     if(vo){await withTimeout(setDoc(doc(X.db,"ann",id,"aud","a"),{a:vo.a}),90000);AUDC[id]=vo.a}
     await withTimeout(setDoc(doc(X.db,"ann",id),{t,by:X.email,n:String(X.name()||"الإدارة").slice(0,60),ts:Date.now(),...(p?{img:1,w:p.w,h:p.h,...(ps.length>1?{ic:ps.length}:{})}:{}),...(bg?{bg:1}:{}),...(vo?{v:1,d:vo.d}:{})}),20000);
-    PICS=[];VO=null;g("annt").value="";X.toast("📢 أُرسل التعميم، وجاري إبلاغ الجميع");annPush(X.auth,id);paint()}
-  catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تتحدّث بعد":FAIL_MSG[w])}
+    PICS=[];VO=null;g("annt").value="";X.toast("📢 أُرسل التعميم، وجارٍ إبلاغ الجميع");annPush(X.auth,id);paint()}
+  catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w])}
   busy=false;const b2=document.querySelector("[data-anns]");if(b2){b2.disabled=false;b2.textContent="📢 إرسال للجميع"}
 }
 document.addEventListener("click",e=>{

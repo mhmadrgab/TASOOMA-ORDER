@@ -251,17 +251,17 @@ async function natSync(){
 }
 window.__natState=()=>{natSync();draw()};
 const natFix=s=>s==="noperm"||s==="nogps"?`<div class="mut" style="color:#c4362b;font-weight:700;margin-top:6px">⚠️ ${s==="noperm"?"يحتاج التطبيق إلى إذن الموقع":"الموقع (GPS) مغلق في الجوال"} لتعرف الفروع موعد وصولك</div><button class="b g" data-nfix type="button" style="margin-top:8px">📍 ${s==="noperm"?"اسمح بالموقع":"فعّل الموقع"}</button>`:"";
-const natLine=()=>{const s=natSt();return s==="on"?`<div class="mut" style="color:#1f8a3c;font-weight:700">📡 التتبع يعمل ✅ يصل مكانك تلقائياً حتى والجوال مغلق، وتعرف الفروع موعد وصولك.</div>`
- :natFix(s)||`<div class="mut">⏳ نشغّل التتبع...</div>`};
+const natLine=()=>{const s=natSt();return s==="on"?`<div class="mut" style="color:#1f8a3c;font-weight:700">📡 التتبع يعمل ✅ يصل مكانك تلقائياً حتى مع إغلاق الجوال، وتعرف الفروع موعد وصولك.</div>`
+ :natFix(s)||`<div class="mut">⏳ جارٍ تشغيل التتبع...</div>`};
 const wireNat=el=>el.querySelectorAll("[data-nfix]").forEach(b=>b.onclick=()=>{try{NAT.fix()}catch(e){}});
 const gpsCard=()=>{
  if(NAT){const f=natFix(natSt());return f?`<div class="card">${f}</div>`:""}
- if(DROID)return `<details class="card"><summary style="cursor:pointer;font-weight:800">📲 نزّل تطبيق TASOOMA للسائقين (مهم)</summary>
- <div class="mut" style="margin:8px 0">نزّله مرة واحدة وادخل بنفس اسم المستخدم وكلمة المرور: يصل مكانك للفروع تلقائياً وأنت في رحلة <b>حتى والجوال في جيبك</b>، وتصلك الإشعارات والتطبيق مغلق، ومن دون أي إعدادات.</div>
- <a class="b g" style="display:block;text-align:center;text-decoration:none" href="${E(APK_URL)}">⬇️ نزّل التطبيق</a><div class="mut" style="margin-top:6px">إن سألك الجوال، اسمح بالتثبيت من هذا المصدر.</div></details>`;
+ if(DROID)return `<details class="card"><summary style="cursor:pointer;font-weight:800">📲 حمّل تطبيق TASOOMA للسائقين (مهم)</summary>
+ <div class="mut" style="margin:8px 0">حمّله مرة واحدة وادخل بنفس اسم المستخدم وكلمة المرور: يصل مكانك للفروع تلقائياً وأنت في رحلة <b>حتى والجوال في جيبك</b>، وتصلك الإشعارات والتطبيق مغلق، ومن دون أي إعدادات.</div>
+ <a class="b g" style="display:block;text-align:center;text-decoration:none" href="${E(APK_URL)}">⬇️ حمّل التطبيق</a><div class="mut" style="margin-top:6px">إن سألك الجوال، اسمح بالتثبيت من هذا المصدر.</div></details>`;
  return me&&me.gps?`<details class="card"><summary style="cursor:pointer;font-weight:800">📡 تطبيق التتبع (لتعرف الفروع موعد وصولك)</summary>
- <div class="mut" style="margin:8px 0">ثبّته مرة واحدة فقط، وهو يرسل مكانك للمنصة وأنت في رحلة حتى والجوال مغلق، فلا حاجة لإبقاء هذا التطبيق مفتوحاً.</div>
- <ol class="mut" style="padding-inline-start:18px;line-height:1.9;margin:0"><li>نزّل <b>Traccar Client</b> من App Store (مجاناً)</li><li>افتحه واكتب:<br>Device identifier: <b dir="ltr">${E(me.gps)}</b> <button class="b it" data-cpy="${E(me.gps)}" type="button">نسخ</button><br>Server URL: <b dir="ltr" style="word-break:break-all">${GPS_URL}</b> <button class="b it" data-cpy="${GPS_URL}" type="button">نسخ</button><br>Frequency: <b>20</b></li><li>شغّل <b>Service status</b></li><li>اسمح بالموقع <b>طوال الوقت (Always)</b></li></ol></details>`:"";
+ <div class="mut" style="margin:8px 0">ثبّته مرة واحدة فقط، وهو يرسل مكانك للمنصة وأنت في رحلة حتى مع إغلاق الجوال، فلا حاجة لإبقاء هذا التطبيق مفتوحاً.</div>
+ <ol class="mut" style="padding-inline-start:18px;line-height:1.9;margin:0"><li>حمّل <b>Traccar Client</b> من App Store (مجاناً)</li><li>افتحه واكتب:<br>Device identifier: <b dir="ltr">${E(me.gps)}</b> <button class="b it" data-cpy="${E(me.gps)}" type="button">نسخ</button><br>Server URL: <b dir="ltr" style="word-break:break-all">${GPS_URL}</b> <button class="b it" data-cpy="${GPS_URL}" type="button">نسخ</button><br>Frequency: <b>20</b></li><li>شغّل <b>Service status</b></li><li>اسمح بالموقع <b>طوال الوقت (Always)</b></li></ol></details>`:"";
 };
 const wireCpy=el=>el.querySelectorAll("[data-cpy]").forEach(b=>b.onclick=async e=>{e.preventDefault();try{await navigator.clipboard.writeText(b.dataset.cpy);toast("تم النسخ ✅")}catch(x){prompt("انسخ:",b.dataset.cpy)}});
 // تطبيق التتبع في الخلفية (Traccar Client) بيبعت مكانه للسيرفر؟ (آخر مكان من "bg" من أقل من 5 دقائق)
@@ -365,7 +365,7 @@ function draw(){
  const a=active(),mn=g("mn");
  if(a){
   const st=Array.isArray(a.stops)?a.stops:[],done=st.filter(s=>s.arr).length,pend=st.filter(s=>!s.arr),ml=mapLink(pend);
-  mn.innerHTML=hi(`رحلة جارية، سلامتك 🚚 سلّمت ${done} من ${st.length}`)+`<div class="card"><h3>🚚 رحلة جارية <span class="pill">${E(a.carn)}</span></h3><div class="kp"><span>بدأت ${hm(a.start)}</span><span id="el">${dur(Date.now()-N(a.start))}</span><span>سلّمت ${done} من ${st.length}</span></div>${NAT?natLine():bgOn(a)?`<div class="mut" style="color:#1f8a3c;font-weight:700">📡 تطبيق التتبع يعمل ✅ يصل مكانك تلقائياً حتى والجوال مغلق، وتعرف الفروع موعد وصولك.</div>`
+  mn.innerHTML=hi(`رحلة جارية، رافقتك السلامة 🚚 سلّمت ${done} من ${st.length}`)+`<div class="card"><h3>🚚 رحلة جارية <span class="pill">${E(a.carn)}</span></h3><div class="kp"><span>بدأت ${hm(a.start)}</span><span id="el">${dur(Date.now()-N(a.start))}</span><span>سلّمت ${done} من ${st.length}</span></div>${NAT?natLine():bgOn(a)?`<div class="mut" style="color:#1f8a3c;font-weight:700">📡 تطبيق التتبع يعمل ✅ يصل مكانك تلقائياً حتى مع إغلاق الجوال، وتعرف الفروع موعد وصولك.</div>`
    :`<div class="mut">📍 ${me.gps&&!DROID?"تطبيق التتبع (Traccar Client) لم يرسل مكانك بعد. تأكد أنه يعمل (Service status). إلى أن يعمل: ":""}ما دام هذا التطبيق مفتوحاً أمامك نحدّث مكانك والوقت المتوقع للفروع.</div><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="wk" type="checkbox" style="width:22px;height:22px" ${wakeOn()?"checked":""}> 🔆 أبقِ الشاشة مضاءة أثناء الرحلة</label>`}${ml?`<a class="b g" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${E(ml)}" target="_blank" rel="noopener noreferrer">🗺 افتح المسار في خرائط جوجل</a>`:""}</div><div id="dmap-slot"></div>
   ${st.map(s=>{
     // تحويل بين فرعين: لازم يستلم من الفرع الأول (fr) قبل ما يسلّم للمجدداً
@@ -426,7 +426,7 @@ async function startTrip(){
     return s})};
   if(loc){t.loc0=loc;t.loc={...loc,ts}}
   b.set(tr,t);rs.forEach(r=>{const u={st:"go",dep:ts,upd:ts};if(et[r.id])u.eta=et[r.id];b.update(doc(db,colOf(r),r.id),u)});
-  await withTimeout(b.commit(),15000);ping(auth,rs.filter(r=>!r._e).map(r=>r.id),[],[tr.id],[],[],[],[],rs.filter(r=>r._e).map(r=>r.id));LIVE.last=ts;LIVE.lastPt=loc;lsSet("drv_car",c.id);lsSet("drv_odo_"+c.id,String(odo));odoV=null;toast("بدأت الرحلة. سلامتك 🚚");
+  await withTimeout(b.commit(),15000);ping(auth,rs.filter(r=>!r._e).map(r=>r.id),[],[tr.id],[],[],[],[],rs.filter(r=>r._e).map(r=>r.id));LIVE.last=ts;LIVE.lastPt=loc;lsSet("drv_car",c.id);lsSet("drv_odo_"+c.id,String(odo));odoV=null;toast("بدأت الرحلة. رافقتك السلامة 🚚");
  }catch(e){const x=g("bs");if(x){x.disabled=false;x.textContent="🚚 ابدأ الرحلة"}fail(e,"غير مسموح. ربما غيّر المستودع الطلب.")}
 }
 // إضافة توصيلات للرحلة الشغّالة (اتعيّنت بعد ما بدأ): بتتحط بعد اللي لا يزال ماسلّمهاش بترتيب الأقرب، والوقت المتوقع بيتحسب من مكانه حالياً
@@ -474,7 +474,7 @@ function podForm(rid){
  const a=active();if(!a)return;const s=(a.stops||[]).find(x=>x.rid===rid);if(!s)return;let img="",busy=false,drawn=false;const lo=lastOdo(a);
  const sh=shipOf(s);
  const ex=!!s.x;// 🧭 (v223) مشوار: اسم المستلم وصورة إجبارياً، بلا كراتين ولا شحن
- openM(`<h3>${ex?`🧭 وصول — ${E(s.brn)}`:sh?`🚚 تسليم لشركة الشحن — ${E(sh)}`:`تسليم — <span style="direction:ltr;display:inline-block">${E(s.brn)}</span>`}</h3>${ex?`<div class="mut" style="margin-bottom:6px">${E(s.nt||"")}</div>`:sh?`<div class="mut" style="margin-bottom:6px">هذا الطلب لفرع <bdi dir="ltr">${E(s.brn)}</bdi> (خارج الرياض). تسلّمه لشركة الشحن وهي التي توصله للفرع.</div>`:""}
+ openM(`<h3>${ex?`🧭 وصول — ${E(s.brn)}`:sh?`🚚 تسليم لشركة الشحن — ${E(sh)}`:`تسليم — <span style="direction:ltr;display:inline-block">${E(s.brn)}</span>`}</h3>${ex?`<div class="mut" style="margin-bottom:6px">${E(s.nt||"")}</div>`:sh?`<div class="mut" style="margin-bottom:6px">هذا الطلب لفرع <bdi dir="ltr">${E(s.brn)}</bdi> (خارج الرياض). تُسلّمه لشركة الشحن وهي التي توصله للفرع.</div>`:""}
  <label>قراءة العداد الآن (كم) — آخر قراءة ${lo}</label><input id="po" inputmode="numeric" autocomplete="off" placeholder="مثلاً ${lo+8}">
  <small class="mut">${ex?"لنحسب كيلومترات المشوار بالضبط":"لنحسب كيلومترات كل فرع بالضبط"}</small>
  ${ex?"":`<label>📦 عدد الكراتين ${sh?"لشركة الشحن":"للفرع"} (اختياري)</label><input id="pct" inputmode="numeric" autocomplete="off" placeholder="0" value="${N(s.ct)||CT[rid]||""}">`}
@@ -550,13 +550,13 @@ function oilForm(){
  const a=active(),cid=a?a.car:(g("sc")&&g("sc").value)||lsGet("drv_car")||"",c=CARS.find(x=>x.id===cid)||CARS[0];
  if(!c){toast("لا توجد سيارات — تواصل مع المستودع","er");return}
  const lo=lastCarOdo(c.id);
- openM(`<h3>🛢 غيّرت الزيت</h3><div class="mut" style="margin-bottom:6px">اكتب رقم العداد وقت تغيير الزيت (مكتوب على الفاتورة أو الستيكر الملصق في السيارة). سيراجعه المستودع ويسجّله.</div>
+ openM(`<h3>🛢 غيّرت الزيت</h3><div class="mut" style="margin-bottom:6px">اكتب رقم العداد وقت تغيير الزيت (مكتوب على الفاتورة أو الملصق على السيارة). سيراجعه المستودع ويسجّله.</div>
  <label>السيارة</label><select id="ocar">${CARS.map(x=>`<option value="${E(x.id)}" ${x.id===c.id?"selected":""}>${E(x.name)} ${E(x.plate||"")}</option>`).join("")}</select>
  <label>قراءة العداد وقت التغيير (كم) *${lo?` — آخر قراءة مسجّلة ${lo}`:""}</label><input id="oo" inputmode="numeric" autocomplete="off" placeholder="مثلاً ${lo||45000}">
  <label>تاريخ التغيير</label><input id="od" type="date" value="${today()}" max="${today()}">
  <label>المبلغ (اختياري)</label><input id="om" inputmode="decimal" autocomplete="off">
  <label>ملاحظة (اختياري)</label><input id="on" maxlength="200" autocomplete="off" placeholder="مثلاً: غيّرت الفلتر أيضاً">
- <label>صورة الفاتورة أو الستيكر (اختياري)</label><div id="omp"></div>
+ <label>صورة الفاتورة أو الملصق (اختياري)</label><div id="omp"></div>
  <div class="row"><button class="b" id="o0" type="button">رجوع</button><button class="b p" id="o1" type="button">إرسال للمستودع</button></div>`);
  const PK=multiPick(g("omp"),{max:1,w:1100,cap:450000,pdf:false,toast,add:"صورة"});
  g("o0").onclick=closeM;
@@ -574,7 +574,7 @@ function oilForm(){
    if(mv!==null)d.cost=mv;if(nt)d.note=nt.slice(0,200);
    if(img){await withTimeout(setDoc(doc(db,"oilimg",ref.id),{img}),20000);d.img=1}
    await withTimeout(setDoc(ref,d),15000);ping(auth,[],[],[],[],[],[],[],[],[ref.id]);closeM();toast("تم إرسال تغيير الزيت للمستودع ✅");
-  }catch(e){const x=g("o1");if(x){x.disabled=false;x.textContent="إرسال للمستودع"}fail(e,"غير مسموح. ربما لم تتحدّث قواعد المستودع بعد.")}
+  }catch(e){const x=g("o1");if(x){x.disabled=false;x.textContent="إرسال للمستودع"}fail(e,"غير مسموح. ربما لم تُحدَّث قواعد المستودع بعد.")}
  };
 }
 function endForm(){

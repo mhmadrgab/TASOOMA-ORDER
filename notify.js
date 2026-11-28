@@ -56,7 +56,7 @@ function showDlg(kind){
     if(p!=="granted"){closeDlg();return}
     const ok=await register();
     dlg(ok?`<div class="uii">✅</div><h3>تم! الإشعارات تعمل على ${dev()}</h3><p>${okText()}</p><div class="uib"><button class="bt p" data-npx type="button">جيد</button></div>`
-      :`<div class="uii">⚠️</div><h3>لم نتمكن من تفعيلها حالياً</h3><p>تأكد من عمل الإنترنت وحاول مجدداً من زر 🔔 التي في الأعلى.</p><div class="uib"><button class="bt p" data-npx type="button">حسناً</button></div>`);
+      :`<div class="uii">⚠️</div><h3>لم نتمكن من تفعيلها حالياً</h3><p>تأكد من عمل الإنترنت وحاول مجدداً من زر 🔔 الذي في الأعلى.</p><div class="uib"><button class="bt p" data-npx type="button">حسناً</button></div>`);
     if(ok&&isMobile())setTimeout(closeDlg,2500);// على الحاسوب بنسيبها إلى ما يقرا ملاحظة المتصفح
   };
   return m;

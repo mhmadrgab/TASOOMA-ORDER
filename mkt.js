@@ -29,7 +29,7 @@ const nameOf = e => nameOfA({WD}, e), av = e => avA({WD}, e);
 const stampMe = x => Object.assign({e: me(), n: myN(), at: Date.now()}, x || {});
 const toast = (t, k) => { if (X) X.toast(t, k) };
 const pg = list => { try { if (X && X.ping && list && list.length) X.ping(list) } catch (e) {} };
-const errTxt = e => { const m = String(e && (e.code || e.message) || ""); return /permission|denied|42501/.test(m) ? "غير مسموح. ربما لم تتحدّث قواعد المنصة بعد، أو ليس لديك الصلاحية" : /timeout/.test(m) ? "الاتصال بطيء، حاول مرة أخرى" : /exhausted/.test(m) ? "الخدمة متوقفة مؤقتاً، حاول لاحقاً" : "تعذّر الحفظ، تحقّق من الاتصال وحاول مرة أخرى" };
+const errTxt = e => { const m = String(e && (e.code || e.message) || ""); return /permission|denied|42501/.test(m) ? "غير مسموح. ربما لم تُحدَّث قواعد المنصة بعد، أو ليس لديك الصلاحية" : /timeout/.test(m) ? "الاتصال بطيء، حاول مرة أخرى" : /exhausted/.test(m) ? "الخدمة متوقفة مؤقتاً، حاول لاحقاً" : "تعذّر الحفظ، تحقّق من الاتصال وحاول مرة أخرى" };
 const saveUi = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({pg: S.pg, c: S.c, v: S.v, f: S.f, lay: S.lay})) } catch (e) {} };
 const loadUi = () => { try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "{}"); ["pg", "c", "v", "f", "lay"].forEach(k => { if (typeof o[k] === "string") S[k] = o[k] }) } catch (e) {} };
 const loadSeen = () => { try { const o = JSON.parse(localStorage.getItem(SEENK()) || "{}"); SEEN = o && typeof o === "object" ? o : {} } catch (e) { SEEN = {} } };
@@ -53,7 +53,7 @@ export function stopMk() {
 }
 function sub(q, map, last) {
   UN.push(onSnapshot(q, s => { map.clear(); s.docs.forEach(d => map.set(d.id, Object.assign({id: d.id}, d.data()))); if (last) LOADED = true; changed() },
-    () => { if (last) { LOADED = true; toast("تعذّرت قراءة الحملات. ربما لم تتحدّث قواعد المنصة بعد", "er"); changed() } }));
+    () => { if (last) { LOADED = true; toast("تعذّرت قراءة الحملات. ربما لم تُحدَّث قواعد المنصة بعد", "er"); changed() } }));
 }
 // 💰 (v280) مبيعات الفروع اليومية لقياس الحملات: mksv/yYYYY = {d:{"MMDD": إجمالي كل الفروع}} يقرؤها مدير التسويق.
 // ينشرها جهاز الأدمن/مالك النظام وحده: يسمع stkv/meta (ملف قيمة المبيعات في «تحليل المخزون») وكل ما يتغيّر يعيد حساب إجمالي كل يوم ويكتبه.
@@ -262,7 +262,7 @@ function campForm(c) {
 }
 async function campSave() {
   if (BUSY) return; const id = g("mkm").dataset.mki, old = id ? M.C.get(id) : null, n = String(g("mk-n").value || "").trim(), from = g("mk-f").value, to = g("mk-t").value, bud = num(g("mk-b").value);
-  if (n.length < 2) return errM("اكتب اسم الحملة"); if (!from || !to || to < from) return errM("تاريخ النهاية لازم يكون بعد البداية"); if (isNaN(bud) || bud < 0) return errM("الميزانية رقم غير صحيح");
+  if (n.length < 2) return errM("اكتب اسم الحملة"); if (!from || !to || to < from) return errM("تاريخ النهاية يجب أن يكون بعد البداية"); if (isNaN(bud) || bud < 0) return errM("الميزانية رقم غير صحيح");
   const kp = []; let bad = false; document.querySelectorAll("#mk-kps [data-kr]").forEach(r => { const k = r.querySelector("[data-kk]").value, t = num(r.querySelector("[data-kt]").value), l = String(r.querySelector("[data-kl]").value || "").trim().slice(0, 40); if (isNaN(t)) bad = true; else if (t > 0) { const o = {k, t}, prev = old ? kpOf(old).find(x => x.k === k && (x.l || "") === (k === "oth" ? l : (x.l || ""))) : null; if (prev && prev.v != null) o.v = N(prev.v); if (k === "oth" && l) o.l = l; kp.push(o) } });
   if (bad) return errM("قيمة هدف غير صحيحة"); if (kp.length > 8) return errM("حتى 8 أهداف");
   const ch = Array.from(document.querySelectorAll("#mkm [data-mkch]:checked")).map(x => x.dataset.mkch), tm = Array.from(document.querySelectorAll("#mkm [data-mktm]:checked")).map(x => x.dataset.mktm);
@@ -332,7 +332,7 @@ async function tplSave() {
     closeM(); toast(`✅ أُضيفت ${L.length} مهام ووصل إشعار لكل مسؤول`); pg(ids.map(i => "t:" + i)) } catch (e) { BUSY = false; errM(errTxt(e)) }
 }
 function returnForm(x) {
-  modal(`<h3>↩ إعادة العمل للتعديل</h3><p class="sub" data-notr>${E(x.t)} · ${E(nameOf(x.as))}</p><label class="lb" for="mk-why">ما المطلوب تعديله؟ (يصل للمسؤول في إشعار)</label><textarea id="mk-why" rows="4" maxlength="300" placeholder="مثال: كبّر الشعار، وغيّر لون الخلفية للبيج"></textarea>${foot(["retsave", x.id], "إعادة للتعديل")}`, "ret", x.c); focusL("mk-why");
+  modal(`<h3>↩ إعادة العمل للتعديل</h3><p class="sub" data-notr>${E(x.t)} · ${E(nameOf(x.as))}</p><label class="lb" for="mk-why">ما المطلوب تعديله؟ (يصل للمسؤول في إشعار)</label><textarea id="mk-why" rows="4" maxlength="300" placeholder="مثال: كبّر الشعار، وغيّر لون الخلفية إلى البيج"></textarea>${foot(["retsave", x.id], "إعادة للتعديل")}`, "ret", x.c); focusL("mk-why");
 }
 async function returnSave(id) {
   const v = String(g("mk-why").value || "").trim().slice(0, 300), x = M.T.get(id); if (!x) return; if (v.length < 2) return errM("اكتب المطلوب تعديله"); if (BUSY) return; BUSY = true;
@@ -475,7 +475,7 @@ async function adSave() { if (BUSY) return; const x = M.T.get(g("mkm").dataset.m
 async function exSave(xid) { if (BUSY) return; const c = M.C.get(g("mkm").dataset.mki); if (!c) return; const old = xid ? M.X.get(xid) : null, a = num(g("mk-xa").value), dt = g("mk-xd").value, nt = String(g("mk-xn").value || "").trim().slice(0, 200);
   if (isNaN(a) || a <= 0) return errM("اكتب المبلغ"); if (!dt) return errM("اختر التاريخ"); const d = {c: c.id, k: g("mk-xk").value, a, dt, by: old ? old.by : {e: me(), n: myN()}, ts: old ? old.ts : Date.now()}; if (nt) d.nt = nt; if (old) d.upd = Date.now(); BUSY = true;
   try { await withTimeout(setDoc(doc(X.db, "mkx", xid || nid()), d)); closeM(); toast("✅ حُفظ المصروف") } catch (e) { BUSY = false; errM(errTxt(e)) } }
-function kpForm(c) { modal(`<h3>📈 النتائج الفعلية</h3><p class="sub">اكتب ما تحقق حتى الآن لكل هدف (من تقارير المنصات والسيستم).</p>
+function kpForm(c) { modal(`<h3>📈 النتائج الفعلية</h3><p class="sub">اكتب ما تحقق حتى الآن لكل هدف (من تقارير المنصات والنظام).</p>
   ${kpOf(c).map((k, i) => `<label class="lb" for="mk-kv${i}">${E(kpName(k))} <small class="ms-mu">(المستهدف ${money(k.t)})</small></label><input id="mk-kv${i}" inputmode="decimal" dir="ltr" value="${k.v != null ? E(k.v) : ""}">`).join("")}${foot(["kpsave"], "حفظ")}`, "kp", c.id) }
 async function kpSave() { const c = M.C.get(g("mkm").dataset.mki); if (!c) return; let bad = false; const kp = kpOf(c).map((k, i) => { const o = {k: k.k, t: k.t}; if (k.l != null) o.l = k.l; const raw = g("mk-kv" + i).value, v = num(raw); if (isNaN(v)) bad = true; else if (String(raw).trim() !== "") o.v = v; return o });
   if (bad) return errM("أرقام غير صحيحة"); try { await withTimeout(updateDoc(doc(X.db, "mkc", c.id), {kp, upd: Date.now()})); closeM(); toast("✅ حُفظت النتائج") } catch (e) { errM(errTxt(e)) } }

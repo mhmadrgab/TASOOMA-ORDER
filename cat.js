@@ -86,9 +86,9 @@ export function catSheet(){
  const set=(el,v)=>{if(!el||el.value===v)return;el.value=v;el.dispatchEvent(new Event("input",{bubbles:true}))};
  const mark=i=>{const K=inp(i,"k"),C=inp(i,"c"),Z=inp(i,"z");if(!K)return false;const r=catCheck(K.value,C&&C.value,Z&&Z.value);
   const w=(el,on,t)=>{if(!el)return;el.classList.toggle("catw",!!on);if(on)el.title=t;else if(el===K)el.title=r.o&&r.o.n?r.o.n:"";else el.removeAttribute("title")};
-  w(K,r.k,"الكود غير موجود في سيستم الشركة");w(C,r.c,"هذا اللون غير موجود لهذا الكود في السيستم");w(Z,r.z,"هذا المقاس غير موجود لهذا الكود واللون في السيستم");
+  w(K,r.k,"الكود غير موجود في نظام الشركة");w(C,r.c,"هذا اللون غير موجود لهذا الكود في النظام");w(Z,r.z,"هذا المقاس غير موجود لهذا الكود واللون في النظام");
   return r.k||r.c||r.z};
- const markAll=()=>{let n=0;document.querySelectorAll('#rs input[data-k="k"]').forEach(el=>{if(mark(el.dataset.i))n++});const b=g("catn");if(b){b.hidden=!n;b.textContent=n?`⚠️ ${n} ${n===1?"سطر فيه":"أسطر فيها"} كود أو لون أو مقاس غير موجود في سيستم الشركة (مُعلَّم بالأصفر). يمكنك الإرسال، لكن راجِعها أولاً.`:""}};
+ const markAll=()=>{let n=0;document.querySelectorAll('#rs input[data-k="k"]').forEach(el=>{if(mark(el.dataset.i))n++});const b=g("catn");if(b){b.hidden=!n;b.textContent=n?`⚠️ ${n} ${n===1?"سطر فيه":"أسطر فيها"} كود أو لون أو مقاس غير موجود في نظام الشركة (مُعلَّم بالأصفر). يمكنك الإرسال، لكن راجِعها أولاً.`:""}};
  let tm=0;const later=()=>{clearTimeout(tm);tm=setTimeout(markAll,120)};
  document.addEventListener("focusin",e=>{const t=e.target;if(!CAT||!t||!t.closest||!t.closest("#rs")||t.dataset.i==null)return;const i=t.dataset.i,o=catCode(inp(i,"k")&&inp(i,"k").value);
   if(t.dataset.k==="k"){if(t.getAttribute("list")!=="dk")t.setAttribute("list","dk");return}
@@ -175,7 +175,7 @@ export function catAdminView(){
  const c=CAT,fmt=n=>N(n).toLocaleString("en-US");
  const cur=c?`<div class="cat-st"><div><b>${fmt(c.n)}</b><small>كود</small></div><div><b>${fmt(c.rows)}</b><small>صنف (كود + لون + مقاس)</small></div><div><b>${fmt(c.upc.size)}</b><small>UPC</small></div></div>
   <p class="off" style="margin:8px 0 0;font-size:13px">آخر تحديث: <bdi dir="ltr">${dstr(c.at)}</bdi>${c.by&&c.by.n?` · بواسطة ${E(c.by.n)}`:""}${c.src?` · الملف: <bdi dir="ltr" data-notr>${E(c.src)}</bdi>`:""}</p>`
-  :`<p class="off" style="margin:0">لم يُرفع كتالوج بعد. ارفع ملف الأصناف من سيستم الشركة لتبدأ ورقة النواقص في اقتراح الألوان والمقاسات الصحيحة لكل كود.</p>`;
+  :`<p class="off" style="margin:0">لم يُرفع كتالوج بعد. ارفع ملف الأصناف من نظام الشركة لتبدأ ورقة النواقص في اقتراح الألوان والمقاسات الصحيحة لكل كود.</p>`;
  let pv="";
  if(PREV&&PREV.err)pv=`<div class="cat-w bad">❌ ${E(PREV.err)}</div>`;
  else if(PREV){const p=PREV,old=c?new Set([...c.codes.values()].map(o=>o.c)):new Set(),nw=new Set(p.rows.map(a=>a[0])),add=[...nw].filter(x=>!old.has(x)),rem=[...old].filter(x=>!nw.has(x));
@@ -189,10 +189,10 @@ export function catAdminView(){
   <div class="tw" style="margin-top:10px"><table><thead><tr><th>الكود</th><th>اللون</th><th>المقاس</th><th>UPC</th><th>الاسم</th></tr></thead><tbody>${p.rows.slice(0,6).map(a=>`<tr><td dir="ltr" data-notr>${E(a[0])}</td><td data-notr>${E(a[1])}</td><td dir="ltr" data-notr>${E(a[2])}</td><td dir="ltr" data-notr>${E(a[3])}</td><td data-notr>${E(p.nm[a[0]]||"")}</td></tr>`).join("")}</tbody></table></div>
   <div class="fl" style="margin-top:12px"><button class="bt g" data-cat="pub" type="button" ${BUSY?"disabled":""}>${BUSY?"⏳ جاري النشر...":"✅ اعتماد ونشر الكتالوج"}</button><button class="bt" data-cat="cancel" type="button" ${BUSY?"disabled":""}>إلغاء</button></div></div>`}
  return `<div class="pan cat"><h3 style="margin:0 0 6px">📦 كتالوج الأصناف</h3>
- <p class="off" style="margin:0 0 12px;font-size:14px">الأصناف من سيستم الشركة (الكود واللون والمقاس وUPC). بعد النشر تقترح ورقة نواقص الفروع ألوان الكود المكتوب فقط، ثم مقاساته فقط، ويُملأ الصنف تلقائياً من الباركود.</p>
+ <p class="off" style="margin:0 0 12px;font-size:14px">الأصناف من نظام الشركة (الكود واللون والمقاس وUPC). بعد النشر تقترح ورقة نواقص الفروع ألوان الكود المكتوب فقط، ثم مقاساته فقط، ويُملأ الصنف تلقائياً من الباركود.</p>
  ${cur}
  <div class="cat-up"><label class="bt p" for="cat-f">📤 رفع ملف الأصناف (Excel أو CSV)</label><input id="cat-f" type="file" accept=".xlsx,.csv,.txt" hidden>
- <small class="off">أول صف عناوين: الكود، اللون، المقاس، UPC، الاسم (أو كما يخرج من السيستم: DESCRIPTION2, ATTRIBUTE, ITEM_SIZE, UPC, Description1).</small></div>
+ <small class="off">أول صف عناوين: الكود، اللون، المقاس، UPC، الاسم (أو كما يُصدَّر من النظام: DESCRIPTION2, ATTRIBUTE, ITEM_SIZE, UPC, Description1).</small></div>
  ${MSG?`<div class="cat-w ok">${E(MSG)}</div>`:""}${pv}</div>
  <style>.cat-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cat-st div{background:var(--soft,#f6eee3);border-radius:12px;padding:10px 12px}.cat-st b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.cat-st small{color:var(--mut);font-size:13px}
  .cat-up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0}.cat-up label{cursor:pointer}
@@ -224,7 +224,7 @@ async function publish(){
   await b.commit();
   const raw={v,at:v,src:PREV.src||"",by,parts,r:R,nm:PREV.nm};writeCache(raw);CAT=index(raw);LOADING=Promise.resolve(CAT);
   MSG=`✅ نُشر الكتالوج: ${PREV.codes} كود و${R.length} صنف. سيصل للفروع عند فتح المنصة.`;PREV=null;
- }catch(e){X.toast&&X.toast("تعذّر نشر الكتالوج. ربما القواعد (Rules) لم تتحدّث بعد","er")}
+ }catch(e){X.toast&&X.toast("تعذّر نشر الكتالوج. ربما القواعد (Rules) لم تُحدَّث بعد","er")}
  BUSY=false;redraw();
 }
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="cat-f"){const f=e.target.files&&e.target.files[0];e.target.value="";onFile(f)}});
