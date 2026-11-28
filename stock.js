@@ -774,9 +774,9 @@ const ARFILL=new Set("لشهر بشهر بكميات بكميه كميات بم�
 const ENSTOP=new Set(["the","in","of","at","for","from","to","and","how","many","much","sold","sales","sale","stock","has","have","did","does","on","hand","qty","quantity","last","this","year","since","until","till","show","me","what","is","was","by","with","between","received","receive"]);
 /* (v180) نوع السؤال: ترتيب «أكثر/أقل»، «مين عنده»، المقارنة، والمورد */
 const RK_D=new Set(["انجح","الانجح","احسن","الاحسن","اقوي","الاقوي","اشطر","اكتر","اكثر","الاكتر","الاكثر","اعلي","الاعلي","افضل","الافضل","اكبر","الاكبر","ترتيب","رتب","رتبلي","top","most","best","highest","rank","ranking"]),RK_A=new Set(["افشل","الافشل","اسوء","الاسوء","اقل","الاقل","اضعف","الاضعف","اسوا","الاسوا","اصغر","least","lowest","worst","bottom"]);
-const ENT_P={"اكواد":"code","الاكواد":"code","كودات":"code","اصناف":"code","الاصناف":"code","موديلات":"code","الموديلات":"code","codes":"code","items":"code","products":"code","models":"code","skus":"code","فروع":"store","الفروع":"store","محلات":"store","المحلات":"store","معارض":"store","المعارض":"store","branches":"store","stores":"store","shops":"store","موردين":"vendor","الموردين":"vendor","vendors":"vendor","suppliers":"vendor","الوان":"color","الالوان":"color","colors":"color","colours":"color","مقاسات":"size","المقاسات":"size","sizes":"size"};
+const ENT_P={"اكواد":"code","الاكواد":"code","اكوار":"code","الاكوار":"code","كودات":"code","اصناف":"code","الاصناف":"code","موديلات":"code","الموديلات":"code","codes":"code","items":"code","products":"code","models":"code","skus":"code","فروع":"store","الفروع":"store","محلات":"store","المحلات":"store","معارض":"store","المعارض":"store","branches":"store","stores":"store","shops":"store","موردين":"vendor","الموردين":"vendor","vendors":"vendor","suppliers":"vendor","الوان":"color","الالوان":"color","colors":"color","colours":"color","مقاسات":"size","المقاسات":"size","sizes":"size"};
 const ENT_S={"كود":"code","الكود":"code","صنف":"code","الصنف":"code","موديل":"code","code":"code","item":"code","product":"code","فرع":"store","الفرع":"store","محل":"store","معرض":"store","branch":"store","store":"store","shop":"store","مورد":"vendor","المورد":"vendor","vendor":"vendor","supplier":"vendor","لون":"color","اللون":"color","color":"color","colour":"color","مقاس":"size","المقاس":"size","size":"size"};
-const MS_SOLD=new Set(["مبيعا","مبيعات","المبيعات","بالمبيعات","بيعا","بيع","مبيع","باع","باعو","باعوا","اتباع","اتباعت","sold","selling","sales","seller","sellers"]),MS_ON=new Set(["رصيد","رصيدا","الرصيد","بالرصيد","مخزون","مخزونا","المخزون","عنده","عندها","عندهم","stock","inventory","onhand"]);
+const MS_SOLD=new Set(["بعنا","بعناه","بعناها","بيعنا","بعتوا","بعتو","مبيعا","مبيعات","المبيعات","بالمبيعات","بيعا","بيع","مبيع","باع","باعو","باعوا","اتباع","اتباعت","sold","selling","sales","seller","sellers"]),MS_ON=new Set(["رصيد","رصيدا","الرصيد","بالرصيد","مخزون","مخزونا","المخزون","عنده","عندها","عندهم","stock","inventory","onhand"]);
 const CMPW=new Set(["قارن","قارنلي","قارني","قارنه","مقارنه","المقارنه","بمقارنه","مقابل","بالمقابل","ضد","vs","vs.","versus","compare","comparison","compared"]),WHW=new Set(["مين","فين","وين","اين","where","who"]);
 /* (v260) نواقص، مشتريات، وما لا يتحرك */
 const NEEDW=new Set(["ناقص","ناقصه","ناقصين","نواقص","النواقص","نقص","النقص","ينقص","تنقص","shortage","shortages","missing","short"]),BUYW=new Set(["اشترينا","اشتري","اشتريت","اشتروا","اشترت","مشتريات","المشتريات","مشترياتنا","شراء","الشراء","استوردنا","purchase","purchases","purchased","bought"]);
@@ -789,7 +789,7 @@ const VMK=new Set(["مورد","المورد","للمورد","لمورد","بمو
 // كلمات عامة في أسماء الموردين لا تدل وحدها على مورد بعينه
 const VGEN=new Set(["مورد","شركه","متنوع","تركي","تركيا","صيني","الصين","اسباني","اسبانيا","اسبانى","محلي","وطني","داخلي","قديم","ملابس","للملابس","مريح","مصنع","ابو","علي","احذيه","الاحذيه","حذاء","الحذاء","جزم","شنط","الشنط","عطور","العطور","شموع","الشموع","اكسسوارات"]);
 let VTC=null;
-const vsk=w=>bare(w).replace(/[اوي]/g,"");
+const vsk=w=>bare(w).replace(/^(.{3,})ات$/,"$1").replace(/[اوي]/g,"");// (v293) «شماغات» = «شماغ»: جمع المؤنث يتشال من الطرفين
 function vendTable(vs){
  const sig=vs.join("|");if(VTC&&VTC.sig===sig)return VTC;const list=[],cnt=new Map();
  vs.forEach(v=>{if(!v)return;const raw=normAr(v).replace(/[^a-z0-9؀-ۿ]+/g," ").trim().split(" ").filter(Boolean),ws=new Set();raw.forEach(w=>{ws.add(w);ws.add(bare(w))});list.push({v,raw,bw:raw.map(bare),ws});new Set(raw).forEach(w=>cnt.set(w,(cnt.get(w)||0)+1))});
@@ -893,6 +893,7 @@ export function parseAsk(text,ctx){
  if(!codes.length)for(let i=0;i<W.length;i++){if(U[i]||!isNum(W[i]))continue;const pv=W[i-1]||"";
   if(CDW.has(pv)&&W[i].length<5){const c=lower.get(("00000"+W[i]).slice(-5));if(c){codes.push(c);U[i]=true;continue}}
   if(W[i].length>=3){const sug=[],pad=W[i].length<5?("00000"+W[i]).slice(-5):"";lower.forEach((c,k)=>{if(sug.length<8&&(k.indexOf(W[i])===0||(pad&&k===pad)))sug.push(c)});if(!sug.length&&W[i].length>=5)for(let L2=W[i].length-1;L2>=Math.max(4,W[i].length-2)&&!sug.length;L2--){const p2=W[i].slice(0,L2);lower.forEach((c,k)=>{if(sug.length<8&&k.indexOf(p2)===0)sug.push(c)});if(sug.length)out.near=W[i]}
+   if(W[i].length>=5&&(!sug.length||out.near===W[i])){const one=[];lower.forEach((c,k)=>{if(one.length<6&&k.length===W[i].length&&k!==W[i]&&sug.indexOf(c)<0){let d=0;for(let q=0;q<k.length&&d<2;q++)if(k[q]!==W[i][q])d++;if(d===1)one.push(c)}});if(one.length){sug.unshift(...one);sug.length=Math.min(sug.length,8);out.near=W[i]}}
    if(sug.length){out.amb.code=sug;U[i]=true}}}
  if(out.pre){let ok=false;lower.forEach((c,k)=>{if(!ok&&k.indexOf(out.pre)===0)ok=true});if(!ok){out.unk.push(out.pre);out.pre=""}else if(!codes.length)out.amb.code=[]}
  // (v182) كودان أو أكثر = مقارنة أكواد (حتى 15)، إلا لو السؤال مقارنة فترات أو فروع فيُسأل «أي كود؟» كما كان
@@ -933,9 +934,10 @@ export function parseAsk(text,ctx){
  /* 5) ما لم يُفهم: الكلمات التي فيها أرقام أو حروف لاتينية فقط (الكلمات العربية الباقية حشو السؤال) */
  for(let i=0;i<W.length;i++){if(U[i])continue;const w=W[i];if(/[a-z0-9]/.test(w)&&!ENSTOP.has(w)&&!STW.has(w)&&!CDW.has(w)&&!SZW.has(w)&&!UNITS[w]&&out.unk.indexOf(w)<0)out.unk.push(w)}
  // (v196) كلمات عربية بقيت بلا استعمال وليست من حشو الأسئلة المعروف: تُعرض بهدوء ليعلّم المستخدم المنصةَ معناها (لا تُعدّ خطأ)
+ let soldW=false;if(out.buy)for(let i=0;i<W.length;i++){if(!U[i]&&MS_SOLD.has(W[i])){soldW=true;U[i]=true}}// (v293) «كم اشترينا من كود X وكم بعنا» = المبيعات مقابل المشتريات
  out.left=[];for(let i=0;i<W.length;i++){if(U[i])continue;const w=W[i],b0=bare(w);if(/^[\u0621-\u064A]{3,}$/.test(w)&&!ARFILL.has(w)&&!ARFILL.has(b0)&&!ENT_P[w]&&!ENT_S[w]&&!ENT_P[b0]&&!ENT_S[b0]&&!STW.has(w)&&!CDW.has(w)&&!SZW.has(w)&&out.left.indexOf(w)<0&&out.unk.indexOf(w)<0)out.left.push(w)}
  if(out.cmp&&out.cmp.codes){out.rank=null;out.where=false}// «13016 و15002 مين الأعلى» = مقارنة أكواد، لا ترتيب ولا «مين عنده»
- out.sp=!!(out.buy&&(out.rank||out.share||cmpW));// «أفضل الموردين مبيعاً مقارنة بمشترياته»، «نسبة مبيعات … من المشتريات»
+ out.sp=!!(out.buy&&(out.rank||out.share||cmpW||soldW));// «أفضل الموردين مبيعاً مقارنة بمشترياته»، «نسبة مبيعات … من المشتريات»
  if(cmpW&&!out.cmp&&!out.sp)out.cmp={need:1};// «قارن» بلا فرعين ولا فترة: يُطلب منه ما يقارنه
  if(out.rc&&out.where&&!out.rank&&out.code&&!(out.cmp&&!out.cmp.need)){out.where=false;out.rank={dir:-1,n:40,by:"store",m:"rc"}}// (v191) «مين استلم الكود» = الفروع مرتّبة بالمستلم
  if(out.vendor||out.code)out.vgrp=null;
