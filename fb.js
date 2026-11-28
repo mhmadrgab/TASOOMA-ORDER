@@ -9,15 +9,12 @@ import {SB_URL, SB_KEY} from "./sb-config.js";
 import * as S from "./sbcore.js";
 const {collection, doc, getDoc, getDocs, onSnapshot, query, where, orderBy, limit, increment, arrayUnion, deleteField,
   signInWithEmailAndPassword, onAuthStateChanged, updatePassword} = S;
-// ✨ (v224) الخروج: الصفحة تذوب في 260ms قبل ما تظهر شاشة الدخول (ui.css html.tz-out). مقفولة في الوضع الخفيف و«تقليل الحركة» والصفحة المخفية
+// 🚪 (v294) الخروج: حركة الخروج (ui.js tzDoor.out) تخلص الأول بحد أقصى 600ms، وبعدين الخروج الفعلي، وبعده الستارة ترتفع (after).
+// الحساب الجانبي "sec" (إنشاء حسابات وتغيير كلمة المرور) مالوش حركة. لو الحركة فشلت أو مش موجودة: الخروج على طول.
 async function signOut(a) {
-  const H = typeof document !== "undefined" ? document.documentElement : null;
-  try {
-    if (H && !H.classList.contains("lite") && document.visibilityState === "visible" && !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) {
-      H.classList.add("tz-out"); await new Promise(r => setTimeout(r, 270));
-    }
-  } catch (e) {}
-  try { return await S.signOut(a) } finally { if (H) setTimeout(() => H.classList.remove("tz-out"), 80) }
+  const Dr = typeof window !== "undefined" && window.tzDoor && !(APPS.sec && APPS.sec.auth === a) ? window.tzDoor : null;
+  if (Dr) { try { await Promise.race([Dr.out(), new Promise(r => setTimeout(r, 600))]) } catch (e) {} }
+  try { return await S.signOut(a) } finally { if (Dr) { try { Dr.after() } catch (e) {} } }
 }
 
 // Firebase: للإشعارات بس (FCM)

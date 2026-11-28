@@ -611,18 +611,27 @@ html.tz-en .tzst-go{transform:rotate(-135deg)}
 @keyframes tzm-ok{0%{outline-color:transparent;outline-offset:8px}18%{outline-color:var(--tzm-ok);outline-offset:3px}100%{outline-color:transparent;outline-offset:3px}}
 /* بعد الدخول (أو أول ظهور بعد شاشة البداية): المحتوى يصعد بالتتابع (texts reveal) */
 /* (v225) بعد تسجيل الدخول فقط (مش عند فتح المنصة)، والقائمة والشريط لا يختفيان، ومن غير blur */
-html.tz-in #tzm>*,html.tz-in #mn>*,html.tz-in body.lock .w>*{animation:tzm-rise 520ms var(--ease-smooth-out) both;animation-delay:calc(var(--tzk,0) * 50ms - var(--tz-el,0ms))}
+/* (v294) اسم الكلاس على html بقى tz-enter: "tz-in" متاخد في map.js (علامة الخريطة: position:absolute + translate(-50%)) فكان بيزق الصفحة كلها بعد الدخول */
+html.tz-enter #tzm>*,html.tz-enter #mn>*,html.tz-enter body.lock .w>*{animation:tzm-rise 520ms var(--ease-smooth-out) both;animation-delay:calc(var(--tzk,0) * 50ms - var(--tz-el,0ms))}
 #tzm>:nth-child(2),#mn>:nth-child(2),.w>:nth-child(2){--tzk:1}#tzm>:nth-child(3),#mn>:nth-child(3),.w>:nth-child(3){--tzk:2}#tzm>:nth-child(4),#mn>:nth-child(4),.w>:nth-child(4){--tzk:3}
 #tzm>:nth-child(5),#mn>:nth-child(5),.w>:nth-child(5){--tzk:4}#tzm>:nth-child(n+6),#mn>:nth-child(n+6),.w>:nth-child(n+6){--tzk:5}
 @keyframes tzm-rise{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
 @keyframes tzm-fade{0%{opacity:0}100%{opacity:1}}
 /* شاشة الدخول لها حركتها من قبل (ui-up / ui-pop فوق: الشعار يظهر ويطفو والخانات تصعد بالتتابع) */
-/* الخروج: الصفحة تذوب وتصغر شوية قبل ما تظهر شاشة الدخول (fb.js signOut) */
-html.tz-out body>*:not(#boot):not(#toast):not(.toast){opacity:0;transform:scale(.985);filter:blur(4px);transition:opacity 260ms ease,transform 260ms var(--ease-smooth-out),filter 260ms ease;pointer-events:none}
-html.lite .tz-up,html.lite .tz-down,html.lite .tz-new,html.lite .tz-chg,html.lite.tz-in #tzm>*,html.lite.tz-in #mn>*,html.lite.tz-in body.lock .w>*,html.lite.tz-in #tzn,html.lite.tz-in #tzt{animation:none!important}
-html.lite.tz-out body>*{transition:none!important}
-@media (prefers-reduced-motion:reduce){.tz-up,.tz-down,.tz-new,.tz-chg,html.tz-in #tzm>*,html.tz-in #mn>*,html.tz-in body.lock .w>*,html.tz-in #tzn,html.tz-in #tzt{animation:none!important}html.tz-out body>*{transition:none!important}}
+/* الخروج: (v294) صار html.tzdr-cx تحت (tz-out القديم اتشال) */
+html.lite .tz-up,html.lite .tz-down,html.lite .tz-new,html.lite .tz-chg,html.lite.tz-enter #tzm>*,html.lite.tz-enter #mn>*,html.lite.tz-enter body.lock .w>*,html.lite.tz-enter #tzn,html.lite.tz-enter #tzt{animation:none!important}
+@media (prefers-reduced-motion:reduce){.tz-up,.tz-down,.tz-new,.tz-chg,html.tz-enter #tzm>*,html.tz-enter #mn>*,html.tz-enter body.lock .w>*,html.tz-enter #tzn,html.tz-enter #tzt{animation:none!important}}
 @media print{.tz-up,.tz-down,.tz-new,.tz-chg{animation:none!important;outline:0!important}}
+/* 🚪 (v294) الدخول والخروج «القُرب والبُعد» (ui.js tzDoor، اختيار محمد): الدخول = الصفحة تقرب من بعيد وتوضح، الخروج = تبعد وتضبّب وتختفي.
+   transform-origin فوق: الصفحة طويلة، فالمنتصف كان بيزق المحتوى لتحت.
+   tzdr-e = محتوى الصفحة (يقرب/يبعد)، tzdr-f = الثابت fixed/absolute (يذوب بس، من غير transform: القائمة الجانبية مستخبية بيه) */
+html.tzdr-c .tzdr-e{transform-origin:50% 0;animation:tzdr-near 620ms var(--ease-smooth-out) both}
+html.tzdr-c .tzdr-f{animation:tzm-fade 620ms ease both}
+@keyframes tzdr-near{0%{opacity:0;transform:scale(.94);filter:blur(6px)}100%{opacity:1;transform:none;filter:none}}
+html.tzdr-cx .tzdr-e{transform-origin:50% 0;opacity:0;transform:scale(.92);filter:blur(6px);transition:opacity 360ms ease,transform 360ms var(--ease-smooth-out),filter 360ms ease;pointer-events:none}
+html.tzdr-cx .tzdr-f{opacity:0;transition:opacity 360ms ease;pointer-events:none}
+html.lite .tzdr-e,html.lite .tzdr-f{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion:reduce){.tzdr-e,.tzdr-f{animation:none!important;transition:none!important}}
 /* 🔔 (v235) الإشعار الصغير فوق (#toast): المخفي كان بيتزق 120–140px بس، فالإشعار الطويل (سطرين أو تلاتة على الموبايل)
    كان بيفضل طرفه باين تحت الشريط وكأنه معلّق. دلوقتي بيختفي كله مهما كان طوله، والضغط عليه يقفله */
 html #toast{max-width:min(92vw,560px);text-align:center;line-height:1.6;cursor:pointer;transition:transform .5s cubic-bezier(.16,1,.3,1),opacity .25s ease,visibility 0s linear .5s,border-color .3s,background-color .3s}

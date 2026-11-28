@@ -516,8 +516,10 @@
  function resume(el,key){const r=RUN.get(key);if(!r)return;const e=Date.now()-r.t0;if(e>=DUR[r.cls]){RUN.delete(key);return}
   if(!el.classList.contains(r.cls)){ib(el);el.style.setProperty("--tz-dl",(-e)+"ms");el.classList.add(r.cls)}}
  const loginOn=()=>{const L=document.querySelectorAll('input[type="password"]');for(let i=0;i<L.length;i++){if(L[i].offsetParent!==null&&!L[i].closest(".fm,.mdl,#pws,#tzset,[role=dialog]"))return true}return false};
- function enter(){if(off())return;enterAt=Date.now();document.querySelectorAll("#tzm>*,#mn>*,body.lock .w>*").forEach(el=>{el.__tzEl=1;el.style.setProperty("--tz-el","0ms")});H.classList.add("tz-in");clearTimeout(enterT);
-  enterT=setTimeout(()=>{enterAt=0;H.classList.remove("tz-in");document.querySelectorAll("#tzm>*,#mn>*,body.lock .w>*").forEach(el=>{el.style.removeProperty("--tz-el")})},1500)}
+ // (v294) مع الصعود بالتتابع: الصفحة كلها تقرب من بعيد (tzDoor تحت)
+ function enter(){if(off())return;try{if(window.tzDoor)window.tzDoor.inn()}catch(e){}
+  enterAt=Date.now();document.querySelectorAll("#tzm>*,#mn>*,body.lock .w>*").forEach(el=>{el.__tzEl=1;el.style.setProperty("--tz-el","0ms")});H.classList.add("tz-enter");clearTimeout(enterT);
+  enterT=setTimeout(()=>{enterAt=0;H.classList.remove("tz-enter");document.querySelectorAll("#tzm>*,#mn>*,body.lock .w>*").forEach(el=>{el.style.removeProperty("--tz-el")})},1500)}
  function scan(){
   const t=Date.now();
   if(H.classList.contains("aw"))return;
@@ -548,6 +550,28 @@
   new MutationObserver(scan).observe(H,{attributes:true,attributeFilter:["class"]});scan()};
  start();
  window.tzMotion={scan,state:()=>({armed:armed&&Date.now()>=armed,nums:NUM.size,items:SEEN.size,run:RUN.size})};
+})();
+// 🚪 (v294) حركة الدخول والخروج «القُرب والبُعد» (admin / index / driver، اختيار محمد من 3 أشكال).
+// الدخول: tzMotion بينادي inn() لحظة اختفاء شاشة الدخول (قبل الرسم) ← html.tzdr-c: الصفحة تقرب من بعيد وتوضح (620ms).
+// الخروج: signOut في fb.js بيستنى out() (بحد أقصى 600ms) ← html.tzdr-cx: الصفحة تبعد وتضبّب (360ms)، وبعدين الخروج الفعلي،
+// وبعده after() يشيل الكلاس أول ما شاشة الدخول تبان (أو بعد 1.5 ثانية بالكتير) فاللوحة ماترجعش تظهر لحظة.
+// مقفولة في html.lite و«تقليل الحركة» والصفحة المخفية: out() ترجع فوراً فالخروج مايتأخرش.
+(function(){
+ if(window.tzDoor)return;
+ var D=document,H=D.documentElement,RM=window.matchMedia?matchMedia("(prefers-reduced-motion: reduce)"):null,T=[];
+ function off(){return H.classList.contains("lite")||!!(RM&&RM.matches)||D.visibilityState!=="visible"}
+ function loginOn(){var L=D.querySelectorAll('input[type="password"]');for(var i=0;i<L.length;i++){if(L[i].offsetParent!==null&&!L[i].closest(".fm,.mdl,#pws,#tzset,[role=dialog]"))return true}return false}
+ // اللي بيتحرك: أبناء body الظاهرين. اللي في الصفحة (tzdr-e) يقرب/يبعد بـ transform، والثابت (fixed/absolute: القائمة الجانبية
+ // للفرع، زرار الدردشة…) بيذوب بس (tzdr-f): كتير منهم مستخبي بـ transform برّه الشاشة، فلو اتلمس الـ transform كان بيظهر.
+ function mark(){var c=D.body?D.body.children:[];for(var i=0;i<c.length;i++){var e=c[i],id=e.id||"";
+  if(e.tagName==="SCRIPT"||e.tagName==="STYLE"||id==="toast"||id==="boot"||/(^|\s)toast(\s|$)/.test(e.getAttribute("class")||""))continue;
+  var s=getComputedStyle(e);if(s.display==="none")continue;e.classList.add(s.position==="fixed"||s.position==="absolute"?"tzdr-f":"tzdr-e")}}
+ function kill(){T.forEach(clearTimeout);T=[];H.classList.remove("tzdr-c","tzdr-cx");var m=D.querySelectorAll(".tzdr-e,.tzdr-f");for(var i=0;i<m.length;i++)m[i].classList.remove("tzdr-e","tzdr-f")}
+ function inn(){kill();if(off())return 0;mark();H.classList.add("tzdr-c");T.push(setTimeout(kill,700));return 0}
+ function out(){return new Promise(function(ok){kill();if(off())return ok();mark();H.classList.add("tzdr-cx");T.push(setTimeout(ok,380))})}
+ function after(){if(!H.classList.contains("tzdr-cx"))return;var t0=Date.now();
+  (function w(){if(!H.classList.contains("tzdr-cx"))return;if(!loginOn()&&Date.now()-t0<1500){T.push(setTimeout(w,50));return}kill()})()}
+ window.tzDoor={inn:inn,out:out,after:after,kill:kill};
 })();
 // 🔔 (v235) الضغط على الإشعار الصغير فوق (#toast) يقفله على طول
 document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("#toast"):null;if(t)t.classList.remove("on")},true);
