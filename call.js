@@ -260,6 +260,8 @@ const CSS=`#tzc{--lv:0;position:fixed;inset:0;z-index:99995;display:none;overflo
 #tzcp .dot{width:28px;height:28px;border-radius:50%;background:#34c759;display:flex;align-items:center;justify-content:center;flex:none}
 #tzcp b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}#tzcp .t{font-variant-numeric:tabular-nums;direction:ltr;color:#c9f2b8}#tzcp .mu{color:#ff8a80;display:none}#tzcp.muted .mu{display:inline-flex}
 @media (max-height:640px){#tzc .tzc-ava{width:120px;height:120px;margin-bottom:12px}#tzc .tzc-av{width:108px;height:108px;font-size:42px}#tzc .tzc-mid{margin-top:0}}
+/* (v285) حبة المكالمة كانت بتغطي زرار ✕ ورأس النوافذ اللي بتملا الشاشة على الموبايل */
+@media (max-width:600px){html.tzcp-on #bcm .bcp{padding-top:calc(54px + env(safe-area-inset-top,0px))}}
 @media (prefers-reduced-motion:reduce){#tzc .tzc-bg,#tzc.ring .tzc-ava i,#tzc .tzc-b.green.ring>span:first-child,#tzc.on,#tzcp.on{animation:none}}`;
 function ui(){
  if(g("tzc"))return;const s=document.createElement("style");s.id="tzc-css";s.textContent=CSS;document.head.appendChild(s);
@@ -269,7 +271,7 @@ function ui(){
  <div class="tzc-bar" id="tzc-bt"></div></div><audio id="tzc-au" autoplay playsinline></audio>`;
  document.body.appendChild(d);
  const p=document.createElement("div");p.id="tzcp";p.setAttribute("role","button");p.setAttribute("tabindex","0");p.setAttribute("data-noico","");p.dataset.tzc="max";
- p.innerHTML=`<span class="dot">${SV(15,P.call)}</span><b id="tzcp-n" data-notr></b><span class="mu">${SV(16,P.micOff)}</span><span class="t" id="tzcp-t"></span>`;document.body.appendChild(p);
+ p.innerHTML=`<span class="dot">${SV(15,P.call)}</span><b id="tzcp-n" data-notr></b><span class="mu">${SV(16,P.micOff)}</span><span class="t" id="tzcp-t"></span>`;document.body.appendChild(p);try{new MutationObserver(()=>document.documentElement.classList.toggle("tzcp-on",p.classList.contains("on"))).observe(p,{attributes:true,attributeFilter:["class"]})}catch(e){}
 }
 const initial=s=>{const t=String(s||"").replace(/^[^0-9A-Za-z؀-ۿ]+/,"").trim(),m=/[A-Za-zء-ي]/.exec(t);return m?m[0].toUpperCase():t?t.slice(0,1):"?"};// (v235) «029-ALAJAWEED» ← A مش 0
 const kindOf=p=>{p=String(p||"");return p[0]==="b"?"فرع":p[0]==="d"?"سائق":"المستودع"};
