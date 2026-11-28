@@ -1398,6 +1398,39 @@ html:not(.tz-en) .stk-ai-send svg{transform:scaleX(-1)}
 .stk-ai-box.no::before{background:linear-gradient(90deg,#c4362b,#d9a441,#c4362b);animation:stkAiOutB 1.8s ease-out both}
 .stk-ai-box.no::after{background:#c4362b;animation:stkAiOut 1.8s ease-out both}
 @keyframes stkAiShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px)}40%,60%{transform:translateX(7px)}}
+.stk-ob{position:relative;display:block;width:56px;height:56px;border-radius:50%;isolation:isolate;animation:stkObBr 4.4s ease-in-out infinite}
+.stk-ob i{position:absolute;display:block;border-radius:50%;pointer-events:none}
+.stk-ob .glw{inset:-9px;background:conic-gradient(#b48aab,#d9a441,#6f7d45,#8a5a83,#ecd9e6,#b48aab);filter:blur(13px);opacity:.42;z-index:-1;animation:stkObSp 8s linear infinite}
+.stk-ob .rim{inset:-3px;background:conic-gradient(#b48aab,#d9a441,#6f7d45,#8a5a83,#ecd9e6,#b48aab);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3.6px),#000 calc(100% - 3px));mask:radial-gradient(closest-side,transparent calc(100% - 3.6px),#000 calc(100% - 3px));animation:stkObSp 8s linear infinite}
+.stk-ob .cr{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;background:radial-gradient(118% 118% at 32% 22%,#b08ca9 0%,#74506f 26%,#402840 58%,#1f141d 100%);box-shadow:inset 0 -8px 14px rgba(0,0,0,.55),inset 0 2px 3px rgba(255,255,255,.25)}
+.stk-ob .cr svg{width:58%;height:58%;display:block;fill:#f8eef4;filter:drop-shadow(0 0 5px rgba(236,217,230,.6)) drop-shadow(0 2px 1px rgba(0,0,0,.45))}
+.stk-ob .gl{left:15%;top:6%;width:54%;height:34%;background:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0));transform:rotate(-20deg)}
+.stk-ob.big{width:98px;height:98px;margin:4px auto 2px}
+.stk-ob.big .glw{inset:-16px;filter:blur(22px);opacity:.5}.stk-ob.big .rim{inset:-4px}
+@keyframes stkObBr{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes stkObSp{to{transform:rotate(360deg)}}
+.stk-orb{position:fixed;left:0;top:0;z-index:60;width:56px;height:56px;direction:rtl;opacity:0;visibility:hidden;pointer-events:none;transition:transform 2.6s cubic-bezier(.55,.05,.2,1),opacity .45s ease,visibility .45s}
+.stk-orb.on{opacity:1;visibility:visible}
+.stk-orb .ob{all:unset;display:block;cursor:pointer;border-radius:50%;pointer-events:auto;filter:drop-shadow(0 14px 14px rgba(42,29,44,.38));transition:transform .2s ease}
+.stk-orb .ob:hover{transform:scale(1.07)}.stk-orb .ob:active{transform:scale(.95)}
+.stk-orb .ob:focus-visible{outline:2px solid #d9a441;outline-offset:5px}
+.stk-orb.mv .glw{opacity:.75}.stk-orb.th .glw,.stk-orb.th .rim{animation-duration:1.1s}.stk-orb.th .glw{opacity:.85}
+.stk-orb .hd{all:unset;position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border:1px solid var(--line,#d9cbbb);font:700 13px/20px inherit;text-align:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .15s}
+.stk-orb.on:hover .hd,.stk-orb.on .hd:focus-visible{opacity:1;pointer-events:auto}
+.stk-orb .bb{position:absolute;left:calc(100% + 13px);top:2px;width:max-content;box-sizing:border-box;background:color-mix(in srgb,var(--card,#fffaf3) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink,#2a1d2c);border:1px solid color-mix(in srgb,#b48aab 55%,var(--line,#d9cbbb));border-radius:16px;border-top-left-radius:5px;padding:10px 30px 10px 14px;box-shadow:0 22px 40px -22px rgba(42,29,44,.6);opacity:0;visibility:hidden;transform:translateX(-8px) scale(.94);transform-origin:left top;transition:opacity .25s ease,transform .3s cubic-bezier(.16,1,.3,1),visibility .25s;pointer-events:none}
+.stk-orb.up .bb{top:auto;bottom:2px;border-top-left-radius:16px;border-bottom-left-radius:5px;transform-origin:left bottom}
+.stk-orb.on.say .bb{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+.stk-orb .bb p{margin:0;font-size:13.5px;line-height:1.75;font-weight:600}
+.stk-orb .bb .go{all:unset;display:inline-block;margin-top:7px;padding:5px 13px;border-radius:999px;background:linear-gradient(120deg,#8a5a83,#6d4468);color:#fff;font-size:13px;font-weight:700;cursor:pointer;unicode-bidi:plaintext;line-height:1.6}
+.stk-orb .bb .go:hover{filter:brightness(1.1)}
+.stk-orb .bb .x{all:unset;position:absolute;top:5px;right:8px;width:20px;height:20px;line-height:20px;text-align:center;border-radius:50%;cursor:pointer;color:var(--mut,#7a6a78);font-size:15px}
+.stk-orb .bb .x:hover{background:var(--soft,#efe6da)}
+.stk-ai-snd.b2{margin-inline-start:6px}.stk-ai-snd.b2.on{color:var(--ai1);border-color:var(--ai2)}
+.stk-ai.idle .stk-ai-snd.b2{inset-inline-end:48px}
+@media (max-width:640px){.stk-orb,.stk-orb .stk-ob{width:46px;height:46px}.stk-orb .bb p{font-size:13px}.stk-ob.big{width:84px;height:84px}}
+html.lite .stk-ob,html.lite .stk-ob i{animation:none!important}html.lite .stk-orb{transition:opacity .3s}html.lite .stk-ob .glw{display:none}
+@media (prefers-reduced-motion:reduce){.stk-ob,.stk-ob i{animation:none!important}.stk-orb{transition:opacity .3s}}
+@media print{.stk-orb{display:none!important}}
 html.lite .stk-ai-box::after{display:none}html.lite .stk-ai *,html.lite .stk-ai *::before,html.lite .stk-ai *::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.stk-ai *,.stk-ai *::before,.stk-ai *::after{animation:none!important;transition:none!important}}
 @media print{.stk-ai-hero,.stk-ai-box,.stk-ai-sug,.stk-ai-more,.stk-ai-fu,.stk-ai-lbl{display:none!important}}
@@ -2426,13 +2459,51 @@ const WOLFP=`<path d="M139.5 87L142.5 88L175.5 130L129 212.5ZM370.5 87L373.5 87L
 const aiWolf=`<svg viewBox="80 60 352 390" aria-hidden="true">${WOLFP}</svg>`;
 const aiAv=(c,x)=>`<span class="stk-ai-av${c?" "+c:""}" data-noico>${aiWolf}${x||""}</span>`;
 const aiCalm=()=>{try{return document.documentElement.classList.contains("lite")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)}catch(e){return true}};
+/* (v288) 🐺 ذيب المساعد المتجوّل: كرة زجاجية صغيرة بشعار الذيب تنتقل بهدوء في أقسام تحليل المخزون وتعرض لافتات قصيرة. خارج ROOT فلا يُعاد رسمها */
+const aiOrbH=c=>`<span class="stk-ob${c?" "+c:""}" data-noico><i class="glw"></i><i class="rim"></i><span class="cr">${aiWolf}</span><i class="gl"></i></span>`;
+let ORB=null,ORBT=0,ORBB=0,ORBI=0,ORBP=0,ORBN=0;
+const orbOn=()=>{try{return localStorage.getItem("stk_orb")!=="0"}catch(e){return true}};
+const stkOpen=()=>!!(ROOT&&ROOT.isConnected&&ROOT.offsetParent!==null);
+const orbVis=()=>!!(X&&orbOn()&&!document.documentElement.classList.contains("aw")&&!(stkOpen()&&UI.tab==="ask"&&!UI.a&&!UI.think));
+const orbOpen=()=>{if(!stkOpen()&&X&&X.open)try{X.open()}catch(e){}};
+const ORB_MSG=["اسألني ما تريد عن المخزون.","اكتب كوداً أو فرعاً أو مورداً، وأحسب لك من ملفاتك.","تحتاج تقريراً للطباعة؟ اكتب «اعملي تقرير» ثم ما تريد.","أقارن لك فرعين أو عدة أكواد في لحظة.","لو لم أفهم سؤالاً أسجّله ليتعلّمه فريق المنصة."];
+const ORB_TAB={need:"هذه نواقص الفروع بأولوية الأكواد. تريد فرعاً بعينه؟ اسألني.",tr:"التحويلات هنا من فرع لا يبيع الصنف إلى فرع يحتاجه.",pur:"اسألني: اشترينا كم من أي كود، ومتى آخر شراء.",val:"اسألني عن مبيعات أي فرع بالريال.",stale:"الراكد لا يشمل ما استُلم حديثاً.",up:"ارفع ملف الكميات أولاً، ثم ملفات التاريخ والمشتريات."};
+function orbPts(){const W=window.innerWidth,H=window.innerHeight,sm=W<=640,s=sm?46:56,m=sm?12:22,b=H-s-m-(sm?10:0);if(!stkOpen())return {s,P:[[m,Math.round(H*.6)],[m,Math.round(H*.44)],[m,Math.max(110,Math.round(H*.3))],[m,Math.round(H*.52)],[m,Math.round(H*.36)]]};return {s,P:[[m,b],[m,Math.round(H*.54)],[Math.round(W*.26),b],[m,Math.max(110,Math.round(H*.3))],[Math.round(W*.46),b]]}}
+function orbGo(i){if(!ORB)return;const o=orbPts(),p=o.P[i]||o.P[0];ORBP=i;ORB.style.transform="translate3d("+p[0]+"px,"+p[1]+"px,0)";ORB.classList.toggle("up",p[1]>window.innerHeight*.45);ORB.classList.remove("say");ORB.classList.add("mv");clearTimeout(ORBN);ORBN=setTimeout(()=>{if(ORB)ORB.classList.remove("mv")},2700)}
+function orbSay(t,q){if(!ORB||!orbVis())return;const b=ORB.querySelector(".bb"),o=orbPts(),p=o.P[ORBP]||o.P[0];b.style.maxWidth=Math.max(150,Math.min(260,window.innerWidth-p[0]-o.s-30))+"px";
+ b.innerHTML="<p>"+E(t)+"</p>"+(q?'<button type="button" class="go" data-ob="ask" data-q="'+E(q)+'" data-notr>'+E(q)+"</button>":"")+'<button type="button" class="x" data-ob="shut" aria-label="إغلاق">×</button>';
+ ORB.classList.add("say");clearTimeout(ORBB);ORBB=setTimeout(()=>{if(ORB)ORB.classList.remove("say")},q?11000:7500)}
+function orbTalk(){if(!ORB||!orbVis()||ORB.classList.contains("say"))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+ const en=document.documentElement.classList.contains("tz-en"),r=Math.random();let t="",q="";
+ if(!LOADED)t=r<.5?"أنا هنا في أي قسم. اضغط عليّ واسألني عن المخزون.":"";
+ else if(!DATA||!DATA.has)t=stkOpen()?ORB_TAB.up:"";
+ else if(r<.3&&stkOpen()&&ORB_TAB[UI.tab])t=ORB_TAB[UI.tab];
+ else if(r<.72&&DATA&&DATA.has){let X0=[];try{X0=askEx(en)}catch(e){}if(X0.length){q=X0[Math.floor(Math.random()*X0.length)];t="جرّب أن تسألني:"}}
+ if(!t)t=ORB_MSG[Math.floor(Math.random()*ORB_MSG.length)];orbSay(t,q)}
+function orbTick(){if(!ORB)return;const so=stkOpen();if(ORB._so!==so){ORB._so=so;if(ORB.classList.contains("on"))orbGo(0)}if(!orbVis()){ORB.classList.remove("on","say");return}ORB.classList.add("on");ORB.classList.toggle("th",!!UI.think)}
+function orbRoam(){clearTimeout(ORBT);ORBT=setTimeout(orbRoam,24000+Math.random()*14000);if(!ORB||!orbVis()||document.hidden)return;if(aiCalm()){orbTalk();return}const n=orbPts().P.length;let i=Math.floor(Math.random()*n);if(i===ORBP)i=(i+1)%n;orbGo(i);setTimeout(orbTalk,3000)}
+function orbKill(){clearInterval(ORBI);clearTimeout(ORBT);clearTimeout(ORBB);clearTimeout(ORBN);if(ORB){ORB.remove();ORB=null}}
+function orbInit(){if(ORB||!orbOn()||!X)return;ORB=document.createElement("div");ORB.id="stk-orb";ORB.className="stk-orb";ORB.setAttribute("data-noico","");
+ ORB.innerHTML='<button type="button" class="ob" data-ob="open" aria-label="ذيب: اسألني ما تريد" title="ذيب: اسألني ما تريد">'+aiOrbH("")+'</button><button type="button" class="hd" data-ob="hide" aria-label="إخفاء ذيب المتجوّل" title="إخفاء ذيب المتجوّل">×</button><div class="bb" role="status" aria-live="polite"></div>';
+ document.body.appendChild(ORB);
+ ORB.addEventListener("click",e=>{const t=e.target.closest("[data-ob]");if(!t||!ORB)return;const k=t.dataset.ob;
+  if(k==="shut")ORB.classList.remove("say");
+  else if(k==="hide"){try{localStorage.setItem("stk_orb","0")}catch(x){}orbKill();if(X&&X.toast)X.toast("أخفيتُ ذيب المتجوّل. تستطيع إظهاره من قسم «اسأل».");if(UI.tab==="ask")paint(false)}
+  else if(k==="ask"){ORB.classList.remove("say");orbOpen();UI.tab="ask";doAsk(t.dataset.q);window.scrollTo(0,0)}
+  else if(k==="open"){ORB.classList.remove("say");orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
+ const o=orbPts();ORBP=0;ORB._so=stkOpen();ORB.style.transform="translate3d("+o.P[0][0]+"px,"+o.P[0][1]+"px,0)";ORB.classList.add("up");
+ clearInterval(ORBI);ORBI=setInterval(orbTick,1200);window.addEventListener("resize",()=>{if(ORB)orbGo(ORBP)});
+ orbTick();clearTimeout(ORBT);ORBT=setTimeout(orbRoam,16000);
+ let hi=false;try{hi=sessionStorage.getItem("stk_orb_hi")==="1";sessionStorage.setItem("stk_orb_hi","1")}catch(e){}
+ if(!hi)setTimeout(()=>{const h=new Date().getHours();orbSay((h<12?"صباح الخير":"مساء الخير")+"، أنا ذيب. اسألني ما تريد.")},2200)}
 let AITH=0;
 let AIAC=null;const aiSndOn=()=>{try{return localStorage.getItem("stk_snd")!=="0"}catch(e){return true}};
 function aiSnd(k){if(!aiSndOn())return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const t=AIAC.currentTime,L=k==="ok"?[[880,0,.18],[1318.5,.1,.3]]:k==="no"?[[330,0,.16],[247,.14,.3]]:[[523.25,0,.1],[783.99,.07,.2]],v=k==="ok"?.045:.07;
  for(const x of L){const o=AIAC.createOscillator(),g=AIAC.createGain();o.type="sine";o.frequency.value=x[0];g.gain.setValueAtTime(.0001,t+x[1]);g.gain.exponentialRampToValueAtTime(v,t+x[1]+.015);g.gain.exponentialRampToValueAtTime(.0001,t+x[1]+x[2]);o.connect(g);g.connect(AIAC.destination);o.start(t+x[1]);o.stop(t+x[1]+x[2]+.04)}}catch(e){}}
+const aiOrbB=()=>`<button class="stk-ai-snd b2${orbOn()?" on":""}" type="button" data-sk="aiorb" data-noico title="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}" aria-label="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>${orbOn()?"":`<path d="M4 4l16 16"/>`}</svg></button>`;
 const aiSndB=()=>`<button class="stk-ai-snd" type="button" data-sk="aisnd" data-noico title="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}" aria-label="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${aiSndOn()?`<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>`:`<path d="M17 9l5 6M22 9l-5 6"/>`}</svg></button>`;
 
-const aiHero=()=>`<div class="stk-ai-hero">${aiAv(UI.a?"":"big")}<div><h2>ذيب<small>مساعد مخزون تاسومة</small></h2><p>اسألني عن أي صنف أو فرع أو مورد، بالقطع أو بالريال، ومعها الفترة إن أردت. أحسب الجواب مباشرة من ملفاتك المرفوعة، بلا تخمين.</p></div>${aiSndB()}</div>`;
+const aiHero=()=>`<div class="stk-ai-hero">${UI.a?aiAv(""):aiOrbH("big")}<div><h2>ذيب<small>مساعد مخزون تاسومة</small></h2><p>اسألني عن أي صنف أو فرع أو مورد، بالقطع أو بالريال، ومعها الفترة إن أردت. أحسب الجواب مباشرة من ملفاتك المرفوعة، بلا تخمين.</p></div>${aiSndB()}${aiOrbB()}</div>`;
 const aiBox=()=>`<div class="stk-ai-box${UI.think?" go":UI.rev?(UI.a&&askFailK(UI.a)==="q"?" no":" lit"):""}"><span class="stk-ai-bg"></span><svg class="stk-ai-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.9 5.6c.4 1.2 1.3 2.1 2.5 2.5L22 12l-5.6 1.9c-1.2.4-2.1 1.3-2.5 2.5L12 22l-1.9-5.6c-.4-1.2-1.3-2.1-2.5-2.5L2 12l5.6-1.9c1.2-.4 2.1-1.3 2.5-2.5z"/></svg><input type="search" id="stk-ask" value="${E(UI.aq)}" placeholder="اسأل ذيب: كود، فرع، مورد، أو فترة" autocomplete="off" enterkeyhint="search" maxlength="200" aria-label="اسأل ذيب"><button class="stk-ai-send" type="button" data-sk="ask" data-noico><span>اسأل</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
 const aiSug=L=>L.length?`<div class="stk-ai-lbl">جرّب أن تسأل</div><div class="stk-ai-sug">${L.slice(0,9).map((x,i)=>`<button type="button" data-sk="ex" data-x="${E(x)}" data-notr><i>${i+1}</i><span>${E(x)}</span></button>`).join("")}</div>`:"";
 const aiMore=H=>`<div class="stk-ai-more">${H.length?`<div class="stk-chips"><i>آخر أسئلتك</i>${H.map(chip).join("")}</div>`:""}${lexBox()}</div>`;
@@ -2838,7 +2909,7 @@ const RO_ACT=["cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","m
 let PT=0;
 function paint(keepFocus){
  if(!ROOT)return;const a=document.activeElement,id=a&&ROOT.contains(a)?a.id:"",s0=a&&id?[a.selectionStart,a.selectionEnd]:null;
- ROOT.innerHTML=body();
+ ROOT.innerHTML=body();orbInit();orbTick();
  if(X&&X.nav)try{X.nav()}catch(e){}/* (v226) أقسام المديول في القائمة الجانبية: القسم المفتوح والأقسام المتاحة */
  if(id&&keepFocus!==false){const el=g(id);if(el&&el.focus){try{el.focus({preventScroll:true});if(s0&&s0[0]!=null&&el.setSelectionRange)el.setSelectionRange(s0[0],s0[1])}catch(e){}}}
  // فترة تحتاج شهوراً لم تُحمَّل بعد
@@ -2864,6 +2935,7 @@ function wire(){
   else if(a==="xls")csv();
   else if(a==="prn")printX();
   else if(a==="rprn")printRep();
+  else if(a==="aiorb"){const on=orbOn();try{localStorage.setItem("stk_orb",on?"0":"1")}catch(e){}if(on)orbKill();paint(false)}
   else if(a==="aisnd"){try{localStorage.setItem("stk_snd",aiSndOn()?"0":"1")}catch(e){}paint(false);aiSnd("go")}
   else if(a==="mkc")mkCode(t.dataset.c||"");
   else if(a==="ps"){UI.ps=t.dataset.v==="t"?"t":"n";UI.px="";paint(false)}
@@ -3034,14 +3106,14 @@ function wire(){
  ROOT.addEventListener("dragleave",e=>{const d=e.target.closest&&e.target.closest("#stk-drop");if(d)d.classList.remove("ov")});
  ROOT.addEventListener("drop",e=>{const d=e.target.closest&&e.target.closest("#stk-drop");if(!d)return;e.preventDefault();d.classList.remove("ov");onFiles(e.dataTransfer&&e.dataTransfer.files)});
 }
-export function initStock(ctx){X=ctx;if(!g("stk-css")){const s=document.createElement("style");s.id="stk-css";s.textContent=CSS;document.head.appendChild(s)}}
+export function initStock(ctx){X=ctx;if(!g("stk-css")){const s=document.createElement("style");s.id="stk-css";s.textContent=CSS;document.head.appendChild(s)}setTimeout(()=>{if(X)orbInit()},3200)}
 // اللوحة تعيد رسم المحتوى مع كل تحديث لحظي: عنصر المديول ثابت ويُعاد وضعه في مكانه (ما يكتبه المستخدم لا يضيع)
 export function stockMount(host){
  if(!X||!host)return;if(!ROOT){ROOT=document.createElement("div");ROOT.id="stk";wire();paint()}
  if(ROOT.parentNode!==host)host.appendChild(ROOT);
  if(!LOADED&&!LOADING)load();
 }
-export function stopStock(){un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];SOLDC={};MFAIL={};VALM=null;VALR=[];VALS=0;CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
+export function stopStock(){orbKill();un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];SOLDC={};MFAIL={};VALM=null;VALR=[];VALS=0;CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
 // 🧭 (v226، طلب محمد: «خلي الأقسام تحت المديول في القائمة الجانبية») الأقسام المتاحة الآن، والمفتوح، والانتقال من القائمة
 export const stockTabs=()=>{if(!X)return [];const has=!!(DATA&&DATA.has);return TABS.filter(a=>(has||a[0]==="up")&&!(X.ro&&a[0]==="cfg")&&!(a[0]==="val"&&!X.sv)).map(a=>[a[0],a[1],a[2]])};
 export const stockTab=()=>DATA&&DATA.has?UI.tab:"up";
