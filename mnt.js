@@ -39,8 +39,8 @@ const CSS=`
 .mt-c .m-hd b{font-size:18px}.mt-c .m-hd small{display:block;color:var(--mut);font-size:13px}
 .mt-c .m-st{background:var(--c);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;white-space:nowrap}
 .mt-c .m-bd{padding:0 14px 12px;display:grid;gap:8px}
-.mt-c .m-it{font-size:16.5px;font-weight:700}
-.mt-c .m-ds{color:var(--ink);opacity:.85;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.mt-c .m-it{font-size:17px;font-weight:700}
+.mt-c .m-ds{color:var(--ink);opacity:.85;font-size:15px;white-space:pre-wrap;word-break:break-word}
 .mt-c .m-tg{display:flex;flex-wrap:wrap;gap:6px}
 .mt-c .m-tg span{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:13px;background:var(--field,#f2e9dd)}
 .mt-c .m-tg .m-pri{color:#fff;font-weight:700}
@@ -56,8 +56,8 @@ const CSS=`
 #mtm{display:none;position:fixed;inset:0;z-index:82;background:rgba(0,0,0,.55);overflow:auto;padding:16px}
 #mtm.on{display:block}
 #mtm>.mk{max-width:560px;margin:4vh auto;background:var(--card);color:var(--ink);border-radius:20px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
-#mtm h3{margin:0 0 12px;font-size:19px}
-#mtm label{display:block;font-size:13.5px;color:var(--mut);margin:12px 0 5px}
+#mtm h3{margin:0 0 12px;font-size:20px}
+#mtm label{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
 #mtm input,#mtm textarea,#mtm select{font:inherit;width:100%;border:1.5px solid var(--line);background:var(--field,#f2e9dd);color:var(--ink);border-radius:12px;padding:10px 12px}
 #mtm textarea{min-height:84px;resize:vertical}
 #mtm .cats{display:flex;flex-wrap:wrap;gap:6px}
@@ -72,7 +72,7 @@ const CSS=`
 #mtm .act button:disabled{opacity:.6;cursor:progress}
 #mtbtn{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:14px 18px;border:1px solid var(--line);border-radius:18px;cursor:pointer;font:inherit;text-align:start;color:var(--ink);background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 24px -14px rgba(11,107,219,.35)}
 #mtbtn .ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:34px;flex:none;background:none}
-#mtbtn .tx{flex:1;min-width:0}#mtbtn .tx b{display:block;font-size:19px}#mtbtn .tx small{display:block;color:var(--mut);font-size:13.5px}
+#mtbtn .tx{flex:1;min-width:0}#mtbtn .tx b{display:block;font-size:20px}#mtbtn .tx small{display:block;color:var(--mut);font-size:14px}
 #mtbtn .m-bd{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}#mtbtn .m-bd span{background:#0b6bdb;color:#fff;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700}#mtbtn .m-bd span.g{background:#6f7d45}
 #mtbtn .ar{font-size:24px;opacity:.6;transform:scaleX(-1)}
 :where([data-theme=dark]) #mtbtn .ic{background:none}

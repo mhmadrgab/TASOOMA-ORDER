@@ -181,7 +181,7 @@ export const MAP_CSS=`
 @media (max-width:600px){.tz-mapc{height:300px}}
 .tz-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut);margin-top:8px}.tz-bar .bt{width:auto}
 .tz-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}
-.tz-trf{font:700 12.5px "IBM Plex Sans Arabic",Tahoma,sans-serif;background:#fff;color:#2a1d2c;border:2px solid rgba(0,0,0,.2);border-radius:8px;padding:5px 9px;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.2)}.tz-trf.off{opacity:.75}
+.tz-trf{font:700 13px "IBM Plex Sans Arabic",Tahoma,sans-serif;background:#fff;color:#2a1d2c;border:2px solid rgba(0,0,0,.2);border-radius:8px;padding:5px 9px;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.2)}.tz-trf.off{opacity:.75}
 .tz-pin{background:none;border:0}
 .tz-in{position:absolute;left:0;top:0;transform:translate(-50%,-50%);white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 12px/1.2 "IBM Plex Sans Arabic",Tahoma,sans-serif}
 .tz-d b{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#6a56c9;color:#fff;font-size:18px;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
@@ -195,7 +195,7 @@ export const MAP_CSS=`
 .tz-w .tzw-i{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#8a5a83;color:#fff;border:3px solid #fff;box-shadow:0 3px 12px rgba(42,29,44,.45)}
 .tz-w .tzw-i svg{width:24px;height:24px;fill:currentColor;display:block}
 .tz-w .tzw-l{background:#2a1d2c;color:#fff;border-radius:8px;padding:2px 9px;font-size:12px;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.tz-b{display:flex;align-items:center;gap:5px;background:#fff;color:#2a1d2c;border:2px solid #8a5a83;border-radius:999px;padding:1px 7px;font-size:11.5px;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:padding .2s,font-size .2s}
+.tz-b{display:flex;align-items:center;gap:5px;background:#fff;color:#2a1d2c;border:2px solid #8a5a83;border-radius:999px;padding:1px 7px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:padding .2s,font-size .2s}
 .tz-b .tzb-n{display:none;font-weight:500;color:#5b4b5d}
 .tz-near .tz-b .tzb-n{display:inline}
 .tz-b.nx{background:#b48aab;border-color:#2a1d2c;font-size:13px;padding:2px 9px}.tz-b.nx .tzb-n{color:#2a1d2c}

@@ -8,9 +8,9 @@ const PAGE=150;
 const CN={requests:"طلب",ledger:"حركة عهدة",settlements:"إقفال عهدة",staff:"موظف",secrets:"كلمة مرور",branches:"فرع",drivers:"سائق",cars:"سيارة",trips:"رحلة",fuel:"تعبئة بنزين",workers:"عامل",wrate:"تقييم العمال"};
 const STN={new:"جديد",prep:"قيد التجهيز",go:"في الطريق",done:"تم التسليم",recv:"تم الاستلام"};
 const STYLE=`.lgw .fl{margin-bottom:12px}.lgr{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
-.lgr:last-child{border-bottom:0}.lgr .tx{flex:1;min-width:0;font-size:14.5px;line-height:1.7}.lgr .tx b{font-weight:800}
-.lgr .tx small{display:block;color:var(--mut);font-size:12.5px}.lgr .ic{font-size:17px;flex:none;width:24px;text-align:center;margin-top:5px}
-.lgr .tm{flex:none;color:var(--mut);font-size:12.5px;text-align:end;white-space:nowrap;direction:ltr}`;
+.lgr:last-child{border-bottom:0}.lgr .tx{flex:1;min-width:0;font-size:15px;line-height:1.7}.lgr .tx b{font-weight:800}
+.lgr .tx small{display:block;color:var(--mut);font-size:13px}.lgr .ic{font-size:17px;flex:none;width:24px;text-align:center;margin-top:5px}
+.lgr .tm{flex:none;color:var(--mut);font-size:13px;text-align:end;white-space:nowrap;direction:ltr}`;
 let X=null,L=[],LIM=PAGE,un=null,fp="",fc="",fq="";
 const N=x=>Number.isFinite(+x)?+x:0;
 const hm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
@@ -50,7 +50,7 @@ export function view(){
   if(L===null)return `<div class="pan">⚠️ تعذر قراءة السجل. تأكد من نشر القواعد (Rules) الجديدة.</div>`;
   const ppl=[...new Map(L.map(o=>[o.e,o.n||o.e])).entries()],cs=[...new Set(L.map(o=>o.c))];
   const q=fq.toLowerCase(),F=L.filter(o=>(!fp||o.e===fp)&&(!fc||o.c===fc)&&(!q||`${o.n} ${o.t} ${say(o).a.replace(/<[^>]+>/g,"")}`.toLowerCase().includes(q)));
-  return `<div class="pan lgw"><h3 style="margin:0 0 4px">📜 السجل: من فعل ماذا</h3><p class="off" style="margin:0 0 12px;font-size:13.5px">كل إضافة وتعديل وحذف من أي حساب في المستودع تُسجَّل هنا تلقائياً باسم من قام بها. هذا السجل تراه أنت فقط، ولا يستطيع أحد تعديله أو حذفه.</p>
+  return `<div class="pan lgw"><h3 style="margin:0 0 4px">📜 السجل: من فعل ماذا</h3><p class="off" style="margin:0 0 12px;font-size:14px">كل إضافة وتعديل وحذف من أي حساب في المستودع تُسجَّل هنا تلقائياً باسم من قام بها. هذا السجل تراه أنت فقط، ولا يستطيع أحد تعديله أو حذفه.</p>
   <div class="fl"><select id="lgp"><option value="">كل الأشخاص</option>${ppl.map(([e,n])=>`<option value="${E(e)}" ${fp===e?"selected":""}>${E(n)}</option>`).join("")}</select>
   <select id="lgc"><option value="">كل الأنواع</option>${cs.map(c=>`<option value="${E(c)}" ${fc===c?"selected":""}>${E(CN[c]||c)}</option>`).join("")}</select>
   <input id="lgq" type="search" placeholder="🔎 ابحث (رقم طلب، اسم...)" value="${E(fq)}" style="flex:1;min-width:160px"></div>

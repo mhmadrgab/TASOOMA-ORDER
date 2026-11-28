@@ -226,7 +226,7 @@ const CSS=`#tzc{--lv:0;position:fixed;inset:0;z-index:99995;display:none;overflo
 @keyframes tzc-bg{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(-4%,3%) rotate(8deg)}}
 #tzc .tzc-k{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(18px + env(safe-area-inset-top,0px)) 22px calc(30px + env(safe-area-inset-bottom,0px));max-width:440px;margin:0 auto}
 #tzc .tzc-hd{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
-#tzc .tzc-sec{display:flex;align-items:center;gap:6px;font-size:12.5px;color:rgba(255,255,255,.72);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 11px}
+#tzc .tzc-sec{display:flex;align-items:center;gap:6px;font-size:13px;color:rgba(255,255,255,.72);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 11px}
 #tzc .tzc-mn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.1);color:#fff;border-radius:50%;cursor:pointer;padding:0;min-height:0;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 #tzc .tzc-mid{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;margin-top:-4vh}
 #tzc .tzc-ava{position:relative;width:148px;height:148px;margin-bottom:22px;display:flex;align-items:center;justify-content:center}
@@ -237,7 +237,7 @@ const CSS=`#tzc{--lv:0;position:fixed;inset:0;z-index:99995;display:none;overflo
 #tzc .tzc-av{position:relative;width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:700;line-height:1;background:linear-gradient(150deg,#c9a3c0 0%,#8a5a83 55%,#5b3a58 100%);box-shadow:0 18px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.25)}
 #tzc .tzc-nm{font-size:28px;font-weight:700;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:-.2px}
 #tzc .tzc-sub{font-size:14px;color:rgba(255,255,255,.62)}
-#tzc-bz{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-12px);max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(196,54,43,.92);color:#fff;font-size:14.5px;font-weight:700;line-height:1.5;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.16,1,.3,1);z-index:3}#tzc-bz.on{opacity:1;transform:translate(-50%,0)}
+#tzc-bz{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translate(-50%,-12px);max-width:min(88vw,420px);padding:10px 16px;border-radius:14px;background:rgba(196,54,43,.92);color:#fff;font-size:15px;font-weight:700;line-height:1.5;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.16,1,.3,1);z-index:3}#tzc-bz.on{opacity:1;transform:translate(-50%,0)}
 #tzc .tzc-st{margin-top:10px;font-size:15px;color:#f0dcea;min-height:24px;line-height:1.6;max-width:330px}
 #tzc .tzc-st .dots::after{content:"";display:inline-block;width:1.1em;text-align:start;animation:tzc-d 1.4s steps(4,end) infinite}@keyframes tzc-d{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 #tzc .tzc-tm{margin-top:10px;display:inline-flex;align-items:center;gap:10px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);font-size:17px;font-variant-numeric:tabular-nums;letter-spacing:.6px;direction:ltr}
@@ -247,7 +247,7 @@ const CSS=`#tzc{--lv:0;position:fixed;inset:0;z-index:99995;display:none;overflo
 #tzc .tzc-bar{width:100%;display:flex;justify-content:center;gap:34px;padding:18px 20px;border-radius:30px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 #tzc .tzc-bar.inc{background:none;border-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;gap:70px}
 #tzc .tzc-bar.three{gap:22px}@media (max-width:360px){#tzc .tzc-bar.three{gap:12px;padding:16px 10px}}
-#tzc .tzc-b{display:flex;flex-direction:column;align-items:center;gap:9px;font-size:12.5px;color:rgba(255,255,255,.8);background:none;border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;width:auto;min-height:0;box-shadow:none}
+#tzc .tzc-b{display:flex;flex-direction:column;align-items:center;gap:9px;font-size:13px;color:rgba(255,255,255,.8);background:none;border:0;padding:0;margin:0;font-family:inherit;cursor:pointer;width:auto;min-height:0;box-shadow:none}
 #tzc .tzc-b>span:first-child{width:66px;height:66px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(255,255,255,.14);transition:transform .14s cubic-bezier(.16,1,.3,1),background .18s ease;box-shadow:0 8px 20px rgba(0,0,0,.25)}
 #tzc .tzc-bar.inc .tzc-b>span:first-child{width:76px;height:76px}
 #tzc .tzc-b:hover>span:first-child{transform:translateY(-2px)}#tzc .tzc-b:active>span:first-child{transform:scale(.92)}

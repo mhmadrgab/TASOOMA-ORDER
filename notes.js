@@ -35,7 +35,7 @@ const CSS=`.tznb{position:relative;font:inherit;border:0;background:transparent;
 #tznc .ncp{position:absolute;top:64px;inset-inline-end:16px;width:min(400px,calc(100vw - 24px));max-height:min(620px,calc(100dvh - 90px));display:flex;flex-direction:column;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.08);overflow:hidden;transform-origin:top var(--o,right);animation:nc-in .22s cubic-bezier(.2,.9,.25,1.1) both}
 @keyframes nc-in{from{opacity:0;transform:scale(.94) translateY(-6px)}}
 #tznc .nch{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line,#e3d5c3)}#tznc .nch b{flex:1;font-size:17px}
-#tznc .nch button{font:inherit;font-size:12.5px;font-weight:700;border:0;background:var(--soft,#f6eee3);color:var(--ink);border-radius:999px;padding:6px 11px;cursor:pointer}
+#tznc .nch button{font:inherit;font-size:13px;font-weight:700;border:0;background:var(--soft,#f6eee3);color:var(--ink);border-radius:999px;padding:6px 11px;cursor:pointer}
 #tznc .ncl{overflow-y:auto;flex:1;padding:4px 6px 8px}
 #tznc .ncd{font-size:12px;font-weight:800;color:var(--mut);padding:10px 10px 4px}
 #tznc .nci{display:flex;gap:10px;width:100%;font:inherit;text-align:start;border:0;background:none;color:inherit;border-radius:12px;padding:10px;cursor:pointer;position:relative}
@@ -43,7 +43,7 @@ const CSS=`.tznb{position:relative;font:inherit;border:0;background:transparent;
 #tznc .nci.nw{background:color-mix(in srgb,#8a5a83 9%,transparent)}#tznc .nci.nw::before{content:"";position:absolute;top:16px;inset-inline-start:2px;width:7px;height:7px;border-radius:50%;background:#8a5a83}
 #tznc .nci div{flex:1;min-width:0;padding-inline-start:6px}#tznc .nci b{display:block;font-size:14px;line-height:1.45}
 #tznc .nci span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:var(--mut);line-height:1.5}
-#tznc .nci small{flex:none;font-size:11.5px;color:var(--mut);white-space:nowrap}
+#tznc .nci small{flex:none;font-size:12px;color:var(--mut);white-space:nowrap}
 #tznc .nce{padding:40px 20px;text-align:center;color:var(--mut);line-height:1.9}#tznc .nce b{display:block;font-size:36px}
 #tznc .ncf{padding:8px 14px 10px;border-top:1px solid var(--line,#e3d5c3);font-size:12px;color:var(--mut);text-align:center}
 @media (max-width:600px){#tznc .ncp{top:auto;bottom:0;inset-inline:0;width:auto;max-height:82dvh;border-radius:20px 20px 0 0;transform-origin:bottom;animation-name:nc-up}}

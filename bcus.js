@@ -21,7 +21,7 @@ const CSS=`
 .bcx-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}.bcx-h h2,.bcx-h h3{margin:0;flex:1;min-width:0}
 .bcx-t{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}
 .bcx-t>div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.bcx-t small{display:block;color:var(--mut);font-size:12.5px}.bcx-t b{display:block;font-size:20px;font-weight:800;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.bcx-t small{display:block;color:var(--mut);font-size:13px}.bcx-t b{display:block;font-size:20px;font-weight:800;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 .bcx-t .neg b{color:#b03a2e}.bcx-t .pend b{color:#b36b1e}
 .bcx-l{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:14px;overflow:hidden}
 .bcx-l th{text-align:start;font-size:12px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}
@@ -30,7 +30,7 @@ const CSS=`
 .bcx-l tr.in td.n{color:#4c6b2a}.bcx-l tr.no td{opacity:.6}.bcx-l tr.no td.n{text-decoration:line-through}
 .bcx-s{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
 .bcx-s.pend{background:#fff1dc;color:#8a5212}.bcx-s.ok{background:#e6efd9;color:#3f5a20}.bcx-s.no{background:#fde2df;color:#8a2218}.bcx-s.in{background:#e3ecf7;color:#1d4f86}
-.bcx-a{display:flex;gap:6px;flex-wrap:wrap}.bcx-a .bt,.bcx-a .b{padding:4px 10px;font-size:12.5px;min-height:0}
+.bcx-a{display:flex;gap:6px;flex-wrap:wrap}.bcx-a .bt,.bcx-a .b{padding:4px 10px;font-size:13px;min-height:0}
 .bcx-r{display:block;font-size:12px;color:var(--mut);margin-top:2px}
 .bcx-e{margin:14px 0;padding:14px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--mut)}
 .bcx-p{margin-top:16px}.bcx-p h4{margin:0 0 8px}
@@ -105,7 +105,7 @@ function viewHtml(){
 function branchHtml(){
  const c=calc(X.code);
  return `<div class="bcx-h"><h2>💼 عهدة الفرع</h2><button type="button" class="b p" data-bx="new">➕ تسجيل مصروف</button><button type="button" class="b" data-bx="csv" data-b="${E(X.code)}">⬇️ إكسل</button></div>${tiles(c)}${rowsHtml(c.L,X.code,false)}${viewHtml()}${setsHtml(c,X.code)}
- <p class="off" style="font-size:12.5px;margin-top:14px">صورة الفاتورة إجبارية مع كل مصروف. يمكنك تعديل المصروف أو حذفه حتى يراجعه المحاسب. يسجّل المحاسب المبالغ التي تستلمها، ويقفل الفترة فيُرحَّل الرصيد.</p>`;
+ <p class="off" style="font-size:13px;margin-top:14px">صورة الفاتورة إجبارية مع كل مصروف. يمكنك تعديل المصروف أو حذفه حتى يراجعه المحاسب. يسجّل المحاسب المبالغ التي تستلمها، ويقفل الفترة فيُرحَّل الرصيد.</p>`;
 }
 // اللوحة: كل الفروع ثم تفاصيل الفرع المختار
 export function bcusView(){

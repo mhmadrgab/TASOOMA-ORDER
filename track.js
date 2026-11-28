@@ -23,11 +23,11 @@ const CSS=MAP_CSS+`
 #trk h3{margin:0 0 4px;font-size:17px}
 #trk .trk-s{font-size:14px;font-weight:700;border-radius:12px;padding:9px 12px;margin:8px 0;background:#e3f0fb;color:#1c4f86}
 #trk .trk-s.n{background:#1f8a3c;color:#fff}#trk .trk-s.w{background:#fdecea;color:#c0392b}
-#trk .trk-m{font-size:12.5px;color:var(--mut,#74687a);margin-top:6px;line-height:1.7}
+#trk .trk-m{font-size:13px;color:var(--mut,#74687a);margin-top:6px;line-height:1.7}
 #trk .tz-mapc{height:min(56vh,440px)}
 #trk .trk-x{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;font:700 15px inherit;background:#2a1d2c;color:#fff;cursor:pointer}
 .trkb{display:block;width:100%;margin-top:6px;padding:10px;border:0;border-radius:10px;font:700 14px inherit;background:#6a56c9;color:#fff;cursor:pointer}
-.tz-me{background:#1f8a3c;color:#fff;border:2px solid #fff;border-radius:999px;padding:3px 10px;font-size:12.5px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.tz-me{background:#1f8a3c;color:#fff;border:2px solid #fff;border-radius:999px;padding:3px 10px;font-size:13px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 :where([data-theme=dark]) #trk .trk-s{background:#14304d;color:#9cc7f0}:where([data-theme=dark]) #trk .trk-s.n{background:#1f8a3c;color:#fff}:where([data-theme=dark]) #trk .trk-s.w{background:#4a1f1b;color:#f3b0a8}
 `;
 export function initTrack(o){

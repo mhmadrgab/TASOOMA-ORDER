@@ -22,8 +22,8 @@ const CSS=`
 #bnv .bnv-h{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:10px}
 #bnv .bnv-h b{display:block;font-size:15px;color:#fff;line-height:1.3}#bnv .bnv-h small{display:block;font-size:12px;color:#b9a6b6}
 #bnv .bnv-lg{width:34px;height:34px;border-radius:10px;background:#8a5a83;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
-#bnv .bnv-g{font-size:11.5px;color:#a8939f;letter-spacing:0;padding:12px 10px 4px}
-#bnv button.bnv-i{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:12px;background:none;color:#e9dfe8;font:inherit;font-size:14.5px;font-weight:600;text-align:start;cursor:pointer}
+#bnv .bnv-g{font-size:12px;color:#a8939f;letter-spacing:0;padding:12px 10px 4px}
+#bnv button.bnv-i{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:12px;background:none;color:#e9dfe8;font:inherit;font-size:15px;font-weight:600;text-align:start;cursor:pointer}
 #bnv button.bnv-i:hover{background:rgba(255,255,255,.07)}
 #bnv button.bnv-i.on{background:#8a5a83;color:#fff}
 #bnv button.bnv-i:focus-visible{outline:2px solid #c9a3c2;outline-offset:2px}

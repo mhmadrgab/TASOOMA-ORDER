@@ -79,7 +79,7 @@ export function catSheet(){
  let dk=g("dk");if(!dk){dk=document.createElement("datalist");dk.id="dk";document.body.appendChild(dk)}
  const fillDk=()=>{dk.innerHTML=[...CAT.codes.values()].map(o=>`<option value="${E(o.c)}"${o.n?` label="${E(o.n)}"`:""}>`).join("")};fillDk();
  if(!g("cat-css")){const s=document.createElement("style");s.id="cat-css";s.textContent=`#rs input.catw{box-shadow:inset 0 0 0 2px #e8a317!important;background:color-mix(in srgb,#e8a317 12%,var(--field,#fff))!important}
-#catn{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#e8a317 14%,transparent);color:var(--ink,#2a1d2c);font-size:13.5px;line-height:1.6}
+#catn{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#e8a317 14%,transparent);color:var(--ink,#2a1d2c);font-size:14px;line-height:1.6}
 #catn[hidden]{display:none}`;document.head.appendChild(s)}
  const tb=g("rs").closest("table"),host=tb&&tb.parentNode;if(host&&!g("catn")){const n=document.createElement("div");n.id="catn";n.hidden=true;n.setAttribute("role","status");host.parentNode.insertBefore(n,host.nextSibling)}
  const inp=(i,k)=>document.querySelector(`#rs input[data-i="${i}"][data-k="${k}"]`);
@@ -189,15 +189,15 @@ export function catAdminView(){
   <div class="tw" style="margin-top:10px"><table><thead><tr><th>الكود</th><th>اللون</th><th>المقاس</th><th>UPC</th><th>الاسم</th></tr></thead><tbody>${p.rows.slice(0,6).map(a=>`<tr><td dir="ltr" data-notr>${E(a[0])}</td><td data-notr>${E(a[1])}</td><td dir="ltr" data-notr>${E(a[2])}</td><td dir="ltr" data-notr>${E(a[3])}</td><td data-notr>${E(p.nm[a[0]]||"")}</td></tr>`).join("")}</tbody></table></div>
   <div class="fl" style="margin-top:12px"><button class="bt g" data-cat="pub" type="button" ${BUSY?"disabled":""}>${BUSY?"⏳ جاري النشر...":"✅ اعتماد ونشر الكتالوج"}</button><button class="bt" data-cat="cancel" type="button" ${BUSY?"disabled":""}>إلغاء</button></div></div>`}
  return `<div class="pan cat"><h3 style="margin:0 0 6px">📦 كتالوج الأصناف</h3>
- <p class="off" style="margin:0 0 12px;font-size:13.5px">الأصناف من سيستم الشركة (الكود واللون والمقاس وUPC). بعد النشر تقترح ورقة نواقص الفروع ألوان الكود المكتوب فقط، ثم مقاساته فقط، ويُملأ الصنف تلقائياً من الباركود.</p>
+ <p class="off" style="margin:0 0 12px;font-size:14px">الأصناف من سيستم الشركة (الكود واللون والمقاس وUPC). بعد النشر تقترح ورقة نواقص الفروع ألوان الكود المكتوب فقط، ثم مقاساته فقط، ويُملأ الصنف تلقائياً من الباركود.</p>
  ${cur}
  <div class="cat-up"><label class="bt p" for="cat-f">📤 رفع ملف الأصناف (Excel أو CSV)</label><input id="cat-f" type="file" accept=".xlsx,.csv,.txt" hidden>
  <small class="off">أول صف عناوين: الكود، اللون، المقاس، UPC، الاسم (أو كما يخرج من السيستم: DESCRIPTION2, ATTRIBUTE, ITEM_SIZE, UPC, Description1).</small></div>
  ${MSG?`<div class="cat-w ok">${E(MSG)}</div>`:""}${pv}</div>
- <style>.cat-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cat-st div{background:var(--soft,#f6eee3);border-radius:12px;padding:10px 12px}.cat-st b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.cat-st small{color:var(--mut);font-size:12.5px}
+ <style>.cat-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cat-st div{background:var(--soft,#f6eee3);border-radius:12px;padding:10px 12px}.cat-st b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.cat-st small{color:var(--mut);font-size:13px}
  .cat-up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0}.cat-up label{cursor:pointer}
  .cat-pv{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:12px}.cat-pv h4{margin:0 0 8px}.cat-pv h4 small{color:var(--mut);font-weight:500;margin-inline-start:6px}
- .cat-w{margin-top:10px;background:color-mix(in srgb,#e8a317 14%,transparent);border-radius:12px;padding:8px 12px;font-size:13.5px;line-height:1.7}.cat-w.ok{background:color-mix(in srgb,#6f7d45 14%,transparent)}.cat-w.bad{background:color-mix(in srgb,#c4362b 14%,transparent)}</style>`;
+ .cat-w{margin-top:10px;background:color-mix(in srgb,#e8a317 14%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.7}.cat-w.ok{background:color-mix(in srgb,#6f7d45 14%,transparent)}.cat-w.bad{background:color-mix(in srgb,#c4362b 14%,transparent)}</style>`;
 }
 const redraw=()=>{if(X&&X.redraw)X.redraw()};
 async function onFile(f){

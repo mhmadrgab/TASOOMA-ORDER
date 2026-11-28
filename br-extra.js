@@ -11,9 +11,9 @@ const CSS=`
 .xk{max-width:520px;margin:4vh auto;background:var(--card);border-radius:18px;padding:20px}.xk h3{margin:0 0 10px}.xk label{display:block;color:var(--mut);font-size:13px;margin:12px 0 4px}
 .xk textarea{width:100%;background:var(--field);border:1.5px solid transparent;border-radius:11px;padding:10px 12px;font:inherit;color:var(--ink)}
 .xk .row{display:flex;gap:10px;margin-top:16px}.xk .row .b{flex:1}
-.xk table{width:100%;border-collapse:collapse;font-size:14px}.xk th{text-align:right;color:var(--mut);font-weight:500;padding:4px;border-bottom:2px solid var(--acc);font-size:12.5px}.xk td{padding:5px 4px;border-bottom:1px solid var(--line)}.xk td input{padding:6px;text-align:center;width:64px;font-weight:700}
+.xk table{width:100%;border-collapse:collapse;font-size:14px}.xk th{text-align:right;color:var(--mut);font-weight:500;padding:4px;border-bottom:2px solid var(--acc);font-size:13px}.xk td{padding:5px 4px;border-bottom:1px solid var(--line)}.xk td input{padding:6px;text-align:center;width:64px;font-weight:700}
 .mr{flex-wrap:wrap}.rcvb{background:var(--btn);color:var(--btnink);border:0;border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
-.chp.recv{background:#e3e7cf;color:#45512a}.chp.go{background:#e4def7;color:#44348a}.rcn{font-size:12.5px;color:#8a2218;font-weight:700}.gon{font-size:13px;color:#44348a;font-weight:700;width:100%}
+.chp.recv{background:#e3e7cf;color:#45512a}.chp.go{background:#e4def7;color:#44348a}.rcn{font-size:13px;color:#8a2218;font-weight:700}.gon{font-size:13px;color:#44348a;font-weight:700;width:100%}
 :where([data-theme=dark]) .chp.recv{background:#2a301b;color:#b9c68a}:where([data-theme=dark]) .chp.go{background:#2a2450;color:#c3b8f5}:where([data-theme=dark]) .gon{color:#c3b8f5}
 `;
 function ui(){

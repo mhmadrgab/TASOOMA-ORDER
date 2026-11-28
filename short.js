@@ -14,14 +14,14 @@ const CSS=`
 .sh-ban{display:flex;align-items:center;gap:12px;background:#fdecea;border:1px solid #efb2aa;color:#8a2218;border-radius:16px;padding:12px 16px;margin-bottom:14px;cursor:pointer}
 .sh-ban b{font-size:16px}.sh-ban span{margin-inline-start:auto;font-weight:700;font-size:13px;text-decoration:underline}
 .sh-p{margin-bottom:14px}.sh-p summary{cursor:pointer;font-weight:800;font-size:16px;padding:4px 0}
-.sh-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.sh-t th{font-size:12.5px;color:var(--mut);text-align:start;padding:6px 8px;border-bottom:2px solid var(--line)}
+.sh-t{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}.sh-t th{font-size:13px;color:var(--mut);text-align:start;padding:6px 8px;border-bottom:2px solid var(--line)}
 .sh-t td{padding:8px;border-bottom:1px solid var(--line)}.sh-t tr.hot td{background:#fff3f1}.sh-t .k{font-weight:800;direction:ltr;text-align:right}
-.sh-tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:#c4362b;color:#fff}.sh-ok{color:#45512a;font-weight:700;font-size:12.5px}
+.sh-tag{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800;background:#c4362b;color:#fff}.sh-ok{color:#45512a;font-weight:700;font-size:13px}
 #wrm{display:none;position:fixed;inset:0;z-index:84;background:rgba(0,0,0,.55);overflow:auto;padding:14px}#wrm.on{display:block}
 .wr{max-width:820px;margin:2vh auto;background:var(--card);color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .wr-h{display:flex;align-items:center;gap:12px;background:linear-gradient(120deg,#2d2131,#2a1d2c);color:#fff;padding:16px 20px;border-bottom:3px solid #b48aab}.wr-h b{font-size:20px;display:block}.wr-h small{color:#cfb1c8}
-.wr-b{padding:16px 20px}.wr-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.wr-k div{background:var(--soft,#f6eee3);border-radius:14px;padding:10px 12px}.wr-k b{display:block;font-size:24px}.wr-k small{color:var(--mut);font-size:12.5px}
-.wr h4{margin:18px 0 8px;font-size:16px}.wr table{width:100%;border-collapse:collapse;font-size:14px}.wr th{font-size:12.5px;color:var(--mut);text-align:start;padding:6px;border-bottom:2px solid #b48aab}.wr td{padding:7px 6px;border-bottom:1px solid var(--line)}
+.wr-b{padding:16px 20px}.wr-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.wr-k div{background:var(--soft,#f6eee3);border-radius:14px;padding:10px 12px}.wr-k b{display:block;font-size:24px}.wr-k small{color:var(--mut);font-size:13px}
+.wr h4{margin:18px 0 8px;font-size:16px}.wr table{width:100%;border-collapse:collapse;font-size:14px}.wr th{font-size:13px;color:var(--mut);text-align:start;padding:6px;border-bottom:2px solid #b48aab}.wr td{padding:7px 6px;border-bottom:1px solid var(--line)}
 .wr-a{display:flex;gap:8px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--line);background:var(--soft,#f6eee3)}.wr-a .bt{flex:1}
 @media (max-width:600px){.wr-k{grid-template-columns:1fr 1fr}.wr-b{padding:12px}}
 :where([data-theme=dark]) .sh-ban{background:#3a1715;border-color:#6b2a24;color:#f1a5a0}:where([data-theme=dark]) .sh-t tr.hot td{background:#2a1513}
@@ -46,7 +46,7 @@ export function shortView(){
   <details class="pan sh-p" id="shp" ${open?"open":""}><summary>🛒 تحليل النواقص غير المتوفرة (آخر 30 يوماً) · ${L.length} صنف</summary>
   <p class="off" style="font-size:13px;margin:6px 0 0">كل صنف علّمه المستودع "غير متوفر" في الطلبات. إذا تكرّر ${MIN} مرات أو أكثر خلال ${WIN} يوماً يظهر "محتاج طلب شراء"، ويصلك في ملخّص اليوم.</p>
   <div class="tw"><table class="sh-t"><thead><tr><th>الصنف</th><th>مرات غير متوفر</th><th>الكمية المطلوبة</th><th>الفروع</th><th>آخر مرة</th><th></th></tr></thead><tbody>
-  ${L.map(o=>`<tr class="${o.hot?"hot":""}"><td class="k">${E(label(o))}</td><td><b>${o.n}</b>${o.n14!==o.n?` <small class="off">(${o.n14} آخر ${WIN} يوم)</small>`:""}</td><td>${fmt(o.q)}</td><td style="font-size:12.5px">${[...o.brs].slice(0,4).map(b=>`<bdi dir="ltr">${E(b)}</bdi>`).join("، ")}${o.brs.size>4?` +${o.brs.size-4}`:""}</td><td style="font-size:12.5px">${new Date(o.last).toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"})}</td>
+  ${L.map(o=>`<tr class="${o.hot?"hot":""}"><td class="k">${E(label(o))}</td><td><b>${o.n}</b>${o.n14!==o.n?` <small class="off">(${o.n14} آخر ${WIN} يوم)</small>`:""}</td><td>${fmt(o.q)}</td><td style="font-size:13px">${[...o.brs].slice(0,4).map(b=>`<bdi dir="ltr">${E(b)}</bdi>`).join("، ")}${o.brs.size>4?` +${o.brs.size-4}`:""}</td><td style="font-size:13px">${new Date(o.last).toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"})}</td>
    <td>${o.hot?`<span class="sh-tag">🛒 محتاج طلب شراء</span>${X.canBuy?` <button class="bt s" data-shbuy="${E(key(o))}" type="button">✔ اتعمل طلب شراء</button>`:""}`:o.bought?`<span class="sh-ok">✔ طلب شراء · ${E(o.bought.n||"")}</span>`:""}</td></tr>`).join("")}</tbody></table></div></details>`;
 }
 // ---------- التقرير الأسبوعي ----------

@@ -71,7 +71,7 @@ const CSS=`
 .po-h{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:4px 0 14px}
 .po-h h2{margin:0;font-size:22px}.po-h .po-hb{display:flex;gap:8px;flex-wrap:wrap}
 .po-tabs{display:inline-flex;gap:4px;padding:4px;border-radius:14px;background:var(--field,#f2e9dd);margin-bottom:14px}
-.po-tabs button{font:inherit;font-weight:700;font-size:14.5px;border:0;background:transparent;color:var(--mut);border-radius:10px;padding:8px 16px;cursor:pointer}
+.po-tabs button{font:inherit;font-weight:700;font-size:15px;border:0;background:transparent;color:var(--mut);border-radius:10px;padding:8px 16px;cursor:pointer}
 .po-tabs button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .po-k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
 @media (max-width:900px){.po-k{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -94,7 +94,7 @@ const CSS=`
 .po-c .p-tr i{flex:1;height:6px;border-radius:99px;background:var(--line)}
 .po-c .p-tr i.on{background:var(--c)}
 .po-c .p-bd{padding:0 14px 12px;display:grid;gap:8px}
-.po-c .p-ds{font-size:15.5px;font-weight:600;white-space:pre-wrap;word-break:break-word}
+.po-c .p-ds{font-size:16px;font-weight:600;white-space:pre-wrap;word-break:break-word}
 .po-c .p-tg{display:flex;flex-wrap:wrap;gap:6px}
 .po-c .p-tg span{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:3px 10px;font-size:13px;background:var(--field,#f2e9dd);max-width:100%;overflow-wrap:anywhere}
 .po-c .p-nt{border-radius:12px;padding:8px 12px;font-size:14px;background:var(--field,#f2e9dd)}
@@ -104,7 +104,7 @@ const CSS=`
 .po-c details.p-hi{border-top:1px dashed var(--line);padding:8px 14px}
 .po-c details.p-hi summary{cursor:pointer;font-size:14px;color:var(--mut);font-weight:600}
 .po-c .p-hl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
-.po-c .p-hl li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:13.5px;align-items:start}
+.po-c .p-hl li{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14px;align-items:start}
 .po-c .p-hl li>span:first-child{font-size:16px;line-height:1.3}
 .po-c .p-hl small{color:var(--mut)}
 .po-c .p-ac{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--field,#f2e9dd) 55%,transparent)}
@@ -114,16 +114,16 @@ const CSS=`
 .po-c .p-ac .r{color:#c4362b}
 .po-e{text-align:center;color:var(--mut);padding:40px 12px;border:1.5px dashed var(--line);border-radius:16px}
 .po-s{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-.po-s h3{margin:0 0 4px;font-size:17px}.po-s p.hint{margin:0 0 10px;color:var(--mut);font-size:13.5px}
+.po-s h3{margin:0 0 4px;font-size:17px}.po-s p.hint{margin:0 0 10px;color:var(--mut);font-size:14px}
 .po-tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .po-t{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
 .po-t th,.po-t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
-.po-t th{font-size:12.5px;color:var(--mut);font-weight:600}
+.po-t th{font-size:13px;color:var(--mut);font-weight:600}
 .po-t td.n{font-variant-numeric:tabular-nums}
 .po-t .pl{background:color-mix(in srgb,#2f7d62 14%,transparent);color:var(--ink);border-radius:999px;padding:2px 10px;font-weight:700}
 .po-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);min-width:120px}
 .po-bar i{display:block;height:100%}
-.po-lg{display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;color:var(--mut);margin-top:8px}.po-lg span{display:inline-flex;align-items:center;gap:5px}.po-lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.po-lg{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mut);margin-top:8px}.po-lg span{display:inline-flex;align-items:center;gap:5px}.po-lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
 #pom{display:none;position:fixed;inset:0;z-index:82;background:rgba(0,0,0,.55);overflow:auto;padding:16px}
 #pom.on{display:block}
 #pom>.mk.wide{max-width:860px}
@@ -142,8 +142,8 @@ const CSS=`
 @media (max-width:480px){.po-sum{grid-template-columns:repeat(2,1fr)}}
 .it-w{margin-top:8px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#e8a317 14%,transparent);font-size:13px;line-height:1.6}#pom .it-w[hidden]{display:none}
 #pom>.mk{max-width:600px;margin:4vh auto;transition:max-width .25s ease;background:var(--card);color:var(--ink);border-radius:20px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
-#pom h3{margin:0 0 12px;font-size:19px}
-#pom label{display:block;font-size:13.5px;color:var(--mut);margin:12px 0 5px}
+#pom h3{margin:0 0 12px;font-size:20px}
+#pom label{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
 #pom input,#pom textarea,#pom select{font:inherit;width:100%;border:1.5px solid var(--line);background:var(--field,#f2e9dd);color:var(--ink);border-radius:12px;padding:10px 12px;min-width:0}
 #pom textarea{min-height:76px;resize:vertical}
 #pom .row{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -161,10 +161,10 @@ const CSS=`
 #pom .sub{border:1px dashed var(--line);border-radius:14px;padding:4px 12px 12px;margin-top:12px}
 #pom .sl{display:grid;gap:8px;margin:0 0 12px}
 #pom .sl>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-#pom .sl b{font-size:15.5px}#pom .sl small{color:var(--mut);font-size:12.5px;display:block}
+#pom .sl b{font-size:16px}#pom .sl small{color:var(--mut);font-size:13px;display:block}
 #pom .sl .sp{flex:1;min-width:150px}
-#pom .sl a,#pom .sl button{font:inherit;font-size:13.5px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer;text-decoration:none}
-#pom .warn{background:color-mix(in srgb,#e8740c 14%,transparent);border-radius:12px;padding:8px 12px;font-size:13.5px;margin-top:10px}
+#pom .sl a,#pom .sl button{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer;text-decoration:none}
+#pom .warn{background:color-mix(in srgb,#e8740c 14%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;margin-top:10px}
 #pom .it{margin-top:14px}
 #pom .it-tg{width:100%;display:flex;align-items:center;gap:10px;font:inherit;font-weight:700;font-size:15px;border:1.5px dashed #8a5a83;background:color-mix(in srgb,#8a5a83 7%,var(--card));color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;text-align:start}
 #pom .it-tg small{flex:1;color:var(--mut);font-weight:600;font-size:13px}
@@ -182,7 +182,7 @@ const CSS=`
 #pom .it-tb .ix button{font:inherit;border:0;background:none;color:#c4362b;font-size:20px;line-height:1;cursor:pointer;padding:4px}#pom .it-tb .ix button.dup{color:#8a5a83;font-size:18px}
 #pom .it-tb tr.nw td{background:color-mix(in srgb,#6f7d45 16%,transparent);transition:background .8s ease}
 #pom .it-h{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-#pom .it-h button,#pom .it-p button{font:inherit;font-size:13.5px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;cursor:pointer}
+#pom .it-h button,#pom .it-p button{font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px;cursor:pointer}
 #pom .it-p{margin-top:8px}#pom .it-p textarea{min-height:90px;direction:ltr;text-align:left}
 @media (max-width:560px){#pom .it-tb thead{display:none}#pom .it-tb,#pom .it-tb tbody{display:block}
  #pom .it-tb tr{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px;position:relative}
@@ -398,7 +398,7 @@ function upForm(id){const r=A.get(id);if(!r)return;const cur=SI[r.st];
  const m=tl(r),last=Math.max(...Object.values(m).filter(Boolean));
  openM(`<h3>⏭ تحديث المرحلة · <bdi dir="ltr">${E(r.no)}</bdi></h3><p style="margin:0;color:var(--mut)">🏭 <bdi data-notr>${E(r.supn)}</bdi> · الآن: ${stOf(r.st)[2]} ${stOf(r.st)[1]}</p>
  <label>المرحلة الجديدة *</label><div class="chs" id="po-stg">${STG.filter(x=>x[0]!=="wh"&&x[0]!==r.st).map(x=>`<button type="button" data-s="${x[0]}" class="${x[0]===UPS?"on":""} ${SI[x[0]]<cur?"pa":""}">${x[2]} ${x[1]}</button>`).join("")}</div>
- <p id="po-sd" style="margin:8px 0 0;color:var(--mut);font-size:13.5px"></p><div id="po-sh"></div>
+ <p id="po-sd" style="margin:8px 0 0;color:var(--mut);font-size:14px"></p><div id="po-sh"></div>
  <label>متى حصلت؟ *</label><input id="po-at" type="date" value="${today()}" max="${today()}">
  <label>ملاحظة (اختياري)</label><input id="po-un" maxlength="200" placeholder="مثلاً: المورد أرسل صورة البوليصة على الواتساب">
  <div class="warn" id="po-bk" hidden>⚠️ اخترت مرحلة سابقة. استخدمها فقط لتصحيح خطأ.</div>

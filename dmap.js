@@ -14,7 +14,7 @@ const CSS=`
 .dm-card{background:var(--card,#fffaf3);border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .dm-next{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .dm-next .dm-i{flex:1;min-width:0}
-.dm-next small{display:block;color:var(--mut,#6b5d6c);font-size:12.5px}
+.dm-next small{display:block;color:var(--mut,#6b5d6c);font-size:13px}
 .dm-next b{display:block;font-size:16px;line-height:1.4;direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dm-kv{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .dm-kv span{background:rgba(138,90,131,.12);color:var(--ink,#2a1d2c);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
@@ -22,7 +22,7 @@ const CSS=`
 .dm-mapc{height:300px;border-radius:12px;overflow:hidden;background:#dfe3e6;position:relative;z-index:0}
 .dm-big .dm-mapc{height:min(70vh,640px)}
 .dm-bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.dm-bar button{min-height:40px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;font:600 13.5px "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:0 12px;cursor:pointer}
+.dm-bar button{min-height:40px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:transparent;color:inherit;font:600 14px "IBM Plex Sans Arabic",Tahoma,sans-serif;padding:0 12px;cursor:pointer}
 .dm-bar button.on{background:#2a1d2c;color:#fff;border-color:#2a1d2c}
 .dm-off{font-size:13px;color:var(--mut,#6b5d6c);margin-top:6px}
 .dm-hide .dm-mapc,.dm-hide .dm-bar>:not([data-dm="show"]),.dm-hide .dm-off{display:none}

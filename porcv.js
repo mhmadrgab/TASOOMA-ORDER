@@ -19,18 +19,18 @@ const STG={out:["🚚","متجه إلى المستودع"],cust:["📋","الت�
 const PRC_CSS=`.prc-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}.prc-hd h3{margin:0}.prc-hd .bt{margin-inline-start:auto}
 .prc-c{border:1px solid var(--line);border-inline-start:5px solid var(--mut);border-radius:16px;padding:14px 16px;margin-top:12px;background:var(--card)}
 .prc-c.s-out{border-inline-start-color:#2f7d62}.prc-c.s-cust{border-inline-start-color:#c98a1b}.prc-c.s-port{border-inline-start-color:#2f6f9e}.prc-c.s-ship{border-inline-start-color:var(--acc)}
-.prc-top{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.prc-top b{font-size:16.5px}.prc-top .no{color:var(--mut);font-size:13px}
+.prc-top{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.prc-top b{font-size:17px}.prc-top .no{color:var(--mut);font-size:13px}
 .prc-sg{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px;background:var(--bg);border:1px solid var(--line)}
 .prc-c.s-out .prc-sg{background:#2f7d62;border-color:#2f7d62;color:#fff}
-.prc-m{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:14px;line-height:1.7}.prc-m span b{font-weight:700}.prc-m small{color:var(--mut);font-size:12.5px;display:block}
+.prc-m{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:14px;line-height:1.7}.prc-m span b{font-weight:700}.prc-m small{color:var(--mut);font-size:13px;display:block}
 .prc-ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.prc-it{margin-top:12px;overflow:auto}.prc-it table{border-collapse:collapse;width:100%;min-width:420px;font-size:13.5px}
-.prc-it th,.prc-it td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:start}.prc-it th{color:var(--mut);font-size:12.5px;font-weight:700}.prc-it td.q{font-weight:800}
+.prc-it{margin-top:12px;overflow:auto}.prc-it table{border-collapse:collapse;width:100%;min-width:420px;font-size:14px}
+.prc-it th,.prc-it td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:start}.prc-it th{color:var(--mut);font-size:13px;font-weight:700}.prc-it td.q{font-weight:800}
 .prc-dn{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding:9px 0;font-size:14px}.prc-dn:last-child{border-bottom:0}.prc-dn small{color:var(--mut)}
 .prc-e{text-align:center;color:var(--mut);padding:26px 10px;line-height:2}
 #prm{display:none;position:fixed;inset:0;z-index:82;background:rgba(0,0,0,.55);overflow:auto;padding:16px}#prm.on{display:block}
 #prm>.mk{max-width:600px;margin:4vh auto;background:var(--card);color:var(--ink);border-radius:20px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
-#prm h3{margin:0 0 12px;font-size:19px}#prm label{display:block;font-size:13.5px;color:var(--mut);margin:12px 0 5px}
+#prm h3{margin:0 0 12px;font-size:20px}#prm label{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
 #prm input,#prm textarea{font:inherit;width:100%;border:1.5px solid var(--line);background:var(--field,#f2e9dd);color:var(--ink);border-radius:12px;padding:10px 12px;min-width:0}
 #prm textarea{min-height:76px;resize:vertical}#prm .chs{display:flex;flex-wrap:wrap;gap:6px}
 #prm .chs button{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
@@ -63,7 +63,7 @@ export function poRcvView(){
   :ERR==="no"?`<div class="prc-e">لم يعد استلام الحاويات متاحاً لحسابك. راجع مالك النظام.</div>`
   :open.length?open.map(card).join(""):`<div class="prc-e">📦<br>لا توجد حاويات قادمة الآن.<br>عند شحن حاوية ستظهر هنا، ويصلك إشعار عند وصولها الميناء وعند توجهها إلى المستودع.</div>`;
  return `<div class="pan prc"><div class="prc-hd"><h3>📦 استلام الحاويات</h3><button class="bt s" data-prc="reload" type="button" ${LOADING?"disabled":""}>${LOADING?"⏳":"🔄"} تحديث</button></div>
- <p class="off" style="margin:0;font-size:13.5px;line-height:1.8">تظهر هنا الحاويات القادمة إلى المستودع وما يلزم لاستلامها. بعد وصول الحاوية ومطابقة الأصناف اضغط «تأكيد الاستلام».</p>
+ <p class="off" style="margin:0;font-size:14px;line-height:1.8">تظهر هنا الحاويات القادمة إلى المستودع وما يلزم لاستلامها. بعد وصول الحاوية ومطابقة الأصناف اضغط «تأكيد الاستلام».</p>
  ${body}</div>
  ${done.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 6px">استُلمت مؤخراً</h3>${done.map(r=>`<div class="prc-dn"><span>✅</span><b>🏭 <bdi data-notr>${E(r.supn||"")}</bdi></b><bdi dir="ltr" class="off">${E(r.no||"")}</bdi><span>${Math.max(1,N(r.cn))} × <bdi dir="ltr">${E(r.ctype||"")}</bdi></span><small><bdi dir="ltr">${dstr(r.rcv&&r.rcv.at)}</bdi>${r.rcv&&r.rcv.n?` · <span data-notr>${E(r.rcv.n)}</span>`:""}${r.rcv&&r.rcv.ok===false?" · ⚠️ بملاحظات":""}</small></div>`).join("")}</div>`:""}`;
 }

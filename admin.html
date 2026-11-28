@@ -37,7 +37,7 @@ html.lite #boot .l{stroke-dasharray:none;animation:none;stroke-opacity:.3}html.l
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة المستودع - تاسومة</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{--bg:#ebe0d1;--card:#fffaf3;--ink:#2a1d2c;--mut:#74687a;--line:#e3d5c3;--acc:#8a5a83;--soft:#f6eee3;--field:#f2e9dd;--ring:rgba(138,90,131,.22);--new:#8a5a83;--prep:#1d8a99;--done:#6f7d45}
 :root[data-theme=dark]{--bg:#141015;--card:#1d1720;--ink:#f3edf1;--mut:#a498a7;--line:#382d3b;--acc:#b48aab;--soft:#261c28;--field:#282029;--ring:rgba(180,138,171,.25);--new:#b48aab;--prep:#4cc0d1;--done:#a4b46e}
@@ -48,14 +48,14 @@ input:focus,select:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px 
 .hd{background:#2a1d2c;border-bottom:3px solid var(--acc);position:sticky;top:0;z-index:20}
 .hi{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .br{display:flex;align-items:center;gap:12px}.lg1{height:46px}.lg2{height:38px}
-.hd h1{margin:0;color:#fff;font-size:18px}.hd small{display:block;color:#cfb1c8;font-size:12.5px}
-.stg{display:block}.stg-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px}.stg-nav::-webkit-scrollbar{display:none}.stg-nav button{flex:none;min-height:40px;background:none;border:0;color:var(--mut);border-radius:10px;padding:0 14px;cursor:pointer;font:inherit;font-size:14.5px;font-weight:600;white-space:nowrap}.stg-nav button:hover{color:var(--ink);background:var(--soft)}.stg-nav button.on{background:var(--acc);color:#fff;font-weight:700}:where([data-theme=dark]) .stg-nav button.on{color:#141015}.stg-body{min-width:0}
+.hd h1{margin:0;color:#fff;font-size:18px}.hd small{display:block;color:#cfb1c8;font-size:13px}
+.stg{display:block}.stg-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px}.stg-nav::-webkit-scrollbar{display:none}.stg-nav button{flex:none;min-height:40px;background:none;border:0;color:var(--mut);border-radius:10px;padding:0 14px;cursor:pointer;font:inherit;font-size:15px;font-weight:600;white-space:nowrap}.stg-nav button:hover{color:var(--ink);background:var(--soft)}.stg-nav button.on{background:var(--acc);color:#fff;font-weight:700}:where([data-theme=dark]) .stg-nav button.on{color:#141015}.stg-body{min-width:0}
 .live{display:flex;align-items:center;gap:6px;color:#c3cf98;font-size:13px}.live i{width:9px;height:9px;border-radius:50%;background:#a4b46e;box-shadow:0 0 0 0 rgba(164,180,110,.6);animation:p 2s infinite}
 @keyframes p{70%{box-shadow:0 0 0 8px rgba(164,180,110,0)}100%{box-shadow:0 0 0 0 rgba(164,180,110,0)}}
 main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .sc{background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-top:4px solid var(--line)}
-.sc small{color:var(--mut);display:block;font-size:13.5px}.sc b{font-size:34px;line-height:1.2;display:block}
+.sc small{color:var(--mut);display:block;font-size:14px}.sc b{font-size:34px;line-height:1.2;display:block}
 .sc.n{border-top-color:var(--new)}.sc.p{border-top-color:var(--prep)}.sc.d{border-top-color:var(--done)}
 .row2{display:grid;grid-template-columns:1fr 1.3fr;gap:12px;margin-bottom:16px}
 .pan{background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
@@ -76,17 +76,17 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
 .rq{background:var(--card);border-radius:16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-inline-start:6px solid var(--new);overflow:hidden}
 .rq.prep{border-inline-start-color:var(--prep)}.rq.done{border-inline-start-color:var(--done);opacity:.85}
 .rh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;flex-wrap:wrap}
-.rh b{font-size:19px;direction:ltr;display:inline-block}.rh small{color:var(--mut);display:block}
-.chp{border-radius:999px;padding:4px 14px;font-size:13.5px;font-weight:700;background:var(--soft)}
+.rh b{font-size:20px;direction:ltr;display:inline-block}.rh small{color:var(--mut);display:block}
+.chp{border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;background:var(--soft)}
 .rq.new .chp{background:#f2e5ee;color:#5f3a59}.rq.prep .chp{background:#d9ecf0;color:#0f5560}.rq.done .chp{background:#e3e7cf;color:#45512a}
 :where([data-theme=dark]) .rq.new .chp{background:#3d2b40;color:#e3c8dd}:where([data-theme=dark]) .rq.prep .chp{background:#12383f;color:#8bd3e0}:where([data-theme=dark]) .rq.done .chp{background:#2a301b;color:#b9c68a}
 .kp{display:flex;gap:8px;padding:0 18px 12px;flex-wrap:wrap}.kp span{background:var(--soft);border-radius:10px;padding:4px 12px;font-size:14px}.kp b{font-size:17px}
 details{padding:0 18px}details summary{cursor:pointer;color:var(--acc);padding:6px 0;font-weight:500}
 .grp{columns:260px;column-gap:20px;padding:6px 0 12px}
 .cg{break-inside:avoid;background:var(--field);border-inline-start:5px solid var(--acc);border-radius:12px;padding:10px 14px;margin-bottom:10px}
-.cg h4{margin:0 0 6px;font-size:19px;display:flex;justify-content:space-between}.cg h4 span{font-size:13px;font-weight:400;color:var(--mut)}
+.cg h4{margin:0 0 6px;font-size:20px;display:flex;justify-content:space-between}.cg h4 span{font-size:13px;font-weight:400;color:var(--mut)}
 .cr{display:flex;gap:10px;margin-top:6px;padding-top:6px;border-top:1.5px dashed var(--line)}.cr:first-of-type{border:0;padding:0}
-.cl{width:92px;flex:none;font-weight:700;word-break:break-word}.cc{display:flex;gap:8px;flex-wrap:wrap}.cd{text-align:center;min-width:44px}.cd i{font-style:normal;font-size:13px;border-bottom:1.5px solid var(--acc);display:block}.cd b{font-size:19px}
+.cl{width:92px;flex:none;font-weight:700;word-break:break-word}.cc{display:flex;gap:8px;flex-wrap:wrap}.cd{text-align:center;min-width:44px}.cd i{font-style:normal;font-size:13px;border-bottom:1.5px solid var(--acc);display:block}.cd b{font-size:20px}
 .nt{color:var(--mut);font-size:13px;width:100%}
 .gn{background:var(--soft);border-radius:10px;padding:8px 12px;margin:0 0 10px;font-size:14px}
 .rf{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);flex-wrap:wrap;background:var(--soft)}
@@ -95,7 +95,7 @@ details{padding:0 18px}details summary{cursor:pointer;color:var(--acc);padding:6
 .bt.s{padding:6px 12px;font-size:14px;font-weight:500}
 table{width:100%;border-collapse:collapse}th{text-align:right;color:var(--mut);font-weight:500;font-size:13px;padding:8px 10px;border-bottom:2px solid var(--acc)}
 td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}td.l{direction:ltr;text-align:right;font-weight:700}
-.pin{font-family:ui-monospace,monospace;font-size:19px;letter-spacing:3px;font-weight:700}.off{color:var(--mut)}
+.pin{font-family:ui-monospace,monospace;font-size:20px;letter-spacing:3px;font-weight:700}.off{color:var(--mut)}
 .tw{overflow-x:auto}.em{text-align:center;color:var(--mut);padding:50px 10px}
 .lg{max-width:380px;margin:12vh auto;background:var(--card);border-radius:22px;padding:30px 26px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.12)}
 .lg img{height:62px;background:#2a1d2c;padding:10px 16px;border-radius:14px}.lg h2{margin:8px 0}.lg p{color:var(--mut);margin:0 0 16px}.lg input{width:100%;text-align:center;margin-bottom:10px;font-size:18px}.lg .bt{width:100%;padding:13px}.er{color:#c4362b;min-height:22px;margin-top:8px;font-size:14px}
@@ -106,9 +106,9 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}td.l{d
 /* صنف غير متوفر (مشطوب) / مضاف من المستودع / كمية اتغيّرت */
 .ch.na{opacity:.55;border-color:#c4362b;border-style:dashed}.ch.na b,.ch.na i{text-decoration:line-through;text-decoration-color:#c4362b;text-decoration-thickness:2px}
 .ch.ad{border-color:#6f7d45}.ch em{font-style:normal;padding:3px 6px;background:#e7f4ec;color:#45512a;font-size:12px}.ch s{padding:3px 8px;color:#c4362b;font-size:12px;align-self:center}
-.nam{color:#c4362b;font-size:12.5px;font-weight:700;margin-top:4px}
+.nam{color:#c4362b;font-size:13px;font-weight:700;margin-top:4px}
 .et tr.na td{background:#fdecea}.et tr.na input{text-decoration:line-through;color:#a33}.et tr.ad td:first-child{position:relative}.adm{position:absolute;inset-inline-start:-4px;top:-6px;font-size:13px}
-.oqm{display:block;color:#c4362b;font-size:11.5px;margin-top:2px}.nab{white-space:nowrap}
+.oqm{display:block;color:#c4362b;font-size:12px;margin-top:2px}.nab{white-space:nowrap}
 :where([data-theme=dark]) .et tr.na td{background:#3a1715}:where([data-theme=dark]) .ch em{background:#2a301b;color:#b9c68a}
 .bx2{display:inline-block;width:24px;height:24px;border:2.5px solid #666;border-radius:6px;vertical-align:middle}.cm3{color:var(--mut);font-size:14px}
 .grp{columns:auto;column-gap:0;overflow-x:auto;padding:6px 0 12px}
@@ -482,7 +482,7 @@ function brView(){
  const info={};BR.forEach(b=>info[code(b)]={n:0,p:0,t:0});
  R.forEach(r=>{const i=info[r.br];if(i){i.n++;i.p+=NUM(r.pcs);i.t=Math.max(i.t,NUM(r.ts))}});
  return `<div class="pan"><div class="fl" style="margin:0 0 12px"><h3 style="margin:0">حسابات الفروع</h3><button class="bt g s" id="genall" style="margin-inline-start:auto">إنشاء حسابات كل الفروع</button><button class="bt s" id="cpall">نسخ رسائل الكل</button></div>
-  <div class="fl" style="margin:0 0 6px;align-items:center"><b style="font-size:14.5px">➕ إضافة فرع</b><input id="brc" inputmode="numeric" maxlength="3" dir="ltr" placeholder="رقم الفرع (3 أرقام)" value="${E(brF.c)}" autocomplete="off" style="width:160px"><input id="brn" maxlength="40" dir="ltr" placeholder="اسم الفرع (مثلاً: NEW MALL)" value="${E(brF.n)}" autocomplete="off" style="flex:1;min-width:180px"><button class="bt p s" id="bradd" type="button">إضافة</button></div>
+  <div class="fl" style="margin:0 0 6px;align-items:center"><b style="font-size:15px">➕ إضافة فرع</b><input id="brc" inputmode="numeric" maxlength="3" dir="ltr" placeholder="رقم الفرع (3 أرقام)" value="${E(brF.c)}" autocomplete="off" style="width:160px"><input id="brn" maxlength="40" dir="ltr" placeholder="اسم الفرع (مثلاً: NEW MALL)" value="${E(brF.n)}" autocomplete="off" style="flex:1;min-width:180px"><button class="bt p s" id="bradd" type="button">إضافة</button></div>
   <p class="off" style="margin:0 0 12px;font-size:13px">يُضاف الفرع إلى القائمة في كل المنصة (الطلبات والتحويلات والدردشة). بعد الإضافة أنشئ حسابه من الجدول.</p>
   <div class="tw"><table><thead><tr><th>الفرع</th><th>طلبات</th><th>قطع</th><th>آخر طلب</th><th>الحالة</th><th>🚚 شحن</th><th>كلمة المرور</th><th></th></tr></thead><tbody>${BR.map(b=>{const c=code(b),i=info[c],has=c in B;return `<tr><td class="l">${E(b)}${BRX.includes(b)?` <span class="pill">مضاف</span>${has?"":` <button class="bt s r" data-brx="${c}" type="button" title="حذف هذا الفرع من القائمة (لم يُنشأ حسابه بعد)">حذف</button>`}`:""}</td><td>${i.n}</td><td>${i.p}</td><td>${i.t?ago(i.t):"—"}</td><td>${has?(B[c]?'<span style="color:var(--done);font-weight:700">مفعّل</span>':'<span style="color:#c4362b;font-weight:700">معطّل</span>'):'<span class="off">غير منشأ</span>'}</td><td>${SH[c]?`<b>${E(SH[c])}</b> `:`<span class="off">—</span> `}<button class="bt s" data-shp="${c}" title="هذا الفرع خارج الرياض والسائق يسلّم طلباته لشركة شحن">${SH[c]?"تعديل":"فرع شحن"}</button></td><td>${P[c]?`<span class="pin" data-pw-cell="${c}">••••••••</span> <button class="bt s" data-sp="${c}">إظهار</button>`:'<span class="off" title="كلمة المرور لا تُحفظ: تظهر مرة واحدة بعد الإنشاء أو التغيير">لا تُحفظ</span>'}</td><td style="white-space:nowrap">${has?`<button class="bt s" data-tg="${c}">${B[c]?"تعطيل":"تفعيل"}</button> <button class="bt s" data-pw="${c}">تغيير كلمة المرور</button> ${P[c]?`<button class="bt s" data-cp="${c}">نسخ الرسالة</button>`:""}`:`<button class="bt s g" data-mk="${c}">إنشاء الحساب</button> <button class="bt s" data-ad="${c}">ربط حساب موجود</button>`}</td></tr>`}).join("")}</tbody></table></div><p class="off" style="font-size:13px;margin:12px 0 0">بعد إنشاء كل الحسابات: من Supabase افتح Authentication ثم Sign In / Providers، وأوقف "Allow new users to sign up" ثم Save، حتى لا يسجّل أحد حساباً جديداً.</p></div>`;
 }
@@ -725,7 +725,7 @@ function drawEd(){
  const m=g("em");if(!ED){m.className="";m.innerHTML="";return}
  m.className="on";
  const inp=(f,i,v,ex="")=>`<input data-f="${f}" data-i="${i}" value="${E(v)}" ${ex}>`;
- m.innerHTML=`<div class="eb"><h3>تعديل طلب <bdi dir="ltr">${E(ED.no)}</bdi> — <bdi dir="ltr">${E(ED.brn)}</bdi></h3><div class="off" style="font-size:14px">أي تعديل سيظهر لدى الفرع أيضاً، وسيُعلَّم "عدّله المستودع".</div><div class="off" style="font-size:13.5px;margin-top:6px">🚫 = الصنف غير متوفر: يظهر للفرع مشطوباً، ولا يُطبع في الورقة ولا يُحسب في العدد. ➕ = صنف أضافه المستودع.</div><div class="tw"><table class="et"><thead><tr><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>ملاحظات</th><th>متوفر؟</th><th></th></tr></thead><tbody>${ED.rows.map((x,i)=>`<tr class="${x.na?"na":""}${x.add?" ad":""}"><td>${x.add?'<span class="adm" title="أضافه المستودع">➕</span>':""}${inp("k",i,x.k,'dir="ltr" maxlength="40" list="dkd" placeholder="كود"')}</td><td>${inp("c",i,x.c,'dir="ltr" maxlength="40" list="dcl" placeholder="لون"')}</td><td>${inp("z",i,x.z,'dir="ltr" maxlength="20" list="dsz" placeholder="مقاس"')}</td><td>${inp("q",i,x.q,'type="number" min="0" max="99999" inputmode="numeric"')}${!x.add&&x._o!==NUM(x.q)&&x.q!==""?`<small class="oqm">كانت ${x._o}</small>`:""}</td><td>${inp("n",i,x.n,'maxlength="200"')}</td><td><button class="bt s ${x.na?"r":""} nab" data-na="${i}" type="button" title="${x.na?"إعادته متوفراً":"تعليمه غير متوفر"}">${x.na?"🚫 غير متوفر":"✓ متوفر"}</button></td><td><button class="bt s r" data-rm="${i}" type="button">✕</button></td></tr>`).join("")}</tbody></table></div><datalist id="dkd">${[...new Set(ED.rows.map(x=>x.k).filter(Boolean))].map(v=>`<option value="${E(v)}">`).join("")}</datalist><datalist id="dcl">${COL.map(v=>`<option value="${E(v)}">`).join("")}</datalist><datalist id="dsz">${SZ.map(v=>`<option value="${E(v)}">`).join("")}</datalist><button class="bt s" id="eadd" type="button">+ سطر</button> <span class="off" style="font-size:13px">السطر الجديد ينسخ الكود واللون من السطر السابق، غيّر ما تحتاجه (المقاس والكمية).</span><label for="egn">ملاحظات عامة</label><textarea id="egn" maxlength="1000">${E(ED.gn)}</textarea><div class="rf" style="margin-top:14px;border-radius:12px"><button class="bt p" id="esv" type="button">حفظ التعديلات</button><button class="bt" id="ecx" type="button">إلغاء</button></div></div>`;
+ m.innerHTML=`<div class="eb"><h3>تعديل طلب <bdi dir="ltr">${E(ED.no)}</bdi> — <bdi dir="ltr">${E(ED.brn)}</bdi></h3><div class="off" style="font-size:14px">أي تعديل سيظهر لدى الفرع أيضاً، وسيُعلَّم "عدّله المستودع".</div><div class="off" style="font-size:14px;margin-top:6px">🚫 = الصنف غير متوفر: يظهر للفرع مشطوباً، ولا يُطبع في الورقة ولا يُحسب في العدد. ➕ = صنف أضافه المستودع.</div><div class="tw"><table class="et"><thead><tr><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>ملاحظات</th><th>متوفر؟</th><th></th></tr></thead><tbody>${ED.rows.map((x,i)=>`<tr class="${x.na?"na":""}${x.add?" ad":""}"><td>${x.add?'<span class="adm" title="أضافه المستودع">➕</span>':""}${inp("k",i,x.k,'dir="ltr" maxlength="40" list="dkd" placeholder="كود"')}</td><td>${inp("c",i,x.c,'dir="ltr" maxlength="40" list="dcl" placeholder="لون"')}</td><td>${inp("z",i,x.z,'dir="ltr" maxlength="20" list="dsz" placeholder="مقاس"')}</td><td>${inp("q",i,x.q,'type="number" min="0" max="99999" inputmode="numeric"')}${!x.add&&x._o!==NUM(x.q)&&x.q!==""?`<small class="oqm">كانت ${x._o}</small>`:""}</td><td>${inp("n",i,x.n,'maxlength="200"')}</td><td><button class="bt s ${x.na?"r":""} nab" data-na="${i}" type="button" title="${x.na?"إعادته متوفراً":"تعليمه غير متوفر"}">${x.na?"🚫 غير متوفر":"✓ متوفر"}</button></td><td><button class="bt s r" data-rm="${i}" type="button">✕</button></td></tr>`).join("")}</tbody></table></div><datalist id="dkd">${[...new Set(ED.rows.map(x=>x.k).filter(Boolean))].map(v=>`<option value="${E(v)}">`).join("")}</datalist><datalist id="dcl">${COL.map(v=>`<option value="${E(v)}">`).join("")}</datalist><datalist id="dsz">${SZ.map(v=>`<option value="${E(v)}">`).join("")}</datalist><button class="bt s" id="eadd" type="button">+ سطر</button> <span class="off" style="font-size:13px">السطر الجديد ينسخ الكود واللون من السطر السابق، غيّر ما تحتاجه (المقاس والكمية).</span><label for="egn">ملاحظات عامة</label><textarea id="egn" maxlength="1000">${E(ED.gn)}</textarea><div class="rf" style="margin-top:14px;border-radius:12px"><button class="bt p" id="esv" type="button">حفظ التعديلات</button><button class="bt" id="ecx" type="button">إلغاء</button></div></div>`;
 }
 g("em").addEventListener("input",e=>{const t=e.target;if(ED&&t.dataset&&t.dataset.f){ED.rows[+t.dataset.i][t.dataset.f]=t.value}if(ED&&t.id==="egn")ED.gn=t.value});
 g("em").addEventListener("click",async e=>{

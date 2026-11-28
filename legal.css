@@ -17,7 +17,7 @@ h1{margin:16px 0 4px;font-size:clamp(24px,5vw,34px);line-height:1.4;text-wrap:ba
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:14px 0}
 .sum{background:var(--olsoft);border-color:var(--olive)}
 .sum h2{color:var(--olive)}
-h2{margin:0 0 8px;font-size:19px;line-height:1.6;color:var(--acc);text-wrap:balance}
+h2{margin:0 0 8px;font-size:20px;line-height:1.6;color:var(--acc);text-wrap:balance}
 h2 span{display:inline-block;min-width:1.9em;height:1.9em;line-height:1.9em;text-align:center;border-radius:50%;background:var(--soft);color:var(--acc);font-size:14px;margin-inline-end:8px;font-variant-numeric:tabular-nums}
 h3{margin:14px 0 4px;font-size:16px}
 p{margin:6px 0}
