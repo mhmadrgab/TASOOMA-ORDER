@@ -104,7 +104,7 @@ function homePage(A) {
   <button type="button" data-mkq="pg" data-mkv="camps"><small>حملات نشطة</small><b>${live.length}</b><em>${live.filter(c => c.st === "live").length} جارية</em></button></div>`;
   const qh = q.length ? `<section class="ms-bx"><h3>📥 يحتاج قرارك <small>${q.length}</small></h3><div class="ms-ql">${q.slice(0, 12).map(it => qItem(A, it)).join("")}</div>${q.length > 12 ? `<p class="ms-mu">و${q.length - 12} أخرى في صفحة الاعتمادات.</p>` : ""}</section>` : "";
   const mh = `<section class="ms-bx"><h3>🗂 مهامي <small>${open.length}</small></h3>${B.length ? B.map(g => `<div class="ms-gp ${g.k}"><h4>${g.l} <small>${g.L.length}</small></h4>${g.L.map(x => tRow(A, x, {who: false})).join("")}</div>`).join("") : empty("لا مهام مفتوحة لديك", mine.length ? "أنجزت كل ما أُسند إليك." : "عند إسناد مهمة لك ستظهر هنا.")}</section>`;
-  const ch = live.length ? `<section class="ms-bx"><h3>📣 الحملات النشطة</h3><div class="ms-ml">${live.slice(0, 6).map(c => { const ts = tkStat(M, c.id, t), h = health(M, c, t);
+  const ch = live.length ? `<section class="ms-bx"><h3>📣 الحملات النشطة</h3><div class="ms-ml">${live.slice(0, 6).map(c => { const ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all);
     return `<div class="ms-mc" style="--cc:${ccol(c)}" data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button"><div class="r"><b data-notr>${E(c.name || c.n)}</b>${hpill(h)}</div>${meter("المهام", ts.p, "k", ts.done + "/" + ts.n)}</div>` }).join("")}</div></section>` : "";
   const fh = `<section class="ms-bx"><h3>🕒 آخر النشاط</h3>${feedList(A, null, 10)}</section>`;
   return `${tiles}<div class="ms-2"><div>${qh}${mh}</div><div>${ch}${fh}</div></div>`;
@@ -112,7 +112,7 @@ function homePage(A) {
 
 // 📣 الحملات
 function campCard(A, c) {
-  const M = A.M, t = A.t, ts = tkStat(M, c.id, t), h = health(M, c, t), s = A.role.all ? spend(M, c.id) : null, kp = kpP(c), pe = dealsOf(M, c.id).filter(d => d.st === "pend").length;
+  const M = A.M, t = A.t, ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all), s = A.role.all ? spend(M, c.id) : null, kp = kpP(c), pe = dealsOf(M, c.id).filter(d => d.st === "pend").length;
   const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
   return `<article class="ms-cc" style="--cc:${ccol(c)}" data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button">
   <header><b data-notr>${E(c.n)}</b>${hpill(h)}</header>
@@ -137,7 +137,7 @@ function campsPage(A) {
   if (!L.length) return bar + empty("لا حملات بهذا الفلتر", "");
   if (S.lay === "tl") return bar + timeline(A, L);
   if (S.lay === "rows") return bar + `<div class="ms-tw"><table class="ms-tb"><thead><tr><th>الحملة</th><th>الحالة</th><th>الصحة</th><th>المدة</th><th>المهام</th>${A.role.all ? "<th>الميزانية</th><th>المصروف</th>" : ""}<th>الفريق</th></tr></thead><tbody>${L.map(c => { const ts = tkStat(A.M, c.id, A.t), s = A.role.all ? spend(A.M, c.id) : null;
-    return `<tr data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button"><td data-l="الحملة"><b data-notr>${E(c.n)}</b></td><td data-l="الحالة">${pill(c.st, CST[c.st] || "")}</td><td data-l="الصحة">${hpill(health(A.M, c, A.t))}</td><td data-l="المدة"><bdi dir="ltr">${E(dm(c.from))} ← ${E(dm(c.to))}</bdi></td><td data-l="المهام">${ts.done}/${ts.n}${ts.od ? ` <span class="ms-ch r">${ts.od} متأخرة</span>` : ""}</td>${s ? `<td class="n" data-l="الميزانية">${money(c.bud)}</td><td class="n" data-l="المصروف">${money(s.tot)} <small>${pct(s.tot, N(c.bud))}%</small></td>` : ""}<td data-l="الفريق">${avs(A, Array.isArray(c.tm) ? c.tm : [], 4)}</td></tr>` }).join("")}</tbody></table></div>`;
+    return `<tr data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button"><td data-l="الحملة"><b data-notr>${E(c.n)}</b></td><td data-l="الحالة">${pill(c.st, CST[c.st] || "")}</td><td data-l="الصحة">${hpill(health(A.M, c, A.t, !A.role.all))}</td><td data-l="المدة"><bdi dir="ltr">${E(dm(c.from))} ← ${E(dm(c.to))}</bdi></td><td data-l="المهام">${ts.done}/${ts.n}${ts.od ? ` <span class="ms-ch r">${ts.od} متأخرة</span>` : ""}</td>${s ? `<td class="n" data-l="الميزانية">${money(c.bud)}</td><td class="n" data-l="المصروف">${money(s.tot)} <small>${pct(s.tot, N(c.bud))}%</small></td>` : ""}<td data-l="الفريق">${avs(A, Array.isArray(c.tm) ? c.tm : [], 4)}</td></tr>` }).join("")}</tbody></table></div>`;
   return bar + `<div class="ms-g">${L.map(c => campCard(A, c)).join("")}</div>`;
 }
 
@@ -248,7 +248,7 @@ function adPlat(A, c) {
 // ---------- مساحة الحملة ----------
 export function viewsOf(A) { return A.role.all ? [["ov", "الملخّص"], ["board", "اللوحة"], ["list", "قائمة المهام"], ["cal", "التقويم"], ["inf", "المؤثرون"], ["bud", "الميزانية"], ["res", "النتائج"]] : [["board", "اللوحة"], ["list", "قائمة المهام"], ["cal", "التقويم"], ["inf", "المؤثرون"]] }
 function campPage(A, c) {
-  const S = A.S, M = A.M, t = A.t, V = viewsOf(A), v = V.some(x => x[0] === S.v) ? S.v : V[0][0], ts = tkStat(M, c.id, t), h = health(M, c, t), s = A.role.all ? spend(M, c.id) : null, kp = kpP(c), tp = timeP(c, t), mg = A.role.mgr;
+  const S = A.S, M = A.M, t = A.t, V = viewsOf(A), v = V.some(x => x[0] === S.v) ? S.v : V[0][0], ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all), s = A.role.all ? spend(M, c.id) : null, kp = kpP(c), tp = timeP(c, t), mg = A.role.mgr;
   const nD = dealsOf(M, c.id).length, cnt = {board: ts.n - ts.done, list: ts.n, inf: nD};
   const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
   const acts = mg ? `${c.st === "plan" ? btn("cst", "▶ بدء الحملة", {c: "ok", s: "live"}) : ""}${c.st === "live" ? btn("cst", "🏁 إنهاء الحملة", {s: "done"}) : ""}${c.st === "done" || c.st === "x" ? btn("cst", "↩ إعادة تفعيل", {s: "live"}) : ""}${btn("cedit", "✏️ تعديل")}${c.st === "plan" || c.st === "live" ? btn("cst", "إلغاء", {s: "x"}) : ""}${btn("cdel", "🗑", {t: "حذف الحملة"})}` : "";

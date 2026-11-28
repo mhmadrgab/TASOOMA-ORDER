@@ -251,7 +251,7 @@ const vwRO=t=>ROLE.v===true&&!(TRW[t]||[]).some(k=>k==="_"||ROLE.p[k]===true);
 const vwOn=k=>ROLE.v===true&&ROLE.p[k]!==true;// المتابع بلا صلاحية هذا القسم = مشاهدة فقط
 document.addEventListener("click",e=>{if(document.body.classList.contains("ro")&&e.target.closest(RO_SEL)){e.preventDefault();e.stopImmediatePropagation();toast("👁 حسابك للمتابعة فقط، وليس للتعديل")}},true);
 {const s=document.createElement("style");s.textContent=RO_SEL.split(",").map(x=>".ro "+x).join(",")+"{display:none!important}";document.head.appendChild(s)}
-const mkRole=()=>ROLE.owner===true||ROLE.v===true||ROLE.p.gm===true||ROLE.p.mk===true||ROLE.p.mf===true;// 📣 (v246) يرى كل الحملات
+const mkRole=()=>ROLE.owner===true||ROLE.v===true||ROLE.p.gm===true||ROLE.p.mf===true;// 📣 (v246) يرى كل الحملات. 🔒 (v281) فريق التسويق (p.mk) خرج منها: يرى حملاته ومهامه المسندة له فقط
 const okTab=t=>{const x=TABS.find(a=>a[0]===t);return !!x&&x[3]()};
 let R=[],P={},B={},unsubs=[],tab="req",fs="all",fb="",fdf="",fdt="",first=true,openSet=new Set(),authed=false,tt;
 const toast=m=>{const t=g("toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(()=>t.className="",3500)};

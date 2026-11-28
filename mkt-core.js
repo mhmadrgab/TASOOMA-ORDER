@@ -110,15 +110,16 @@ export function tkStat(M, c, t) {
 export function kpP(c) { const L = kpOf(c).filter(k => N(k.t) > 0); if (!L.length) return null; return Math.round(L.reduce((a, k) => a + Math.min(100, pct(N(k.v), N(k.t))), 0) / L.length) }
 
 // 🚦 صحة الحملة: ok على المسار · warn تحتاج متابعة · bad في خطر · idle (مخطط لها/منتهية/ملغاة). why = الأسباب بترتيب الأهمية
-export function health(M, c, t) {
+// 🔒 (v281) lim = من لا يرى الكل (عضو فريق): بلا قراءة الميزانية والأهداف
+export function health(M, c, t, lim) {
   if (c.st === "x") return {k: "idle", l: "ملغاة", why: []};
   if (c.st === "done") return {k: "idle", l: "منتهية", why: []};
-  const s = spend(M, c.id), bud = N(c.bud), up = pct(s.tot, bud), tp = timeP(c, t), ts = tkStat(M, c.id, t), bad = [], warn = [];
+  const s = spend(M, c.id), bud = lim ? 0 : N(c.bud), up = pct(s.tot, bud), tp = timeP(c, t), ts = tkStat(M, c.id, t), bad = [], warn = [];
   if (bud > 0 && s.tot > bud) bad.push("تجاوزت الميزانية بـ " + money(s.tot - bud) + " ريال");
   if (c.st === "live" && c.to < t) bad.push("انتهت مدتها ولم تُقفل");
   if (ts.od >= 3 || (ts.n >= 4 && ts.od / ts.n > 0.3)) bad.push(ts.od + " مهام متأخرة"); else if (ts.od) warn.push(ts.od + " مهمة متأخرة");
   if (c.st === "live" && bud > 0 && s.tot <= bud && up > tp + 20) warn.push("الصرف أسرع من الوقت");
-  if (c.st === "live" && tp >= 40) { const lag = kpOf(c).filter(k => N(k.t) > 0 && pct(N(k.v), N(k.t)) < tp - 25).length; if (lag) warn.push(lag + " هدف متأخر عن الوقت") }
+  if (!lim && c.st === "live" && tp >= 40) { const lag = kpOf(c).filter(k => N(k.t) > 0 && pct(N(k.v), N(k.t)) < tp - 25).length; if (lag) warn.push(lag + " هدف متأخر عن الوقت") }
   if (c.st === "plan" && c.from <= addD(t, 3) && ts.n === 0) warn.push("تبدأ قريباً وبلا مهام");
   if (ts.rev) warn.push(ts.rev + " عمل بانتظار الاعتماد");
   if (bad.length) return {k: "bad", l: "في خطر", why: bad.concat(warn)};

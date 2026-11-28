@@ -84,8 +84,8 @@ function start() {
   if (X.all) { sub(collection(db, "mkd"), M.D); sub(collection(db, "mkx"), M.X); sub(collection(db, "mkc"), M.C, true) }
   else { sub(query(collection(db, "mkx"), where("by.e", "==", m)), M.X); /* 📢 (v275) ما سجّله من صرف الإعلانات */ sub(query(collection(db, "mkd"), where("by.e", "==", m)), M.D); sub(query(collection(db, "mkc"), where("tm", "array-contains", m)), M.C, true) }
 }
-// المهام الظاهرة: لمن لا يرى الكل = مهامه + مهام الحملات التي هو في فريقها (نفس القاعدة في السيرفر)
-function syncTasks() { M.T.clear(); const all = !!(X && X.all), m = me(); RAW.forEach((x, id) => { if (all || x.as === m || (x.by && x.by.e === m) || M.C.has(x.c)) M.T.set(id, x) }) }
+// المهام الظاهرة: لمن لا يرى الكل = مهامه المسندة له فقط (🔒 v281: لا مهام زملائه في نفس الحملة؛ نفس القاعدة في السيرفر)
+function syncTasks() { M.T.clear(); const all = !!(X && X.all), m = me(); RAW.forEach((x, id) => { if (all || x.as === m || (x.by && x.by.e === m)) M.T.set(id, x) }) }
 function changed() {
   if (!X) return; syncTasks();
   if (PEND && LOADED && M.C.has(PEND.c)) { const p = PEND; PEND = null; S.pg = "c"; S.c = p.c; fixView(); if (X.show) X.show(); if (p.it) setTimeout(() => openItem(p.it), 60) }
