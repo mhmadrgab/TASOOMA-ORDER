@@ -6,6 +6,7 @@
 //   الرصيد = آخر إقفال + ما سُلِّم في الفترة − المصروف المعتمد. المرفوض لا يُخصم، والمنتظر يظهر منفصلاً.
 import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
+import {stmtHtml,printStmt,stmtCsv} from "./cust.js";// 📊 (v306) كشف الفترة المقفولة PDF وإكسل
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const N=v=>Number.isFinite(+v)?+v:0;
 const g=id=>document.getElementById(id);
@@ -101,7 +102,7 @@ function setsHtml(c,br){
 }
 function viewHtml(){
  if(!VIEW)return "";const s=SETS.get(VIEW.id);
- return `<div class="pan bcx-p"><div class="bcx-h"><h3>🔒 فترة مقفولة ${s?E(dts(s.at)):""} · الرصيد المرحَّل <span dir="ltr">${s?money(s.bal):""}</span></h3><button type="button" class="b" data-bx="vx">إغلاق</button></div>${VIEW.L?rowsHtml(VIEW.L,VIEW.br,true):`<p class="off">جارٍ التحميل…</p>`}</div>`;
+ return `<div class="pan bcx-p"><div class="bcx-h"><h3>🔒 فترة مقفولة ${s?E(dts(s.at)):""} · الرصيد المرحَّل <span dir="ltr">${s?money(s.bal):""}</span></h3>${VIEW.L?`<button type="button" class="b" data-bx="vpdf" title="طباعة أو حفظ PDF">🖨 PDF</button><button type="button" class="b" data-bx="vxls" title="تنزيل إكسل">⬇️ إكسل</button>`:""}<button type="button" class="b" data-bx="vx">إغلاق</button></div>${VIEW.L?rowsHtml(VIEW.L,VIEW.br,true):`<p class="off">جارٍ التحميل…</p>`}</div>`;
 }
 function branchHtml(){
  const c=calc(X.code);
@@ -180,6 +181,13 @@ async function onClick(e){
  if(a==="pick"){SEL=t.dataset.b||"";VIEW=null;if(X.redraw)X.redraw();return}
  if(a==="set"){VIEW={id,br:t.dataset.b,L:null};paint();try{const s=await getDocs(query(collection(X.db,"bled"),where("sid","==",id)));if(VIEW&&VIEW.id===id){VIEW.L=s.docs.map(d=>Object.assign({id:d.id},d.data()));paint()}}catch(x){X.toast("تعذّرت قراءة الفترة","er")}return}
  if(a==="vx"){VIEW=null;paint();return}
+ if((a==="vpdf"||a==="vxls")&&VIEW&&VIEW.L){const s=SETS.get(VIEW.id)||{},L=VIEW.L;
+  // الحركات بشكل الكشف المشترك: الاستلام «له»، والمصروف المعتمد «عليه»، والمرفوض لا يُحسب
+  const rows=L.map(r=>({type:r.k==="in"?"in":"exp",amt:r.amt,dt:r.dt,cat:r.k==="in"?"استلام عهدة":r.cat,note:r.note||"",ts:r.ts,st:r.k==="out"&&r.st!=="ok"?"rejected":"approved",img:r.img}));
+  const net=rows.filter(r=>r.st!=="rejected").reduce((t,r)=>t+(r.type==="in"?N(r.amt):-N(r.amt)),0),opening=Math.round((N(s.bal)-net)*100)/100;
+  const ds=L.map(r=>String(r.dt||"")).filter(Boolean).sort(),from=ds[0]||"",to=s.at?new Date(N(s.at)).toLocaleDateString("en-CA"):(ds[ds.length-1]||""),brn=X.mode==="branch"&&X.brn?X.brn:brName(VIEW.br);
+  const info={brn,lbl:"الفرع",sg1:"أمين الفرع",title:"كشف عهدة الفرع — فترة مقفولة "+dts(s.at),opening,rows,from,to};
+  if(a==="vpdf")printStmt(stmtHtml(info,X.logo));else stmtCsv(info,"tasooma-custody-"+VIEW.br+"-"+to);return}
  if(a==="give"&&canAct()&&SEL){giveForm();return}
  if(BUSY)return;
  if(a==="save"){const f=readForm(true);if(!f)return;const fi=PICK;if(!fi){X.toast("صورة الفاتورة إجبارية","er");return}

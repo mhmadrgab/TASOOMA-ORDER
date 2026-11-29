@@ -58,6 +58,19 @@ const CSS=`#pa{display:none}
  #pa .st .tt{display:flex;justify-content:space-between;gap:4mm;border-top:2px solid #000;margin-top:4mm;padding-top:3mm;font-size:12pt;flex-wrap:wrap}
  #pa .st .sg{display:flex;gap:14mm;margin-top:16mm}#pa .st .sg span{flex:1;border-top:1px solid #777;text-align:center;padding-top:5px;color:#444}
 }`;
+// 📊 (v306) نفس الكشف إكسل (CSV بـ BOM يفتح في إكسل بالعربي): الأعمدة والرصيد الجاري والإجماليات مثل الكشف المطبوع
+export function stmtCsv(info,name){
+ let run=N(info.opening),ti=0,te=0;const r2=v=>Math.round(N(v)*100)/100;
+ const rows=(info.rows||[]).slice().sort((a,b)=>N(a.ts)-N(b.ts)).filter(e=>e.st!=="rejected");
+ const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+ const out=[[info.title||"كشف حساب العهدة"],[info.lbl||"الفرع",info.brn||""],["الفترة",(info.from||"—")+" ← "+(info.to||today())],[],
+  ["#","التاريخ","البند","البيان","عهدة (له)","مصروف (عليه)","الرصيد"],["","","الرصيد الافتتاحي","","","",r2(run)]];
+ rows.forEach((e,i)=>{const isIn=e.type==="in",a=N(e.amt);if(isIn){run+=a;ti+=a}else{run-=a;te+=a}
+  out.push([i+1,e.dt||"",e.cat||"",[e.note,e.inv?"فاتورة "+e.inv:"",e.carn].filter(Boolean).join(" — "),isIn?r2(a):"",isIn?"":r2(a),r2(run)])});
+ out.push([],["","","الإجمالي","",r2(ti),r2(te),r2(run)]);
+ const blob=new Blob(["\ufeff"+out.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=u;a.download=String(name||"tasooma-custody").replace(/[^\w.-]+/g,"-")+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
 export function printStmt(html){
  if(!document.getElementById("cust-css")){const s=document.createElement("style");s.id="cust-css";s.textContent=CSS;document.head.appendChild(s)}
  let pa=document.getElementById("pa");if(!pa){pa=document.createElement("div");pa.id="pa";document.body.appendChild(pa)}
