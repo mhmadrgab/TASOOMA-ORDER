@@ -66,7 +66,7 @@ function csvRows(txt,onRow){
   else if(ch==='"')q=true;else if(ch===d){row.push(cur);cur=""}else if(ch==="\n"){row.push(cur);onRow(row);row=[];cur=""}else if(ch!=="\r")cur+=ch}
  if(cur||row.length){row.push(cur);onRow(row)}
 }
-const HMAP={code:["description2","الكود","كود","code","item code"],color:["attribute","اللون","لون","color"],size:["item_size","المقاس","مقاس","size"],store:["store name","store_name","الفرع","المخزن","store"],vendor:["vendor name","vendor_name","المورد","vendor"],
+const HMAP={nm:["description1","description 1","description_1","اسم الصنف","الاسم","item name","item_name"],code:["description2","الكود","كود","code","item code"],color:["attribute","اللون","لون","color"],size:["item_size","المقاس","مقاس","size"],store:["store name","store_name","الفرع","المخزن","store"],vendor:["vendor name","vendor_name","المورد","vendor"],
  rc:["rcvd_qty","received_qty","المستلم","received","rcvd qty","received qty","receive qty","receive_qty","rcv qty","rcv_qty","rec qty","qty received","voucher qty","vou qty","vou_qty","purchase qty","purchased qty","purchases","الكمية المستلمة","المشتريات","الاستلام"],sold:["sold_qty","المبيعات","مبيعات","sold"],on:["oh_qty","onhand qty","on hand qty","oh qty","onhand","الكمية","الرصيد"],
  yr:["date - year","year","السنة"],mo:["date - month","month","الشهر"],dy:["date - day","day","اليوم"],dt:["date","التاريخ","voucher date","vou date","vou_date","receive date","received date","rcvd date","rcvd_date","تاريخ الاستلام","تاريخ السند","created_date","created date","post_date","post date"]};
 const MON={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12,jan:1,feb:2,mar:3,apr:4,jun:6,jul:7,aug:8,sep:9,sept:9,oct:10,nov:11,dec:12,
@@ -79,7 +79,7 @@ const dateOf=v=>{const s=String(v).trim();let m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.e
 // يجمع صفوف ملف واحد: يتعرّف على الرأس والنوع (كميات q / تاريخ d)، يجمع المكرر، ويلتقط ذيل Power BI (Total، الفترة، تحذير القطع)
 export function ingest(){
  let H=null,type="",n=0;const st=[],sti=new Map(),vn=[],vni=new Map(),k=[],ki=new Map(),q=new Map(),mon={},days=new Set(),vs=[],rq=new Map(),rcC=new Set();// rq (v190): المستلم لكل (صنف*1000+فرع)
- const sum={sold:0,on:0,rc:0},tot={},R={trunc:false,from:"",to:"",bad:0,nan:0,dup:0};
+ const sum={sold:0,on:0,rc:0},tot={},R={trunc:false,from:"",to:"",bad:0,nan:0,dup:0},NM=new Map();// NM (v297): اسم كل كود من عمود Description1
  const qn=v=>{const x=num(v);if(x!==x){R.nan++;return 0}return x};// خانة كمية غير رقمية تُعدّ (والملف يُرفض عند الحفظ)
  const ix=(arr,map,v)=>{let i=map.get(v);if(i===undefined){i=arr.length;arr.push(v);map.set(v,i)}return i};
  const head=row=>{const h={},low=row.map(c=>String(c).trim().toLowerCase());for(const f in HMAP){const i=low.findIndex(c=>HMAP[f].indexOf(c)>=0);if(i>=0)h[f]=i}
@@ -100,6 +100,7 @@ export function ingest(){
   const code=String(r[H.code]||"").trim(),store=String(r[H.store]||"").trim();
   if(!store){if(/^total$/i.test(code)){const a=H.sold!==undefined?num(r[H.sold]):NaN;if(a===a)tot.sold=a;if(H.on!==undefined){const b=num(r[H.on]);if(b===b)tot.on=b}if(H.rc!==undefined)tot.rc=N(r[H.rc])}else if(code)R.bad++;return}
   if(!code){R.bad++;return}
+  if(H.nm!==undefined&&!NM.has(code)){const nv=String(r[H.nm]||"").replace(/\s+/g," ").trim();if(nv)NM.set(code,nv.slice(0,80))}
   // السطر يُراجَع كله قبل أن يدخل في أي مجموع: سطر تاريخه غير مفهوم لا يُحسب (فيظهر الفرق أمام سطر الإجمالي ويُرفض الملف)
   let y=0,mo=0,dy=0;
   if(type==="d"||type==="r"){if(H.dt!==undefined&&H.mo===undefined){const d=dateOf(r[H.dt]);if(!d){R.bad++;return}y=d[0];mo=d[1];dy=d[2]}else{y=H.yr!==undefined?N(r[H.yr]):new Date().getFullYear();mo=moNum(r[H.mo]);dy=N(r[H.dy])}
@@ -116,7 +117,7 @@ export function ingest(){
   else if(type==="d"||type==="r"){const ym=y+"-"+p2(mo);(mon[ym]||(mon[ym]=[])).push(kk,ti,dy,type==="r"?0:sold,rc);days.add(ym+"-"+p2(dy))}
  }
  // rcOk: عمود المستلم يُعتمد فقط لو فيه استلام لعشرين كوداً فأكثر (تقرير قديم كان فيه كود واحد برقم مكرر على كل الفروع: لا يُعتمد)
- return {row,done:()=>Object.assign(R,{ok:!!H&&!!type,type,n,st,vn,k,q,vs,mon,days:[...days].sort(),sum,tot,rq,rcn:rcC.size,rcOk:type==="q"&&rcC.size>=20})};
+ return {row,done:()=>Object.assign(R,{nm:(()=>{const o={};NM.forEach((v,c)=>{o[c]=v});return o})(),ok:!!H&&!!type,type,n,st,vn,k,q,vs,mon,days:[...days].sort(),sum,tot,rq,rcn:rcC.size,rcOk:type==="q"&&rcC.size>=20})};
 }
 // ملف (File أو {name, arrayBuffer()}) ← ناتج ingest
 export async function readFile(file,onProg){
@@ -149,18 +150,18 @@ const PART=880000;// حروف base64 للجزء (حد المستند 1.2 ميج�
 const parts=z=>{const a=[];for(let i=0;i<z.length;i+=PART)a.push(z.slice(i,i+PART));return a.length?a:[""]};
 // لقطة الكميات ← نص مضغوط
 const rcFlat=R=>{if(!R.rcOk||!R.rq)return undefined;const a=[];R.rq.forEach((v,k)=>{if(v)a.push(Math.floor(k/1000),k%1000,v)});return a};// (v190) المستلم: [صنف، فرع، كمية، …]
-export const packQ=R=>JSON.stringify({st:R.st,vn:R.vn,k:R.k,rv:1,vs:R.vs||[],rc:rcFlat(R),r:[...R.q].map(e=>[e[0]].concat(e[1]))});// rv:1 = الخانة الرابعة في كل سطر هي رقم المورد (لقطات v173 فيها «المستلم»)
+export const packQ=R=>JSON.stringify({nm:R.nm||{},st:R.st,vn:R.vn,k:R.k,rv:1,vs:R.vs||[],rc:rcFlat(R),r:[...R.q].map(e=>[e[0]].concat(e[1]))});// rv:1 = الخانة الرابعة في كل سطر هي رقم المورد (لقطات v173 فيها «المستلم»)
 // شهر من ملف تاريخ ← مستند مستقل بقاموسه (فلا يتأثر بتغيّر ترتيب الأصناف في رفع لاحق)
 export function packMonth(k,st,flat){const km=new Map(),K=[],r=[];for(let i=0;i<flat.length;i+=5){let j=km.get(flat[i]);if(j===undefined){j=K.length;K.push(k[flat[i]].slice(0,3));km.set(flat[i],j)}r.push(j,flat[i+1],flat[i+2],flat[i+3],flat[i+4])}return {st,k:K,r}}
 
 /* ============ 3) البيانات في الذاكرة ============ */
-export function newData(){return {st:[],sti:new Map(),vn:[],vni:new Map(),k:[],ki:new Map(),q:[],code:new Map(),d:{},vx:new Map(),rc:new Map(),hasRc:false,has:false}}
+export function newData(){return {nm:{},st:[],sti:new Map(),vn:[],vni:new Map(),k:[],ki:new Map(),q:[],code:new Map(),d:{},vx:new Map(),rc:new Map(),hasRc:false,has:false}}
 // (v190) المستلم من أول السنة لصنف في مخزن (من ملف الكميات، لو فيه عمود استلام صالح)
 export const rcOf=(D,ki,ti)=>D.rc?D.rc.get(ki*1000+ti)||0:0;
 const dIx=(D,arr,map,v)=>{let i=map.get(v);if(i===undefined){i=arr.length;arr.push(v);map.set(v,i)}return i};
 const dKey=(D,c,cl,z,vi)=>{const key=c+SEP+cl+SEP+z;let i=D.ki.get(key);if(i===undefined){i=D.k.length;D.k.push([c,cl,z,vi==null?-1:vi]);D.ki.set(key,i);let a=D.code.get(c);if(!a){a=[];D.code.set(c,a)}a.push(i)}else if(vi!=null&&vi>=0&&D.k[i][3]<0)D.k[i][3]=vi;return i};
 export function loadQ(D,P){// P = {st,vn,k,r}
- D.q=[];D.has=true;const sm=P.st.map(s=>dIx(D,D.st,D.sti,s)),vm=P.vn.map(v=>dIx(D,D.vn,D.vni,v));
+ D.nm=P.nm&&typeof P.nm==="object"?P.nm:{};D.q=[];D.has=true;const sm=P.st.map(s=>dIx(D,D.st,D.sti,s)),vm=P.vn.map(v=>dIx(D,D.vn,D.vni,v));
  const km=P.k.map(x=>dKey(D,x[0],x[1],x[2],x[3]>=0?vm[x[3]]:-1));
  // مورد السطر: من اللقطة الجديدة (rv)، وفي لقطة قديمة = مورد الصنف
  for(const row of P.r){const a=[],ki=km[row[0]],kv=D.k[ki][3];for(let j=1;j<row.length;j+=4)a.push(sm[row[j]],row[j+1],row[j+2],P.rv?(row[j+3]>=0&&vm[row[j+3]]!==undefined?vm[row[j+3]]:-1):kv);D.q[ki]=a}
@@ -506,14 +507,26 @@ export function sellBuy(D,C,o){
  rows.sort((p,r)=>dir*(p.sold-r.sold)||(r.buy-p.buy)||(String(p.k)<String(r.k)?-1:1));
  return {by,rows,sold,buy,ratio:buy>0?sold/buy:null,nBuy:rows.filter(e=>e.buy>0).length};
 }
+/* (v297) «الأكواد اللي متاح منها مقاسات 40 + 41 فقط»: أكواد كل رصيدها (في الفرع، أو في كل الفروع بلا المستودع) في المقاسات المطلوبة فقط، وعندها مقاسات أخرى نفدت.
+   المتاح = رصيد > 0 لكل مقاس (مجموع الألوان). كل مقاسات الكود = من ملف الكميات. الترتيب: من عنده كل المقاسات المطلوبة أولاً ثم الأكثر رصيداً */
+export function sizeOnly(D,C,o){
+ o=o||{};const Z=new Set((o.zs||[]).map(String));if(!Z.size)return null;const fs=o.store?D.sti.get(o.store):undefined;if(o.store&&fs===undefined)return null;
+ const wh=D.sti.get(C.wh),ex=exSet(C,D),fv=o.vendor?D.vn.indexOf(o.vendor):-2;if(o.vendor&&fv<0)return null;const M=new Map();
+ for(let ki=0;ki<D.k.length;ki++){const x=D.k[ki],a=D.q[ki];if(fv!==-2&&x[3]!==fv)continue;let e=M.get(x[0]);if(!e){e={code:x[0],vi:x[3],all:new Set(),av:new Map(),on:0,sold:0};M.set(x[0],e)}if(x[2])e.all.add(String(x[2]));if(!a)continue;
+  for(let j=0;j<a.length;j+=4){const ti=a[j];if(fs!==undefined?ti!==fs:(ti===wh||ex.has(ti)))continue;e.sold+=a[j+2];if(a[j+1]>0&&x[2]){e.on+=a[j+1];e.av.set(String(x[2]),(e.av.get(String(x[2]))||0)+a[j+1])}}}
+ const rows=[];M.forEach(e=>{if(!e.av.size)return;for(const z of e.av.keys())if(!Z.has(z))return;const miss=[...e.all].filter(z=>!e.av.has(z));if(!miss.length)return;
+  rows.push({code:e.code,vi:e.vi,av:[...e.av].sort((p,r)=>zk(p[0])-zk(r[0])),miss:miss.sort((p,r)=>zk(p)-zk(r)),on:e.on,sold:e.sold,full:[...Z].every(z=>e.av.has(z))})});
+ rows.sort((p,r)=>(r.full-p.full)||(r.on-p.on)||(p.code<r.code?-1:1));
+ return {rows,on:rows.reduce((s,r)=>s+r.on,0),full:rows.filter(r=>r.full).length};
+}
 const attrIds=(D,o)=>{const zs=o.zs&&o.zs.length?new Set(o.zs):null,cs=o.cls&&o.cls.length?new Set(o.cls):null,a=[];for(let ki=0;ki<D.k.length;ki++){const x=D.k[ki];if((!zs||zs.has(x[2]))&&(!cs||cs.has(x[1])))a.push(ki)}return a};
 /* (v210) بطاقة مقاس أو لون على كل الأكواد: المبيعات والرصيد ونصيبه من كل المبيعات وترتيبه بين المقاسات، ولكل فرع ولكل كود.
    كل رقم جمع مباشر من نفس صفوف الملفين (eachCell)، فالسطر المكتوب بموردين يُقسم كما في باقي البطاقات */
 export function attrCard(D,C,o){
- o=o||{};const zs=o.zs&&o.zs.length?new Set(o.zs):null,cs=o.cls&&o.cls.length?new Set(o.cls):null,pre=o.pre?String(o.pre).toLowerCase().replace(/\s+/g,""):"";if(!zs&&!cs&&!pre)return null;
+ o=o||{};const zs=o.zs&&o.zs.length?new Set(o.zs):null,cs=o.cls&&o.cls.length?new Set(o.cls):null,pre=o.pre?String(o.pre).toLowerCase().replace(/\s+/g,""):"",cset=o.codes&&o.codes.length?new Set(o.codes):null;if(!zs&&!cs&&!pre&&!cset)return null;
  const P=o.period?soldMap(D,o.period.from,o.period.to):null,wh=D.sti.get(C.wh),ex=exSet(C,D),fs=o.store?D.sti.get(o.store):undefined,fv=o.vendor?D.vn.indexOf(o.vendor):-2;
  if((o.store&&fs===undefined)||(o.vendor&&fv<0))return null;
- const byCl=cs&&!zs,hit=ki=>{const x=D.k[ki];return (!zs||zs.has(x[2]))&&(!cs||cs.has(x[1]))&&(!pre||String(x[0]).toLowerCase().replace(/\s+/g,"").indexOf(pre)===0)};
+ const byCl=cs&&!zs,hit=ki=>{const x=D.k[ki];return (!zs||zs.has(x[2]))&&(!cs||cs.has(x[1]))&&(!pre||String(x[0]).toLowerCase().replace(/\s+/g,"").indexOf(pre)===0)&&(!cset||cset.has(x[0]))};
  let sold=0,on=0,brOn=0,whOn=0,all=0;const G=new Map(),ST=new Map(),CD=new Map(),allZ=new Map(),stAll=new Map();
  eachCell(D,P,null,(ki,ti,vi,o1,s1)=>{if(fv!==-2&&vi!==fv)return;const x=D.k[ki],br=ti!==wh&&!ex.has(ti);
   if(fs===undefined||ti===fs){all+=s1;if(x[2])allZ.set(x[2],(allZ.get(x[2])||0)+s1)}
@@ -736,7 +749,7 @@ const bare=w=>w.length>=5?w.replace(/^لل/,"").replace(/^[وفبلك]?ال/,"")
 const wkey=s=>normAr(s).split(/[\s\-_]+/).filter(Boolean).map(bare).join(" ");
 // أسماء عربية معروفة لمخازن التقرير (بأول 3 أرقام من اسم المخزن). ما يضيفه المستخدم من «القواعد» يغلبها
 export const ALIAS={"000":["السيرفر","سيرفر"],"001":["المستودع","مستودع","المخزن الرئيسي","warehouse"],"002":["الباحه"],"003":["الملقا","الملقي"],"004":["غرناطه"],"005":["المدار"],"006":["الملك عبدالله","الملك عبد الله","طريق الملك عبدالله"],"007":["الربيع"],"008":["الازدهار"],
- "009":["ظهره لبن","لبن"],"010":["الروابي"],"011":["السعاده","الصدي"],"013":["ابها"],"014":["رافال"],"015":["اونلاين","اون لاين","المتجر الالكتروني"],"016":["ايفنت 1","ايفنت1"],"017":["القصيم"],"018":["قطر"],"019":["العقيق"],"020":["ايفنت 2","ايفنت2"],
+ "009":["ظهره لبن","لبن"],"010":["الروابي"],"011":["السعاده","الصدي"],"012":["بارك","بارك افينو","بارك افنيو","بارك افينيو","بارك ايفينيو","park","park avenue"],"013":["ابها"],"014":["رافال"],"015":["اونلاين","اون لاين","المتجر الالكتروني"],"016":["ايفنت 1","ايفنت1"],"017":["القصيم"],"018":["قطر"],"019":["العقيق"],"020":["ايفنت 2","ايفنت2"],
  "021":["الحمدانيه"],"022":["حفر الباطن"],"023":["الاحساء","الاحسا","الحسا"],"024":["السامر","جده"],"025":["ايفنت 3","ايفنت3"],"026":["ايفنت 4","ايفنت4"],"027":["حايل"],"028":["خميس مشيط","خميس"],"029":["الاجاويد"],"030":["تبوك"],"031":["الخبر"],"032":["جيزان","جازان"],"033":["السويدي"],"034":["دارين مول","دارين"]};
 let ATT=null;// (v210) جدول المقاسات وكلمات الألوان من الملف
 const attrTable=K=>{if(ATT&&ATT.K===K)return ATT;const sz=new Map(),cw=new Map();for(const x of K){const z=String(x[2]||"").trim();if(z){const k=normAr(z).replace(/\s+/g,"");if(!sz.has(k))sz.set(k,z)}
@@ -770,7 +783,7 @@ function askTable(ctx){
 const STW=new Set(["فرع","الفرع","بفرع","لفرع","محل","المحل","مخزن","المخزن","معرض","branch","store","shop"]),CDW=new Set(["كود","الكود","صنف","الصنف","موديل","الموديل","code","item","model","sku"]),SZW=new Set(["مقاس","المقاس","مقاسات","المقاسات","بمقاس","لمقاس","قياس","نمره","سايز","السايز","size"]);
 const UNITS={"يوم":1,"ايام":1,"يوما":1,"day":1,"days":1,"اسبوع":7,"اسابيع":7,"week":7,"weeks":7,"شهر":30,"شهور":30,"اشهر":30,"month":30,"months":30},DUAL={"يومين":2,"اسبوعين":14,"شهرين":60};
 // حشو الأسئلة بالعربية (بعد توحيد الحروف): لا يُسأل المستخدم عن معناه
-const ARFILL=new Set("لشهر بشهر بكميات بكميه كميات بمبيعاته بمبيعاتهم اعملي اعمل اعملى اعمللي سوي سويلي جهز جهزلي طلع طلعلي اطبع اطبعلي احترافي مفصل تفصيلي كامل شامل بمبيعات لمبيعات ينطبع للطباعه طباعه معين معينه بدون اخري الاخري باقي الباقي غيرها غيره كام كم وكام وكم باع باعت بيع بيعت اتباع اتباعت مباع مبيعات مبيعاته مبيعاتها مبيعا عنده عندها عندنا عندهم وعنده رصيد رصيده رصيدها رصيدا موجود متوفر متاح من في الي علي عن مع هل ايه ايش وش ما ماذا هو هي ده دي دا هذا هذه اللي الذي التي عايز عاوز اريد ابغي ابي اعرف اشوف شوف شوفلي وريني هات هاتلي قولي قلي كل منه منها فيه فيها بتاع بتاعه بتاعت سمحت ممكن طيب قطعه قطع حبه حبات عدد كميه كميات اجمالي مجموع لون الوان خلال فتره يوم ايام اسبوع شهر سنه بين حتي لحد الان دلوقتي حاليا كمان وكمان بس فقط ايضا تم قد كان كانت يكون نفس واحد منهم لنا لها عليه عليها اللى هناك هنا جدا اوي قوي حاجه شي شيء بقي يعني مثلا اذا لما عند الفتره المده وصل وصلت نزل نزلت دخل دخلت خرج طلع طلعت اجيب جيب جبلي عرفني اعطني اعطيني وريني خليني ابغا تبع حق حقه مال ماله استلم استلمت استلموا استلام مستلم وارد حلل حللي تحليل اعلي اقل اكثر اكتر ترتيب رتب رتبلي قارن مقارنه مقابل مين فين وين اين بيتباع يتباع تتباع بتتباع بيبيع بتبيع يبيع تبيع بيبيعوا بيتبيع قد اد قداش اصناف الاصناف بالاصناف الموديلات موديلات كله كلها جميع احذيه الاحذيه بالاحذيه حذاء الحذاء جزم نسبه النسبه بنسبه نصيب مخزون المخزون للكود بالكود للصنف بالصنف الاكواد بالاكواد".split(" "));
+const ARFILL=new Set("البضاعه بضاعه البضائع كيف معدل لشهر بشهر بكميات بكميه كميات بمبيعاته بمبيعاتهم اعملي اعمل اعملى اعمللي سوي سويلي جهز جهزلي طلع طلعلي اطبع اطبعلي احترافي مفصل تفصيلي كامل شامل بمبيعات لمبيعات ينطبع للطباعه طباعه معين معينه بدون اخري الاخري باقي الباقي غيرها غيره كام كم وكام وكم باع باعت بيع بيعت اتباع اتباعت مباع مبيعات مبيعاته مبيعاتها مبيعا عنده عندها عندنا عندهم وعنده رصيد رصيده رصيدها رصيدا موجود متوفر متاح من في الي علي عن مع هل ايه ايش وش ما ماذا هو هي ده دي دا هذا هذه اللي الذي التي عايز عاوز اريد ابغي ابي اعرف اشوف شوف شوفلي وريني هات هاتلي قولي قلي كل منه منها فيه فيها بتاع بتاعه بتاعت سمحت ممكن طيب قطعه قطع حبه حبات عدد كميه كميات اجمالي مجموع لون الوان خلال فتره يوم ايام اسبوع شهر سنه بين حتي لحد الان دلوقتي حاليا كمان وكمان بس فقط ايضا تم قد كان كانت يكون نفس واحد منهم لنا لها عليه عليها اللى هناك هنا جدا اوي قوي حاجه شي شيء بقي يعني مثلا اذا لما عند الفتره المده وصل وصلت نزل نزلت دخل دخلت خرج طلع طلعت اجيب جيب جبلي عرفني اعطني اعطيني وريني خليني ابغا تبع حق حقه مال ماله استلم استلمت استلموا استلام مستلم وارد حلل حللي تحليل اعلي اقل اكثر اكتر ترتيب رتب رتبلي قارن مقارنه مقابل مين فين وين اين بيتباع يتباع تتباع بتتباع بيبيع بتبيع يبيع تبيع بيبيعوا بيتبيع قد اد قداش اصناف الاصناف بالاصناف الموديلات موديلات كله كلها جميع احذيه الاحذيه بالاحذيه حذاء الحذاء جزم نسبه النسبه بنسبه نصيب مخزون المخزون للكود بالكود للصنف بالصنف الاكواد بالاكواد".split(" "));
 const ENSTOP=new Set(["the","in","of","at","for","from","to","and","how","many","much","sold","sales","sale","stock","has","have","did","does","on","hand","qty","quantity","last","this","year","since","until","till","show","me","what","is","was","by","with","between","received","receive"]);
 /* (v180) نوع السؤال: ترتيب «أكثر/أقل»، «مين عنده»، المقارنة، والمورد */
 const RK_D=new Set(["انجح","الانجح","احسن","الاحسن","اقوي","الاقوي","اشطر","اكتر","اكثر","الاكتر","الاكثر","اعلي","الاعلي","افضل","الافضل","اكبر","الاكبر","ترتيب","رتب","رتبلي","top","most","best","highest","rank","ranking"]),RK_A=new Set(["افشل","الافشل","اسوء","الاسوء","اقل","الاقل","اضعف","الاضعف","اسوا","الاسوا","اصغر","least","lowest","worst","bottom"]);
@@ -785,6 +798,7 @@ const PREW=new Set(["تبدا","يبدا","بتبدا","بيبدا","تبتدي"
 const MONW=new Set(["بكام","بكم","فلوس","الفلوس","بالفلوس","ريال","الريال","بالريال","ريالات","قيمه","بقيمه","القيمه","مبلغ","بمبلغ","المبلغ","ايراد","الايراد","ايرادات","sar","riyal","riyals","money","revenue","amount","value"]),SHRW=new Set(["مسبه","نسبة","نسبت","نسبته","نسبتها","نسبه","النسبه","بنسبه","نصيب","نصيبه","حصه","حصته","share","percent","percentage"]),CATW=new Set(["الرياضيه","رياضيه","الرياضي","رياضي","الكلاسيك","كلاسيك","الكاجوال","كاجوال","الرسميه","رسميه","sport","sports","casual","classic"]);
 const mnyK=a=>!!(a&&a.money&&!a.code&&!a.pre&&!a.vendor&&!(a.vgrp&&a.vgrp.length)&&!(a.zs&&a.zs.length)&&!(a.cls&&a.cls.length)&&!a.need&&!a.buy&&!a.stale&&!a.where&&(!a.rank||!a.rank.by||a.rank.by==="store"));
 const REPW=new Set(["تقرير","التقرير","بتقرير","تقريرا","تقارير","كشف","بكشف","report","reports"]);
+const TURNW=new Set(["دوران","الدوران","بالدوران","دورانه","turnover"]),AVW=new Set(["متاح","متاحه","المتاح","متوفر","متوفره","المتوفر","موجود","موجوده","available"]),ONLYW=new Set(["فقط","بس","only"]);
 const VMK=new Set(["مورد","المورد","للمورد","لمورد","بمورد","والمورد","vendor","supplier"]);
 // كلمات عامة في أسماء الموردين لا تدل وحدها على مورد بعينه
 const VGEN=new Set(["مورد","شركه","متنوع","تركي","تركيا","صيني","الصين","اسباني","اسبانيا","اسبانى","محلي","وطني","داخلي","قديم","ملابس","للملابس","مريح","مصنع","ابو","علي","احذيه","الاحذيه","حذاء","الحذاء","جزم","شنط","الشنط","عطور","العطور","شموع","الشموع","اكسسوارات"]);
@@ -803,7 +817,7 @@ const ds=(y,m,d)=>y+"-"+p2(m)+"-"+p2(d);
 // سؤال حر ← {kind, store, code, cl, z, per:"ytd"|"c", from, to, amb:{store,code,cl}, unk, rc}
 // ctx = {stores:[أسماء المخازن], codes:Map(كود←أصنافه), k:[[كود،لون،مقاس]], alias:[{k,s}], today, end (آخر يوم في البيانات), wh}
 export function parseAsk(text,ctx){
- const out={kind:"",store:"",code:"",cl:"",z:"",vendor:"",per:"ytd",from:"",to:"",amb:{store:[],code:[],cl:[],vendor:[]},unk:[],rc:false,rank:null,where:false,cmp:null,txt:String(text||"").slice(0,200),pre:"",money:false,share:false,cat:"",report:false};
+ const out={kind:"",store:"",code:"",cl:"",z:"",vendor:"",per:"ytd",from:"",to:"",amb:{store:[],code:[],cl:[],vendor:[]},unk:[],rc:false,rank:null,where:false,cmp:null,txt:String(text||"").slice(0,200),pre:"",money:false,share:false,cat:"",report:false,turn:false,av:false,only:false,nm:null};
  // (v183) «13038+13040+13037» و«13038,13040»: الزائد يفصل دائماً (لا كود فيه +)، والفاصلة بين رقمين تفصل لو كل جزء كود موجود (وإلا فهي رقم مثل 1,234)
  const isC=s=>ctx.codes.has(s)||ctx.codes.has(s.toUpperCase());
  const t=normAr(out.txt).replace(/[،؛؟?!()«»"'`:\[\]{}+]|,(?!\d)/g," ").split(/\s+/).map(w=>{if(w.indexOf(",")<0)return w;const p=w.split(",").filter(Boolean);return p.length>1&&p.every(isC)?p.join(" "):w}).join(" ").replace(/(\d)([ء-ي])/g,"$1 $2").replace(/([ء-ي])(\d)/g,"$1 $2").replace(/\s+/g," ").trim();if(!t)return out;// (v260) «13027اعلى» ملتصقة: الرقم والكلمة العربية كلمتان
@@ -842,6 +856,9 @@ export function parseAsk(text,ctx){
   else if(WHW.has(w)){out.where=true;U[i]=true}
   else if(PREW.has(w)||PREW.has(B[i])){let j=i+1;while(j<W.length&&j<=i+2&&PRESK.has(W[j]))j++;const v=W[j];if(v&&!U[j]&&/^[0-9a-z-]{1,8}$/.test(v)&&/\d/.test(v)){out.pre=v;for(let q=i;q<=j;q++)U[q]=true;if(i>0&&!U[i-1]&&(CDW.has(W[i-1])||ENT_P[W[i-1]]==="code"||W[i-1]==="اللي"))U[i-1]=true;if(i>1&&U[i-1]&&!U[i-2]&&(CDW.has(W[i-2])||ENT_P[W[i-2]]==="code"))U[i-2]=true}}
   else if(REPW.has(w)||REPW.has(B[i])){out.report=true;U[i]=true}
+  else if(TURNW.has(w)||TURNW.has(B[i])){out.turn=true;U[i]=true}
+  else if(AVW.has(w)||AVW.has(B[i])){out.av=true;U[i]=true}
+  else if(ONLYW.has(w)){out.only=true;U[i]=true}
   else if(MONW.has(w)||MONW.has(B[i])){out.money=true;U[i]=true}
   else if(SHRW.has(w)){out.share=true;U[i]=true}
   else if(CATW.has(w)||CATW.has(B[i])){out.cat=w;U[i]=true}
@@ -931,6 +948,9 @@ export function parseAsk(text,ctx){
    U[i]=true;if(mark)U[i-1]=true;if(set.size){out.cls=[...set].sort();out.cn=W[i]}else out.unk.push(W[i])}
   for(let i=0;i<W.length;i++)if(!U[i]&&(SZW.has(W[i])||CLW.has(W[i]))&&(out.zs.length||out.cls.length))U[i]=true;
   if(out.cmp&&out.cmp.need&&out.zs.length>1)out.cmp=null}
+ /* 4ج) (v297) اسم الصنف من الكتالوج: كلمة عربية لم تُستعمل تطابق جذر كلمة في أسماء الأصناف («الفروة» ← «فروة دبل فيس»). أكثر من كلمة = تقاطع */
+ if(!out.code&&!(out.cmp&&out.cmp.codes)&&ctx.names){const I=nmIdx(ctx.names);if(I){let hit=null,w0="";for(let i=0;i<W.length;i++){if(U[i]||!/^[ء-ي]{3,}$/.test(W[i])||ARFILL.has(W[i])||ARFILL.has(B[i])||ENT_P[W[i]]||ENT_S[W[i]]||STW.has(W[i])||CDW.has(W[i])||SZW.has(W[i]))continue;const s=I.st.get(nmStem(W[i]));if(!s)continue;const cs=[...s].filter(c=>ctx.codes.has(c));if(!cs.length)continue;const nx=hit?hit.filter(c=>cs.indexOf(c)>=0):cs;if(!nx.length)continue;hit=nx;w0=w0?w0+" "+W[i]:W[i];U[i]=true}
+  if(hit){out.nm={w:w0,codes:hit.slice(0,300)};if(hit.length===1)out.code=hit[0]}}}
  /* 5) ما لم يُفهم: الكلمات التي فيها أرقام أو حروف لاتينية فقط (الكلمات العربية الباقية حشو السؤال) */
  for(let i=0;i<W.length;i++){if(U[i])continue;const w=W[i];if(/[a-z0-9]/.test(w)&&!ENSTOP.has(w)&&!STW.has(w)&&!CDW.has(w)&&!SZW.has(w)&&!UNITS[w]&&out.unk.indexOf(w)<0)out.unk.push(w)}
  // (v196) كلمات عربية بقيت بلا استعمال وليست من حشو الأسئلة المعروف: تُعرض بهدوء ليعلّم المستخدم المنصةَ معناها (لا تُعدّ خطأ)
@@ -941,7 +961,7 @@ export function parseAsk(text,ctx){
  if(cmpW&&!out.cmp&&!out.sp)out.cmp={need:1};// «قارن» بلا فرعين ولا فترة: يُطلب منه ما يقارنه
  if(out.rc&&out.where&&!out.rank&&out.code&&!(out.cmp&&!out.cmp.need)){out.where=false;out.rank={dir:-1,n:40,by:"store",m:"rc"}}// (v191) «مين استلم الكود» = الفروع مرتّبة بالمستلم
  if(out.vendor||out.code)out.vgrp=null;
- out.kind=out.cmp&&!out.cmp.need?"x":out.pre&&!out.code?"pf":mnyK(out)?"m":out.sp?"sp":out.rank?"r":out.buy?"p":out.need&&(out.code||out.store||out.vendor)?"n":out.stale?"st":out.where&&out.code&&!out.store?"w":out.vgrp&&out.vgrp.length&&!out.zs.length&&!out.cls.length?"vg":(out.zs.length||out.cls.length)&&!out.code?"z":out.vendor&&!out.code?"v":out.code&&out.store?"cs":out.code?"c":out.store?"s":"";return out;
+ out.kind=out.cmp&&!out.cmp.need?"x":out.av&&out.only&&out.zs&&out.zs.length&&!out.code?"zo":out.nm&&!out.code?"nm":out.pre&&!out.code?"pf":mnyK(out)?"m":out.sp?"sp":out.rank?"r":out.buy?"p":out.need&&(out.code||out.store||out.vendor)?"n":out.stale?"st":out.where&&out.code&&!out.store?"w":out.vgrp&&out.vgrp.length&&!out.zs.length&&!out.cls.length?"vg":(out.zs.length||out.cls.length)&&!out.code?"z":out.vendor&&!out.code?"v":out.code&&out.store?"cs":out.code?"c":out.store?"s":"";return out;
 }
 const near=(a,b)=>Math.abs(N(a)-N(b))<1e-6;
 const dim=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();// عدد أيام الشهر
@@ -991,7 +1011,7 @@ async function saveQ(R,src){
  const old=META&&META.q?N(META.q.parts):0,b=fb.writeBatch(X.db);P.forEach((p,i)=>b.set(fb.doc(X.db,"stk","q"+i),{v:1,z:p,at:Date.now()}));for(let i=P.length;i<old;i++)b.delete(fb.doc(X.db,"stk","q"+i));
  const meta=Object.assign({v:1},META||{},{at:Date.now(),by:by(),q:{at:Date.now(),parts:P.length,rows:R.n,skus:R.k.length,sold:R.sum.sold,on:R.sum.on,from:R.from||"",to:R.to||"",src:String(src||"").slice(0,120),chk:R.tot.sold!==undefined?1:0,rc:R.rcOk?R.sum.rc:0}});if(!meta.d)meta.d={};
  b.set(fb.doc(X.db,"stk","meta"),meta);await b.commit();META=meta;
- DATA=newData();loadQ(DATA,{st:R.st,vn:R.vn,k:R.k,rv:1,vs:R.vs||[],rc:rcFlat(R),r:[...R.q].map(e=>[e[0]].concat(e[1]))});SOLDC={};// شهور التاريخ تُحمَّل من جديد عند الطلب (على القاموس الجديد)
+ DATA=newData();loadQ(DATA,{nm:R.nm||{},st:R.st,vn:R.vn,k:R.k,rv:1,vs:R.vs||[],rc:rcFlat(R),r:[...R.q].map(e=>[e[0]].concat(e[1]))});SOLDC={};// شهور التاريخ تُحمَّل من جديد عند الطلب (على القاموس الجديد)
 }
 // ملف تاريخ: يستبدل أيام فترته فقط في كل شهر يمسّه (الفترة من ذيل الملف، وإلا الأيام الموجودة فيه)
 async function saveD(R){
@@ -2331,7 +2351,7 @@ function vCfg(){
 const pct=x=>x==null?"—":(Math.round(x*1000)/10)+"%";
 const tile=(v,l,cls,extra)=>`<div class="stk-tile${cls?" "+cls:""}"${extra||""}><b><bdi dir="ltr" data-notr>${E(v)}</bdi></b><span>${l}</span></div>`;
 const em=t=>`<div class="stk-pan"><div class="stk-em">${t}</div></div>`;
-const askCtx=()=>({stores:DATA.st,codes:DATA.code,k:DATA.k,vendors:DATA.vn,alias:(CFG.ov||[]).filter(o=>o&&o.t==="a"),today:today(),end:qEnd(),wh:CFG.wh});
+const askCtx=()=>({stores:DATA.st,codes:DATA.code,k:DATA.k,vendors:DATA.vn,alias:(CFG.ov||[]).filter(o=>o&&o.t==="a"),names:askNames(),today:today(),end:qEnd(),wh:CFG.wh});
 const askP=()=>{const a=UI.a;return a&&a.per==="c"&&a.from&&a.to&&a.from<=a.to?{from:a.from,to:a.to}:null};
 // الفترة التي يحتاج الجواب شهورها من ملفات التاريخ: الفترة المحددة، أو السنة كلها لصنف (أيام البيع وآخر بيع)
 // (السنة كلها تُحمَّل فقط لو ملفات التاريخ تغطيها كاملة؛ وإلا فأيام البيع لا تُعرض أصلاً حتى لا يظهر رقم ناقص)
@@ -2339,7 +2359,7 @@ const yearR=()=>{const R=dHas()?fullR():null;return R&&coverage(META,R).ok?R:nul
 const askB=()=>{const a=UI.a,b=a&&a.cmp&&a.cmp.b;return b&&b.from&&b.to&&b.from<=b.to?b:null};// الفترة التي تُقارن بها
 const askNeed=()=>{const a=UI.a;if(!a||!DATA||!DATA.has)return null;const P=askP(),B=askB();if(P&&B)return {from:P.from<B.from?P.from:B.from,to:P.to>B.to?P.to:B.to};const K=kindA(a);if(K==="p"||K==="sp")return buyR(a);return P||(K==="c"?(yearR()||(rcvMonths().length?buyR(a):null)):null)};
 // نوع الجواب من حقول السؤال الحالية (بعد أي تعديل من الشريط): x مقارنة، r ترتيب، w مين عنده، v مورد، c صنف، s فرع
-function kindA(a){if(!a)return "";const c=a.cmp;if(c&&((c.st&&c.st.length>1)||(c.a&&c.b)||(c.codes&&c.codes.length>1)))return "x";if(a.pre&&!a.code)return "pf";if(mnyK(a))return "m";if(a.sp&&a.buy)return "sp";if(a.rank)return "r";if(a.buy)return "p";if(a.need&&(a.code||a.store||a.vendor))return "n";if(a.stale)return "st";if(a.where&&a.code&&!a.store)return "w";if(a.vgrp&&a.vgrp.length&&!a.vendor&&!a.code&&!((a.zs&&a.zs.length)||(a.cls&&a.cls.length)))return "vg";if(!a.code&&((a.zs&&a.zs.length)||(a.cls&&a.cls.length)))return "z";if(a.vendor&&!a.code)return "v";return a.code?"c":a.store?"s":""}
+function kindA(a){if(!a)return "";const c=a.cmp;if(c&&((c.st&&c.st.length>1)||(c.a&&c.b)||(c.codes&&c.codes.length>1)))return "x";if(a.av&&a.only&&a.zs&&a.zs.length&&!a.code)return "zo";if(a.nm&&a.nm.codes&&a.nm.codes.length>1&&!a.code)return "nm";if(a.pre&&!a.code)return "pf";if(mnyK(a))return "m";if(a.sp&&a.buy)return "sp";if(a.rank)return "r";if(a.buy)return "p";if(a.need&&(a.code||a.store||a.vendor))return "n";if(a.stale)return "st";if(a.where&&a.code&&!a.store)return "w";if(a.vgrp&&a.vgrp.length&&!a.vendor&&!a.code&&!((a.zs&&a.zs.length)||(a.cls&&a.cls.length)))return "vg";if(!a.code&&((a.zs&&a.zs.length)||(a.cls&&a.cls.length)))return "z";if(a.vendor&&!a.code)return "v";return a.code?"c":a.store?"s":""}
 const hGet=()=>{try{const a=JSON.parse(localStorage.getItem("stk_ask")||"[]");return Array.isArray(a)?a.filter(x=>typeof x==="string"&&x).slice(0,8):[]}catch(e){return []}};
 const hAdd=q=>{try{localStorage.setItem("stk_ask",JSON.stringify([q].concat(hGet().filter(x=>x!==q)).slice(0,8)))}catch(e){}};
 function doAsk(q){q=String(q||"").trim().slice(0,200);UI.aq=q;UI.lim=200;if(!q||!DATA||!DATA.has){UI.a=null;UI.think=false;clearTimeout(AITH);paint(false);return}
@@ -2603,6 +2623,7 @@ function vAsk(){
  if(a.where&&!a.code&&K!=="r"&&K!=="x")nt.push(`<div class="stk-rep">«أين يتوفر» يحتاج كود الصنف: اكتبه في السؤال أو في خانة الكود.</div>`);
  if(K==="x"&&cs&&a.cmp.b)nt.push(`<div class="stk-rep">قارنتُ الفروع في الفترة الأولى فقط. لمقارنة فترتين اترك فرعاً واحداً.</div>`);
  if(a.money&&K!=="m"&&!a.code)nt.push(`<div class="stk-rep w">💰 قيمة المبيعات بالريال متاحة بالفرع واليوم فقط (بلا أكواد ولا موردين). المعروض هنا بعدد القطع. اسأل مثلاً: «مبيعات فرع الملقا بالريال هذا الشهر».</div>`);
+ if(a.nm&&a.nm.codes&&a.nm.codes.length)nt.push(`<div class="stk-rep">فهمتُ «<b data-notr>${E(a.nm.w)}</b>» من أسماء الأصناف: ${a.nm.codes.length===1?`الكود <b data-notr dir="ltr">${E(a.nm.codes[0])}</b> «<span data-notr>${E(nmOf(a.nm.codes[0]))}</span>».`:`<b data-notr dir="ltr">${fmt(a.nm.codes.length)}</b> كوداً.`}</div>`);
  if(a.unk.length)nt.push('<div class="stk-rep">لم أفهم من سؤالك: <b data-notr>'+E(a.unk.join(" · "))+"</b> — لم يدخل في الحساب.</div>");
  const rcOld=!(META&&META.q&&META.q.rc!==undefined),upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الملفات»</button>`;// rcOld: ملف الكميات المحفوظ رُفع قبل تحديث المستلم
  if(a.rc&&!DATA.hasRc)nt.push(rcOld?`<div class="stk-rep w">«المستلم» لم يُحفظ بعد: ملف الكميات الموجود على المنصة رُفع قبل تحديث «المستلم». ارفع ملف الكميات مرة أخرى من تبويب «الملفات» ليظهر المستلم هنا. ${upB}</div>`:`<div class="stk-rep w">«المستلم» غير متاح: ملف الكميات المرفوع ليس فيه عمود استلام صالح لكل فرع. ارفع ملف كميات فيه عمود المستلم ليظهر هنا. المتاح الآن: الرصيد والمبيعات. ${upB}</div>`);
@@ -2621,6 +2642,8 @@ function vAsk(){
  else if(K==="p")ans=ansBuy(a,P);
  else if(K==="n")ans=ansNeed(a,P);
  else if(K==="st")ans=ansStale(a,P);
+ else if(K==="zo")ans=ansZo(a,P);
+ else if(K==="nm")ans=ansNm(a,P);
  else if(K==="pf")ans=ansPre(a,P);
  else if(K==="m")ans=ansMoney(a,P);
  else if(K==="vg")ans=ansVGroup(a,P);
@@ -2784,6 +2807,8 @@ function codeExtra(a,P){
  if(a.money){let m="قيمة المبيعات بالريال لكود بعينه غير متاحة: ملف قيمة المبيعات المرفوع مجمّع بالفرع واليوم بلا أكواد، فالمعروض هنا عدد القطع. لمعرفة قيمة كل كود نحتاج تقريراً من Power BI فيه: الكود، الفرع، التاريخ، وصافي المبيعات.";
   if(a.store&&X.sv){if(VALS===0)valLoad();else if(VALS===2&&VALR.length){const st=valSt(a.store),R2=monR(P);if(st){const V=valStats(VALR,{from:R2.from,to:R2.to,store:st});m+=` إجمالي مبيعات الفرع من كل الأصناف ${P?"في الفترة":"من أول السنة"}: <b data-notr dir="ltr">${fmt(V.total)}</b> ريال.`}}}
   h.push(`<div class="stk-rep w">💰 ${m}</div>`)}
+ if(a.turn){const C0=codeCard(DATA,CFG,a.code,{cl:a.cl,z:a.z,store:a.store,period:P});if(C0&&!C0.none){const on=Math.max(0,a.store?N(C0.on):N(C0.wh)+N(C0.br)),sold=N(C0.sold),days=pDays(P),rate=days>0?Math.max(0,sold)/days:0,tv=on>0&&rate>0?rate*365/on:null,cov=rate>0?on/rate:null,thru=sold+on>0?Math.max(0,sold)/(Math.max(0,sold)+on):null,lv=tv==null?"":tv>=6?"سريع":tv>=2?"متوسط":"بطيء";
+  h.push(`<div class="stk-pan"><h3 class="stk-ph">معدل الدوران${a.store?" في الفرع":""}</h3><div class="stk-tiles">${tile(tv==null?"—":(Math.round(tv*10)/10)+"×","مرة في السنة (تقريبي)"+(lv?" · "+lv:""),"k")}${tile(cov==null?"—":cov>=999?"999+":fmt(cov),"يوماً يكفي الرصيد بمعدل البيع")}${tile(fmt(rate*30),"قطعة يبيعها في الشهر تقريباً")}${tile(pct(thru),"نسبة ما بيع من (المبيعات + الرصيد)")}</div><div class="stk-rep">معدل الدوران = مبيعات سنة بنفس معدل البيع ÷ الرصيد الحالي (<b data-notr dir="ltr">${fmt(on)}</b> قطعة${a.store?" عند الفرع":" في المستودع والفروع"}). الرقم تقريبي لأن المنصة لا تحفظ متوسط الرصيد عبر الشهور. فوق 6 مرات = سريع، من 2 إلى 6 = متوسط، أقل من 2 = بطيء.</div></div>`)}}
  return {t,h:h.join(""),pur};
 }
 /* (v285) جواب «المبيعات مقابل المشتريات» */
@@ -2800,6 +2825,37 @@ function ansSB(a,P){
  return `<div class="stk-ttl"><h3>المبيعات مقابل المشتريات</h3>${ctxL(a)}<small>${by==="vendor"?"لكل مورد":"لكل كود"}</small></div><div class="stk-tiles">${T.join("")}</div>
  <div class="stk-rep">نسبة البيع = المبيعات ÷ المشتريات في نفس الفترة. قد تزيد على 100% لو بيع من رصيد اشتُري قبل الفترة، و«—» معناها لا مشتريات مسجّلة في الفترة. المشتريات من ملف المشتريات (استلام المستودع من المورد).${miss.length?` شهور بلا ملف مشتريات: <b data-notr dir="ltr">${E(miss.join("، "))}</b>.`:""}</div>
  <div class="stk-pan"><div class="tw"><table class="stk-t"><thead><tr><th class="n">#</th><th>${by==="vendor"?"المورد":"الكود"}</th><th class="n">باع</th><th></th><th class="n">اشترينا</th><th class="n">نسبة البيع</th><th class="n">الرصيد الآن</th></tr></thead><tbody>${L.map((e,i)=>`<tr><td class="n rk">${i+1}</td><td>${lab(e)}</td><td class="n"><b>${fmt(e.sold)}</b></td><td style="min-width:44px">${bar(e.sold)}</td><td class="n">${e.buy?fmt(e.buy):"—"}</td><td class="n${e.ratio!=null&&e.ratio<0.5?" z":""}">${rt(e.ratio)}</td><td class="n">${fmt(e.on)}</td></tr>`).join("")}</tbody></table></div>${S.rows.length>L.length?`<p class="stk-src">معروض ${fmt(L.length)} من ${fmt(S.rows.length)}. القائمة كلها في «إكسل».</p>`:""}</div>`;
+}
+/* (v297) أسماء الأصناف من الكتالوج (Description1): «الفروة» ← الأكواد التي في اسمها «فروة». الجذر = الكلمة بلا «ال» وبلا (ات/يات/يه/ه/ي/ا) في آخرها وبلا الألف */
+const nmStem=w=>{let x=bare(normAr(String(w||"")));x=x.replace(/(يات|ات|يه|ه|ي|ا)$/,"");return x.replace(/ا/g,"")};
+let NMI=null;
+function nmIdx(L){if(!Array.isArray(L)||!L.length)return null;const sig=L.length+"|"+(L[0]&&L[0][0])+"|"+(L[L.length-1]&&L[L.length-1][0]);if(NMI&&NMI.sig===sig)return NMI;
+ const st=new Map(),nm=new Map();for(const e of L){if(!e||!e[0])continue;const c=String(e[0]),n=String(e[1]||"");if(!n)continue;nm.set(c,n);
+  for(const w of normAr(n).replace(/[^ء-ي]+/g," ").split(" ")){if(w.length<3)continue;const k=nmStem(w);if(k.length<3)continue;let s=st.get(k);if(!s){s=new Set();st.set(k,s)}s.add(c)}}
+ NMI={sig,st,nm};return NMI}
+const askNames=()=>{const L=[],own=DATA&&DATA.nm?DATA.nm:{};for(const c in own)L.push([c,own[c]]);try{if(X&&X.names)for(const e of X.names()||[])if(e&&e[0]&&!own[e[0]])L.push(e)}catch(x){}return L.length?L:null};// (v297) أسماء ملف الكميات أولاً ثم الكتالوج
+const nmOf=c=>{if(DATA&&DATA.nm&&DATA.nm[c])return DATA.nm[c];try{const I=X&&X.names?nmIdx(X.names()):null;return I?I.nm.get(String(c))||"":""}catch(e){return ""}};
+/* (v297) جواب «المقاسات المتاحة فقط» وجواب «اسم الصنف» */
+function ansZo(a,P){
+ const R=sizeOnly(DATA,CFG,{zs:a.zs,store:a.store,vendor:a.vendor});if(!R){LASTX=null;return em("لا بيانات بهذه الشروط: الفرع أو المورد غير موجود في ملف الكميات.")}
+ const zl=a.zs.join(" و"),where=a.store?"في الفرع":"في الفروع (بلا المستودع)";
+ if(!R.rows.length){LASTX=null;return em(`لا يوجد كود لم يبقَ منه ${where} إلا المقاسات ${E(zl)}.`)}
+ LASTX={name:"مقاسات-متاحة-فقط",head:["الكود","المورد","المتاح","المقاسات النافدة","الرصيد","المبيعات"],rows:()=>R.rows.map(r=>[r.code,vnOf(r.vi),r.av.map(v=>v[0]+"×"+v[1]).join(" "),r.miss.join(" "),r.on,r.sold]),prn:{ttl:"أكواد لم يبقَ منها إلا المقاسات "+zl,sub:a.store?"الفرع: "+a.store:""}};
+ const T=[tile(fmt(R.rows.length),"كود لم يبقَ منه إلا هذه المقاسات","k"),tile(fmt(R.full),"منها عنده المقاسات كلها"),tile(fmt(R.on),"قطعة متاحة")];
+ return `<div class="stk-ttl"><h3>أكواد لم يبقَ منها ${where} إلا المقاسات <bdi dir="ltr" data-notr>${E(zl)}</bdi></h3>${ctxL(a,"attr")}</div><div class="stk-tiles">${T.join("")}</div>
+ <div class="stk-rep">أي أن باقي مقاسات هذه الأكواد نفدت ${where}: زوّدها من المستودع أو حوّلها من فرع آخر، أو انقل المتبقي لفرع يبيع هذه المقاسات.</div>
+ <div class="stk-pan"><div class="tw"><table class="stk-t"><thead><tr><th class="n">#</th><th>الكود</th><th>المورد</th><th>المتاح (مقاس×قطع)</th><th>المقاسات النافدة</th><th class="n">${a.store?"باع الفرع":"المبيعات"}</th></tr></thead><tbody>${R.rows.slice(0,150).map((r,i)=>`<tr><td class="n rk">${i+1}</td><td class="c">${codeL(r.code)}</td><td data-notr style="white-space:normal">${E(vnOf(r.vi)||"—")}</td><td data-notr dir="ltr">${E(r.av.map(v=>v[0]+"×"+v[1]).join("  "))}</td><td data-notr dir="ltr" style="color:var(--mut)">${E(r.miss.join(" "))}</td><td class="n">${fmt(r.sold)}</td></tr>`).join("")}</tbody></table></div>${R.rows.length>150?`<p class="stk-src">معروض 150 من ${fmt(R.rows.length)}. القائمة كلها في «إكسل».</p>`:""}</div>`;
+}
+function ansNm(a,P){
+ const R=attrCard(DATA,CFG,{codes:a.nm.codes,zs:a.zs,cls:a.cls,store:a.store,vendor:a.vendor,period:P}),w=a.nm.w;
+ if(!R||!R.nCodes){LASTX=null;return em(`لا يوجد في ملف الكميات صنف في اسمه «<b data-notr>${E(w)}</b>»${a.store?" في هذا الفرع":""}.`)}
+ const perW=P?"في الفترة":"من أول السنة",of=a.vendor?"المورد":a.store?"الفرع":"الشركة";
+ LASTX={name:"اسم-"+w,head:["الكود","اسم الصنف","المورد","المبيعات","الرصيد","رصيد المستودع"],rows:()=>R.codes.map(c=>[c.code,nmOf(c.code),vnOf(c.vi),c.sold,c.on,c.wh]),prn:{ttl:"الأصناف التي في اسمها «"+w+"»",sub:a.store?"الفرع: "+a.store:""}};
+ const T=[tile(fmt(R.sold),"قطعة مباعة "+perW+" (الصافي)","k"),tile(pct(R.share),"من كل مبيعات "+of+" "+perW,"k"),tile(fmt(R.nSold)+" / "+fmt(R.nCodes),"كود باع منه / عدد الأكواد"),tile(fmt(R.br),a.store?"قطعة عند الفرع الآن":"قطعة في الفروع الآن"),tile(fmt(R.wh),"قطعة في المستودع"),tile(fmt(R.noWh),"كود يُباع والمستودع خالٍ منه",R.noWh?"bad":"")];
+ const mx=Math.max(1,...R.codes.map(c=>c.sold)),bar=v=>'<i class="stk-zb" style="width:'+Math.max(2,Math.round(Math.max(0,v)/mx*100))+'%"></i>',sMx=Math.max(1,...R.stores.map(e=>e.sold)),bar2=v=>'<i class="stk-zb" style="width:'+Math.max(2,Math.round(Math.max(0,v)/sMx*100))+'%"></i>';
+ return `<div class="stk-ttl"><h3>الأصناف التي في اسمها «<span data-notr>${E(w)}</span>»</h3>${ctxL(a)}</div><div class="stk-tiles">${T.join("")}</div>
+ <div class="stk-up"><div class="stk-card"><h3>الأكواد (${fmt(R.nCodes)})</h3><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اسم الصنف</th><th class="n">باع</th><th></th><th class="n">${a.store?"رصيد الفرع":"الرصيد"}</th><th class="n">المستودع</th></tr></thead><tbody>${R.codes.slice(0,80).map(c=>`<tr><td class="c">${codeL(c.code)}</td><td data-notr style="white-space:normal">${E(nmOf(c.code)||"—")}</td><td class="n"><b>${fmt(c.sold)}</b></td><td style="min-width:44px">${bar(c.sold)}</td><td class="n">${fmt(c.on)}</td><td class="n${c.wh<=0?" z":""}">${fmt(c.wh)}</td></tr>`).join("")}</tbody></table></div></div>
+ <div class="stk-card"><h3>في كل فرع</h3><div class="tw"><table class="stk-t"><thead><tr><th>الفرع</th><th class="n">باع</th><th></th><th class="n">رصيده</th></tr></thead><tbody>${R.stores.map(e=>`<tr><td>${stL(e.ti)}</td><td class="n"><b>${fmt(e.sold)}</b></td><td style="min-width:44px">${bar2(e.sold)}</td><td class="n${e.on<=0&&e.sold>0?" z":""}">${fmt(e.on)}</td></tr>`).join("")}</tbody></table></div></div></div>`;
 }
 function ansVGroup(a,P){
  const RV=rankBy(DATA,CFG,{by:"vendor",store:a.store,period:P});if(!RV){LASTX=null;return em("لا بيانات بهذه الشروط.")}
@@ -2894,7 +2950,7 @@ function ansCode(a,P){
  if(!P&&DR&&!loaded)nt.push(`<div class="stk-rep">أيام البيع وآخر يوم بيع تظهر بعد تحميل ملفات التاريخ…</div>`);
  if(!P&&!DR)nt.push(`<div class="stk-rep">عدد أيام البيع وأول وآخر يوم بيع والمرتجع تظهر هنا عندما تغطي ملفات التاريخ السنة كلها، أو عندما تختار فترة مرفوعة من خانة «الفترة». المبيعات والأرصدة أعلاه كاملة من ملف الكميات.</div>`);
  if(!P&&dat&&cov&&cov.ok&&!near(R.dnet,R.sold))nt.push(`<div class="stk-rep w">⚠️ ملفات التاريخ تعطي <b data-notr>${fmt(R.dnet)}</b> قطعة لهذا الصنف وملف الكميات يعطي <b data-notr>${fmt(R.sold)}</b>. المعروض من ملف الكميات. راجع «فحص المطابقة» في تبويب «الملفات».</div>`);
- return `<div class="stk-ttl"><h3 data-notr><bdi dir="ltr">${E(a.code)}</bdi>${sub?` <small>${E(sub)}</small>`:""}</h3><small data-notr>${x0[3]>=0?E(DATA.vn[x0[3]]):""}</small>${a.store?`<small>الفرع: ${sn(R.me.ti)}</small>`:""}</div><div class="stk-tiles">${T.join("")}</div>
+ return `<div class="stk-ttl"><h3 data-notr><bdi dir="ltr">${E(a.code)}</bdi>${sub?` <small>${E(sub)}</small>`:""}</h3>${nmOf(a.code)?`<small data-notr>${E(nmOf(a.code))}</small>`:""}<small data-notr>${x0[3]>=0?E(DATA.vn[x0[3]]):""}</small>${a.store?`<small>الفرع: ${sn(R.me.ti)}</small>`:""}</div><div class="stk-tiles">${T.join("")}</div>
  <div class="stk-act"><button class="bt" type="button" data-sk="goitem">🔍 جدول الصنف في كل الفروع</button>${dHas()?`<button class="bt" type="button" data-sk="gosales">📅 مبيعاته يوماً بيوم</button>`:""}${a.store?`<button class="bt" type="button" data-sk="pick" data-k="store" data-v="">كل الفروع لهذا الصنف</button>`:""}${XT.pur?`<button class="bt" type="button" data-sk="gopur">📥 مشترياته بالتفصيل</button>`:""}</div>${nt.join("")}${XT.h}${tabs}`;
 }
 function body(){
