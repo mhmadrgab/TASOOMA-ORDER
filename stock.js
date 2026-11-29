@@ -1453,6 +1453,49 @@ html:not(.tz-en) .stk-ai-send svg{transform:scaleX(-1)}
 html.lite .stk-ob,html.lite .stk-ob i{animation:none!important}html.lite .stk-orb{transition:opacity .3s}html.lite .stk-ob .glw{display:none}
 @media (prefers-reduced-motion:reduce){.stk-ob,.stk-ob i{animation:none!important}.stk-orb{transition:opacity .3s}}
 @media print{.stk-orb{display:none!important}}
+/* (v307) 🧒 ذيب الجديد: صورة لكل وضعية + حركة هادية من القدمين (تنفّس، تلفّت وهو بيدوّر، نطّة الفرحة، ميلة الحيرة، مشي) */
+.stk-kid{position:relative;display:inline-block;line-height:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.stk-kid .fx{position:relative;display:block;height:100%;transform-origin:50% 100%;animation:stkKidBr 3.8s ease-in-out infinite;will-change:transform}
+.stk-kid img{display:block;height:100%;width:auto;pointer-events:none}
+.stk-kid img.in{animation:stkKidIn .34s cubic-bezier(.2,.8,.2,1)}
+.stk-kid .sh{position:absolute;left:50%;bottom:-1.5%;width:60%;height:7%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(42,29,44,.3),rgba(42,29,44,0));animation:stkKidSh 3.8s ease-in-out infinite}
+:where([data-theme=dark]) .stk-kid .sh{background:radial-gradient(closest-side,rgba(0,0,0,.55),rgba(0,0,0,0))}
+.stk-kid.big{height:200px;margin:2px auto 0;cursor:pointer}
+.stk-kid.mini{height:108px}
+.stk-kid[data-kp=search] .fx{animation:stkKidSr 2.6s ease-in-out infinite}
+.stk-kid[data-kp=think] .fx{animation:stkKidTh 3.2s ease-in-out infinite}
+.stk-kid[data-kp=found] .fx,.stk-kid[data-kp=yay] .fx{animation:stkKidHop .8s cubic-bezier(.3,.7,.4,1) 2,stkKidBr 3.8s ease-in-out 1.6s infinite}
+.stk-kid[data-kp=found] .sh,.stk-kid[data-kp=yay] .sh{animation:stkKidShH .8s cubic-bezier(.3,.7,.4,1) 2}
+.stk-kid[data-kp=confused] .fx{animation:stkKidCf 1.9s ease-in-out infinite}
+.stk-kid[data-kp=walk] .fx{animation:stkKidWk .46s ease-in-out infinite}
+.stk-kid[data-kp=wave] .fx{animation:stkKidWv 1.1s ease-in-out infinite}
+.stk-kid[data-kp=point] .fx{animation:stkKidPt 2s ease-in-out infinite}
+.stk-kid[data-kp=sleep] .fx{animation:stkKidSl 4.2s ease-in-out infinite}
+@keyframes stkKidBr{0%,100%{transform:scale(1,1)}50%{transform:scale(.993,1.016)}}
+@keyframes stkKidSh{0%,100%{opacity:1;transform:translateX(-50%) scaleX(1)}50%{opacity:.85;transform:translateX(-50%) scaleX(.97)}}
+@keyframes stkKidShH{0%,100%{opacity:1;transform:translateX(-50%) scaleX(1)}55%{opacity:.45;transform:translateX(-50%) scaleX(.72)}}
+@keyframes stkKidIn{from{opacity:.3;transform:scale(.965) translateY(2%)}to{opacity:1;transform:none}}
+@keyframes stkKidSr{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-2.2deg) translateY(-1%)}50%{transform:rotate(0) translateY(0)}75%{transform:rotate(2deg) translateY(-1.2%)}}
+@keyframes stkKidTh{0%,100%{transform:rotate(0)}50%{transform:rotate(-1.6deg) translateY(-.6%)}}
+@keyframes stkKidHop{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:translateY(0) scale(1.03,.96)}55%{transform:translateY(-9%) scale(.98,1.03)}80%{transform:translateY(0) scale(1.02,.98)}}
+@keyframes stkKidCf{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}60%{transform:rotate(2.2deg)}}
+@keyframes stkKidWk{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-4%) rotate(1.2deg)}}
+@keyframes stkKidWv{0%,100%{transform:rotate(0)}50%{transform:rotate(1.8deg) translateY(-1%)}}
+@keyframes stkKidPt{0%,100%{transform:translateX(0)}50%{transform:translateX(2%) rotate(1deg)}}
+@keyframes stkKidSl{0%,100%{transform:rotate(0) scale(1,1)}50%{transform:rotate(1.6deg) scale(.99,1.01)}}
+/* وش ذيب في الدايرة الصغيرة */
+.stk-ai-av.kf{background:radial-gradient(120% 120% at 30% 20%,#fbf3f7,#ecdce7 65%,#d9c0d1)}
+:where([data-theme=dark]) .stk-ai-av.kf{background:radial-gradient(120% 120% at 30% 20%,#5a3f57,#3a2439 65%,#2a1d2c)}
+.stk-ai-av.kf .fc{position:absolute;inset:0;border-radius:50%;overflow:hidden}
+.stk-ai-av.kf .fc img{position:absolute;width:175%;max-width:none;height:auto;left:-37.5%;top:-14%;pointer-events:none}
+/* المتجوّل: الولد صغير، بيبص ناحية ما هو ماشي */
+.stk-orb{width:62px;height:108px}
+.stk-orb .ob{border-radius:14px}
+.stk-orb.lt .stk-kid{transform:scaleX(-1)}
+.stk-orb .bb{top:8px}.stk-orb.up .bb{bottom:18px}
+@media (max-width:640px){.stk-orb{width:42px;height:72px}.stk-kid.mini{height:72px}.stk-kid.big{height:160px}}
+html.lite .stk-kid .fx,html.lite .stk-kid .sh,html.lite .stk-kid img.in{animation:none!important}
+@media (prefers-reduced-motion:reduce){.stk-kid .fx,.stk-kid .sh,.stk-kid img.in{animation:none!important}}
 .stk-rt{display:inline-block;font-size:12px;font-weight:700;color:#4f5d2a;background:#e8f1dc;border-radius:99px;padding:2px 9px;white-space:nowrap}
 .stk-asum{display:flex;flex-direction:column;gap:12px;margin:0 0 12px}
 .stk-sl{margin:0;font-size:16.5px;line-height:2;color:var(--ink)}.stk-sl b{font-weight:800;color:var(--ai1)}:where([data-theme=dark]) .stk-sl b{color:var(--ai2)}
@@ -2391,7 +2434,7 @@ function doAsk(q){q=String(q||"").trim().slice(0,200);UI.aq=q;UI.lim=200;UI.dto=
  const e=L.f[q]||(L.f[q]={n:0,at:0});e.n=N(e.n)+1;e.at=Date.now();lexSave();const fk=askFailK(UI.a);if(fk)lexLogQ(q,fk);clearTimeout(AITH);
  aiSnd("go");
  if(aiCalm()){UI.think=false;UI.rev=false;paint(false);return}
- UI.think=true;UI.rev=false;paint(false);AITH=setTimeout(()=>{UI.think=false;UI.rev=true;const no=UI.a&&askFailK(UI.a)==="q";paint(false);aiSnd(no?"no":"ok")},620)}
+ UI.think=true;UI.rev=false;paint(false);AITH=setTimeout(()=>{UI.think=false;UI.rev=true;const no=UI.a&&askFailK(UI.a)==="q";paint(false);aiSnd(no?"no":"ok")},900)}
 let EXC=null;// أمثلة من بيانات الملف نفسه (أعلى كود وأعلى فرع مبيعاً)
 /* (v196) 📖 «اسأل» تتعلّم من المستخدم: قاموسه الخاص (كلمة أو عبارة ← معناها)، أسئلته المثبّتة والمتكررة، وسجل ما لم يُفهم.
    كله على الجهاز (localStorage.stk_lex). القاموس يستبدل العبارة بنص تفهمه القواعد الثابتة قبل الفهم، فالحساب نفسه لا يتغيّر */
@@ -2506,10 +2549,23 @@ const chip=x=>`<button type="button" data-sk="ex" data-x="${E(x)}" data-notr>${E
 const WOLFP=`<path d="M139.5 87L142.5 88L175.5 130L129 212.5ZM370.5 87L373.5 87L374.5 94L384.5 211L383 213.5L336.5 130ZM197.5 135L314.5 135L314.5 138L249.5 219L250.5 273L259 275.5L262.5 270L262.5 221L269 214.5L305.5 306L290 344.5L267.5 334L281.5 318L282.5 307L268 292.5L262 289.5L247 290.5L230.5 305L230.5 318L244.5 334L225 343.5L222 343.5L219.5 340L206.5 305L242.5 217L247.5 199ZM327.5 141L330.5 143L352 184.5L320 171.5L297.5 179ZM183.5 142L188.5 145L215 179.5L192 171.5L160.5 184ZM192.5 185L233.5 201L232.5 209L211 261.5L201 257.5L175.5 240L154.5 202ZM315.5 186L327 187.5L357 200.5L357.5 203L335.5 242L303 262.5L299.5 259L278.5 202ZM192.5 203L199 202.5L205.5 213L212.5 230L209 237.5L202 236.5L173.5 217L173.5 212L177 208.5ZM312.5 203L326 204.5L335 208.5L339.5 215L334 221.5L320 230.5L308 237.5L304 237.5L300.5 235L299.5 230ZM144.5 213L150.5 219L164.5 244L164.5 248L128.5 308L126 308.5L125.5 247ZM365.5 213L368.5 213L386.5 246L386 308.5L347.5 248ZM174.5 256L205.5 275L194.5 302L194.5 311L214.5 358L249.5 387L249 425.5L165 374.5L127.5 333ZM334.5 257L340.5 259L384.5 334L345 376.5L263 425.5L262.5 387L299.5 356L318.5 309L307.5 274ZM254.5 343L281.5 355L257 375.5L231.5 356L232 353.5Z"/>`;
 /* (v282) 🐺 هوية «ذيب»: مساعد مخزون تاسومة (الذيب من شعار المنصة). واجهة فقط: الفهم بالقواعد والحساب جمع مباشر كما كان */
 const aiWolf=`<svg viewBox="80 60 352 390" aria-hidden="true">${WOLFP}</svg>`;
-const aiAv=(c,x)=>`<span class="stk-ai-av${c?" "+c:""}" data-noico>${aiWolf}${x||""}</span>`;
+const aiAv=(c,x,p)=>`<span class="stk-ai-av kf${c?" "+c:""}" data-noico><span class="fc"><img src="${kidSrc(p||"idle")}" alt="" draggable="false"></span>${x||""}</span>`;// (v307) وش ذيب الجديد في دايرة؛ p = الوضعية
 const aiCalm=()=>{try{return document.documentElement.classList.contains("lite")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)}catch(e){return true}};
 /* (v288) 🐺 ذيب المساعد المتجوّل: كرة زجاجية صغيرة بشعار الذيب تنتقل بهدوء في أقسام تحليل المخزون وتعرض لافتات قصيرة. خارج ROOT فلا يُعاد رسمها */
 const aiOrbH=c=>`<span class="stk-ob${c?" "+c:""}" data-noico><i class="glw"></i><i class="rim"></i><span class="cr">${aiWolf}</span><i class="gl"></i></span>`;
+/* (v307) 🧒 ذيب الجديد: شخصية المصمم (ولد بالثوب والشماغ) بصور ثابتة لكل وضعية (theeb/*.webp بخلفية شفافة)
+   والحركة كلها CSS هادية فوق الصورة (تنفّس، تلفّت، نطّة، ميل). لما المصمم يبعت حركات متحركة تتبدّل الصور بس. */
+const KIDP={idle:"02-idle",walk:"03-walk",search:"04-search",found:"05-found",confused:"06-confused",bye:"07-bye",yay:"08-celebrate",point:"09-point",sleep:"10-sleepy",think:"11-thinking",wave:"01-wave"};
+const kidSrc=p=>"theeb/theeb-"+(KIDP[p]||KIDP.idle)+".webp";
+let KIDPRE=false;function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}}
+const aiKid=(p,c)=>`<span class="stk-kid${c?" "+c:""}" data-kp="${p}" data-noico><i class="sh"></i><span class="fx"><img src="${kidSrc(p)}" alt="" draggable="false"></span></span>`;
+function kidPose(el,p){if(!el||el.dataset.kp===p)return;el.dataset.kp=p;const im=el.querySelector("img");if(!im)return;im.classList.remove("in");void im.offsetWidth;im.src=kidSrc(p);im.classList.add("in")}
+let KIDT=0,KIDS=0;const kidHero=()=>ROOT&&ROOT.querySelector(".stk-ai-hero .stk-kid.big");
+// وضعية مؤقتة ثم يرجع لوضعه (البحث لو الخانة فيها كلام، وإلا الوقوف)
+function kidFor(p,ms){const k=kidHero();if(!k)return;kidPose(k,p);clearTimeout(KIDT);KIDT=setTimeout(()=>{const k2=kidHero();if(k2)kidPose(k2,kidBase())},ms)}
+function kidBase(){const a=document.activeElement;return a&&a.id==="stk-ask"&&a.value.trim()?"search":a&&a.id==="stk-ask"?"think":"idle"}
+// لو محدش لمس الشاشة 50 ثانية والولد ظاهر: ينعس. أول حركة: يصحى ويسلّم
+function kidNap(){clearTimeout(KIDS);KIDS=setTimeout(()=>{const k=kidHero();if(k&&!document.hidden&&kidBase()==="idle")kidPose(k,"sleep")},50000)}
 let ORB=null,ORBT=0,ORBB=0,ORBI=0,ORBP=0,ORBN=0;
 const orbOn=()=>{try{return localStorage.getItem("stk_orb")!=="0"}catch(e){return true}};
 const stkOpen=()=>!!(ROOT&&ROOT.isConnected&&ROOT.offsetParent!==null);
@@ -2517,11 +2573,12 @@ const orbVis=()=>!!(X&&orbOn()&&!document.documentElement.classList.contains("aw
 const orbOpen=()=>{if(!stkOpen()&&X&&X.open)try{X.open()}catch(e){}};
 const ORB_MSG=["اسألني ما تريد عن المخزون.","اكتب كوداً أو فرعاً أو مورداً، وأحسب لك من ملفاتك.","تحتاج تقريراً للطباعة؟ اكتب «أعدّ لي تقريراً» ثم ما تريد.","أقارن لك فرعين أو عدة أكواد في لحظة.","إذا لم أفهم سؤالاً أسجّله ليتعلّمه فريق المنصة."];
 const ORB_TAB={need:"هذه نواقص الفروع بأولوية الأكواد. تريد فرعاً بعينه؟ اسألني.",tr:"التحويلات هنا من فرع لا يبيع الصنف إلى فرع يحتاجه.",pur:"اسألني: اشترينا كم من أي كود، ومتى آخر شراء.",val:"اسألني عن مبيعات أي فرع بالريال.",stale:"الراكد لا يشمل ما استُلم حديثاً.",up:"ارفع ملف الكميات أولاً، ثم ملفات التاريخ والمشتريات."};
-function orbPts(){const W=window.innerWidth,H=window.innerHeight,sm=W<=640,s=sm?46:56,m=sm?12:22,b=H-s-m-(sm?10:0);if(!stkOpen())return {s,P:[[m,Math.round(H*.6)],[m,Math.round(H*.44)],[m,Math.max(110,Math.round(H*.3))],[m,Math.round(H*.52)],[m,Math.round(H*.36)]]};return {s,P:[[m,b],[m,Math.round(H*.54)],[Math.round(W*.26),b],[m,Math.max(110,Math.round(H*.3))],[Math.round(W*.46),b]]}}
-function orbGo(i){if(!ORB)return;const o=orbPts(),p=o.P[i]||o.P[0];ORBP=i;ORB.style.transform="translate3d("+p[0]+"px,"+p[1]+"px,0)";ORB.classList.toggle("up",p[1]>window.innerHeight*.45);ORB.classList.remove("say");ORB.classList.add("mv");clearTimeout(ORBN);ORBN=setTimeout(()=>{if(ORB)ORB.classList.remove("mv")},2700)}
+function orbPts(){const W=window.innerWidth,H=window.innerHeight,sm=W<=640,s=sm?42:62,hh=sm?72:108,m=sm?12:22,b=H-hh-m-(sm?10:0);if(!stkOpen())return {s,P:[[m,Math.round(H*.6)],[m,Math.round(H*.44)],[m,Math.max(110,Math.round(H*.3))],[m,Math.round(H*.52)],[m,Math.round(H*.36)]]};return {s,P:[[m,b],[m,Math.round(H*.54)],[Math.round(W*.26),b],[m,Math.max(110,Math.round(H*.3))],[Math.round(W*.46),b]]}}
+const orbKid=()=>ORB&&ORB.querySelector(".stk-kid");
+function orbGo(i){if(!ORB)return;const o=orbPts(),p=o.P[i]||o.P[0];ORB.classList.toggle("lt",p[0]<(ORB._x||0)-4);ORB._x=p[0];ORBP=i;ORB.style.transform="translate3d("+p[0]+"px,"+p[1]+"px,0)";kidPose(orbKid(),"walk");ORB.classList.toggle("up",p[1]>window.innerHeight*.45);ORB.classList.remove("say");ORB.classList.add("mv");clearTimeout(ORBN);ORBN=setTimeout(()=>{if(ORB){ORB.classList.remove("mv","lt");if(!ORB.classList.contains("say"))kidPose(orbKid(),UI.think?"search":"idle")}},2700)}
 function orbSay(t,q){if(!ORB||!orbVis())return;const b=ORB.querySelector(".bb"),o=orbPts(),p=o.P[ORBP]||o.P[0];b.style.maxWidth=Math.max(150,Math.min(260,window.innerWidth-p[0]-o.s-30))+"px";
  b.innerHTML="<p>"+E(t)+"</p>"+(q?'<button type="button" class="go" data-ob="ask" data-q="'+E(q)+'" data-notr>'+E(q)+"</button>":"")+'<button type="button" class="x" data-ob="shut" aria-label="إغلاق">×</button>';
- ORB.classList.add("say");clearTimeout(ORBB);ORBB=setTimeout(()=>{if(ORB)ORB.classList.remove("say")},q?11000:7500)}
+ ORB.classList.add("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),/أنا ذيب/.test(t)?"wave":"point");clearTimeout(ORBB);ORBB=setTimeout(()=>{if(ORB){ORB.classList.remove("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),"idle")}},q?11000:7500)}
 function orbTalk(){if(!ORB||!orbVis()||ORB.classList.contains("say"))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
  const en=document.documentElement.classList.contains("tz-en"),r=Math.random();let t="",q="";
  if(!LOADED)t=r<.5?"أنا هنا في أي قسم. اضغط عليّ واسألني عن المخزون.":"";
@@ -2529,14 +2586,14 @@ function orbTalk(){if(!ORB||!orbVis()||ORB.classList.contains("say"))return;cons
  else if(r<.3&&stkOpen()&&ORB_TAB[UI.tab])t=ORB_TAB[UI.tab];
  else if(r<.72&&DATA&&DATA.has){let X0=[];try{X0=askEx(en)}catch(e){}if(X0.length){q=X0[Math.floor(Math.random()*X0.length)];t="جرّب أن تسألني:"}}
  if(!t)t=ORB_MSG[Math.floor(Math.random()*ORB_MSG.length)];orbSay(t,q)}
-function orbTick(){if(!ORB)return;const so=stkOpen();if(ORB._so!==so){ORB._so=so;if(ORB.classList.contains("on"))orbGo(0)}if(!orbVis()){ORB.classList.remove("on","say");return}ORB.classList.add("on");ORB.classList.toggle("th",!!UI.think)}
+function orbTick(){if(!ORB)return;const so=stkOpen();if(ORB._so!==so){ORB._so=so;if(ORB.classList.contains("on"))orbGo(0)}if(!orbVis()){ORB.classList.remove("on","say");return}ORB.classList.add("on");ORB.classList.toggle("th",!!UI.think);if(UI.think)kidPose(orbKid(),"search");else if(orbKid()&&orbKid().dataset.kp==="search")kidPose(orbKid(),"idle")}
 function orbRoam(){clearTimeout(ORBT);ORBT=setTimeout(orbRoam,24000+Math.random()*14000);if(!ORB||!orbVis()||document.hidden)return;if(aiCalm()){orbTalk();return}const n=orbPts().P.length;let i=Math.floor(Math.random()*n);if(i===ORBP)i=(i+1)%n;orbGo(i);setTimeout(orbTalk,3000)}
 function orbKill(){clearInterval(ORBI);clearTimeout(ORBT);clearTimeout(ORBB);clearTimeout(ORBN);if(ORB){ORB.remove();ORB=null}}
 function orbInit(){if(ORB||!orbOn()||!X)return;ORB=document.createElement("div");ORB.id="stk-orb";ORB.className="stk-orb";ORB.setAttribute("data-noico","");
- ORB.innerHTML='<button type="button" class="ob" data-ob="open" aria-label="ذيب: اسألني ما تريد" title="ذيب: اسألني ما تريد">'+aiOrbH("")+'</button><button type="button" class="hd" data-ob="hide" aria-label="إخفاء ذيب المتجوّل" title="إخفاء ذيب المتجوّل">×</button><div class="bb" role="status" aria-live="polite"></div>';
+ kidPre();ORB.innerHTML='<button type="button" class="ob" data-ob="open" aria-label="ذيب: اسألني ما تريد" title="ذيب: اسألني ما تريد">'+aiKid("idle","mini")+'</button><button type="button" class="hd" data-ob="hide" aria-label="إخفاء ذيب المتجوّل" title="إخفاء ذيب المتجوّل">×</button><div class="bb" role="status" aria-live="polite"></div>';
  document.body.appendChild(ORB);
  ORB.addEventListener("click",e=>{const t=e.target.closest("[data-ob]");if(!t||!ORB)return;const k=t.dataset.ob;
-  if(k==="shut")ORB.classList.remove("say");
+  if(k==="shut"){ORB.classList.remove("say");kidPose(orbKid(),"idle")}
   else if(k==="hide"){try{localStorage.setItem("stk_orb","0")}catch(x){}orbKill();if(X&&X.toast)X.toast("أخفيتُ ذيب المتجوّل. تستطيع إظهاره من قسم «اسأل».");if(UI.tab==="ask")paint(false)}
   else if(k==="ask"){ORB.classList.remove("say");orbOpen();UI.tab="ask";doAsk(t.dataset.q);window.scrollTo(0,0)}
   else if(k==="open"){ORB.classList.remove("say");orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
@@ -2552,13 +2609,14 @@ function aiSnd(k){if(!aiSndOn())return;try{const AC=window.AudioContext||window.
 const aiOrbB=()=>`<button class="stk-ai-snd b2${orbOn()?" on":""}" type="button" data-sk="aiorb" data-noico title="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}" aria-label="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>${orbOn()?"":`<path d="M4 4l16 16"/>`}</svg></button>`;
 const aiSndB=()=>`<button class="stk-ai-snd" type="button" data-sk="aisnd" data-noico title="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}" aria-label="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${aiSndOn()?`<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>`:`<path d="M17 9l5 6M22 9l-5 6"/>`}</svg></button>`;
 
-const aiHero=()=>`<div class="stk-ai-hero">${UI.a?aiAv(""):aiOrbH("big")}<div><h2>ذيب<small>مساعد مخزون تاسومة</small></h2><p>اسألني عن أي صنف أو فرع أو مورد، بالقطع أو بالريال، ومعها الفترة إن أردت. أحسب الجواب مباشرة من ملفاتك المرفوعة، بلا تخمين.</p></div>${aiSndB()}${aiOrbB()}</div>`;
+const kidHeroP=()=>{if(!UI.kp){UI.kp="wave";kidPre();setTimeout(()=>{UI.kp="idle";const k=kidHero();if(k&&k.dataset.kp==="wave")kidPose(k,kidBase());kidNap()},2300)}return UI.kp==="wave"?"wave":kidBase()};
+const aiHero=()=>`<div class="stk-ai-hero">${UI.a?aiAv("","",askFailK(UI.a)==="q"?"confused":"found"):aiKid(kidHeroP(),"big")}<div><h2>ذيب<small>مساعد مخزون تاسومة</small></h2><p>اسألني عن أي صنف أو فرع أو مورد، بالقطع أو بالريال، ومعها الفترة إن أردت. أحسب الجواب مباشرة من ملفاتك المرفوعة، بلا تخمين.</p></div>${aiSndB()}${aiOrbB()}</div>`;
 const aiBox=()=>`<div class="stk-ai-box${UI.think?" go":UI.rev?(UI.a&&askFailK(UI.a)==="q"?" no":" lit"):""}"><span class="stk-ai-bg"></span><svg class="stk-ai-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.9 5.6c.4 1.2 1.3 2.1 2.5 2.5L22 12l-5.6 1.9c-1.2.4-2.1 1.3-2.5 2.5L12 22l-1.9-5.6c-.4-1.2-1.3-2.1-2.5-2.5L2 12l5.6-1.9c1.2-.4 2.1-1.3 2.5-2.5z"/></svg><input type="search" id="stk-ask" value="${E(UI.aq)}" placeholder="اسأل ذيب: كود، فرع، مورد، أو فترة" autocomplete="off" enterkeyhint="search" maxlength="200" aria-label="اسأل ذيب"><button class="stk-ai-send" type="button" data-sk="ask" data-noico><span>اسأل</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
 const aiSug=L=>L.length?`<div class="stk-ai-lbl">جرّب أن تسأل</div><div class="stk-ai-sug">${L.slice(0,9).map((x,i)=>`<button type="button" data-sk="ex" data-x="${E(x)}" data-notr><i>${i+1}</i><span>${E(x)}</span></button>`).join("")}</div>`:"";
 const aiMore=H=>`<div class="stk-ai-more">${H.length?`<div class="stk-chips"><i>آخر أسئلتك</i>${H.map(chip).join("")}</div>`:""}${lexBox()}</div>`;
 const aiQ=()=>`<div class="stk-ai-q"><small>سؤالك</small><b data-notr>${E(UI.aq)}</b></div>`;
-const aiThink=()=>`<div class="stk-ai-th" role="status"><div class="r">${aiAv("sm")}<span>ذيب يقرأ سؤالك ويحسب من ملفاتك</span><span class="stk-ai-dots"><i></i><i></i><i></i></span></div><div class="stk-ai-sk a"></div><div class="stk-ai-sk b"></div><div class="stk-ai-sk c"></div></div>`;
-const aiHead=(ok,no)=>`<div class="stk-ai-ah">${aiAv("sm",no?`<i class="qm">؟</i>`:"")}<b>ذيب</b><small>${no?"لم أفهم سؤالك، جرّب صياغة أخرى":ok?"هذا ما وجدته في ملفاتك":"أحتاج توضيحاً منك"}</small><span class="sp"></span>${ok?`<button class="rp" type="button" data-sk="rprn">📄 تقرير للطباعة</button><span class="ok">محسوب من ملفاتك</span>`:""}</div>`;
+const aiThink=()=>`<div class="stk-ai-th" role="status"><div class="r">${aiAv("sm","","search")}<span>ذيب يقرأ سؤالك ويحسب من ملفاتك</span><span class="stk-ai-dots"><i></i><i></i><i></i></span></div><div class="stk-ai-sk a"></div><div class="stk-ai-sk b"></div><div class="stk-ai-sk c"></div></div>`;
+const aiHead=(ok,no)=>`<div class="stk-ai-ah">${aiAv("sm",no?`<i class="qm">؟</i>`:"",no?"confused":ok?"found":"think")}<b>ذيب</b><small>${no?"لم أفهم سؤالك، جرّب صياغة أخرى":ok?"هذا ما وجدته في ملفاتك":"أحتاج توضيحاً منك"}</small><span class="sp"></span>${ok?`<button class="rp" type="button" data-sk="rprn">📄 تقرير للطباعة</button><span class="ok">محسوب من ملفاتك</span>`:""}</div>`;
 const aiRep=a=>`<div class="stk-ai-rep"><div class="tx"><b>📄 جهّزتُ لك التقرير</b><small>فيه الملخّص والجداول من الأرقام المعروضة هنا، بشعار تاسومة وتاريخ اليوم. اضغط الزر ثم اختر الطابعة أو «حفظ كـ PDF».</small></div><button class="stk-ai-rb" type="button" data-sk="rprn">🖨 اطبع التقرير</button></div>`;
 // أسئلة متابعة من سياق الجواب: تُعرض فقط لو القواعد تفهمها كاملة
 function aiFU(a,K,X0){
@@ -3217,6 +3275,12 @@ function wire(){
   else if((e.key==="Enter"||e.key===" ")&&t&&t.classList&&t.classList.contains("go")){e.preventDefault();t.click()}});
  // (v184) خانة الكود/البحث: الضغط عليها يحدّد ما فيها، فالكتابة تستبدله مباشرة (صنف آخر بلا مسح يدوي)
  let PF=0;ROOT.addEventListener("pointerdown",e=>{const t=e.target;PF=t&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")&&document.activeElement!==t?1:0});
+ // (v307) ذيب الكبير في «اسأل»
+ ROOT.addEventListener("focusin",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}kidNap()});
+ ROOT.addEventListener("focusout",e=>{if(e.target&&e.target.id==="stk-ask")setTimeout(()=>{const k=kidHero(),a=document.activeElement;if(k&&!(a&&a.id==="stk-ask")&&k.dataset.kp!=="wave")kidPose(k,"idle")},150)});
+ ROOT.addEventListener("input",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase());kidNap()}});
+ ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","think","found","wave"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p="yay";kidFor(p,1900);kidNap()});
+ ["pointermove","keydown","touchstart"].forEach(ev=>ROOT.addEventListener(ev,()=>{const k=kidHero();if(!k)return;if(k.dataset.kp==="sleep")kidFor("wave",1800);kidNap()},{passive:true}));
  ROOT.addEventListener("focusin",e=>{const t=e.target;if(PF&&t&&t.select&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")){PF=0;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)}});
  ROOT.addEventListener("input",e=>{const t=e.target;if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
  // (v192) خانة التاريخ: أثناء كتابة السنة يمرّ المتصفح بتواريخ ناقصة (سنة 0002…) ويطلق change مع كل رقم، وإعادة الرسم كانت تقطع الكتابة («بيعلّق»).
