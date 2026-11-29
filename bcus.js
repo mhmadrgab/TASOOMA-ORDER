@@ -13,7 +13,7 @@ const money=v=>(Math.round(N(v)*100)/100).toLocaleString("en-US",{minimumFractio
 const today=()=>new Date().toLocaleDateString("en-CA");
 const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"})};
-const CATS=["نظافة","ضيافة","صيانة بسيطة","مواصلات","مستلزمات مكتبية","كهرباء وماء","مشتريات للفرع","أخرى"];
+const CATS=["نظافة","ضيافة","صيانة بسيطة","مواصلات","مصروفات شحن وتوصيل","مستلزمات مكتبية","كهرباء وماء","مشتريات للفرع","أخرى"];// (v303) «مصروفات شحن وتوصيل» بطلب محمد
 const STL={pend:"بانتظار المراجعة",ok:"معتمد",no:"مرفوض"};
 let X=null,OPEN=new Map(),SETS=new Map(),UN=[],ON=false,SEL="",VIEW=null,BUSY=false;
 const CSS=`

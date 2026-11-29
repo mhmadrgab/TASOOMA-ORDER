@@ -268,6 +268,7 @@ export default {
 "الجديدة":"the new",
 "الجهة":"Party",
 "الحالة":"Status",
+"مصروفات شحن وتوصيل":"Shipping and delivery",
 "الكاميرا":"Camera",
 "الاستديو":"Gallery",
 "صورة من الكاميرا":"Photo from camera",
