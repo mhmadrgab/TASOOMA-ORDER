@@ -672,6 +672,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
   DIRTY.delete(el);
   if(el.id==="bcm"&&window.__tzBackBc&&window.__tzBackBc())return;
   if(el.id==="tzc"){const m=el.querySelector('[data-tzc="min"]');if(m)m.click();else STUCK.add(el);return}
+  if(el.classList.contains("bcv")&&window.__tzBackBcIn&&window.__tzBackBcIn())return;
   if(el.classList.contains("bcv")){const b=el.querySelector("[data-bcback]");if(b)b.click();else STUCK.add(el);return}
   window.__tzBk=1;try{el.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true}))}catch(e){}window.__tzBk=0;
   setTimeout(()=>{if(!isOpen(el))return;esc();

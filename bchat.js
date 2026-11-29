@@ -154,7 +154,9 @@ function wire(el){
   el.addEventListener("click",e=>{
     const t=e.target;
     if(t.closest("[data-bcq]")){const i=g("bcin"),q=t.closest("[data-bcq]").dataset.bcq;i.value=i.value?i.value+" "+q:q;i.focus();grow();return}
+    if(t.closest("[data-epx]"))return void emoOpen(null);
     if(t.closest("#bcemo"))return void emoOpen(EP?null:"e");
+    if(EP&&t.closest("#bcms"))emoOpen(null);// الضغط على الرسائل يقفل اللوحة (مثل تطبيقات التواصل)
     if(t.closest("[data-ept]"))return void emoOpen(t.closest("[data-ept]").dataset.ept);
     if(t.closest("[data-emo]")){const e0=t.closest("[data-emo]").dataset.emo,i=g("bcin");if(!i||!CUR)return;const a0=typeof i.selectionStart==="number"?i.selectionStart:i.value.length,b0=typeof i.selectionEnd==="number"?i.selectionEnd:a0;
       if((i.value.length-(b0-a0)+e0.length)>LEN)return;i.value=i.value.slice(0,a0)+e0+i.value.slice(b0);try{i.selectionStart=i.selectionEnd=a0+e0.length}catch(x){}
@@ -206,6 +208,7 @@ function wire(el){
     if(e.target.id==="bcin"&&e.key==="ArrowUp"&&!e.target.value&&!isMob()&&CUR){const m=[...MSGS].reverse().find(x=>mine(CUR,x.by)&&!x.x);if(m&&canEdit(m)){e.preventDefault();setEdit(m)}}
   });
   el.addEventListener("change",e=>{if(e.target.id==="bcfile"&&e.target.files&&e.target.files.length)sendFiles([...e.target.files])});
+  el.addEventListener("focusin",e=>{if(EP&&e.target.id==="bcin"&&isMob())emoOpen(null)});
   el.addEventListener("input",e=>{if(e.target.id==="bcin"){grow();if(CUR&&!EDT){DRAFT[CUR]=e.target.value;typingSend(!!e.target.value.trim())}}if(e.target.id==="bcsq")searchInput(e.target.value);if(e.target.id==="bcqs"){Q=e.target.value.trim().toLowerCase();paintList()}});
 }
 // خانة الكتابة بتكبر مع النص، والزرار بيتبدّل: 🎤 لما فاضية، وسهم الإرسال لما فيها كلام
@@ -245,7 +248,7 @@ function paintPend(){const p=g("bcpend");if(p)p.innerHTML=PEND?`📦 بخصوص 
 // كل تغيير في المحادثة المفتوحة: نقفل السماع القديم ونبدأ جديد. GEN بيتأكد إن أي رد متأخر من محادثة تانية يتجاهل (لا يوجد تداخل)
 function emoOpen(k){EP=k||null;const p=g("bcep"),b=g("bcemo");if(!p)return;p.hidden=!EP;if(b)b.classList.toggle("on",!!EP);if(!EP){p.innerHTML="";return}
   if(isMob()){const i=g("bcin");if(i&&document.activeElement===i)i.blur()}
-  const rec=emoRec(),tabs=`<div class="bcept"><button type="button" data-ept="e" class="${EP==="e"?"on":""}">😊 الإيموجي</button><button type="button" data-ept="s" class="${EP==="s"?"on":""}">🎨 الملصقات</button></div>`;
+  const rec=emoRec(),tabs=`<div class="bcept"><button type="button" class="bcepx" data-epx aria-label="إغلاق" title="إغلاق">✕</button><button type="button" data-ept="e" class="${EP==="e"?"on":""}">😊 الإيموجي</button><button type="button" data-ept="s" class="${EP==="s"?"on":""}">🎨 الملصقات</button></div>`;
   const body=EP==="s"?`<div class="bceps">${STK.map(s=>`<button type="button" data-stk="${s[0]}" aria-label="${E(s[2])}">${skHtml(s[0])}</button>`).join("")}</div>`
     :EMO.map(([ic,nm,s])=>{const L=ic==="⭐"?rec:emoList(s);if(!L.length)return "";return `<div class="bcepg"><small>${ic==="⭐"?"المستخدمة مؤخراً":E(nm)}</small><div>${L.map(e=>`<button type="button" data-emo="${e}">${e}</button>`).join("")}</div></div>`}).join("");
   p.innerHTML=tabs+`<div class="bcepb">${body}</div>`;const m=g("bcms");if(m&&SCR.end)m.scrollTop=m.scrollHeight}
@@ -990,7 +993,8 @@ export function openBr(peer,rq){
   if(CUR&&!isMob())setTimeout(()=>{const i=g("bcin");if(i)i.focus()},60);
 }
 // (v286) زرار الرجوع: ui.js (tzBack) بيسجّل أي نافذة مفتوحة كخطوة في السجل وبينادي دي الأول: من المحادثة للقائمة، وإلا تتقفل النافذة
-window.__tzBackBc=()=>{const m=g("bcm");if(!m||!m.classList.contains("on"))return false;const l=ROOT&&ROOT.querySelector(".bcl");
+window.__tzBackBcIn=()=>{if(!X)return false;if(EP){emoOpen(null);return true}if(SRCH.on){searchOpen(false);return true}if(MENU){closeMenu();return true}return false};
+window.__tzBackBc=()=>{const m=g("bcm");if(!m||!m.classList.contains("on"))return false;if(window.__tzBackBcIn())return true;const l=ROOT&&ROOT.querySelector(".bcl");
   if(ROOT&&ROOT.classList.contains("open")&&l&&!l.getBoundingClientRect().width){ROOT.classList.remove("open");setCode(null);paintList();return true}
   closeBr();return true};
 function closeBr(){const m=g("bcm");if(m)m.className="";PEND=null;setCode(null);if(ROOT)ROOT.classList.remove("open");paintFab()}
