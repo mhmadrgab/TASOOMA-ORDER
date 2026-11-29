@@ -1454,6 +1454,29 @@ html.lite .stk-ob,html.lite .stk-ob i{animation:none!important}html.lite .stk-or
 @media (prefers-reduced-motion:reduce){.stk-ob,.stk-ob i{animation:none!important}.stk-orb{transition:opacity .3s}}
 @media print{.stk-orb{display:none!important}}
 .stk-rt{display:inline-block;font-size:12px;font-weight:700;color:#4f5d2a;background:#e8f1dc;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.stk-asum{display:flex;flex-direction:column;gap:12px;margin:0 0 12px}
+.stk-sl{margin:0;font-size:16.5px;line-height:2;color:var(--ink)}.stk-sl b{font-weight:800;color:var(--ai1)}:where([data-theme=dark]) .stk-sl b{color:var(--ai2)}
+.stk-sks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stk-sk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.stk-sk>b{font-size:24px;font-weight:800;line-height:1.3;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--ink);overflow-wrap:anywhere}
+.stk-sk>span{font-size:13px;font-weight:700;color:var(--ink)}.stk-sk>small{font-size:12px;color:var(--mut);line-height:1.6}.stk-sk>small b{font-weight:700;color:inherit}
+.stk-sk.m{background:linear-gradient(135deg,color-mix(in srgb,var(--ai2) 20%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--ai2) 60%,var(--line))}.stk-sk.m>b{color:var(--ai1)}:where([data-theme=dark]) .stk-sk.m>b{color:var(--ai2)}
+.stk-si{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.stk-si li{position:relative;padding:8px 12px;padding-inline-start:26px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.8}
+.stk-si li::before{content:"";position:absolute;inset-inline-start:11px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.stk-si li.g::before{background:var(--olive,#6f7d45)}.stk-si li.w::before{background:#d9a441}.stk-si li.bad::before{background:#c4362b}
+.stk-si li a{font-weight:700}
+.stk-adt{margin:4px 0 0;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--card) 60%,transparent)}
+.stk-adt>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:800;font-size:14.5px;border-radius:16px}
+.stk-adt>summary::-webkit-details-marker{display:none}
+.stk-adt>summary::before{content:"";width:9px;height:9px;border-inline-end:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .2s ease;flex:0 0 auto;margin-inline-end:2px}
+html:not(.tz-en) .stk-adt>summary::before{transform:rotate(45deg)}.stk-adt[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}html:not(.tz-en) .stk-adt[open]>summary::before{transform:rotate(45deg) translate(-2px,-2px)}
+.stk-adt>summary small{font-weight:500;color:var(--mut);font-size:12.5px}.stk-adt>summary:hover{background:color-mix(in srgb,var(--ai2) 10%,transparent)}
+.stk-adt>summary:focus-visible{outline:2px solid var(--ai2);outline-offset:2px}
+.stk-adtb{padding:4px 12px 12px}
+@media (max-width:760px){.stk-sks{grid-template-columns:repeat(2,minmax(0,1fr))}.stk-sl{font-size:15.5px}.stk-sk>b{font-size:21px}.stk-adt>summary small{display:none}.stk-adtb{padding:2px 6px 10px}}
+.stk-ai-ans .stk-src{display:block;position:relative;padding-inline-start:16px}.stk-ai-ans .stk-src::before{position:absolute;inset-inline-start:0;top:16px;margin:0}
+@media print{.stk-adt>summary{display:none}.stk-adt .stk-adtb{display:block}}
 html.lite .stk-ai-box::after{display:none}html.lite .stk-ai *,html.lite .stk-ai *::before,html.lite .stk-ai *::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.stk-ai *,.stk-ai *::before,.stk-ai *::after{animation:none!important;transition:none!important}}
 @media print{.stk-ai-hero,.stk-ai-box,.stk-ai-sug,.stk-ai-more,.stk-ai-fu,.stk-ai-lbl{display:none!important}}
@@ -2357,12 +2380,12 @@ const askP=()=>{const a=UI.a;return a&&a.per==="c"&&a.from&&a.to&&a.from<=a.to?{
 // (السنة كلها تُحمَّل فقط لو ملفات التاريخ تغطيها كاملة؛ وإلا فأيام البيع لا تُعرض أصلاً حتى لا يظهر رقم ناقص)
 const yearR=()=>{const R=dHas()?fullR():null;return R&&coverage(META,R).ok?R:null};
 const askB=()=>{const a=UI.a,b=a&&a.cmp&&a.cmp.b;return b&&b.from&&b.to&&b.from<=b.to?b:null};// الفترة التي تُقارن بها
-const askNeed=()=>{const a=UI.a;if(!a||!DATA||!DATA.has)return null;const P=askP(),B=askB();if(P&&B)return {from:P.from<B.from?P.from:B.from,to:P.to>B.to?P.to:B.to};const K=kindA(a);if(K==="p"||K==="sp")return buyR(a);return P||(K==="c"?(yearR()||(rcvMonths().length?buyR(a):null)):null)};
+const askNeed=()=>{const a=UI.a;if(!a||!DATA||!DATA.has)return null;const P=askP(),B=askB();if(P&&B)return {from:P.from<B.from?P.from:B.from,to:P.to>B.to?P.to:B.to};const K=kindA(a);if(K==="p"||K==="sp")return buyR(a);return P||(K==="c"||K==="v"||K==="nm"?(yearR()||(rcvMonths().length?buyR(a):null)):null)};
 // نوع الجواب من حقول السؤال الحالية (بعد أي تعديل من الشريط): x مقارنة، r ترتيب، w مين عنده، v مورد، c صنف، s فرع
 function kindA(a){if(!a)return "";const c=a.cmp;if(c&&((c.st&&c.st.length>1)||(c.a&&c.b)||(c.codes&&c.codes.length>1)))return "x";if(a.av&&a.only&&a.zs&&a.zs.length&&!a.code)return "zo";if(a.nm&&a.nm.codes&&a.nm.codes.length>1&&!a.code)return "nm";if(a.pre&&!a.code)return "pf";if(mnyK(a))return "m";if(a.sp&&a.buy)return "sp";if(a.rank)return "r";if(a.buy)return "p";if(a.need&&(a.code||a.store||a.vendor))return "n";if(a.stale)return "st";if(a.where&&a.code&&!a.store)return "w";if(a.vgrp&&a.vgrp.length&&!a.vendor&&!a.code&&!((a.zs&&a.zs.length)||(a.cls&&a.cls.length)))return "vg";if(!a.code&&((a.zs&&a.zs.length)||(a.cls&&a.cls.length)))return "z";if(a.vendor&&!a.code)return "v";return a.code?"c":a.store?"s":""}
 const hGet=()=>{try{const a=JSON.parse(localStorage.getItem("stk_ask")||"[]");return Array.isArray(a)?a.filter(x=>typeof x==="string"&&x).slice(0,8):[]}catch(e){return []}};
 const hAdd=q=>{try{localStorage.setItem("stk_ask",JSON.stringify([q].concat(hGet().filter(x=>x!==q)).slice(0,8)))}catch(e){}};
-function doAsk(q){q=String(q||"").trim().slice(0,200);UI.aq=q;UI.lim=200;if(!q||!DATA||!DATA.has){UI.a=null;UI.think=false;clearTimeout(AITH);paint(false);return}
+function doAsk(q){q=String(q||"").trim().slice(0,200);UI.aq=q;UI.lim=200;UI.dto=false;if(!q||!DATA||!DATA.has){UI.a=null;UI.think=false;clearTimeout(AITH);paint(false);return}
  const L=lexLoad();UI.a=parseAsk(q,askCtx());UI.a.q2="";hAdd(q);// (v212) القاموس اتشال: السؤال يُفهم كما كُتب
  // (v196) عدّاد التكرار + سجل ما لم يُفهم (على الجهاز)
  const e=L.f[q]||(L.f[q]={n:0,at:0});e.n=N(e.n)+1;e.at=Date.now();lexSave();const fk=askFailK(UI.a);if(fk)lexLogQ(q,fk);clearTimeout(AITH);
@@ -2652,9 +2675,10 @@ function vAsk(){
  else if(a.code)ans=ansCode(a,P);
  else if(a.store)ans=ansStore(a,P);
  else{LASTX=null;ans=em("لم أجد في سؤالك كوداً ولا فرعاً ولا مورداً.<br>اكتب كود الصنف (مثل الأمثلة في الأعلى) أو اسم الفرع أو رقمه أو اسم المورد، أو اخترها من القوائم.")}
+ let undIn=false;if(ans&&!perBad&&!(a.near&&!a.code)&&(K==="c"||K==="s"||K==="v"||K==="nm"||K==="pf"||K==="z")){let SM="";try{SM=askSum(a,P,K)}catch(e){SM=""}if(SM){ans=SM+`<details class="stk-adt"${UI.dto?" open":""}><summary><span>التفاصيل الكاملة</span><small>تعديل السؤال، والجداول والفروع والألوان والمقاسات</small></summary><div class="stk-adtb">${und}${ans}</div></details>`;undIn=true}}
  const vnote=a.vendor&&(K==="c"||K==="w")?`<div class="stk-rep">الجواب عن الكود كله؛ المورد لا يغيّر أرقام كود بعينه.</div>`:"";
  const noA=askFailK(a)==="q",okA=!!(ans&&K&&!perBad&&!noA&&!(a.near&&!a.code)),rev=UI.rev;UI.rev=false;
- return sh("",aiQ()+`<div class="stk-ai-ans${rev?" rev":""}${noA?" nope":""}${rev&&noA?" nq":""}">${aiHead(okA,noA)}${okA&&a.report?aiRep(a):""}${nt.join("")}${und}${K==="p"||K==="sp"?"":gapNote(P)}${K==="x"&&B&&!cs?gapNote(B):""}${vnote}${ans}${ans&&K&&K!=="m"&&!perBad?src:""}${okA?aiFU(a,K,X0):""}</div>`+aiMore(H));
+ return sh("",aiQ()+`<div class="stk-ai-ans${rev?" rev":""}${noA?" nope":""}${rev&&noA?" nq":""}">${aiHead(okA,noA)}${okA&&a.report?aiRep(a):""}${nt.join("")}${undIn?"":und}${K==="p"||K==="sp"?"":gapNote(P)}${K==="x"&&B&&!cs?gapNote(B):""}${vnote}${ans}${ans&&K&&K!=="m"&&!perBad?src:""}${okA?aiFU(a,K,X0):""}</div>`+aiMore(H));
 }
 /* (v180) أجوبة الترتيب و«مين عنده» والمورد والمقارنة. الضغط على أي اسم في جدول يفتح بطاقته (rgo) */
 const stL=ti=>`<a href="#" data-sk="rgo" data-k="store" data-v="${E(DATA.st[ti])}" style="color:inherit">${sn(ti)}</a>`;
@@ -2856,6 +2880,49 @@ function ansNm(a,P){
  return `<div class="stk-ttl"><h3>الأصناف التي في اسمها «<span data-notr>${E(w)}</span>»</h3>${ctxL(a)}</div><div class="stk-tiles">${T.join("")}</div>
  <div class="stk-up"><div class="stk-card"><h3>الأكواد (${fmt(R.nCodes)})</h3><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اسم الصنف</th><th class="n">باع</th><th></th><th class="n">${a.store?"رصيد الفرع":"الرصيد"}</th><th class="n">المستودع</th></tr></thead><tbody>${R.codes.slice(0,80).map(c=>`<tr><td class="c">${codeL(c.code)}</td><td data-notr style="white-space:normal">${E(nmOf(c.code)||"—")}</td><td class="n"><b>${fmt(c.sold)}</b></td><td style="min-width:44px">${bar(c.sold)}</td><td class="n">${fmt(c.on)}</td><td class="n${c.wh<=0?" z":""}">${fmt(c.wh)}</td></tr>`).join("")}</tbody></table></div></div>
  <div class="stk-card"><h3>في كل فرع</h3><div class="tw"><table class="stk-t"><thead><tr><th>الفرع</th><th class="n">باع</th><th></th><th class="n">رصيده</th></tr></thead><tbody>${R.stores.map(e=>`<tr><td>${stL(e.ti)}</td><td class="n"><b>${fmt(e.sold)}</b></td><td style="min-width:44px">${bar2(e.sold)}</td><td class="n${e.on<=0&&e.sold>0?" z":""}">${fmt(e.on)}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+}
+/* (v298) 🧾 ملخّص ذيب أعلى كل جواب: جملة واضحة + 4 أرقام + ملاحظات قصيرة، والجداول كلها تحت «التفاصيل الكاملة».
+   كل رقم من نفس دوال البطاقات (codeCard/storeCard/vendorCard/attrCard/purchLog)، بلا حساب جديد */
+const sB=v=>`<b data-notr dir="ltr">${E(v)}</b>`;
+const sK=(v,l,sub,c)=>`<div class="stk-sk${c?" "+c:""}"><b data-notr dir="ltr">${E(v)}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
+const sPur=(o)=>{const R=buyR(UI.a||{}),P0=askP(),RR=P0||R,rm=months(RR.from,RR.to).filter(ym=>META&&META.d&&META.d[ym]&&Array.isArray(META.d[ym].rv)&&META.d[ym].rv.length);
+ if(!rm.length)return {na:1};if(!rm.every(ym=>DATA.d[ym]))return {wait:1};const L=purchLog(DATA,Object.assign({from:RR.from,to:RR.to},o,PURO()));return L?{q:L.q,times:L.times,last:L.last,codes:L.codes}:{na:1}};
+function askSum(a,P,K){
+ const perW=P?"في الفترة":"من أول السنة",days=pDays(P),rateOf=s=>days>0?Math.max(0,s)/days:0,cov=(on,s)=>{const r=rateOf(s);return r>0?Math.max(0,on)/r:null},covT=c=>c==null?"—":c>=999?"999+":fmt(c);
+ let lead="",K4=[],ins=[];const pur=(o,lab)=>{const p=sPur(o);if(p.na)return null;if(p.wait)return sK("…","مرات الشراء","جاري تحميل ملف المشتريات");return sK(fmt(p.times),"مرة شراء",p.times?"آخرها "+sB(p.last)+" · "+fmt(p.q)+" قطعة":"لا مشتريات "+perW)};
+ if(K==="c"&&a.code){const R=codeCard(DATA,CFG,a.code,{cl:a.cl,z:a.z,store:a.store,period:P});if(!R||R.none)return "";
+  const nm=nmOf(a.code),cz=[a.code,a.cl,a.z].filter(Boolean).join(" · "),who=`الكود ${sB(cz)}${nm?` «<span data-notr>${E(nm)}</span>»`:""}`,c=cov(a.store?R.on:R.wh+R.br,R.sold);
+  if(a.store){lead=`${who} باع منه فرع ${sB(a.store)} ${sB(fmt(R.sold))} قطعة ${perW}، وعند الفرع الآن ${sB(fmt(R.on))} قطعة، وفي المستودع ${sB(fmt(R.wh))}.`;
+   K4.push(sK(fmt(R.sold),"قطعة باعها الفرع",perW,"m"),sK(fmt(R.on),"رصيد الفرع الآن","المستودع "+fmt(R.wh)));
+   K4.push(sK(R.rank?R.rank+" / "+R.of:"—","ترتيب الفرع في هذا الصنف",R.share!=null?"نصيبه "+pct(R.share):""));
+   K4.push(sK(covT(c),"يوماً يكفي رصيد الفرع","بمعدل بيعه"));if(R.on<=0&&R.sold>0)ins.push(["bad","نفد هذا الصنف عند الفرع وهو يبيعه"+(R.wh>0?"، والمستودع عنده "+fmt(R.wh)+" قطعة":"")+"."])}
+  else{const on=R.wh+R.br;lead=`${who} باع ${sB(fmt(R.sold))} قطعة ${perW} في ${sB(fmt(R.nSold))} فرعاً، ورصيده الآن ${sB(fmt(on))} قطعة: ${sB(fmt(R.wh))} في المستودع و${sB(fmt(R.br))} في الفروع.`;
+   K4.push(sK(fmt(R.sold),"قطعة مباعة",perW,"m"),sK(fmt(on),"الرصيد الآن","المستودع "+fmt(R.wh)+" · الفروع "+fmt(R.br)));
+   const pk=pur({code:a.code,cl:a.cl,z:a.z});if(pk)K4.push(pk);K4.push(sK(covT(c),"يوماً يكفي الرصيد","بمعدل البيع الحالي"));
+   const top=(R.stores||[]).filter(s=>s.ti!==DATA.sti.get(CFG.wh)&&s.sold>0).sort((p,r)=>r.sold-p.sold)[0];if(top)ins.push(["g","أكثر فرع بيعاً له: "+sn(top.ti)+" ("+fmt(top.sold)+" قطعة)."]);
+   const out=(R.stores||[]).filter(s=>s.ti!==DATA.sti.get(CFG.wh)&&s.on<=0&&s.sold>0).length;if(out)ins.push(["bad","نفد عند "+fmt(out)+" فرعاً وهو يبيع فيها."]);
+   const r=rateOf(R.sold);if(R.sold>0&&R.wh<=r*7)ins.push(["w",R.wh<=0?"المستودع خالٍ منه.":"المستودع يكاد يخلو منه (يكفي أقل من أسبوع)."]);
+   if(R.thru!=null)ins.push(["","بيع "+pct(R.thru)+" مما كان متاحاً منه (المبيعات + الرصيد)."])}}
+ else if(K==="s"&&a.store){const S=storeCard(DATA,CFG,a.store,P);if(!S)return "";
+  lead=`فرع ${sB(DATA.st[S.ti])} باع ${sB(fmt(S.sold))} قطعة ${perW}، وعنده الآن ${sB(fmt(S.on))} قطعة في ${sB(fmt(S.inSt))} صنفاً.`;
+  K4.push(sK(fmt(S.sold),"قطعة باعها",perW,"m"),sK(fmt(S.on),"رصيده الآن",fmt(S.inSt)+" صنفاً"),sK(S.rank?S.rank+" / "+S.of:"—","ترتيبه بين الفروع",S.share!=null?"نصيبه "+pct(S.share):""),sK(S.short?fmt(S.short.n):"—","صنفاً ناقصاً يبيعه",S.idle?"راكد "+fmt(S.idle.n):""));
+  if(S.top&&S.top[0])ins.push(["g","أكثر كود بيعاً عنده: "+codeL(S.top[0].code)+" ("+fmt(S.top[0].sold)+" قطعة)."]);if(S.out&&S.out.length)ins.push(["bad",fmt(S.out.length)+" صنفاً نفد عنده وهو يبيعه."]);if(S.idle&&S.idle.n)ins.push(["w",fmt(S.idle.pcs)+" قطعة راكدة عنده."])}
+ else if(K==="v"&&a.vendor){const V=vendorCard(DATA,CFG,a.vendor,{store:a.store,period:P});if(!V)return "";
+  lead=`المورد ${sB(a.vendor)} باع ${sB(fmt(V.sold))} قطعة ${perW}${a.store?" في الفرع":""}، ورصيده الآن ${sB(fmt(V.on))} قطعة${a.store?"":`: ${sB(fmt(V.wh))} في المستودع و${sB(fmt(V.br))} في الفروع`}.`;
+  K4.push(sK(fmt(V.sold),"قطعة مباعة",perW,"m"),sK(fmt(V.on),"الرصيد الآن",fmt(V.codes.length)+" كوداً"));const pk=a.store?null:pur({vendor:a.vendor});if(pk)K4.push(pk);
+  K4.push(sK(V.rank?V.rank+" / "+V.of:"—","ترتيبه بين الموردين",V.share!=null?"نصيبه "+pct(V.share):""));
+  if(V.codes[0])ins.push(["g","أكثر كود بيعاً: "+codeL(V.codes[0].code)+" ("+fmt(V.codes[0].sold)+" قطعة)."]);if(V.reorder.length)ins.push(["bad",fmt(V.reorder.length)+" كوداً نفد من المستودع وهو يُباع: يحتاج طلباً من المورد."]);if(V.idle&&V.idle.n)ins.push(["w",fmt(V.idle.pcs)+" قطعة راكدة من أصنافه."])}
+ else if(K==="nm"||K==="pf"||K==="z"){const A=attrCard(DATA,CFG,{codes:K==="nm"&&a.nm?a.nm.codes:null,pre:K==="pf"?a.pre:"",zs:a.zs,cls:a.cls,store:a.store,vendor:a.vendor,period:P});if(!A||!A.nCodes)return "";
+  const what=K==="nm"?`الأصناف التي في اسمها «<span data-notr>${E(a.nm.w)}</span>» (${sB(fmt(A.nCodes))} كوداً)`:K==="pf"?`الأكواد التي تبدأ بـ ${sB(a.pre)} (${sB(fmt(A.nCodes))} كوداً)`:(a.zs&&a.zs.length?"المقاس "+sB(a.zs.join(" و")):"اللون «"+E(a.cn||"")+"»")+` في ${sB(fmt(A.nCodes))} كوداً`;
+  if(K==="z")lead=`${a.zs&&a.zs.length?(a.zs.length>1?"المقاسات ":"المقاس ")+sB(a.zs.join(" و")):"اللون «"+E(a.cn||"")+"»"} باع ${sB(fmt(A.sold))} قطعة ${perW} من ${sB(fmt(A.nCodes))} كوداً${a.store?" في الفرع":""}، ورصيده الآن ${sB(fmt(a.store?A.br:A.br+A.wh))} قطعة${a.store?"":`: ${sB(fmt(A.wh))} في المستودع و${sB(fmt(A.br))} في الفروع`}.`;
+  else lead=`${what} باعت ${sB(fmt(A.sold))} قطعة ${perW}${a.store?" في الفرع":""}، ورصيدها الآن ${sB(fmt(a.store?A.br:A.br+A.wh))} قطعة${a.store?"":`: ${sB(fmt(A.wh))} في المستودع و${sB(fmt(A.br))} في الفروع`}.`;
+  K4.push(sK(fmt(A.sold),"قطعة مباعة",perW,"m"),sK(fmt(a.store?A.br:A.br+A.wh),"الرصيد الآن",a.store?"":"المستودع "+fmt(A.wh)),sK(pct(A.share),"من كل المبيعات",perW));
+  if(K==="nm"&&A.nCodes<=60&&!a.store){const p=sPur({});if(p.wait)K4.push(sK("…","المشتريات","جاري تحميل ملف المشتريات"));else if(!p.na){const set=new Set(a.nm.codes),L=p.codes.filter(c=>set.has(c.k)),q=L.reduce((s,c)=>s+c.q,0),last=L.reduce((m,c)=>c.last>m?c.last:m,"");K4.push(sK(fmt(q),"قطعة اشتريناها",q?"آخرها "+sB(last):"لا مشتريات "+perW))}}
+  else K4.push(sK(covT(cov(a.store?A.br:A.br+A.wh,A.sold)),"يوماً يكفي الرصيد","بمعدل البيع الحالي"));
+  if(A.codes[0])ins.push(["g","الأكثر بيعاً: "+codeL(A.codes[0].code)+(nmOf(A.codes[0].code)?" «"+E(nmOf(A.codes[0].code))+"»":"")+" ("+fmt(A.codes[0].sold)+" قطعة)."]);if(A.noWh)ins.push(["bad",fmt(A.noWh)+" كوداً يُباع والمستودع خالٍ منه."]);
+  const top=(A.stores||[])[0];if(top&&!a.store)ins.push(["","أكثر فرع بيعاً لها: "+sn(top.ti)+" ("+fmt(top.sold)+" قطعة)."])}
+ if(!lead)return "";
+ return `<div class="stk-asum"><p class="stk-sl">${lead}</p><div class="stk-sks">${K4.slice(0,4).join("")}</div>${ins.length?`<ul class="stk-si">${ins.slice(0,4).map(x=>`<li class="${x[0]}">${x[1]}</li>`).join("")}</ul>`:""}</div>`;
 }
 function ansVGroup(a,P){
  const RV=rankBy(DATA,CFG,{by:"vendor",store:a.store,period:P});if(!RV){LASTX=null;return em("لا بيانات بهذه الشروط.")}
@@ -3143,6 +3210,7 @@ function wire(){
   if(t.dataset.cv){const v=Math.max(0,Math.min(365,Math.round(N(t.value))));CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="cov")).concat([{t:"cov",k:"cov",min:v}]);HOMEC=null;return false}
   if(t.dataset.cf){const c=t.dataset.cf;CFG[c]=c==="wh"?t.value:Math.max(0,Math.min(9999,N(t.value)));return false}
   if(t.dataset.cx!==undefined){const s=new Set(CFG.ex||[]);if(t.checked)s.add(t.dataset.cx);else s.delete(t.dataset.cx);CFG.ex=[...s];return false}return false};
+ ROOT.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("stk-adt"))UI.dto=t.open},true);
  ROOT.addEventListener("keydown",e=>{const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.dataset&&(t.dataset.sk==="oexp"||t.dataset.sk==="pexp")){e.preventDefault();t.click();return}if(e.key==="Enter"&&t&&t.id==="stk-ask"){e.preventDefault();doAsk(t.value)}
   else if(e.key==="Enter"&&t&&t.id==="stk-lqa"){e.preventDefault();lqAdd()}
   else if(e.key==="Enter"&&t&&(t.id==="stk-a-ccodes"||t.id==="stk-foc")){e.preventDefault();t.blur()}
