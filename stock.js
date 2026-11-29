@@ -2558,13 +2558,13 @@ const aiCalm=()=>{try{return document.documentElement.classList.contains("lite")
 const aiOrbH=c=>`<span class="stk-ob${c?" "+c:""}" data-noico><i class="glw"></i><i class="rim"></i><span class="cr">${aiWolf}</span><i class="gl"></i></span>`;
 /* (v307) 🧒 ذيب الجديد: شخصية المصمم (ولد بالثوب والشماغ) بصور ثابتة لكل وضعية (theeb/*.webp بخلفية شفافة)
    والحركة كلها CSS هادية فوق الصورة (تنفّس، تلفّت، نطّة، ميل). لما المصمم يبعت حركات متحركة تتبدّل الصور بس. */
-const KIDP={idle:"02-idle",walk:"03-walk",search:"04-search",found:"05-found",confused:"06-confused",bye:"07-bye",yay:"08-celebrate",point:"09-point",sleep:"10-sleepy",think:"11-thinking",wave:"01-wave",perfume:"12-perfume"};
+const KIDP={idle:"02-idle",walk:"03-walk",search:"04-search",found:"05-found",confused:"06-confused",bye:"07-bye",yay:"08-celebrate",point:"09-point",sleep:"10-sleepy",think:"11-thinking",wave:"01-wave",perfume:"12-perfume",shoe:"13-shoe"};
 const kidSrc=p=>"theeb/theeb-"+(KIDP[p]||KIDP.idle)+".webp";
 // (v308) الوضعيات اللي ليها حركة حقيقية (من فيديو): شبكة فريمات cols×rows، بتتلعب بـ fps. التانية صور ثابتة
-const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12},idle:{f:"02-idle-anim",n:59,c:10,r:6,fps:12},walk:{f:"03-walk-anim",n:59,c:10,r:6,fps:12},found:{f:"05-found-anim",n:59,c:10,r:6,fps:12},confused:{f:"06-confused-anim",n:58,c:10,r:6,fps:12},yay:{f:"08-celebrate-anim",n:54,c:10,r:6,fps:12},point:{f:"09-point-anim",n:59,c:10,r:6,fps:12},sleep:{f:"10-sleepy-anim",n:59,c:10,r:6,fps:12},wave:{f:"01-wave-anim",n:59,c:10,r:6,fps:12},perfume:{f:"12-perfume-anim",n:59,c:10,r:6,fps:12}},KIDAL={};
+const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12},idle:{f:"02-idle-anim",n:59,c:10,r:6,fps:12},walk:{f:"03-walk-anim",n:59,c:10,r:6,fps:12},found:{f:"05-found-anim",n:59,c:10,r:6,fps:12},confused:{f:"06-confused-anim",n:58,c:10,r:6,fps:12},yay:{f:"08-celebrate-anim",n:54,c:10,r:6,fps:12},point:{f:"09-point-anim",n:59,c:10,r:6,fps:12},sleep:{f:"10-sleepy-anim",n:59,c:10,r:6,fps:12},wave:{f:"01-wave-anim",n:59,c:10,r:6,fps:12},perfume:{f:"12-perfume-anim",n:59,c:10,r:6,fps:12},shoe:{f:"13-shoe-anim",n:59,c:10,r:6,fps:12}},KIDAL={};
 // (v318) مدة الحركة مرة واحدة، وصوت كل حركة
 const kidMs=p=>kidAOk(p)?Math.min(5000,Math.round(KIDA[p].n/KIDA[p].fps*1000)):2200;
-const KIDSN={perfume:"spray",yay:"yay",found:"ok",confused:"hmm",point:"pop",wave:"hi",sleep:"zzz",think:"pop"};
+const KIDSN={shoe:"show",perfume:"spray",yay:"yay",found:"ok",confused:"hmm",point:"pop",wave:"hi",sleep:"zzz",think:"pop"};
 function kidSnd(p){if(KIDSN[p])aiSnd(KIDSN[p])}
 let KIDPRE=false;function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}
  if(!aiCalm())for(const k in KIDA){const i=new Image();i.onload=()=>{KIDAL[k]=1;document.querySelectorAll('.stk-kid[data-kp="'+k+'"],.stk-ai-av[data-kp="'+k+'"]').forEach(kidAnim)};i.src="theeb/theeb-"+KIDA[k].f+".webp"}}
@@ -2615,7 +2615,7 @@ function orbTalk(){if(!ORB||!orbVis()||ORB.classList.contains("say"))return;cons
 function orbTick(){if(!ORB)return;const so=stkOpen();if(ORB._so!==so){ORB._so=so;if(ORB.classList.contains("on"))orbGo(0)}if(!orbVis()){ORB.classList.remove("on","say");return}ORB.classList.add("on");ORB.classList.toggle("th",!!UI.think);if(UI.think)kidPose(orbKid(),"search");else if(orbKid()&&orbKid().dataset.kp==="search")kidPose(orbKid(),"idle")}
 function orbRoam(){clearTimeout(ORBT);ORBT=setTimeout(orbRoam,24000+Math.random()*14000);if(!ORB||!orbVis()||document.hidden)return;if(aiCalm()){orbTalk();return}const n=orbPts().P.length;let i=Math.floor(Math.random()*n);if(i===ORBP)i=(i+1)%n;const w=Math.round((orbGo(i)||0)*1000)+350;if(Math.random()<.7){setTimeout(()=>orbTrick(),w);setTimeout(orbTalk,w+5600)}else setTimeout(orbTalk,w+1500)}
 // (v318) حركة بصوتها (المتجوّل)، وبعدها يرجع يقف. cb بعد ما تخلص
-const ORB_TR=["perfume","yay","point","found","wave","confused","perfume","yay"];
+const ORB_TR=["perfume","shoe","yay","point","found","wave","confused","shoe","perfume","yay"];
 function orbTrick(p,cb){if(!ORB||!orbVis()||document.hidden||ORB.classList.contains("mv")||ORB.classList.contains("say")){if(cb)cb();return}p=p||ORB_TR[Math.floor(Math.random()*ORB_TR.length)];kidPose(orbKid(),p);kidSnd(p);
  clearTimeout(ORBN);ORBN=setTimeout(()=>{const k=orbKid();if(k&&ORB&&!ORB.classList.contains("mv")&&k.dataset.kp===p)kidPose(k,UI.think?"search":"idle");if(cb)cb()},kidMs(p))}
 // أول ظهور في الجلسة: يمشي ← يرش البرفيوم ← يسلّم ويقول التحية
@@ -2652,6 +2652,7 @@ function aiSnd2(k){try{const AC=window.AudioContext||window.webkitAudioContext;i
  else if(k==="hi"){note(1046.5,0,.4,.13);note(1318.5,.07,.4,.12);note(1568,.14,.55,.11)}
  else if(k==="pop"){note(880,0,.2,.17);note(1174.66,.06,.28,.14)}
  else if(k==="spray"){hiss(0,.3,.34);hiss(.4,.26,.28);note(1568,.72,.5,.07);note(2093,.84,.6,.06);note(2637,.96,.75,.05)}
+ else if(k==="show"){note(659.25,0,.22,.15);note(880,.12,.25,.15);note(1318.5,.26,.7,.16);note(1760,.4,.6,.07)}
  else if(k==="yay"){note(523.25,0,.25,.17);note(659.25,.09,.25,.16);note(783.99,.18,.3,.16);note(1046.5,.28,.75,.19)}
  else if(k==="hmm"){note(587.33,0,.3,.15);note(493.88,.19,.35,.14);note(523.25,.42,.45,.12)}
  else if(k==="zzz"){note(392,0,.6,.09);note(329.63,.45,.7,.08);note(261.63,.9,.95,.07)}
@@ -3333,7 +3334,7 @@ function wire(){
  ROOT.addEventListener("focusin",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}kidNap()});
  ROOT.addEventListener("focusout",e=>{if(e.target&&e.target.id==="stk-ask")setTimeout(()=>{const k=kidHero(),a=document.activeElement;if(k&&!(a&&a.id==="stk-ask")&&k.dataset.kp!=="wave")kidPose(k,"idle")},150)});
  ROOT.addEventListener("input",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase());kidNap()}});
- ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","found","wave","perfume","confused"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p=p==="yay"?"perfume":"yay";kidFor(p,kidMs(p));kidSnd(p);kidNap()});
+ ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","found","wave","perfume","shoe","confused"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p=p==="yay"?"perfume":"yay";kidFor(p,kidMs(p));kidSnd(p);kidNap()});
  ["pointermove","keydown","touchstart"].forEach(ev=>ROOT.addEventListener(ev,()=>{const k=kidHero();if(!k)return;if(k.dataset.kp==="sleep"){kidFor("wave",1800);aiSnd("hi")}kidNap()},{passive:true}));
  ROOT.addEventListener("focusin",e=>{const t=e.target;if(PF&&t&&t.select&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")){PF=0;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)}});
  ROOT.addEventListener("input",e=>{const t=e.target;if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
