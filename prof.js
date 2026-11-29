@@ -76,7 +76,11 @@ function cropOpen(file){
         const s=sc(),S=320,c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d");g.imageSmoothingQuality="high";
         g.fillStyle="#fff";g.fillRect(0,0,S,S);g.drawImage(img,-CR.x/s,-CR.y/s,vp()/s,vp()/s,0,0,S,S);
         let q=.92,d=c.toDataURL("image/jpeg",q);while(d.length>78000&&q>.4){q-=.06;d=c.toDataURL("image/jpeg",q)}
-        end(()=>done(d));
+        // 🖼 (v301) نسخة عالية الجودة لنفس القصّ (حتى 1080 بكسل، بلا تكبير فوق أصل الصورة): تُحفظ وحدها وتُعرض عند فتح الصورة
+        const S2=Math.round(Math.max(S,Math.min(1080,vp()/s))),c2=document.createElement("canvas");c2.width=c2.height=S2;const g2=c2.getContext("2d");g2.imageSmoothingQuality="high";
+        g2.fillStyle="#fff";g2.fillRect(0,0,S2,S2);g2.drawImage(img,-CR.x/s,-CR.y/s,vp()/s,vp()/s,0,0,S2,S2);
+        let q2=.93,hd=c2.toDataURL("image/jpeg",q2);while(hd.length>880000&&q2>.5){q2-=.07;hd=c2.toDataURL("image/jpeg",q2)}
+        end(()=>done({d,hd:hd.length<=880000?hd:""}));
       };
     };
     img.src=url;
@@ -104,7 +108,7 @@ async function click(e){
   if(a==="up"){document.getElementById("pff").click();return}
   try{
     const st0=STM[String(X.me).toLowerCase()]||"";
-    if(a==="rm"&&confirm("هل تريد إزالة صورتك؟")){if(st0)await setDoc(doc(X.db,"ava",X.me),{st:st0,ts:Date.now()});else await deleteDoc(doc(X.db,"ava",X.me));X.toast("أُزيلت الصورة")}
+    if(a==="rm"&&confirm("هل تريد إزالة صورتك؟")){if(st0)await setDoc(doc(X.db,"ava",X.me),{st:st0,ts:Date.now()});else await deleteDoc(doc(X.db,"ava",X.me));deleteDoc(doc(X.db,"avaf",X.me)).catch(()=>{});X.toast("أُزيلت الصورة")}
     if(a==="st"){const st=document.getElementById("pfst").value.replace(/[<>]/g,"").trim().slice(0,80),p0=photo(X.me);
       if(!st&&!p0){if(st0)await deleteDoc(doc(X.db,"ava",X.me))}else await setDoc(doc(X.db,"ava",X.me),{...(p0?{ph:p0}:{}),...(st?{st}:{}),ts:Date.now()});
       X.toast(st?"حُفظت حالتك":"أُزيلت الحالة")}
@@ -118,10 +122,11 @@ async function click(e){
 async function pick(e){
   if(!X||e.target.id!=="pff")return;const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
   if(!/^image\//.test(f.type))return void X.toast("اختر صورة");
-  let ph;try{ph=await cropOpen(f)}catch(x){return void X.toast("تعذر فتح الصورة، جرّب صورة أخرى")}
+  let ph,hd="";try{const r0=await cropOpen(f);ph=r0&&r0.d;hd=(r0&&r0.hd)||""}catch(x){return void X.toast("تعذر فتح الصورة، جرّب صورة أخرى")}
   if(!ph)return;
   busy=true;paint();
-  try{if(ph.length>78000)throw new Error("big");const st1=STM[String(X.me).toLowerCase()]||"";await setDoc(doc(X.db,"ava",X.me),{ph,ts:Date.now(),...(st1?{st:st1}:{})});X.toast("✅ رُفعت صورتك")}
+  try{if(ph.length>78000)throw new Error("big");const st1=STM[String(X.me).toLowerCase()]||"";await setDoc(doc(X.db,"ava",X.me),{ph,ts:Date.now(),...(st1?{st:st1}:{})});let hdOk=!hd;if(hd)try{await setDoc(doc(X.db,"avaf",X.me),{ph:hd,ts:Date.now()});hdOk=true}catch(e2){}
+    X.toast(hdOk?"✅ رُفعت صورتك":"✅ رُفعت صورتك بالجودة العادية (الجودة العالية تحتاج تحديث القواعد)")}
   catch(x){X.toast(x&&x.message==="big"?"الصورة كبيرة، جرّب صورة أخرى":"تعذر رفع الصورة: "+(x&&x.code||x&&x.message))}
   busy=false;paint();
 }

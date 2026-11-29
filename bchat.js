@@ -515,16 +515,25 @@ function markRead(){
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)markRead()});
 // ---------- 👤 (v299) بطاقة الشخص: الصورة كبيرة، الاسم والتوثيق، الصفة، الحالة، آخر ظهور، مراسلة ومكالمة ----------
-function bigPhoto(src,title){if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src||""))return;
+const AVF=new Map();// 🖼 (v301) الصور العالية التي فُتحت (بريد|بصمة المصغّرة ← الصورة)
+async function bigPhoto(src,title,em){const OKJ=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;if(!OKJ.test(src||""))return;
   let v=g("bciv");if(!v){v=document.createElement("div");v.id="bciv";v.addEventListener("click",e=>{if(e.target===v||e.target.closest("[data-ivx]"))v.className=""});document.body.appendChild(v)}
-  v.className="on";v.innerHTML=`<div class="iv-t"><b data-notr>${E(title||"")}</b><button data-ivx type="button" aria-label="إغلاق">✕</button></div><img src="${src}" alt="" style="width:min(420px,88vw);height:auto;border-radius:50%">`}
+  const key=String(em||"")+"|"+src.length+"|"+src.slice(-24);v.dataset.k=key;
+  v.className="on";v.innerHTML=`<div class="iv-t"><b data-notr>${E(title||"")}</b><button data-ivx type="button" aria-label="إغلاق">✕</button></div><img src="${src}" alt="" style="width:min(92vw,78vh,720px);height:auto;border-radius:16px">${em?`<div class="iv-l">⏳ تحميل الجودة الكاملة...</div>`:""}`;
+  if(!em||!X)return;
+  let hd=AVF.get(key);
+  if(hd===undefined){try{const s0=await withTimeout(getDoc(doc(X.db,"avaf",em)),20000);hd=s0.exists()?String(s0.data().ph||""):""}catch(e){hd=null}
+    if(hd!==null){AVF.set(key,hd);if(AVF.size>12)AVF.delete(AVF.keys().next().value)}}
+  if(v.className!=="on"||v.dataset.k!==key)return;
+  const l=v.querySelector(".iv-l");if(l)l.remove();
+  if(hd&&OKJ.test(hd)){const im=v.querySelector("img");if(im)im.src=hd}}
 function profOpen(p){if(!X||!p||isG(p))return;
   let v=g("bcpf");if(!v){v=document.createElement("div");v.id="bcpf";document.body.appendChild(v);
     v.addEventListener("click",e=>{const t=e.target,q=v.dataset.p||"";
       if(t===v||t.closest("[data-pfx]")){v.className="";return}
       if(t.closest("[data-pfsave]"))return void stSave();
       if(t.closest("[data-pfx2]")){v.className="";return}// «حسابي» يفتح من مستمع prof.js (data-pfopen)
-      if(t.closest("[data-pfimg]")){bigPhoto(ph(q),pname(q,cidFor(q)));return}
+      if(t.closest("[data-pfimg]")){bigPhoto(ph(q),pname(q,cidFor(q)),q[0]==="w"?pv(q):"");return}
       if(t.closest("[data-pfmsg]")){v.className="";setCode(cidFor(q));if(ROOT)ROOT.classList.add("open");paintList();return}
       if(t.closest("[data-pfcall]")){v.className="";dispatchEvent(new CustomEvent("tz-call-start",{detail:{to:q,name:pname(q,cidFor(q))}}))}})}
   v.dataset.p=p;v.dataset.h="";v.className="on";profPaint()}

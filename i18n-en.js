@@ -268,6 +268,7 @@ export default {
 "الجديدة":"the new",
 "الجهة":"Party",
 "الحالة":"Status",
+"رُفعت صورتك بالجودة العادية (الجودة العالية تحتاج تحديث القواعد)":"Your photo was uploaded in standard quality (high quality needs the rules update)",
 "ملفي الشخصي":"My profile",
 "ملفي الشخصي · أضف صورة وحالة":"My profile · add a photo and status",
 "حالتك (تظهر لمن يراسلك)":"Your status (shown to people who message you)",
