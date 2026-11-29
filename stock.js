@@ -2587,12 +2587,20 @@ const orbVis=()=>!!(X&&orbOn()&&!document.documentElement.classList.contains("aw
 const orbOpen=()=>{if(!stkOpen()&&X&&X.open)try{X.open()}catch(e){}};
 const ORB_MSG=["اسألني ما تريد عن المخزون.","اكتب كوداً أو فرعاً أو مورداً، وأحسب لك من ملفاتك.","تحتاج تقريراً للطباعة؟ اكتب «أعدّ لي تقريراً» ثم ما تريد.","أقارن لك فرعين أو عدة أكواد في لحظة.","إذا لم أفهم سؤالاً أسجّله ليتعلّمه فريق المنصة."];
 const ORB_TAB={need:"هذه نواقص الفروع بأولوية الأكواد. تريد فرعاً بعينه؟ اسألني.",tr:"التحويلات هنا من فرع لا يبيع الصنف إلى فرع يحتاجه.",pur:"اسألني: اشترينا كم من أي كود، ومتى آخر شراء.",val:"اسألني عن مبيعات أي فرع بالريال.",stale:"الراكد لا يشمل ما استُلم حديثاً.",up:"ارفع ملف الكميات أولاً، ثم ملفات التاريخ والمشتريات."};
-function orbPts(){const W=window.innerWidth,H=window.innerHeight,sm=W<=640,s=sm?42:62,hh=sm?72:108,m=sm?12:22,b=H-hh-m-(sm?10:0);if(!stkOpen())return {s,P:[[m,Math.round(H*.6)],[m,Math.round(H*.44)],[m,Math.max(110,Math.round(H*.3))],[m,Math.round(H*.52)],[m,Math.round(H*.36)]]};return {s,P:[[m,b],[m,Math.round(H*.54)],[Math.round(W*.26),b],[m,Math.max(110,Math.round(H*.3))],[Math.round(W*.46),b]]}}
+function orbPts(){const W=window.innerWidth,H=window.innerHeight,sm=W<=640,s=sm?42:62,hh=sm?72:108,m=sm?12:22,b=H-hh-m-(sm?10:0);// (v312) صف واحد على «الأرض» لكل صفحة (مايطيرش لفوق وتحت). برّه المديول: نص الشاشة على الحافة الشمال وبيتمشى مسافة قصيرة بس (مايغطيش المحتوى)
+ if(!stkOpen()){const y=Math.round(H*.56),r=sm?46:96;return {s,P:[[m,y],[m+r,y],[m+Math.round(r*.45),y],[m+Math.round(r*.8),y],[m+Math.round(r*.2),y]]}}return {s,P:[[m,b],[Math.round(W*.16),b],[Math.round(W*.32),b],[Math.round(W*.07),b],[Math.round(W*.44),b]]}}
 const orbKid=()=>ORB&&ORB.querySelector(".stk-kid");
-function orbGo(i){if(!ORB)return;const o=orbPts(),p=o.P[i]||o.P[0];ORB.classList.toggle("lt",p[0]<(ORB._x||0)-4);ORB._x=p[0];ORBP=i;ORB.style.transform="translate3d("+p[0]+"px,"+p[1]+"px,0)";kidPose(orbKid(),"walk");ORB.classList.toggle("up",p[1]>window.innerHeight*.45);ORB.classList.remove("say");ORB.classList.add("mv");clearTimeout(ORBN);ORBN=setTimeout(()=>{if(ORB){ORB.classList.remove("mv","lt");if(!ORB.classList.contains("say"))kidPose(orbKid(),UI.think?"search":"idle")}},2700)}
+let ORBS=0;
+function orbGo(i){if(!ORB)return;const o=orbPts(),p=o.P[i]||o.P[0],x0=ORB._x==null?p[0]:ORB._x,y0=ORB._y==null?p[1]:ORB._y,dx=p[0]-x0,tr="translate3d("+p[0]+"px,"+p[1]+"px,0)";ORBP=i;clearInterval(ORBS);
+ if(Math.abs(p[1]-y0)>4||Math.abs(dx)<6||aiCalm()){// ارتفاع تاني أو مسافة صغيرة: يختفي ويظهر في المكان الجديد (مش بيطير)
+  ORB.style.transition="opacity .3s ease";ORB.style.opacity="0";clearTimeout(ORBN);ORBN=setTimeout(()=>{if(!ORB)return;ORB.style.transform=tr;ORB._x=p[0];ORB._y=p[1];ORB.classList.toggle("up",p[1]>window.innerHeight*.45);ORB.classList.remove("mv","lt");ORB.style.opacity="";setTimeout(()=>{if(ORB)ORB.style.transition=""},350)},320);return}
+ const d=Math.max(1.1,Math.min(7,Math.abs(dx)/70));// ثواني: سرعة مشي ثابتة
+ ORB.classList.toggle("lt",dx<0);ORB._x=p[0];ORB._y=p[1];ORB.style.transition="transform "+d.toFixed(2)+"s linear,opacity .45s ease,visibility .45s";ORB.style.transform=tr;kidPose(orbKid(),"walk");ORB.classList.toggle("up",p[1]>window.innerHeight*.45);ORB.classList.remove("say");ORB.classList.add("mv");
+ ORBS=setInterval(()=>{if(ORB&&!document.hidden&&ORB.classList.contains("mv"))aiSnd("step")},470);
+ clearTimeout(ORBN);ORBN=setTimeout(()=>{clearInterval(ORBS);if(ORB){ORB.classList.remove("mv","lt");ORB.style.transition="";if(!ORB.classList.contains("say"))kidPose(orbKid(),UI.think?"search":"idle")}},Math.round(d*1000)+80)}
 function orbSay(t,q){if(!ORB||!orbVis())return;const b=ORB.querySelector(".bb"),o=orbPts(),p=o.P[ORBP]||o.P[0];b.style.maxWidth=Math.max(150,Math.min(260,window.innerWidth-p[0]-o.s-30))+"px";
  b.innerHTML="<p>"+E(t)+"</p>"+(q?'<button type="button" class="go" data-ob="ask" data-q="'+E(q)+'" data-notr>'+E(q)+"</button>":"")+'<button type="button" class="x" data-ob="shut" aria-label="إغلاق">×</button>';
- ORB.classList.add("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),/أنا ذيب/.test(t)?"wave":"point");clearTimeout(ORBB);ORBB=setTimeout(()=>{if(ORB){ORB.classList.remove("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),"idle")}},q?11000:7500)}
+ ORB.classList.add("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),/أنا ذيب/.test(t)?"wave":"point");aiSnd(/أنا ذيب/.test(t)?"hi":"pop");clearTimeout(ORBB);ORBB=setTimeout(()=>{if(ORB){ORB.classList.remove("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),"idle")}},q?11000:7500)}
 function orbTalk(){if(!ORB||!orbVis()||ORB.classList.contains("say"))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
  const en=document.documentElement.classList.contains("tz-en"),r=Math.random();let t="",q="";
  if(!LOADED)t=r<.5?"أنا هنا في أي قسم. اضغط عليّ واسألني عن المخزون.":"";
@@ -2610,8 +2618,8 @@ function orbInit(){if(ORB||!orbOn()||!X)return;ORB=document.createElement("div")
   if(k==="shut"){ORB.classList.remove("say");kidPose(orbKid(),"idle")}
   else if(k==="hide"){try{localStorage.setItem("stk_orb","0")}catch(x){}orbKill();if(X&&X.toast)X.toast("أخفيتُ ذيب المتجوّل. تستطيع إظهاره من قسم «اسأل».");if(UI.tab==="ask")paint(false)}
   else if(k==="ask"){ORB.classList.remove("say");orbOpen();UI.tab="ask";doAsk(t.dataset.q);window.scrollTo(0,0)}
-  else if(k==="open"){ORB.classList.remove("say");orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
- const o=orbPts();ORBP=0;ORB._so=stkOpen();ORB.style.transform="translate3d("+o.P[0][0]+"px,"+o.P[0][1]+"px,0)";ORB.classList.add("up");
+  else if(k==="open"){ORB.classList.remove("say");aiSnd("pop");orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
+ const o=orbPts();ORBP=0;ORB._so=stkOpen();ORB.style.transform="translate3d("+o.P[0][0]+"px,"+o.P[0][1]+"px,0)";ORB._x=o.P[0][0];ORB._y=o.P[0][1];ORB.classList.add("up");
  clearInterval(ORBI);ORBI=setInterval(orbTick,1200);window.addEventListener("resize",()=>{if(ORB)orbGo(ORBP)});
  orbTick();clearTimeout(ORBT);ORBT=setTimeout(orbRoam,16000);
  let hi=false;try{hi=sessionStorage.getItem("stk_orb_hi")==="1";sessionStorage.setItem("stk_orb_hi","1")}catch(e){}
@@ -2630,6 +2638,7 @@ function aiSnd2(k){try{const AC=window.AudioContext||window.webkitAudioContext;i
  else if(k==="no"){note(392,0,.4,.22);note(349.23,.16,.55,.2)}
  else if(k==="hi"){note(1046.5,0,.4,.13);note(1318.5,.07,.4,.12);note(1568,.14,.55,.11)}
  else if(k==="pop"){note(880,0,.2,.17);note(1174.66,.06,.28,.14)}
+ else if(k==="step"){const n=Math.floor(C.sampleRate*.05),b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const x=C.createBufferSource(),lp=C.createBiquadFilter(),g=C.createGain();x.buffer=b;lp.type="lowpass";lp.frequency.value=650+Math.random()*350;g.gain.value=.55;x.connect(lp);lp.connect(g);g.connect(M);x.start(t);x.stop(t+.06)}
  else return false;return true}catch(e){return false}}
 (function(){const u=()=>{try{if(!aiSndOn())return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const b=AIAC.createBuffer(1,1,22050),x=AIAC.createBufferSource();x.buffer=b;x.connect(AIAC.destination);x.start(0)}catch(e){}};
  document.addEventListener("pointerdown",u,{once:true,capture:true});document.addEventListener("keydown",u,{once:true,capture:true})})();
