@@ -2561,7 +2561,7 @@ const aiOrbH=c=>`<span class="stk-ob${c?" "+c:""}" data-noico><i class="glw"></i
 const KIDP={idle:"02-idle",walk:"03-walk",search:"04-search",found:"05-found",confused:"06-confused",bye:"07-bye",yay:"08-celebrate",point:"09-point",sleep:"10-sleepy",think:"11-thinking",wave:"01-wave"};
 const kidSrc=p=>"theeb/theeb-"+(KIDP[p]||KIDP.idle)+".webp";
 // (v308) الوضعيات اللي ليها حركة حقيقية (من فيديو): شبكة فريمات cols×rows، بتتلعب بـ fps. التانية صور ثابتة
-const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12},idle:{f:"02-idle-anim",n:59,c:10,r:6,fps:12},walk:{f:"03-walk-anim",n:59,c:10,r:6,fps:12},found:{f:"05-found-anim",n:59,c:10,r:6,fps:12},confused:{f:"06-confused-anim",n:58,c:10,r:6,fps:12},yay:{f:"08-celebrate-anim",n:54,c:10,r:6,fps:12}},KIDAL={};
+const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12},idle:{f:"02-idle-anim",n:59,c:10,r:6,fps:12},walk:{f:"03-walk-anim",n:59,c:10,r:6,fps:12},found:{f:"05-found-anim",n:59,c:10,r:6,fps:12},confused:{f:"06-confused-anim",n:58,c:10,r:6,fps:12},yay:{f:"08-celebrate-anim",n:54,c:10,r:6,fps:12},point:{f:"09-point-anim",n:59,c:10,r:6,fps:12}},KIDAL={};
 let KIDPRE=false;function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}
  if(!aiCalm())for(const k in KIDA){const i=new Image();i.onload=()=>{KIDAL[k]=1;document.querySelectorAll('.stk-kid[data-kp="'+k+'"],.stk-ai-av[data-kp="'+k+'"]').forEach(kidAnim)};i.src="theeb/theeb-"+KIDA[k].f+".webp"}}
 const kidAOk=p=>!!(KIDA[p]&&KIDAL[p]&&!aiCalm());
