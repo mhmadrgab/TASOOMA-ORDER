@@ -202,7 +202,7 @@ function sumPaint(){const s=g("dc-sum");if(!s)return;const f=readForm().v,c=dcCa
 const pdfTile=(nm,sz)=>`<span class="pdf"><b>📄 PDF</b><small data-notr>${E(nm||"")}</small>${sz?`<small dir="ltr">${sz<104858?Math.max(1,Math.round(sz/1024))+" KB":(sz/1048576).toFixed(1)+" MB"}</small>`:""}</span>`;
 function thumbs(){const t=g("dc-th");if(!t)return;t.innerHTML=IMGS.map((x,k)=>`<button type="button" data-dc="irm" data-k="${k}" title="إزالة الملف">${pdfTile(x.nm,x.sz)}<i>${k+1} ×</i></button>`).join("")}
 const fnm=s=>String(s||"").replace(/[<>"'&\\/:*?|\u0000-\u001f\u007f‎‏‪-‮⁦-⁩]/g,"").trim().slice(0,80);
-const PDF_ONE=1150000,PDF_PART=1100000,PDF_MAX=3145728;// مستند واحد لحد 1.15 مليون حرف، وإلا أجزاء 1.1 مليون (حتى 4)، والملف حتى 3 ميجا
+const PDF_ONE=1150000,PDF_PART=1100000,PDF_MAX=20971520,PDF_PN=30;/* (v304) حتى 20 ميجا = حتى 26 جزءاً (القواعد تقبل 30) */// مستند واحد لحد 1.15 مليون حرف، وإلا أجزاء 1.1 مليون (حتى 4)، والملف حتى 3 ميجا
 function addPdfs(files){
  const L=[].slice.call(files||[]);let bad=0,big=0;
  Promise.all(L.map(f=>new Promise(ok=>{if(!/\.pdf$/i.test(f.name)&&f.type!=="application/pdf"){bad++;return ok(null)}if(f.size>PDF_MAX){big++;return ok(null)}
@@ -210,7 +210,7 @@ function addPdfs(files){
    if(d.indexOf("data:application/pdf;base64,JVBERi0")!==0){bad++;return ok(null)}ok({k:"pdf",d,nm:fnm(f.name)||"ملف.pdf",sz:f.size})};
   rd.onerror=()=>{bad++;ok(null)};rd.readAsDataURL(f)}))).then(R=>{
   const b0=IMGS.length;R.filter(Boolean).forEach(x=>IMGS.push(x));if(IMGS.length>MAXI){IMGS=IMGS.slice(0,MAXI);X.toast("الحد "+MAXI+" ملفات","er")}
-  if(big)X.toast("ملف PDF أكبر من 3 ميجا. صغّره ثم أرفقه","er");else if(bad)X.toast("الملف ليس PDF صالحاً","er");
+  if(big)X.toast("ملف PDF أكبر من 20 ميجا. صغّره ثم أرفقه","er");else if(bad)X.toast("الملف ليس PDF صالحاً","er");
   if(IMGS.length!==b0)thumbs()})}
 // الرفع: الملف الصغير مستند واحد، والكبير أجزاء أولاً ثم الرأس {nm, pn, sz}. ترجع عدد الأجزاء لكل ملف (0 = مستند واحد)
 async function upImgs(id){const P=g("dc-pg"),out=[];for(let k=0;k<IMGS.length;k++){const x=IMGS[k],nm=`جاري رفع الملف ${k+1} من ${IMGS.length}`;
@@ -220,7 +220,7 @@ async function upImgs(id){const P=g("dc-pg"),out=[];for(let k=0;k<IMGS.length;k+
   await withTimeout(setDoc(doc(X.db,"dcimg",id+"_"+(k+1)),{nm:x.nm,pn,sz:x.sz}),30000);out.push(pn)}
  if(P)P.textContent="";return out}
 // بعد التعديل: امسح أجزاء قديمة لم تعد مستخدمة (ملف استُبدل بأصغر، أو ملفات زادت عن العدد الجديد)
-function cleanParts(id,keep,n0){const J=[];for(let k=1;k<=Math.max(n0,keep.length);k++)for(let j=(keep[k-1]||0)+1;j<=4;j++)J.push(deleteDoc(doc(X.db,"dcimg",id+"_"+k+"p"+j)).catch(()=>{}));return Promise.all(J)}
+function cleanParts(id,keep,n0){const J=[];for(let k=1;k<=Math.max(n0,keep.length);k++)for(let j=(keep[k-1]||0)+1;j<=PDF_PN;j++)J.push(deleteDoc(doc(X.db,"dcimg",id+"_"+k+"p"+j)).catch(()=>{}));return Promise.all(J)}
 async function fail(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما أُقفلت اليومية أو لم تُحدَّث القواعد بعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}
 function check(v,isNew){
  if(isNew&&(!/^\d{4}-\d{2}-\d{2}$/.test(v.dt)||v.dt>today()||v.dt<dayAgo(60))){X.toast("اختر تاريخ اليومية (ليس في المستقبل)","er");return false}

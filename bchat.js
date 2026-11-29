@@ -137,7 +137,8 @@ function convHtml(){
   <div class="bcrq" id="bcrq" hidden></div>
   <div class="bcrb" id="bcrb" hidden></div>
   <div class="bcq">${(QUICK[T()==="p"?"b":T()]||[]).map(q=>`<button data-bcq="${E(q)}" type="button">${E(q)}</button>`).join("")}</div>
-  <div class="bcf" id="bcfoot"><button class="pic" id="bcpic" type="button" title="إرسال صورة أو ملف" aria-label="إرسال صورة أو ملف">${IMG_IC}</button><input type="file" id="bcfile" accept="${FILE_ACCEPT}" multiple hidden><textarea id="bcin" rows="1" maxlength="${LEN}" placeholder="اكتب رسالة..."></textarea><button class="mic" id="bcmic" type="button" title="رسالة صوتية" aria-label="رسالة صوتية">${IC.mic}</button><button id="bcsend" type="button" title="إرسال" aria-label="إرسال">${IC.send}</button></div>
+  <div class="bcep" id="bcep" hidden data-noico></div>
+  <div class="bcf" id="bcfoot"><button class="pic" id="bcemo" type="button" title="إيموجي وملصقات" aria-label="إيموجي وملصقات" data-noico>😊</button><button class="pic" id="bcpic" type="button" title="إرسال صورة أو ملف" aria-label="إرسال صورة أو ملف">${IMG_IC}</button><input type="file" id="bcfile" accept="${FILE_ACCEPT}" multiple hidden><textarea id="bcin" rows="1" maxlength="${LEN}" placeholder="اكتب رسالة..."></textarea><button class="mic" id="bcmic" type="button" title="رسالة صوتية" aria-label="رسالة صوتية">${IC.mic}</button><button id="bcsend" type="button" title="إرسال" aria-label="إرسال">${IC.send}</button></div>
   <div class="bcr2" id="bcrec" hidden><button class="x" data-bccancel type="button" title="إلغاء" aria-label="إلغاء">${IC.trash}</button><div class="pill"><span class="dot"></span><span class="tm" id="bcrt">0:00</span></div><button class="ok" data-bcstop type="button" title="إرسال" aria-label="إرسال">${IC.send}</button></div>`;
 }
 const emptyTxt=()=>`<div class="bcnone"><b>💬</b>اختر من القائمة لتبدأ محادثة<br><small>🔒 محادثاتك خاصة بك، لا يراها أحد غيرك</small></div>`;
@@ -153,7 +154,13 @@ function wire(el){
   el.addEventListener("click",e=>{
     const t=e.target;
     if(t.closest("[data-bcq]")){const i=g("bcin"),q=t.closest("[data-bcq]").dataset.bcq;i.value=i.value?i.value+" "+q:q;i.focus();grow();return}
-    if(t.closest("#bcsend"))return void sendText();
+    if(t.closest("#bcemo"))return void emoOpen(EP?null:"e");
+    if(t.closest("[data-ept]"))return void emoOpen(t.closest("[data-ept]").dataset.ept);
+    if(t.closest("[data-emo]")){const e0=t.closest("[data-emo]").dataset.emo,i=g("bcin");if(!i||!CUR)return;const a0=typeof i.selectionStart==="number"?i.selectionStart:i.value.length,b0=typeof i.selectionEnd==="number"?i.selectionEnd:a0;
+      if((i.value.length-(b0-a0)+e0.length)>LEN)return;i.value=i.value.slice(0,a0)+e0+i.value.slice(b0);try{i.selectionStart=i.selectionEnd=a0+e0.length}catch(x){}
+      i.dispatchEvent(new Event("input",{bubbles:true}));emoUse(e0);if(!isMob())focusIn();return}
+    if(t.closest("[data-stk]")){if(!CUR)return;const id=t.closest("[data-stk]").dataset.stk;if(!STKM.has(id))return;emoOpen(null);pendMsg(CUR,{sk:id});return}
+    if(t.closest("#bcsend")){emoOpen(null);return void sendText()}
     if(t.closest("[data-bcretry]"))return void pendRetry(t.closest("[data-bcretry]").dataset.bcretry);
     if(t.closest("[data-bcdrop]"))return void pendDrop(t.closest("[data-bcdrop]").dataset.bcdrop,true);
     // (v178) قائمة الرسالة (زر الحاسوب)، الضغط على مقتطف الرد، وإلغاء الرد/التعديل
@@ -194,6 +201,7 @@ function wire(el){
     if(e.target.id==="bcin"&&e.key==="Enter"&&!e.shiftKey&&!isMob()){e.preventDefault();sendText()}
     // (v178) Esc يلغي الرد/التعديل أولاً (قبل قفل النافذة)، والسهم ↑ في خانة فاضية = تعديل آخر رسالة لي
     if(e.target.id==="bcsq"&&(e.key==="Enter"||e.key==="Escape")){e.preventDefault();e.stopPropagation();if(e.key==="Escape")searchOpen(false);else searchNav(e.shiftKey?1:-1);return}
+    if(e.key==="Escape"&&EP){e.preventDefault();e.stopPropagation();emoOpen(null);return}
     if(e.target.id==="bcin"&&e.key==="Escape"&&CUR&&(EDT||RPL[CUR])){e.preventDefault();e.stopPropagation();if(EDT)cancelEdit();else{delete RPL[CUR];paintBar()}}
     if(e.target.id==="bcin"&&e.key==="ArrowUp"&&!e.target.value&&!isMob()&&CUR){const m=[...MSGS].reverse().find(x=>mine(CUR,x.by)&&!x.x);if(m&&canEdit(m)){e.preventDefault();setEdit(m)}}
   });
@@ -235,9 +243,15 @@ function paintHead(){
 function paintCtx(){const b=g("bcrq");if(!b)return;const c=CUR&&CTX[CUR];b.hidden=!c;if(c)b.innerHTML=`<span>📦 بخصوص طلب <bdi dir="ltr">${E(c.no)}</bdi></span><button data-bcrqx type="button" aria-label="أزل">✕</button>`}
 function paintPend(){const p=g("bcpend");if(p)p.innerHTML=PEND?`📦 بخصوص طلب <bdi dir="ltr">${E(PEND.no)}</bdi> — اختر من تريد محادثته`:"اختر من تريد محادثته · 🔒 كل محادثة خاصة"}
 // كل تغيير في المحادثة المفتوحة: نقفل السماع القديم ونبدأ جديد. GEN بيتأكد إن أي رد متأخر من محادثة تانية يتجاهل (لا يوجد تداخل)
+function emoOpen(k){EP=k||null;const p=g("bcep"),b=g("bcemo");if(!p)return;p.hidden=!EP;if(b)b.classList.toggle("on",!!EP);if(!EP){p.innerHTML="";return}
+  if(isMob()){const i=g("bcin");if(i&&document.activeElement===i)i.blur()}
+  const rec=emoRec(),tabs=`<div class="bcept"><button type="button" data-ept="e" class="${EP==="e"?"on":""}">😊 الإيموجي</button><button type="button" data-ept="s" class="${EP==="s"?"on":""}">🎨 الملصقات</button></div>`;
+  const body=EP==="s"?`<div class="bceps">${STK.map(s=>`<button type="button" data-stk="${s[0]}" aria-label="${E(s[2])}">${skHtml(s[0])}</button>`).join("")}</div>`
+    :EMO.map(([ic,nm,s])=>{const L=ic==="⭐"?rec:emoList(s);if(!L.length)return "";return `<div class="bcepg"><small>${ic==="⭐"?"المستخدمة مؤخراً":E(nm)}</small><div>${L.map(e=>`<button type="button" data-emo="${e}">${e}</button>`).join("")}</div></div>`}).join("");
+  p.innerHTML=tabs+`<div class="bcepb">${body}</div>`;const m=g("bcms");if(m&&SCR.end)m.scrollTop=m.scrollHeight}
 function setCode(cid){
   if(CUR===cid)return;
-  stopRec(true);stopPlay();
+  stopRec(true);stopPlay();emoOpen(null);
   if(UNM){UNM();UNM=null}
   closeMenu();if(EDT){const i0=g("bcin");if(i0&&EDT.cid===CUR)DRAFT[CUR]=EDT.draft||"";EDT=null}
   if(SRCH.on)searchOpen(false);typingSend(false);
@@ -288,7 +302,34 @@ const escH=s=>{s=String(s==null?"":s);const q=SRCH.on?SRCH.q:"";if(!q)return E(s
   while((j=L.indexOf(ql,i))>=0){o+=E(s.slice(i,j))+"<mark>"+E(s.slice(j,j+q.length))+"</mark>";i=j+q.length}return o+E(s.slice(i))};
 const hitOf=m=>{const q=SRCH.q.toLowerCase();if(!q||!m||m.x)return false;return [m.t,m.fn].some(v=>typeof v==="string"&&v.toLowerCase().indexOf(q)>=0)};
 // مقتطف الرسالة (للرد وللملخّص)
-const snip=m=>!m?"":m.x?"رسالة محذوفة":m.v?"🎤 رسالة صوتية":m.f?"📄 "+String(m.fn||"ملف"):m.img?"📷 "+String(m.t||"صورة"):String(m.t||"");
+// 🎨 (v304) ملصقات المنصة (تصميمها خاص بتاسومة): الرسالة {sk: رقم الملصق}. القواعد تقبل أي رقم [a-z0-9]{1,16} والعرض من هذه القائمة فقط
+const STK=[["ok","✅","تم","#5d7a3a"],["thanks","🙏","شكراً جزيلاً","#8a5a83"],["hello","👋","السلام عليكم","#2f6f8f"],["morning","☀️","صباح الخير","#c98a1b"],["evening","🌙","مساء الخير","#3d3a6e"],
+  ["wait","⏳","لحظة من فضلك","#7a6a52"],["onway","🚚","في الطريق","#2a6f5f"],["arrived","📦","وصل الطلب","#8a5a2b"],["recv","🤝","تم الاستلام","#4d7a3a"],["urgent","⚠️","عاجل","#b5432f"],
+  ["great","👏","ممتاز","#9a6b12"],["noted","📝","تمت الملاحظة","#55606e"],["sorry","🙏","نعتذر عن التأخير","#7d4f6a"],["call","📞","سأتصل بك","#2d5c8a"],["star","🌟","عمل رائع","#a8781a"],["heart","❤️","شكراً لكم","#b03a52"]];
+const STKM=new Map(STK.map(s=>[s[0],s]));
+const skHtml=(id,big)=>{const s=STKM.get(String(id||""));if(!s)return `<span class="bcsk unk" data-noico>🎨<i>ملصق</i></span>`;return `<span class="bcsk${big?" big":""}" data-noico style="--sk:${s[3]}"><b>${s[1]}</b><i>${E(s[2])}</i></span>`};
+const skTxt=id=>{const s=STKM.get(String(id||""));return "🎨 "+(s?s[2]:"ملصق")};
+// 😊 (v304) الإيموجي: مجموعات + آخر ما استُعمل (على الجهاز)
+const EMO=[["⭐","",""],["😊","وجوه","😀😃😄😁😆😅😂🤣😊😇🙂😉😌😍🥰😘😋😎🤩🥳🤗🤔🤨😐😑😶🙄😏😴😪😮😲🥺😢😭😤😠😡🤯😳😱😓🤒🤕😷🤝"],
+  ["👍","أيدٍ","👍👎👏🙌🙏🤲👋✋👌✌️🤞🤟💪☝️👆👇👈👉✍️🫡"],["❤️","قلوب","❤️🧡💛💚💙💜🤎🖤🤍💔💕💖💯✨🔥🎉🎊🎁🌹"],
+  ["📦","العمل","📦🚚🚛🏭🏬🏪🛒🧾📋📝📌📎📞📱💻🖨️🔑🔒⏰⏳📅✅☑️❌⚠️❓❗🔔💰💳📈📉🔧🧹"],["☕","أخرى","☕🍵🍽️🍰🌙☀️🌤️🌧️🕌🤲🇸🇦🏆🎯🚀💡"]];
+// \u064A\u0642\u0633\u0651\u0645 \u0627\u0644\u0646\u0635 \u0625\u0644\u0649 \u0625\u064A\u0645\u0648\u062C\u064A \u0643\u0627\u0645\u0644\u0629 (\u0645\u0639 \u200D \u0648\uFE0F \u0648\u0644\u0648\u0646 \u0627\u0644\u0628\u0634\u0631\u0629 \u0648\u0627\u0644\u0623\u0639\u0644\u0627\u0645) \u0628\u0644\u0627 \u062E\u0635\u0627\u0626\u0635 Unicode \u062D\u062F\u064A\u062B\u0629 (\u0627\u0644\u062C\u0648\u0627\u0644\u0627\u062A \u0627\u0644\u0642\u062F\u064A\u0645\u0629)
+const isEmoCp=c=>(c>=0x1F000&&c<=0x1FAFF)||(c>=0x2600&&c<=0x27BF)||(c>=0x2B00&&c<=0x2BFF)||(c>=0x2190&&c<=0x21FF)||(c>=0x2300&&c<=0x23FF)||(c>=0x2900&&c<=0x297F)||c===0x3030||c===0x303D||c===0x3297||c===0x3299||c===0xA9||c===0xAE||c===0x203C||c===0x2049||c===0x2122||c===0x2139||c===0x24C2;
+const emoList=s=>{const o=[];let cur="",join=false,ri=false;
+  for(const ch of Array.from(String(s||""))){const c=ch.codePointAt(0);
+    if(c===0xFE0F||(c>=0x1F3FB&&c<=0x1F3FF)||c===0x20E3){if(cur)cur+=ch;continue}
+    if(c===0x200D){if(cur){cur+=ch;join=true}continue}
+    const isRi=c>=0x1F1E6&&c<=0x1F1FF;
+    if(!isEmoCp(c)){if(cur)o.push(cur);cur="";join=false;ri=false;continue}
+    if(cur&&(join||(isRi&&ri))){cur+=ch;join=false;ri=false;continue}
+    if(cur)o.push(cur);cur=ch;ri=isRi;join=false}
+  if(cur)o.push(cur);return o};
+const emoRec=()=>{try{const a=JSON.parse(localStorage.getItem("bc_emo_r")||"[]");return Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,24):[]}catch(e){return[]}};
+const emoUse=e=>{try{const a=[e].concat(emoRec().filter(x=>x!==e)).slice(0,24);localStorage.setItem("bc_emo_r",JSON.stringify(a))}catch(x){}};
+// رسالة كلها إيموجي (حتى 3): تظهر كبيرة بلا فقاعة، مثل تطبيقات التواصل
+const bigEmo=t=>{t=String(t||"").replace(/\s/g,"");if(!t||t.length>40)return false;const L=emoList(t);return L.length>=1&&L.length<=3&&L.join("")===t};
+let EP=null;// لوحة الإيموجي: null مقفولة، "e" إيموجي، "s" ملصقات
+const snip=m=>!m?"":m.sk?skTxt(m.sk):m.x?"رسالة محذوفة":m.v?"🎤 رسالة صوتية":m.f?"📄 "+String(m.fn||"ملف"):m.img?"📷 "+String(m.t||"صورة"):String(m.t||"");
 const canEdit=m=>!!m&&!m.x&&typeof m.t==="string"&&!m.img&&!m.v&&!m.f&&Date.now()-N(m.ts)<EDIT_MS-20000;
 function readByOther(m){if(!m||!CUR)return true;if(!isG(CUR))return !!m.rd;const G=SUMS[CUR]||{},ms=Array.isArray(G.ms)?G.ms:[];return ms.some(p=>p!==m.by&&N((G.r||{})[gk(p)])>=N(m.ts))}
 function paintMsgs(){
@@ -314,7 +355,7 @@ function paintMsgs(){
     // ↩️ (v178) مقتطف الرسالة اللي بيرد عليها
     const rpq=m.rp&&m.rp.id?(()=>{const o=MSGS.find(x=>x.id===m.rp.id),rn=o?(mine(CUR,o.by)?"أنت":whoName(byParty(CUR,o.by),o)):(m.rp.n||"");return `<button class="bcrp" data-rpgo="${E(m.rp.id)}" type="button"><b data-notr>${E(rn)}</b><span data-notr>${E(o?snip(o):m.rp.t)}</span></button>`})():"";
     // gone: السيرفر مسح الصوت بعد 30 يوم (علشان مساحة Firebase المجانية)
-    const body=m.v&&m.gone?`<div class="bcgone">🎤 رسالة صوتية (${mmss(m.d)}) · حُذفت تلقائياً بعد 30 يوماً</div>`:m.v?`<div class="bcvo"><button data-play="${E(m.id)}" type="button" aria-label="تشغيل">${PLAY.id===m.id?"⏸":"▶"}</button><span class="bar"><b id="bcpb-${E(m.id)}"></b></span><span class="du">${mmss(m.d)}</span></div>`
+    const body=m.sk?skHtml(m.sk):m.v&&m.gone?`<div class="bcgone">🎤 رسالة صوتية (${mmss(m.d)}) · حُذفت تلقائياً بعد 30 يوماً</div>`:m.v?`<div class="bcvo"><button data-play="${E(m.id)}" type="button" aria-label="تشغيل">${PLAY.id===m.id?"⏸":"▶"}</button><span class="bar"><b id="bcpb-${E(m.id)}"></b></span><span class="du">${mmss(m.d)}</span></div>`
       // صورة: المصغّرة جوه الرسالة، والأصلية بجودة عالية بتتحمّل لما يدوس عليها
       :m.f?`<button class="bcfile" data-file="${E(m.id)}" type="button" aria-label="فتح الملف"><i>📄</i><span><b data-notr>${escH(m.fn||"ملف.pdf")}</b><small data-notr>${E(m.fp?fileLabel(m.fn):"PDF")} · ${kbs(m.fs)}</small></span></button>`
       :m.img?`<button class="bcimg" data-img="${E(m.id)}" type="button" aria-label="فتح الصورة" style="aspect-ratio:${N(m.w)||4}/${N(m.h)||3}">${/^data:image\/jpeg;base64,/.test(m.th||"")?`<img src="${m.th}" alt="">`:"📷"}</button>${m.t?`<span class="bcx" data-notr>${escH(m.t)}</span>`:""}`
@@ -324,7 +365,7 @@ function paintMsgs(){
     const who=!me&&!cont?`<i>${whoHtml(byParty(CUR,m.by),m)}</i>`:"";
     const rn=grp&&me?readN(m):0,allRd=grp?rn>=gms.length-1&&gms.length>1:!!m.rd;
     const rdT=me?(grp?`قرأها ${rn} من ${Math.max(0,gms.length-1)}`:m.rd?`قُرئت ${rdAt(m.rd,m.ts)}`:"لم تُقرأ بعد"):"";
-    I.push({k:"m:"+m.id,h:`<div class="bcg ${me?"me":"ot"}${cont?" cont":""}${m.img?" pic":""}${m._p==="p"?" pend":m._p==="f"?" fail":""}" data-mid="${E(m.id)}">${who}${m.fw?`<span class="bcfwd">${IM.fwd}محوَّلة</span>`:""}${rq}${rpq}${body}<small${rdT?` title="${E(rdT)}"`:""}>${m.ed?`<span class="bced">معدّلة</span>`:""}${hm(m.ts)}${me?(m._p==="p"?PCLK:m._p==="f"?"":tick(allRd)):""}</small><span class="bcsw">${IM.reply}</span><button class="bcmb" data-bcmenu type="button" aria-label="خيارات الرسالة" tabindex="-1">${IM.more}</button></div>`});
+    I.push({k:"m:"+m.id,h:`<div class="bcg ${me?"me":"ot"}${cont?" cont":""}${m.img?" pic":""}${m.sk?" stk":!m.img&&!m.v&&!m.f&&bigEmo(m.t)?" emo":""}${m._p==="p"?" pend":m._p==="f"?" fail":""}" data-mid="${E(m.id)}">${who}${m.fw?`<span class="bcfwd">${IM.fwd}محوَّلة</span>`:""}${rq}${rpq}${body}<small${rdT?` title="${E(rdT)}"`:""}>${m.ed?`<span class="bced">معدّلة</span>`:""}${hm(m.ts)}${me?(m._p==="p"?PCLK:m._p==="f"?"":tick(allRd)):""}</small><span class="bcsw">${IM.reply}</span><button class="bcmb" data-bcmenu type="button" aria-label="خيارات الرسالة" tabindex="-1">${IM.more}</button></div>`});
     // تحت آخر رسالة ليا: "قُرئت الساعة كام" (زي "Seen" في تطبيقات التواصل)، وفي الجروب "قرأها كام من كام"
     if(m._p==="f")I.push({k:"f:"+m.id,h:`<div class="bcfail"><span>⚠️ ${m._w==="denied"?"غير مسموح بالإرسال في هذه المحادثة":m._w==="offline"?"لم تُرسل: لا يوجد اتصال بالإنترنت":"لم تُرسل الرسالة"}</span><button data-bcretry="${E(m.id)}" type="button">إعادة المحاولة</button><button class="x" data-bcdrop="${E(m.id)}" type="button">حذف</button></div>`});
     if(m===lastMe&&m===ALL[ALL.length-1]&&m._p!=="p"&&m._p!=="f")I.push({k:"seen",h:`<div class="bcseen">${grp?`${tick(allRd)} 👁 قرأها ${rn} من ${Math.max(0,gms.length-1)}`:m.rd?`${tick(1)} قُرئت ${rdAt(m.rd,m.ts)}`:`${tick(0)} لم تُقرأ بعد`}</div>`})});
@@ -400,6 +441,7 @@ async function fwdTo(m,p){if(!m||!p)return;const src=CUR,cid=cidFor(p),nm=pname(
     if(m.img){X.toast("⏳ جارٍ التحويل…");const s=await withTimeout(getDoc(subDoc(src,"img",m.id)),30000),full=s.exists()?String(s.data().i||""):"";
       const mm={img:1,w:N(m.w)||4,h:N(m.h)||3,th:String(m.th||""),fw:1};if(m.t)mm.t=String(m.t);return void deliver(cid,mm,null,ok,/^data:image\/jpeg;base64,/.test(full)?full:null)}
     if(m.v){if(m.gone)return void X.toast("انتهت مدة حفظ هذه الرسالة الصوتية، فلا يمكن تحويلها",true);X.toast("⏳ جارٍ التحويل…");const s=await withTimeout(getDoc(subDoc(src,"aud",m.id)),30000),a=s.exists()?String(s.data().a||""):"";if(!a)throw new Error("gone");return void deliver(cid,{v:true,d:N(m.d)||1,fw:1},a,ok)}
+    if(m.sk)return void deliver(cid,{sk:String(m.sk).slice(0,16),fw:1},null,ok);
     if(m.f&&N(m.fp)){X.toast("⏳ جارٍ تحويل الملف…");const fv=await withTimeout(getParts(j=>subDoc(src,"fil",m.id+"_"+j),m.fp,m.fs),150000),mid=doc(sub(cid,"msgs")).id;
       const pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),fv.b64,1),150000);return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fp:pn,fw:1},null,ok,null,mid)}
     if(m.f){X.toast("⏳ جارٍ تحويل الملف…");const s=await withTimeout(getDoc(subDoc(src,"fil",m.id)),30000),pp=s.exists()?String(s.data().p||""):"";if(!pp)throw new Error("gone");return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fw:1},null,ok,pp)}
@@ -441,7 +483,7 @@ function openMenu(id,at){
 }
 // تتقفل لو اتغيّر عرض الشاشة (لف الجوال)، مش لو ظهر الكيبورد (الارتفاع بس)
 let LW=innerWidth;addEventListener("resize",()=>{if(MENU&&Math.abs(innerWidth-LW)>40)closeMenu();LW=innerWidth});
-function copyMsg(m){const t=m.f?String(m.fn||""):String(m.t||"");const ok=()=>X.toast("📋 نُسخ");
+function copyMsg(m){const t=m.sk?skTxt(m.sk):m.f?String(m.fn||""):String(m.t||"");const ok=()=>X.toast("📋 نُسخ");
   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,()=>fallbackCopy(t)&&ok());return}}catch(e){}if(fallbackCopy(t))ok()}
 function fallbackCopy(t){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0;top:0";document.body.appendChild(a);a.select();const r=document.execCommand("copy");a.remove();return r}catch(e){return false}}
 // شريط الرد/التعديل فوق الخانة
@@ -569,7 +611,7 @@ function write(cid,m,a,full,mid,pre){
   if(a)b.set(subDoc(cid,"aud",ref.id),{a});
   if(full)b.set(subDoc(cid,m.f?"fil":"img",ref.id),m.f?{p:full}:{i:full});// الصورة بجودتها الكاملة لوحدها (بتتحمّل بس لما حد يفتحها)
   b.set(ref,msg);
-  const last={by,n,t:m.v?"🎤 رسالة صوتية":m.f?("📄 "+String(m.fn||"ملف").slice(0,180)):m.img?(m.t?"📷 "+String(m.t).slice(0,190):"📷 صورة"):String(m.t).slice(0,200),ts,v:!!m.v};
+  const last={by,n,t:m.sk?skTxt(m.sk):m.v?"🎤 رسالة صوتية":m.f?("📄 "+String(m.fn||"ملف").slice(0,180)):m.img?(m.t?"📷 "+String(m.t).slice(0,190):"📷 صورة"):String(m.t).slice(0,200),ts,v:!!m.v};
   if(isG(cid)){
     // الجروب: آخر رسالة + العدّاد يزيد لكل الأعضاء غيري + أنا قريت لحد دلوقتي
     const G=SUMS[cid]||{},up={last,["r."+gk(X.me)]:ts,["u."+gk(X.me)]:0,["nm."+gk(X.me)]:String(X.myLabel?X.myLabel():n||pname(X.me)).slice(0,60)};

@@ -92,9 +92,9 @@ async function pickup(rid,btn){
 }
 // تصغير الصورة (نفس فكرة المنصة)
 function shrink(file,max,cap){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=rej;fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{let w=im.width,h=im.height;const k=Math.min(1,max/Math.max(w,h));w=Math.round(w*k);h=Math.round(h*k);const c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);let q=.8,d=c.toDataURL("image/jpeg",q);while(d.length>cap&&q>.3){q-=.1;d=c.toDataURL("image/jpeg",q)}d.length>cap?rej(new Error("big")):res(d)};im.src=fr.result};fr.readAsDataURL(file)})}
-// 📎 (19 نوفمبر 2026، v175) ملفات عادية حتى 3 ميجا (PDF، إكسل، وورد...): نفس القائمة والأرقام في att.js والسيرفر والقواعد.
+// 📎 (19 نوفمبر 2026، v175) ملفات عادية حتى 20 ميجا (PDF، إكسل، وورد...): نفس القائمة والأرقام في att.js والسيرفر والقواعد.
 // الملف يُرفع على أجزاء (كل جزء 900 ألف حرف base64 في نداء op "fp")، ثم رأسه {n, nm, sz, pn} مع «تأكيد» (op "arr").
-const FMAX=3145728,FCH=900000,FEXT=/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|txt|zip|rar)$/i;
+const FMAX=20971520,FCH=900000,FEXT=/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|txt|zip|rar)$/i;
 const FACC="image/*,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain,application/zip,.pdf,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.txt,.zip,.rar";
 const kbT=n=>n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB";
 // اسم نظيف بامتداد مسموح (أو "" لو النوع غير مسموح): بلا رموز HTML ولا فواصل مسارات ولا رموز قلب الاتجاه
@@ -106,7 +106,7 @@ function podForm(rid){
  ${ship?`<label>رقم البوليصة / الشحنة</label><input id="pw" maxlength="40" dir="ltr" autocomplete="off" placeholder="1234567890">`:""}
  <label>${ship?"اسمك (موظف شركة الشحن)":"اسم المستلم في الفرع"}</label><input id="pn" maxlength="60" autocomplete="off" value="${ship?E(T.n):""}">
  <label>التوقيع (بإصبعك)</label><canvas id="pc" width="320" height="130" style="width:100%;height:130px;background:#fff;border:1.5px dashed var(--line);border-radius:12px;touch-action:none"></canvas><button class="b" id="pcl" type="button" style="padding:8px;margin-top:6px">مسح التوقيع</button>
- <label>${ship?"صور أو ملف إيصال الشحن (مطلوب إن لم يوجد رقم بوليصة)":"صور التسليم (اختياري)"}</label><input id="pfc" type="file" accept="image/*" capture="environment" hidden><input id="pf" type="file" accept="${FACC}" multiple hidden><div class="xmp" id="pg"></div><small class="mut" id="ph">صوّر مباشرة أو اختر صوراً أو ملفات (حتى 3 ميجا للملف)</small>
+ <label>${ship?"صور أو ملف إيصال الشحن (مطلوب إن لم يوجد رقم بوليصة)":"صور التسليم (اختياري)"}</label><input id="pfc" type="file" accept="image/*" capture="environment" hidden><input id="pf" type="file" accept="${FACC}" multiple hidden><div class="xmp" id="pg"></div><small class="mut" id="ph">صوّر مباشرة أو اختر صوراً أو ملفات (حتى 20 ميجا للملف)</small>
  <div class="row"><button class="b" id="p0" type="button">رجوع</button><button class="b ok" id="p1" type="button">تأكيد ✅</button></div></div>`;
  g("md").className="mdl on";
  const cv=g("pc"),cx=cv.getContext("2d");cx.lineWidth=2.4;cx.lineCap="round";cx.strokeStyle="#111";let dn=false;
@@ -115,11 +115,11 @@ function podForm(rid){
  cv.onpointermove=e=>{if(!dn)return;const [x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};cv.onpointerup=cv.onpointercancel=()=>{dn=false};
  g("pcl").onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);drawn=false};
  const pg=()=>{g("pg").innerHTML=PICS.map((p,i)=>`<div class="xt"><img src="${p}" alt=""><b>${i+1}</b><button type="button" data-xr="${i}" aria-label="حذف">×</button></div>`).join("")+PDFS.map((p,i)=>`<div class="xt" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px;text-align:center;font-size:11px"><span style="font-size:26px">📄</span><span style="word-break:break-all;max-height:2.4em;overflow:hidden">${E(p.nm)}</span><span class="mut" style="font-size:10px">${kbT(p.sz)}</span><button type="button" data-xp="${i}" aria-label="حذف">×</button></div>`).join("")+(PICS.length+PDFS.length+wait<MAX?(wait?`<div class="xa">⏳ ${wait}</div>`:`<label class="xa" for="pfc" style="border-style:solid;font-weight:700">📷<br>تصوير</label><label class="xa" for="pf">📎<br>صور أو ملفات</label>`):"");
-  g("ph").textContent=PICS.length+PDFS.length?`${PICS.length+PDFS.length} من ${MAX}`:"صوّر مباشرة أو اختر صوراً أو ملفات (حتى 3 ميجا للملف)";
+  g("ph").textContent=PICS.length+PDFS.length?`${PICS.length+PDFS.length} من ${MAX}`:"صوّر مباشرة أو اختر صوراً أو ملفات (حتى 20 ميجا للملف)";
   g("pg").querySelectorAll("[data-xr]").forEach(b=>b.onclick=()=>{PICS.splice(+b.dataset.xr,1);pg()});g("pg").querySelectorAll("[data-xp]").forEach(b=>b.onclick=()=>{PDFS.splice(+b.dataset.xp,1);pg()})};
  pg();
  const onPick=async inp=>{const fs=[...inp.files].slice(0,MAX-PICS.length-PDFS.length-wait);inp.value="";if(!fs.length)return;busy=true;wait+=fs.length;pg();
-   for(const f of fs){const isImg=/^image\//.test(f.type||"");try{if(!isImg){if(PDFS.length>=MAXP)throw new Error("many");PDFS.push(await readF(f))}else PICS.push(await shrink(f,800,120000))}catch(e){const m=e&&e.message;toast(m==="big"&&!isImg?"الملف أكبر من 3 ميجا":m==="many"?"الحد الأقصى 3 ملفات":m==="type"?"نوع الملف غير مسموح. المسموح: صور، PDF، إكسل، وورد":"أحد الملفات غير صالح",1)}wait--;pg()}busy=wait>0};
+   for(const f of fs){const isImg=/^image\//.test(f.type||"");try{if(!isImg){if(PDFS.length>=MAXP)throw new Error("many");PDFS.push(await readF(f))}else PICS.push(await shrink(f,800,120000))}catch(e){const m=e&&e.message;toast(m==="big"&&!isImg?"الملف أكبر من 20 ميجا":m==="many"?"الحد الأقصى 3 ملفات":m==="type"?"نوع الملف غير مسموح. المسموح: صور، PDF، إكسل، وورد":"أحد الملفات غير صالح",1)}wait--;pg()}busy=wait>0};
  g("pf").onchange=()=>onPick(g("pf"));g("pfc").onchange=()=>onPick(g("pfc"));
  g("p0").onclick=()=>{g("md").className="mdl";g("md").innerHTML=""};
  g("p1").onclick=async()=>{

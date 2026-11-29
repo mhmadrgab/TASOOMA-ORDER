@@ -14,10 +14,10 @@
 import {doc,getDoc,getDocs,collection,setDoc,deleteDoc} from "./fb.js";
 import {shrink} from "./cust.js";
 export const MAXI=10;
-export const FILE_MAX=3*1024*1024;// 3 ميجا: نفس الرقم في القواعد (file_max) وفي السيرفر (رابط السائق الخارجي)
+export const FILE_MAX=20*1024*1024;/* 📎 (v304) كان 3 ميجا */// 3 ميجا: نفس الرقم في القواعد (file_max) وفي السيرفر (رابط السائق الخارجي)
 export const PDF_MAX=FILE_MAX;
 // 📎 (v263) أوامر الشراء فقط: 15 ميجا للملف (محمد). القواعد نفس الرقم (file_max_po). باقي المرفقات 3 ميجا زي ما هي
-export const PO_FILE_MAX=15*1024*1024;
+export const PO_FILE_MAX=FILE_MAX;/* (v304) كل المرفقات 20 ميجا، وأوامر الشراء مثلها */
 export const fileMaxOf=col=>col==="poatt"?PO_FILE_MAX:FILE_MAX;
 export const mbText=n=>Math.round((+n||0)/1048576)+" ميجا";
 export const FILE_CH=900000;// حروف base64 في الجزء الواحد (من مضاعفات 4، فكل جزء base64 صالح وحده)
@@ -92,7 +92,7 @@ export function readPdf(f){
   r.readAsDataURL(f);
  });
 }
-export const fileErr=e=>{const m=e&&e.message;return m==="big"?"الملف أكبر من 3 ميجا، صغّره ثم أعد المحاولة":m==="type"?"نوع الملف غير مسموح. المسموح: صور، PDF، إكسل، وورد، باوربوينت، نص، ملف مضغوط":m==="notpdf"?"هذا الملف ليس PDF صالحاً":m==="empty"?"الملف فارغ":"تعذّر تجهيز الملف"};
+export const fileErr=e=>{const m=e&&e.message;return m==="big"?"الملف أكبر من 20 ميجا، صغّره ثم أعد المحاولة":m==="type"?"نوع الملف غير مسموح. المسموح: صور، PDF، إكسل، وورد، باوربوينت، نص، ملف مضغوط":m==="notpdf"?"هذا الملف ليس PDF صالحاً":m==="empty"?"الملف فارغ":"تعذّر تجهيز الملف"};
 // ---------- رفع وتنزيل الأجزاء ----------
 export function partsOf(b64){const a=[];for(let i=0;i<b64.length;i+=FILE_CH)a.push(b64.slice(i,i+FILE_CH));return a}
 // mk(j) = مستند الجزء رقم j (من 1). tries = عدد المحاولات لكل جزء (2 للمرفقات: الجزء يُعاد رفعه قبل كتابة الرأس؛ 1 للدردشة)

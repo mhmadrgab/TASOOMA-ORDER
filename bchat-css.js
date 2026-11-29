@@ -289,4 +289,20 @@ html.lite #bcpf .bpfc{animation:none}
 #bcpf .bpfe{margin-top:14px;text-align:start}#bcpf .bpfe label{font-size:12px;color:var(--mut)}
 #bcpf .bpfe input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field,#f2e9dd);color:var(--ink);margin-top:4px}
 #bcpf .bpfb+.bpfb{margin-top:10px}
+/* 😊🎨 (v304) الإيموجي والملصقات */
+.bcf button#bcemo{font-size:22px;line-height:1;padding:0}.bcf button#bcemo.on{color:var(--ink);background:var(--field,#f2e9dd);border-radius:50%}
+.bcep{flex:none;background:var(--card);border-top:1px solid var(--line);max-height:min(300px,42vh);display:flex;flex-direction:column}.bcep[hidden]{display:none}
+.bcept{display:flex;gap:6px;padding:8px 10px 4px;flex:none}.bcept button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 14px;background:var(--field,#f2e9dd);color:var(--mut);cursor:pointer}.bcept button.on{background:#2a1d2c;color:#e3c8dd}
+.bcepb{overflow-y:auto;padding:4px 8px 10px;overscroll-behavior:contain}
+.bcepg small{display:block;font-size:11.5px;color:var(--mut);margin:8px 4px 2px}.bcepg>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr))}
+.bcepg button{font-size:26px;line-height:1;border:0;background:none;border-radius:10px;padding:6px 0;cursor:pointer;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}.bcepg button:hover,.bcepg button:focus-visible{background:var(--field,#f2e9dd)}
+.bceps{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding-top:6px}.bceps button{border:0;background:none;padding:4px;cursor:pointer;border-radius:14px}.bceps button:hover,.bceps button:focus-visible{background:var(--field,#f2e9dd)}
+.bcsk{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:96px;min-height:96px;padding:10px 6px;border-radius:22px;background:linear-gradient(150deg,color-mix(in srgb,var(--sk,#8a5a83) 82%,#fff),var(--sk,#8a5a83));color:#fff;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.18);transform:rotate(-3deg);text-align:center;box-sizing:border-box}
+.bcsk b{font-size:34px;line-height:1;font-weight:400;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}.bcsk i{font-style:normal;font-size:13.5px;font-weight:800;line-height:1.25;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+.bcsk.unk{background:#9a8f80}
+.bcg.stk{background:transparent!important;box-shadow:none!important;padding:2px 0!important}.bcg.stk::before,.bcg.stk::after{display:none!important}.bcg.stk .bcsk{width:128px;min-height:128px}.bcg.stk .bcsk b{font-size:46px}.bcg.stk .bcsk i{font-size:15px}
+.bcg.stk small,.bcg.emo small{background:rgba(0,0,0,.35);color:#fff!important;border-radius:999px;padding:3px 7px!important;align-self:flex-end}.bcg.stk small .tk,.bcg.emo small .tk{color:#fff}
+.bcg.emo{background:transparent!important;box-shadow:none!important;padding:0 2px!important}.bcg.emo::before,.bcg.emo::after{display:none!important}.bcg.emo .bcx{font-size:46px;line-height:1.15;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+@supports not (color:color-mix(in srgb,red,blue)){.bcsk{background:var(--sk,#8a5a83)}}
+html.bc-kb .bcep{max-height:38vh}
 `;
