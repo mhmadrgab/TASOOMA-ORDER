@@ -1494,6 +1494,8 @@ html.lite .stk-ob,html.lite .stk-ob i{animation:none!important}html.lite .stk-or
 .stk-orb.lt .stk-kid{transform:scaleX(-1)}
 .stk-orb .bb{top:8px}.stk-orb.up .bb{bottom:18px}
 @media (max-width:640px){.stk-orb{width:42px;height:72px}.stk-kid.mini{height:72px}.stk-kid.big{height:160px}}
+.stk-kid .an{position:absolute;inset:0;display:none;background-repeat:no-repeat;background-position:0 0;pointer-events:none}
+.stk-kid.anim .an{display:block}.stk-kid.anim img{opacity:0}.stk-kid.anim .fx{animation:none}
 html.lite .stk-kid .fx,html.lite .stk-kid .sh,html.lite .stk-kid img.in{animation:none!important}
 @media (prefers-reduced-motion:reduce){.stk-kid .fx,.stk-kid .sh,.stk-kid img.in{animation:none!important}}
 .stk-rt{display:inline-block;font-size:12px;font-weight:700;color:#4f5d2a;background:#e8f1dc;border-radius:99px;padding:2px 9px;white-space:nowrap}
@@ -2557,9 +2559,20 @@ const aiOrbH=c=>`<span class="stk-ob${c?" "+c:""}" data-noico><i class="glw"></i
    والحركة كلها CSS هادية فوق الصورة (تنفّس، تلفّت، نطّة، ميل). لما المصمم يبعت حركات متحركة تتبدّل الصور بس. */
 const KIDP={idle:"02-idle",walk:"03-walk",search:"04-search",found:"05-found",confused:"06-confused",bye:"07-bye",yay:"08-celebrate",point:"09-point",sleep:"10-sleepy",think:"11-thinking",wave:"01-wave"};
 const kidSrc=p=>"theeb/theeb-"+(KIDP[p]||KIDP.idle)+".webp";
-let KIDPRE=false;function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}}
-const aiKid=(p,c)=>`<span class="stk-kid${c?" "+c:""}" data-kp="${p}" data-noico><i class="sh"></i><span class="fx"><img src="${kidSrc(p)}" alt="" draggable="false"></span></span>`;
-function kidPose(el,p){if(!el||el.dataset.kp===p)return;el.dataset.kp=p;const im=el.querySelector("img");if(!im)return;im.classList.remove("in");void im.offsetWidth;im.src=kidSrc(p);im.classList.add("in")}
+// (v308) الوضعيات اللي ليها حركة حقيقية (من فيديو): شبكة فريمات cols×rows، بتتلعب بـ fps. التانية صور ثابتة
+const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12}},KIDAL={};
+let KIDPRE=false;function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}
+ if(!aiCalm())for(const k in KIDA){const i=new Image();i.onload=()=>{KIDAL[k]=1;document.querySelectorAll('.stk-kid[data-kp="'+k+'"]').forEach(kidAnim)};i.src="theeb/theeb-"+KIDA[k].f+".webp"}}
+const kidAOk=p=>!!(KIDA[p]&&KIDAL[p]&&!aiCalm());
+const kidAH=p=>kidAOk(p)?` style="background-image:url(theeb/theeb-${KIDA[p].f}.webp);background-size:${KIDA[p].c*100}% ${KIDA[p].r*100}%"`:"";
+// يشغّل/يوقّف الشريط على عنصر حسب وضعيته الحالية
+function kidAnim(el){if(!el)return;const p=el.dataset.kp,a=el.querySelector(".an");if(!a)return;
+ if(kidAOk(p)){const A=KIDA[p];a.style.backgroundImage="url(theeb/theeb-"+A.f+".webp)";a.style.backgroundSize=(A.c*100)+"% "+(A.r*100)+"%";a.dataset.t0=String(performance.now());el.classList.add("anim");kidTick()}
+ else{el.classList.remove("anim");a.style.backgroundImage=""}}
+let KIDTI=0;function kidTick(){if(KIDTI)return;KIDTI=setInterval(()=>{const L=document.querySelectorAll(".stk-kid.anim");if(!L.length){clearInterval(KIDTI);KIDTI=0;return}if(document.hidden)return;const now=performance.now();
+ L.forEach(el=>{const A=KIDA[el.dataset.kp],a=el.querySelector(".an");if(!A||!a)return;const t0=+(a.dataset.t0||0),f=Math.floor((now-t0)*A.fps/1000)%A.n;a.style.backgroundPosition=((f%A.c)*100/(A.c-1))+"% "+(Math.floor(f/A.c)*100/(A.r-1))+"%"})},1000/12)}
+const aiKid=(p,c)=>`<span class="stk-kid${c?" "+c:""}${kidAOk(p)?" anim":""}" data-kp="${p}" data-noico><i class="sh"></i><span class="fx"><img src="${kidSrc(p)}" alt="" draggable="false"><i class="an"${kidAH(p)}></i></span></span>`;
+function kidPose(el,p){if(!el||el.dataset.kp===p)return;el.dataset.kp=p;const im=el.querySelector("img");if(!im)return;im.classList.remove("in");void im.offsetWidth;im.src=kidSrc(p);im.classList.add("in");kidAnim(el)}
 let KIDT=0,KIDS=0;const kidHero=()=>ROOT&&ROOT.querySelector(".stk-ai-hero .stk-kid.big");
 // وضعية مؤقتة ثم يرجع لوضعه (البحث لو الخانة فيها كلام، وإلا الوقوف)
 function kidFor(p,ms){const k=kidHero();if(!k)return;kidPose(k,p);clearTimeout(KIDT);KIDT=setTimeout(()=>{const k2=kidHero();if(k2)kidPose(k2,kidBase())},ms)}
@@ -2604,13 +2617,25 @@ function orbInit(){if(ORB||!orbOn()||!X)return;ORB=document.createElement("div")
  if(!hi)setTimeout(()=>{const h=new Date().getHours();orbSay((h<12?"صباح الخير":"مساء الخير")+"، أنا ذيب. اسألني ما تريد.")},2200)}
 let AITH=0;
 let AIAC=null;const aiSndOn=()=>{try{return localStorage.getItem("stk_snd")!=="0"}catch(e){return true}};
-function aiSnd(k){if(!aiSndOn())return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const t=AIAC.currentTime,L=k==="ok"?[[880,0,.18],[1318.5,.1,.3]]:k==="no"?[[330,0,.16],[247,.14,.3]]:[[523.25,0,.1],[783.99,.07,.2]],v=k==="ok"?.045:.07;
+function aiSnd(k){if(!aiSndOn())return;if(aiSnd2(k))return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const t=AIAC.currentTime,L=k==="ok"?[[880,0,.18],[1318.5,.1,.3]]:k==="no"?[[330,0,.16],[247,.14,.3]]:[[523.25,0,.1],[783.99,.07,.2]],v=k==="ok"?.045:.07;
  for(const x of L){const o=AIAC.createOscillator(),g=AIAC.createGain();o.type="sine";o.frequency.value=x[0];g.gain.setValueAtTime(.0001,t+x[1]);g.gain.exponentialRampToValueAtTime(v,t+x[1]+.015);g.gain.exponentialRampToValueAtTime(.0001,t+x[1]+x[2]);o.connect(g);g.connect(AIAC.destination);o.start(t+x[1]);o.stop(t+x[1]+x[2]+.04)}}catch(e){}}
+// (v308) 🔔 أصوات ذيب: نغمات «ماريمبا» دافية (موجة + نغمة عليا خفيفة بتخفت بسرعة) وقلب صفحة من ضوضاء مفلترة. الصوت واطي ومحترم زرار كتم الصوت
+function aiSnd2(k){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const C=AIAC,t=C.currentTime+.01,M=C.createGain();M.gain.value=.9;M.connect(C.destination);
+ const note=(f,at,len,vol)=>{for(const [m,v] of [[1,1],[4,.18],[2.01,.12]]){const o=C.createOscillator(),g=C.createGain();o.type="sine";o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(vol*v,t+at+.008);g.gain.exponentialRampToValueAtTime(.0001,t+at+len*(m>1?.35:1));o.connect(g);g.connect(M);o.start(t+at);o.stop(t+at+len+.05)}};
+ const flip=(at,vol)=>{const n=Math.floor(C.sampleRate*.22),b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.6);
+  const s=C.createBufferSource(),bp=C.createBiquadFilter(),g=C.createGain();s.buffer=b;bp.type="bandpass";bp.Q.value=1.1;bp.frequency.setValueAtTime(1400,t+at);bp.frequency.exponentialRampToValueAtTime(5200,t+at+.18);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(vol,t+at+.02);g.gain.exponentialRampToValueAtTime(.0001,t+at+.22);s.connect(bp);bp.connect(g);g.connect(M);s.start(t+at);s.stop(t+at+.24)};
+ if(k==="go"){flip(0,.11);note(784,.05,.18,.025)}
+ else if(k==="ok"){note(659.25,0,.55,.05);note(987.77,.11,.7,.045);note(1318.5,.22,.9,.03)}
+ else if(k==="no"){note(392,0,.35,.045);note(349.23,.16,.5,.04)}
+ else if(k==="hi"){note(1046.5,0,.35,.025);note(1318.5,.07,.35,.022);note(1568,.14,.5,.02)}
+ else if(k==="pop"){note(880,0,.18,.035);note(1174.66,.06,.25,.028)}
+ else return false;return true}catch(e){return false}}
 const aiOrbB=()=>`<button class="stk-ai-snd b2${orbOn()?" on":""}" type="button" data-sk="aiorb" data-noico title="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}" aria-label="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>${orbOn()?"":`<path d="M4 4l16 16"/>`}</svg></button>`;
 const aiSndB=()=>`<button class="stk-ai-snd" type="button" data-sk="aisnd" data-noico title="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}" aria-label="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${aiSndOn()?`<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>`:`<path d="M17 9l5 6M22 9l-5 6"/>`}</svg></button>`;
 
-const kidHeroP=()=>{if(!UI.kp){UI.kp="wave";kidPre();setTimeout(()=>{UI.kp="idle";const k=kidHero();if(k&&k.dataset.kp==="wave")kidPose(k,kidBase());kidNap()},2300)}return UI.kp==="wave"?"wave":kidBase()};
-const aiHero=()=>`<div class="stk-ai-hero">${UI.a?aiAv("","",askFailK(UI.a)==="q"?"confused":"found"):aiKid(kidHeroP(),"big")}<div><h2>ذيب<small>مساعد مخزون تاسومة</small></h2><p>اسألني عن أي صنف أو فرع أو مورد، بالقطع أو بالريال، ومعها الفترة إن أردت. أحسب الجواب مباشرة من ملفاتك المرفوعة، بلا تخمين.</p></div>${aiSndB()}${aiOrbB()}</div>`;
+const kidHeroP=()=>{if(!UI.kp){UI.kp="wave";kidPre();setTimeout(()=>aiSnd("hi"),350);setTimeout(()=>{UI.kp="idle";const k=kidHero();if(k&&k.dataset.kp==="wave")kidPose(k,kidBase());kidNap()},2300)}return UI.kp==="wave"?"wave":kidBase()};
+const aiHero=()=>{setTimeout(()=>{if(document.querySelector(".stk-kid.anim"))kidTick()},0);return aiHero0()};
+const aiHero0=()=>`<div class="stk-ai-hero">${UI.a?aiAv("","",askFailK(UI.a)==="q"?"confused":"found"):aiKid(kidHeroP(),"big")}<div><h2>ذيب<small>مساعد مخزون تاسومة</small></h2><p>اسألني عن أي صنف أو فرع أو مورد، بالقطع أو بالريال، ومعها الفترة إن أردت. أحسب الجواب مباشرة من ملفاتك المرفوعة، بلا تخمين.</p></div>${aiSndB()}${aiOrbB()}</div>`;
 const aiBox=()=>`<div class="stk-ai-box${UI.think?" go":UI.rev?(UI.a&&askFailK(UI.a)==="q"?" no":" lit"):""}"><span class="stk-ai-bg"></span><svg class="stk-ai-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.9 5.6c.4 1.2 1.3 2.1 2.5 2.5L22 12l-5.6 1.9c-1.2.4-2.1 1.3-2.5 2.5L12 22l-1.9-5.6c-.4-1.2-1.3-2.1-2.5-2.5L2 12l5.6-1.9c1.2-.4 2.1-1.3 2.5-2.5z"/></svg><input type="search" id="stk-ask" value="${E(UI.aq)}" placeholder="اسأل ذيب: كود، فرع، مورد، أو فترة" autocomplete="off" enterkeyhint="search" maxlength="200" aria-label="اسأل ذيب"><button class="stk-ai-send" type="button" data-sk="ask" data-noico><span>اسأل</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
 const aiSug=L=>L.length?`<div class="stk-ai-lbl">جرّب أن تسأل</div><div class="stk-ai-sug">${L.slice(0,9).map((x,i)=>`<button type="button" data-sk="ex" data-x="${E(x)}" data-notr><i>${i+1}</i><span>${E(x)}</span></button>`).join("")}</div>`:"";
 const aiMore=H=>`<div class="stk-ai-more">${H.length?`<div class="stk-chips"><i>آخر أسئلتك</i>${H.map(chip).join("")}</div>`:""}${lexBox()}</div>`;
@@ -3279,7 +3304,7 @@ function wire(){
  ROOT.addEventListener("focusin",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}kidNap()});
  ROOT.addEventListener("focusout",e=>{if(e.target&&e.target.id==="stk-ask")setTimeout(()=>{const k=kidHero(),a=document.activeElement;if(k&&!(a&&a.id==="stk-ask")&&k.dataset.kp!=="wave")kidPose(k,"idle")},150)});
  ROOT.addEventListener("input",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase());kidNap()}});
- ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","think","found","wave"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p="yay";kidFor(p,1900);kidNap()});
+ ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","think","found","wave"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p="yay";kidFor(p,1900);aiSnd("pop");kidNap()});
  ["pointermove","keydown","touchstart"].forEach(ev=>ROOT.addEventListener(ev,()=>{const k=kidHero();if(!k)return;if(k.dataset.kp==="sleep")kidFor("wave",1800);kidNap()},{passive:true}));
  ROOT.addEventListener("focusin",e=>{const t=e.target;if(PF&&t&&t.select&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")){PF=0;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)}});
  ROOT.addEventListener("input",e=>{const t=e.target;if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
