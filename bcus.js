@@ -40,7 +40,8 @@ const CSS=`
 #bcxm{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;background:rgba(20,12,20,.5);padding:16px}
 #bcxm.on{display:flex}#bcxm>div{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:min(460px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 #bcxm h3{margin:0 0 12px}#bcxm label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}#bcxm input,#bcxm select,#bcxm textarea{width:100%;box-sizing:border-box}
-#bcxm .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}#bcxm .pv{margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;display:block}
+#bcxm .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}#bcxm .bcx-srcs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}#bcxm .bcx-src{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 6px;border:1.5px dashed var(--line);border-radius:14px;cursor:pointer;font-size:13.5px;font-weight:700;text-align:center;margin:0;min-height:72px;justify-content:center;background:var(--field,#f2e9dd);color:var(--ink)}#bcxm .bcx-src b{font-size:22px;font-weight:400;line-height:1}#bcxm .bcx-src:active{transform:scale(.97)}#bcxm .bcx-pn{margin-top:8px;font-size:13px;color:#5d7a3a;font-weight:700;word-break:break-all}
+#bcxm .pv{margin-top:8px;max-width:100%;max-height:180px;border-radius:10px;display:block}
 @media (max-width:640px){.bcx-t{grid-template-columns:1fr 1fr}.bcx-l thead{display:none}.bcx-l,.bcx-l tbody,.bcx-l tr,.bcx-l td{display:block;width:100%;box-sizing:border-box}
  .bcx-l tr{border-bottom:1px solid var(--line);padding:6px 4px}.bcx-l td{border:0;padding:3px 8px}.bcx-l td.n{text-align:start}}
 @media print{.bcx .bcx-a,.bcx-h .b,.bcx-h .bt{display:none!important}}
@@ -133,7 +134,7 @@ function expForm(r){
  <label for="bcx-a">المبلغ (ريال)</label><input id="bcx-a" type="number" inputmode="decimal" min="0.01" step="0.01" value="${r?E(r.amt):""}" dir="ltr">
  <label for="bcx-d">التاريخ</label><input id="bcx-d" type="date" value="${E(r?r.dt:today())}" max="${today()}">
  <label for="bcx-n">ملاحظة (اختياري)</label><textarea id="bcx-n" rows="2" maxlength="300">${r?E(r.note||""):""}</textarea>
- ${r?"":`<label for="bcx-f">صورة الفاتورة (إجباري)</label><input id="bcx-f" type="file" accept="image/*"><img id="bcx-pv" class="pv" alt="" hidden>`}
+ ${r?"":`<label>صورة الفاتورة (إجباري)</label><div class="bcx-srcs"><label class="bcx-src" for="bcx-f1"><b>📷</b>الكاميرا</label><label class="bcx-src" for="bcx-f2"><b>🖼</b>الاستديو</label><label class="bcx-src" for="bcx-f3"><b>📁</b>الملفات</label></div><input id="bcx-f1" type="file" accept="image/*" capture="environment" hidden><input id="bcx-f2" type="file" accept="image/*" hidden><input id="bcx-f3" type="file" accept=".jpg,.jpeg,.png,.webp,.heic,.heif,image/jpeg,image/png,image/webp" hidden><div class="bcx-pn" id="bcx-pn" hidden></div><img id="bcx-pv" class="pv" alt="" hidden>`}
  <div class="row"><button type="button" class="b" data-bx="mx">إلغاء</button><button type="button" class="b p" data-bx="${r?"esave":"save"}" data-i="${r?E(r.id):""}">حفظ</button></div>`);
 }
 function giveForm(){
@@ -169,7 +170,7 @@ function csv(br,L){
 async function onClick(e){
  const t=e.target.closest&&e.target.closest("[data-bx]");if(!t||!X)return;if(!t.closest("#bcus,#bcxm,.bcx"))return;
  const a=t.dataset.bx,id=t.dataset.i,r=id?OPEN.get(id):null;
- if(a==="new"){expForm(null);return}
+ if(a==="new"){PICK=null;expForm(null);return}
  if(a==="mx"){closeM();return}
  if(a==="edit"&&r){expForm(r);return}
  if(a==="img"){const r0=r||(VIEW&&VIEW.L||[]).find(x=>x.id===id);if(!r0)return;
@@ -181,10 +182,10 @@ async function onClick(e){
  if(a==="vx"){VIEW=null;paint();return}
  if(a==="give"&&canAct()&&SEL){giveForm();return}
  if(BUSY)return;
- if(a==="save"){const f=readForm(true);if(!f)return;const fi=g("bcx-f")&&g("bcx-f").files&&g("bcx-f").files[0];if(!fi){X.toast("صورة الفاتورة إجبارية","er");return}
+ if(a==="save"){const f=readForm(true);if(!f)return;const fi=PICK;if(!fi){X.toast("صورة الفاتورة إجبارية","er");return}
   BUSY=true;t.disabled=true;try{const img=await shrink(fi),ref=doc(collection(X.db,"bled")),b=writeBatch(X.db);
    b.set(doc(X.db,"bledimg",ref.id),{img});b.set(ref,Object.assign({br:X.code,k:"out",amt:f.amt,dt:f.dt,cat:f.cat,img:1,by:{e:X.me.e,n:String(X.me.n||"").slice(0,60)},ts:Date.now(),st:"pend",o:1},f.note?{note:f.note}:{}));
-   await withTimeout(b.commit(),20000);closeM();X.toast("✅ سُجّل المصروف، بانتظار مراجعة المحاسب");pg(ref.id)}catch(x){BUSY=false;t.disabled=false;if(x&&/big|img/.test(x.message))X.toast("تعذّر تجهيز الصورة. جرّب صورة أخرى","er");else fail(x)}return}
+   await withTimeout(b.commit(),20000);PICK=null;closeM();X.toast("✅ سُجّل المصروف، بانتظار مراجعة المحاسب");pg(ref.id)}catch(x){BUSY=false;t.disabled=false;if(x&&/big|img/.test(x.message))X.toast("تعذّر تجهيز الصورة. جرّب صورة أخرى","er");else fail(x)}return}
  if(a==="esave"&&r){const f=readForm(true);if(!f)return;BUSY=true;t.disabled=true;
   try{await withTimeout(updateDoc(doc(X.db,"bled",id),{amt:f.amt,dt:f.dt,cat:f.cat,note:f.note}),15000);closeM();X.toast("✅ عُدّل")}catch(x){BUSY=false;t.disabled=false;fail(x)}return}
  if(a==="del"&&r){if(!confirm("حذف هذا المصروف؟"))return;BUSY=true;try{const b=writeBatch(X.db);b.delete(doc(X.db,"bled",id));b.delete(doc(X.db,"bledimg",id));await withTimeout(b.commit(),15000);X.toast("حُذف")}catch(x){fail(x)}BUSY=false;return}
@@ -203,9 +204,14 @@ async function onClick(e){
     L.slice(i,i+CH).forEach(r=>b.update(doc(X.db,"bled",r.id),{sid:sref.id,o:0}));await withTimeout(b.commit(),30000)}
    X.toast("🔒 أُقفلت الفترة ورُحّل الرصيد")}catch(x){fail(x)}BUSY=false;t.disabled=false;return}
 }
+let PICK=null;// صورة الفاتورة المختارة في نموذج المصروف
 function onChange(e){
  const t=e.target;if(!X||!t)return;
  if(t.id==="bcx-c"){const w=g("bcx-ow");if(w)w.hidden=t.value!=="أخرى";return}
- if(t.id==="bcx-f"){const f=t.files&&t.files[0],pv=g("bcx-pv");if(f&&pv){const u=URL.createObjectURL(f);pv.onload=()=>URL.revokeObjectURL(u);pv.src=u;pv.hidden=false}return}
+ // 📷 (v302) ثلاثة مصادر لصورة الفاتورة: الكاميرا / الاستديو / الملفات. آخر اختيار هو المعتمد (PICK)
+ if(/^bcx-f[123]$/.test(t.id||"")){const f=t.files&&t.files[0];t.value="";if(!f)return;
+  if(!/^image\//.test(f.type||"")&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||"")){X.toast("اختر صورة (JPG أو PNG). ملفات PDF غير مقبولة هنا","er");return}
+  PICK=f;const pv=g("bcx-pv"),pn=g("bcx-pn");if(pv){const u=URL.createObjectURL(f);pv.onload=()=>URL.revokeObjectURL(u);pv.onerror=()=>{URL.revokeObjectURL(u);pv.hidden=true};pv.src=u;pv.hidden=false}
+  if(pn){pn.textContent="✅ "+(t.id==="bcx-f1"?"صورة من الكاميرا":String(f.name||"صورة").slice(0,60));pn.hidden=false}return}
  if(t.matches&&t.matches("[data-bx-sel]")){SEL=t.value||"";VIEW=null;if(X.redraw)X.redraw()}
 }
