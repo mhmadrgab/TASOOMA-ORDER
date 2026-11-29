@@ -143,7 +143,7 @@ function convHtml(){
 const emptyTxt=()=>`<div class="bcnone"><b>💬</b>اختر من القائمة لتبدأ محادثة<br><small>🔒 محادثاتك خاصة بك، لا يراها أحد غيرك</small></div>`;
 function buildRoot(){
   const r=document.createElement("div");r.className="bcw"+(modal()?" one":"");
-  r.innerHTML=`<aside class="bcl"><div class="bclh"><div><b>المحادثات</b><small id="bcpend">${modal()?"":"🔒 كل محادثة خاصة بين طرفيها فقط"}</small></div>${X.canGroup?`<button class="bcng" data-bcng type="button" title="مجموعة جديدة">👥 مجموعة جديدة</button>`:""}${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div><div class="bcs"><input id="bcqs" type="search" placeholder="🔎 ابحث عن اسم أو فرع" autocomplete="off"><div class="bcfl">${(GRP[T()]||[]).filter(([k])=>!(T()==="w"&&k==="b"&&!X.canBr)).map(([k,l])=>`<button type="button" data-bcf="${k}" class="${FILT===k?"on":""}">${E(l)}</button>`).join("")}</div></div><div class="bcli"></div></aside><section class="bcv empty">${convHtml()}</section>`;
+  r.innerHTML=`<aside class="bcl"><div class="bclh"><div><b>المحادثات</b><small id="bcpend">${modal()?"":"🔒 كل محادثة خاصة بين طرفيها فقط"}</small></div>${X.canGroup?`<button class="bcng" data-bcng type="button" title="مجموعة جديدة">👥 مجموعة جديدة</button>`:""}${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div><button class="bcself" id="bcself" data-bcself type="button" aria-label="ملفي الشخصي"></button><div class="bcs"><input id="bcqs" type="search" placeholder="🔎 ابحث عن اسم أو فرع" autocomplete="off"><div class="bcfl">${(GRP[T()]||[]).filter(([k])=>!(T()==="w"&&k==="b"&&!X.canBr)).map(([k,l])=>`<button type="button" data-bcf="${k}" class="${FILT===k?"on":""}">${E(l)}</button>`).join("")}</div></div><div class="bcli"></div></aside><section class="bcv empty">${convHtml()}</section>`;
   wire(r);touchWire(r.querySelector("#bcms"));
   r.addEventListener("scroll",e=>{const t=e.target;if(t.id==="bcms"){SCR={...SCR,t:t.scrollTop,end:t.scrollHeight-t.scrollTop-t.clientHeight<90};paintDown()}else if(t.classList&&t.classList.contains("bcli"))SCR.l=t.scrollTop},true);
   r.querySelector("#bcms").innerHTML=modal()?"":emptyTxt();
@@ -173,6 +173,7 @@ function wire(el){
       let v=g("bciv");if(!v){v=document.createElement("div");v.id="bciv";v.addEventListener("click",e=>{if(e.target===v||e.target.closest("[data-ivx]"))v.className=""});document.body.appendChild(v)}
       v.className="on";v.innerHTML=`<div class="iv-t"><b>${E(g("bct")?g("bct").textContent:"")}</b><button data-ivx type="button" aria-label="إغلاق">✕</button></div><img src="${src}" alt="" style="width:min(320px,80vw);height:auto;border-radius:50%">`;return}
     if(t.closest("[data-file]"))return void viewFile(t.closest("[data-file]").dataset.file);
+    if(t.closest("[data-bcself]"))return void profOpen(X.me);
     if(t.closest("[data-bcng]"))return void groupForm(null);
     if(isG(CUR)&&t.closest(".bch")&&!t.closest("button"))return void groupInfo();
     if(t.closest("#bcmic"))return void startRec();
@@ -521,11 +522,21 @@ function profOpen(p){if(!X||!p||isG(p))return;
   let v=g("bcpf");if(!v){v=document.createElement("div");v.id="bcpf";document.body.appendChild(v);
     v.addEventListener("click",e=>{const t=e.target,q=v.dataset.p||"";
       if(t===v||t.closest("[data-pfx]")){v.className="";return}
+      if(t.closest("[data-pfsave]"))return void stSave();
+      if(t.closest("[data-pfx2]")){v.className="";return}// «حسابي» يفتح من مستمع prof.js (data-pfopen)
       if(t.closest("[data-pfimg]")){bigPhoto(ph(q),pname(q,cidFor(q)));return}
       if(t.closest("[data-pfmsg]")){v.className="";setCode(cidFor(q));if(ROOT)ROOT.classList.add("open");paintList();return}
       if(t.closest("[data-pfcall]")){v.className="";dispatchEvent(new CustomEvent("tz-call-start",{detail:{to:q,name:pname(q,cidFor(q))}}))}})}
   v.dataset.p=p;v.dataset.h="";v.className="on";profPaint()}
+// حفظ حالتي من داخل الدردشة (نفس مستند ava الذي يكتبه «حسابي»؛ الصورة تبقى كما هي)
+async function stSave(){const i=g("bpfst");if(!i||!X||T()!=="w")return;const em=pv(X.me),st=i.value.replace(/[<>]/g,"").trim().slice(0,80),p0=AVA[em]||"",had=!!STA[em];
+  try{if(!st&&!p0){if(had)await withTimeout(deleteDoc(doc(X.db,"ava",em)),15000)}else await withTimeout(setDoc(doc(X.db,"ava",em),{...(p0?{ph:p0}:{}),...(st?{st}:{}),ts:Date.now()}),15000);
+    if(st)STA[em]=st;else delete STA[em];i.blur();X.toast(st?"حُفظت حالتك":"أُزيلت الحالة");again0()}
+  catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر الحفظ. ربما لم تتحدّث القواعد بعد":FAIL_MSG[w]||"تعذّر الحفظ",true)}}
+const again0=()=>{paintList();paintHead();profPaint()};
 function profPaint(){const v=g("bcpf");if(!v||!X||v.className!=="on")return;const p=v.dataset.p||"";if(!p)return;
+  if(document.activeElement&&document.activeElement.id==="bpfst")return;// يكتب حالته الآن: لا نعيد الرسم
+  const self=p===X.me,canEd=self&&T()==="w";
   const cid=cidFor(p),n=pname(p,cid),t=p[0],d=t==="w"?DIR[pv(p)]:null,img=ph(p),st=stOf(p),pr=presTxt(p),on=!!pr&&presOf(p).on;
   const kind=t==="b"?"فرع":t==="d"?"سائق":t==="p"?(bpRole(pv(p))||"فرع"):(d?(d.k||(isM(p)?"الإدارة":"المستودع")):"لم يعد في المستودع");
   const h=`<div class="bpfc"><button class="bpfx" data-pfx type="button" aria-label="إغلاق">✕</button>
@@ -533,8 +544,10 @@ function profPaint(){const v=g("bcpf");if(!v||!X||v.className!=="on")return;cons
   <h3><bdi${t==="b"?' dir="ltr"':""} data-notr>${E(n)}</bdi>${vb(p)}</h3>
   ${isVf(p)?`<div class="bpfv">حساب موثّق · إدارة المنصة</div>`:""}
   <div class="bpfk">${E(kind)}</div>
-  ${st?`<div class="bpfs"><small>الحالة</small><span data-notr>${E(st)}</span></div>`:""}
+  ${canEd?`<div class="bpfe"><label for="bpfst">حالتك (تظهر لمن يراسلك)</label><input id="bpfst" type="text" maxlength="80" data-notr placeholder="مثلاً: متاح · في اجتماع · في إجازة حتى الأحد" value="${E(st)}"></div>`:st?`<div class="bpfs"><small>الحالة</small><span data-notr>${E(st)}</span></div>`:""}
+  ${self&&!canEd?`<div class="bpfp">هذه بطاقتك كما يراها الآخرون</div>`:""}
   ${pr?`<div class="bpfp${on?" on":""}">${on?"🟢 ":""}${E(pr)}</div>`:""}
+  ${canEd?`<div class="bpfb"><button data-pfsave type="button">حفظ الحالة</button>${g("pfme")?`<button data-pfopen data-pfx2 type="button">📷 تغيير الصورة</button>`:""}</div>`:""}
   <div class="bpfb">${p!==X.me&&cid!==CUR?`<button data-pfmsg type="button">💬 مراسلة</button>`:""}${p!==X.me&&window.__tzCall?`<button data-pfcall type="button">📞 مكالمة صوتية</button>`:""}</div></div>`;
   if(v.dataset.h!==h){v.innerHTML=h;v.dataset.h=h}}
 // ---------- الإرسال ----------
@@ -863,8 +876,11 @@ function people(){
   Object.values(SUMS).forEach(s=>add(s._peer));// محادثات مع ناس مابقوش في القايمة بتفضل ظاهرة
   return out;
 }
+function paintSelf(){const b=g("bcself");if(!b||!X)return;const n=pname(X.me),st=stOf(X.me),w=T()==="w";
+  const h=`${avHtml(X.me,n," sm")}<span class="nm"><b><bdi${T()==="b"?' dir="ltr"':""} data-notr>${E(n)}</bdi>${vb(X.me)}</b><small${st?" data-notr":""}>${st?E(st):w?"ملفي الشخصي · أضف صورة وحالة":"ملفي الشخصي"}</small></span><i aria-hidden="true">${IM.more}</i>`;
+  if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}}
 function paintList(){
-  if(!ROOT)return;const box=ROOT.querySelector(".bcli");if(!box)return;
+  paintSelf();if(!ROOT)return;const box=ROOT.querySelector(".bcli");if(!box)return;
   const rows=people().filter(p=>!FILT||kindOf(p)===FILT).map(p=>{
     const cid=cidFor(p),s=SUMS[cid],n=pname(p,cid),t=p[0],d=t==="w"?DIR[pv(p)]:null;
     const role=t==="g"?`${(s&&Array.isArray(s.ms)?s.ms.length:0)} عضو`:t==="p"?(bpRole(pv(p))||"لم يعد في الفرع"):t==="w"?(d?d.k||(isM(p)?"الإدارة":""):"لم يعد في المستودع"):t==="d"?(DDIR[pv(p)]?"سائق":"لم يعد موجوداً"):"";

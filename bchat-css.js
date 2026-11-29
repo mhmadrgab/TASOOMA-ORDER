@@ -282,4 +282,11 @@ html.lite .bcg.in,html.lite #bcam{animation:none}
 #bcpf .bpfb{display:flex;gap:10px;margin-top:18px}#bcpf .bpfb:empty{display:none}#bcpf .bpfb button{flex:1;font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 10px;min-height:46px;cursor:pointer;background:#2a1d2c;color:#e3c8dd}#bcpf .bpfb button+button{background:var(--field,#f2e9dd);color:var(--ink)}
 :where([data-theme=dark]) #bcpf .bpfb button{background:#b48aab;color:#2a1d2c}:where([data-theme=dark]) #bcpf .bpfb button+button{background:rgba(255,255,255,.1);color:var(--ink)}:where([data-theme=dark]) #bcpf .bpfp.on{color:#a9c77c}
 html.lite #bcpf .bpfc{animation:none}
+/* 👤 (v300) بروفايلي أعلى قائمة المحادثات + تعديل الحالة داخل البطاقة */
+.bcself{display:flex;align-items:center;gap:10px;width:auto;margin:8px 14px 0;padding:8px 10px;border:1px solid var(--line);border-radius:14px;background:var(--field,#f2e9dd);font:inherit;color:inherit;cursor:pointer;text-align:start;flex:none}
+.bcself:empty{display:none}.bcself .nm{flex:1;min-width:0}.bcself b{display:flex;align-items:center;font-size:14.5px;font-weight:800}.bcself b>bdi{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcself small{display:block;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bcself>i{flex:none;opacity:.5;display:grid}.bcself>i svg{width:18px;height:18px}
+#bcpf .bpfe{margin-top:14px;text-align:start}#bcpf .bpfe label{font-size:12px;color:var(--mut)}
+#bcpf .bpfe input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--field,#f2e9dd);color:var(--ink);margin-top:4px}
+#bcpf .bpfb+.bpfb{margin-top:10px}
 `;
