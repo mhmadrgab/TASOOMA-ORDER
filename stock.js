@@ -2560,7 +2560,7 @@ const aiOrbH=c=>`<span class="stk-ob${c?" "+c:""}" data-noico><i class="glw"></i
 const KIDP={idle:"02-idle",walk:"03-walk",search:"04-search",found:"05-found",confused:"06-confused",bye:"07-bye",yay:"08-celebrate",point:"09-point",sleep:"10-sleepy",think:"11-thinking",wave:"01-wave"};
 const kidSrc=p=>"theeb/theeb-"+(KIDP[p]||KIDP.idle)+".webp";
 // (v308) الوضعيات اللي ليها حركة حقيقية (من فيديو): شبكة فريمات cols×rows، بتتلعب بـ fps. التانية صور ثابتة
-const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12},idle:{f:"02-idle-anim",n:59,c:10,r:6,fps:12}},KIDAL={};
+const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12},idle:{f:"02-idle-anim",n:59,c:10,r:6,fps:12},walk:{f:"03-walk-anim",n:59,c:10,r:6,fps:12}},KIDAL={};
 let KIDPRE=false;function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}
  if(!aiCalm())for(const k in KIDA){const i=new Image();i.onload=()=>{KIDAL[k]=1;document.querySelectorAll('.stk-kid[data-kp="'+k+'"]').forEach(kidAnim)};i.src="theeb/theeb-"+KIDA[k].f+".webp"}}
 const kidAOk=p=>!!(KIDA[p]&&KIDAL[p]&&!aiCalm());
@@ -2620,16 +2620,18 @@ let AIAC=null;const aiSndOn=()=>{try{return localStorage.getItem("stk_snd")!=="0
 function aiSnd(k){if(!aiSndOn())return;if(aiSnd2(k))return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const t=AIAC.currentTime,L=k==="ok"?[[880,0,.18],[1318.5,.1,.3]]:k==="no"?[[330,0,.16],[247,.14,.3]]:[[523.25,0,.1],[783.99,.07,.2]],v=k==="ok"?.045:.07;
  for(const x of L){const o=AIAC.createOscillator(),g=AIAC.createGain();o.type="sine";o.frequency.value=x[0];g.gain.setValueAtTime(.0001,t+x[1]);g.gain.exponentialRampToValueAtTime(v,t+x[1]+.015);g.gain.exponentialRampToValueAtTime(.0001,t+x[1]+x[2]);o.connect(g);g.connect(AIAC.destination);o.start(t+x[1]);o.stop(t+x[1]+x[2]+.04)}}catch(e){}}
 // (v308) 🔔 أصوات ذيب: نغمات «ماريمبا» دافية (موجة + نغمة عليا خفيفة بتخفت بسرعة) وقلب صفحة من ضوضاء مفلترة. الصوت واطي ومحترم زرار كتم الصوت
-function aiSnd2(k){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const C=AIAC,t=C.currentTime+.01,M=C.createGain();M.gain.value=.9;M.connect(C.destination);
+function aiSnd2(k){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const C=AIAC,t=C.currentTime+.01,M=C.createGain(),K=C.createDynamicsCompressor();K.threshold.value=-14;K.knee.value=10;K.ratio.value=6;K.attack.value=.003;K.release.value=.2;M.gain.value=1;M.connect(K);K.connect(C.destination);
  const note=(f,at,len,vol)=>{for(const [m,v] of [[1,1],[4,.18],[2.01,.12]]){const o=C.createOscillator(),g=C.createGain();o.type="sine";o.frequency.value=f*m;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(vol*v,t+at+.008);g.gain.exponentialRampToValueAtTime(.0001,t+at+len*(m>1?.35:1));o.connect(g);g.connect(M);o.start(t+at);o.stop(t+at+len+.05)}};
  const flip=(at,vol)=>{const n=Math.floor(C.sampleRate*.22),b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.6);
   const s=C.createBufferSource(),bp=C.createBiquadFilter(),g=C.createGain();s.buffer=b;bp.type="bandpass";bp.Q.value=1.1;bp.frequency.setValueAtTime(1400,t+at);bp.frequency.exponentialRampToValueAtTime(5200,t+at+.18);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(vol,t+at+.02);g.gain.exponentialRampToValueAtTime(.0001,t+at+.22);s.connect(bp);bp.connect(g);g.connect(M);s.start(t+at);s.stop(t+at+.24)};
- if(k==="go"){flip(0,.11);note(784,.05,.18,.025)}
- else if(k==="ok"){note(659.25,0,.55,.05);note(987.77,.11,.7,.045);note(1318.5,.22,.9,.03)}
- else if(k==="no"){note(392,0,.35,.045);note(349.23,.16,.5,.04)}
- else if(k==="hi"){note(1046.5,0,.35,.025);note(1318.5,.07,.35,.022);note(1568,.14,.5,.02)}
- else if(k==="pop"){note(880,0,.18,.035);note(1174.66,.06,.25,.028)}
+ if(k==="go"){flip(0,.42);note(784,.05,.2,.13)}
+ else if(k==="ok"){note(659.25,0,.6,.24);note(987.77,.11,.75,.21);note(1318.5,.22,.95,.15)}
+ else if(k==="no"){note(392,0,.4,.22);note(349.23,.16,.55,.2)}
+ else if(k==="hi"){note(1046.5,0,.4,.13);note(1318.5,.07,.4,.12);note(1568,.14,.55,.11)}
+ else if(k==="pop"){note(880,0,.2,.17);note(1174.66,.06,.28,.14)}
  else return false;return true}catch(e){return false}}
+(function(){const u=()=>{try{if(!aiSndOn())return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const b=AIAC.createBuffer(1,1,22050),x=AIAC.createBufferSource();x.buffer=b;x.connect(AIAC.destination);x.start(0)}catch(e){}};
+ document.addEventListener("pointerdown",u,{once:true,capture:true});document.addEventListener("keydown",u,{once:true,capture:true})})();
 const aiOrbB=()=>`<button class="stk-ai-snd b2${orbOn()?" on":""}" type="button" data-sk="aiorb" data-noico title="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}" aria-label="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>${orbOn()?"":`<path d="M4 4l16 16"/>`}</svg></button>`;
 const aiSndB=()=>`<button class="stk-ai-snd" type="button" data-sk="aisnd" data-noico title="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}" aria-label="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${aiSndOn()?`<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>`:`<path d="M17 9l5 6M22 9l-5 6"/>`}</svg></button>`;
 
