@@ -276,9 +276,11 @@ function ui(){
 }
 const initial=s=>{const t=String(s||"").replace(/^[^0-9A-Za-z؀-ۿ]+/,"").trim(),m=/[A-Za-zء-ي]/.exec(t);return m?m[0].toUpperCase():t?t.slice(0,1):"?"};// (v235) «029-ALAJAWEED» ← A مش 0
 const kindOf=p=>{p=String(p||"");return p[0]==="b"?"فرع":p[0]==="d"?"سائق":"المستودع"};
+// ✅ (v299) علامة التوثيق بجوار اسم الطرف الآخر (من دليل الأسماء، لا مما يرسله المتصل)
+function vfTag(){const el=g("tzc-n");if(!el||!C)return;const p=String(C.to||""),h=p.slice(0,2)==="w-"&&window.__tzVf?window.__tzVf(p.slice(2)):"";if(h)el.insertAdjacentHTML("beforeend",h)}
 function paint(){
  if(!C)return;ui();const d=g("tzc");d.className="on"+(C.st==="ring"?" ring":"");g("tzcp").className="";
- g("tzc-n").textContent=C.name||"";g("tzc-av").textContent=initial(C.name);g("tzc-sub").textContent=kindOf(C.to);buttons();
+ g("tzc-n").textContent=C.name||"";vfTag();g("tzc-av").textContent=initial(C.name);g("tzc-sub").textContent=kindOf(C.to);buttons();
 }
 function status(t,dots){const el=g("tzc-st");if(el)el.innerHTML=t?`<span class="${dots?"dots":""}">${String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}</span>`:""}
 const btn=(a,cls,ic,lbl)=>`<button class="tzc-b ${cls}" type="button" data-tzc="${a}" aria-label="${lbl}"><span>${ic}</span><span>${lbl}</span></button>`;
@@ -457,7 +459,7 @@ function incoming(id,d,via){
  {const fr=String(d.fr||""),k=fr.slice(0,1),idp=fr.slice(2);
   if(k==="b"&&idp&&c.name.indexOf(idp)<0)c.name=(c.name+" · "+idp).slice(0,70);
   else if((k==="w"||k==="d"||k==="p")&&idp)getDoc(doc(X.db,k==="w"?"whdir":k==="p"?"bper":"ddir",idp)).then(s=>{if(C!==c||!s.exists())return;const sd=s.data()||{};const n=(String(sd.n||"").trim()+(k==="p"&&sd.br?" · فرع "+sd.br:"")).slice(0,70);/* (v216) الشخص: اسمه وفرعه من ملفه (المستودع يقرؤه) */
-   if(n&&n!==c.name){c.name=n;const el=g("tzc-n"),av=g("tzc-av"),pn=g("tzcp-n");if(el)el.textContent=n;if(av)av.textContent=initial(n);if(pn)pn.textContent=n}}).catch(()=>{})}
+   if(n&&n!==c.name){c.name=n;const el=g("tzc-n"),av=g("tzc-av"),pn=g("tzcp-n");if(el){el.textContent=n;vfTag()}if(av)av.textContent=initial(n);if(pn)pn.textContent=n}}).catch(()=>{})}
  const quiet=QUIET===id||(!!NAT()&&document.hidden);// التطبيق هو اللي بيرن (الصفحة في الخلفية): مانكررش الرنة
  if(QUIET===id)QUIET="";
  paint();status("مكالمة واردة",true);if(!quiet)tone("in");c.iv=setInterval(tick,500);

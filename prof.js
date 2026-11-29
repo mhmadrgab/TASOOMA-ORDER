@@ -14,6 +14,7 @@ const STYLE=`.pfa{border-radius:50%;object-fit:cover;flex:none;display:inline-bl
 #pfm input[type=text]{width:100%;font:inherit;font-size:15px;border-radius:12px;border:1.5px solid var(--line);background:var(--field,#f2e9dd);color:var(--ink);padding:9px 12px;margin-top:8px}
 #pfm label{display:block;text-align:start;font-size:13px;color:var(--mut);margin-top:10px}`;
 let X=null,AV={},ME=null,un=[],busy=false;
+let STM={};// 💬 (v299) الحالة التي كتبها كل شخص (ava.st)
 export const photo=em=>AV[String(em||"").toLowerCase()]||"";
 // صورة الشخص، ولو لا يوجد: أول حرف من اسمه
 export function avatar(em,name,sz){
@@ -88,6 +89,8 @@ function paint(){
   ${own?`<label for="pfn">اسمك (يظهر للفروع في الدردشة)</label><input id="pfn" type="text" maxlength="60" value="${E(ME&&ME.n||n)}">
   <label for="pfk">كنيتك (تظهر بجانب اسمك)</label><input id="pfk" type="text" maxlength="40" placeholder="مثلاً: المدير العام" value="${E(ME&&ME.k||"")}">`
   :`<p class="off" style="margin:12px 0 0">يحدد الأدمن الاسم والكنية.</p>`}
+  <label for="pfst">حالتك (تظهر في بطاقتك لمن يراسلك)</label><input id="pfst" type="text" maxlength="80" data-notr placeholder="مثلاً: متاح · في اجتماع · في إجازة حتى الأحد" value="${E(STM[String(X.me).toLowerCase()]||"")}">
+  <div class="row"><button class="bt g" data-pf="st" type="button">حفظ الحالة</button></div>
   <input id="pff" type="file" accept="image/*" hidden>
   <div class="row"><button class="bt p" data-pf="up" type="button" ${busy?"disabled":""}>${busy?"⏳ جارٍ الرفع...":photo(X.me)?"📷 غيّر الصورة":"📷 ارفع صورتك"}</button>${photo(X.me)?`<button class="bt" data-pf="rm" type="button">🗑 إزالة الصورة</button>`:""}</div>
   <div class="row">${own?`<button class="bt g" data-pf="save" type="button">حفظ الاسم والكنية</button>`:""}<button class="bt" data-pwself type="button">🔑 تغيير كلمة المرور</button><button class="bt" data-pf="x" type="button">إغلاق</button></div></div>`;
@@ -100,7 +103,11 @@ async function click(e){
   if(a==="x"){m.className="";return}
   if(a==="up"){document.getElementById("pff").click();return}
   try{
-    if(a==="rm"&&confirm("هل تريد إزالة صورتك؟")){await deleteDoc(doc(X.db,"ava",X.me));X.toast("أُزيلت الصورة")}
+    const st0=STM[String(X.me).toLowerCase()]||"";
+    if(a==="rm"&&confirm("هل تريد إزالة صورتك؟")){if(st0)await setDoc(doc(X.db,"ava",X.me),{st:st0,ts:Date.now()});else await deleteDoc(doc(X.db,"ava",X.me));X.toast("أُزيلت الصورة")}
+    if(a==="st"){const st=document.getElementById("pfst").value.replace(/[<>]/g,"").trim().slice(0,80),p0=photo(X.me);
+      if(!st&&!p0){if(st0)await deleteDoc(doc(X.db,"ava",X.me))}else await setDoc(doc(X.db,"ava",X.me),{...(p0?{ph:p0}:{}),...(st?{st}:{}),ts:Date.now()});
+      X.toast(st?"حُفظت حالتك":"أُزيلت الحالة")}
     if(a==="save"&&X.owner){
       const n=document.getElementById("pfn").value.trim().slice(0,60),k=document.getElementById("pfk").value.trim().slice(0,40);
       if(!n)return void X.toast("اكتب اسمك");
@@ -114,7 +121,7 @@ async function pick(e){
   let ph;try{ph=await cropOpen(f)}catch(x){return void X.toast("تعذر فتح الصورة، جرّب صورة أخرى")}
   if(!ph)return;
   busy=true;paint();
-  try{if(ph.length>78000)throw new Error("big");await setDoc(doc(X.db,"ava",X.me),{ph,ts:Date.now()});X.toast("✅ رُفعت صورتك")}
+  try{if(ph.length>78000)throw new Error("big");const st1=STM[String(X.me).toLowerCase()]||"";await setDoc(doc(X.db,"ava",X.me),{ph,ts:Date.now(),...(st1?{st:st1}:{})});X.toast("✅ رُفعت صورتك")}
   catch(x){X.toast(x&&x.message==="big"?"الصورة كبيرة، جرّب صورة أخرى":"تعذر رفع الصورة: "+(x&&x.code||x&&x.message))}
   busy=false;paint();
 }
@@ -122,7 +129,7 @@ export function initProf(ctx){
   stopProf();X=ctx;
   if(!document.getElementById("pf-css")){const s=document.createElement("style");s.id="pf-css";s.textContent=STYLE+CSTYLE;document.head.appendChild(s)}
   if(!window.__pfc){window.__pfc=1;document.addEventListener("click",click);document.addEventListener("change",pick)}
-  un.push(onSnapshot(collection(X.db,"ava"),sn=>{AV={};sn.docs.forEach(d=>{const p=d.data().ph;if(typeof p==="string"&&/^data:image\/jpeg;base64,/.test(p))AV[d.id]=p});paint();X.redraw()},()=>{}));
+  un.push(onSnapshot(collection(X.db,"ava"),sn=>{AV={};STM={};sn.docs.forEach(d=>{const p=d.data().ph,s0=d.data().st;if(typeof p==="string"&&/^data:image\/jpeg;base64,/.test(p))AV[d.id]=p;if(typeof s0==="string"&&s0.trim())STM[d.id]=s0.trim().slice(0,80)});if(!document.getElementById("pfst")||document.activeElement!==document.getElementById("pfst"))paint();X.redraw()},()=>{}));
   if(X.owner||X.readMe)un.push(onSnapshot(doc(X.db,"meta","me"),d=>{ME=d.exists()?d.data():{};if(X.onMe)X.onMe(ME);paint()},()=>{}));
 }
 export function stopProf(){un.forEach(f=>f());un=[];AV={};ME=null;X=null;const m=document.getElementById("pfm");if(m)m.remove()}

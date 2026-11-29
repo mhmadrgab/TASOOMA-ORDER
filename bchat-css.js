@@ -264,4 +264,22 @@ html[dir="ltr"] .bcback{transform:scaleX(-1)}
 @media print{#bcfab,#bcm,#bcme,.bcrqb{display:none!important}}
 @media (prefers-reduced-motion:reduce){.bcg,.bcg.in,.bcg.bchl,#bcfab.nw,#bcam,.bcrb{animation:none}.bcg{transition:none}}
 html.lite .bcg.in,html.lite #bcam{animation:none}
+/* ✅ (v299) علامة التوثيق + 👤 بطاقة الشخص */
+.tzvf{width:1.05em;height:1.05em;flex:none;display:inline-block;vertical-align:-.18em;margin-inline-start:4px}
+.av.xl{width:132px;height:132px;font-size:54px}img.av.xl{object-fit:cover}
+.bcr .avw,.bch>#bcav,.bch>div{cursor:pointer}
+.bch b{display:flex;align-items:center}.bch b>bdi{min-width:0;overflow:hidden;text-overflow:ellipsis}.bcr .nm b>bdi{min-width:0}
+@media (max-width:480px){.bch{gap:6px;padding-inline:8px}}
+#bcpf{display:none;position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:16px}#bcpf.on{display:flex}
+#bcpf .bpfc{position:relative;width:100%;max-width:360px;background:var(--card);color:var(--ink);border-radius:24px;padding:30px 22px 20px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.4);animation:bc-am .22s cubic-bezier(.2,.9,.25,1.12) both}
+#bcpf .bpfx{position:absolute;top:12px;inset-inline-end:12px;width:38px;height:38px;border-radius:50%;border:0;background:var(--field,#f2e9dd);color:var(--ink);font:inherit;cursor:pointer}
+#bcpf .bpfa{border:0;background:none;padding:0;border-radius:50%;cursor:default;display:inline-block;line-height:0}#bcpf .bpfa.has{cursor:zoom-in}#bcpf .bpfa:disabled{opacity:1}
+#bcpf h3{margin:14px 0 2px;font-size:21px;line-height:1.4;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+#bcpf .bpfv{font-size:12.5px;color:#1d9bf0;font-weight:700}
+#bcpf .bpfk{font-size:14px;color:var(--mut);margin-top:2px}
+#bcpf .bpfs{margin:14px 0 0;padding:10px 14px;border-radius:14px;background:var(--field,#f2e9dd);text-align:start;line-height:1.6}#bcpf .bpfs small{display:block;font-size:11.5px;color:var(--mut)}#bcpf .bpfs span{font-size:15px;word-break:break-word}
+#bcpf .bpfp{margin-top:10px;font-size:13px;color:var(--mut)}#bcpf .bpfp.on{color:#5d7a3a;font-weight:700}
+#bcpf .bpfb{display:flex;gap:10px;margin-top:18px}#bcpf .bpfb:empty{display:none}#bcpf .bpfb button{flex:1;font:inherit;font-weight:800;border:0;border-radius:14px;padding:12px 10px;min-height:46px;cursor:pointer;background:#2a1d2c;color:#e3c8dd}#bcpf .bpfb button+button{background:var(--field,#f2e9dd);color:var(--ink)}
+:where([data-theme=dark]) #bcpf .bpfb button{background:#b48aab;color:#2a1d2c}:where([data-theme=dark]) #bcpf .bpfb button+button{background:rgba(255,255,255,.1);color:var(--ink)}:where([data-theme=dark]) #bcpf .bpfp.on{color:#a9c77c}
+html.lite #bcpf .bpfc{animation:none}
 `;

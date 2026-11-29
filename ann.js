@@ -4,6 +4,7 @@
 import {collection,doc,addDoc,setDoc,getDoc,getDocs,deleteDoc,onSnapshot,query,orderBy,limit,withTimeout,failReason,FAIL_MSG,annPush} from "./fb.js";
 import {zoomGallery} from "./zoom.js";
 const g=id=>document.getElementById(id);
+const VF=e=>window.__tzVf?window.__tzVf(e):"";// ✅ (v299) علامة التوثيق بجوار اسم صاحب التعميم
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const N=x=>Number.isFinite(+x)?+x:0;
 const LS="ann_seen";
@@ -206,7 +207,7 @@ function showPop(){
   if(!a){if(m)m.className="";return}
   if(!m){m=document.createElement("div");m.id="annp";document.body.appendChild(m)}
   const fresh=m.dataset.id!==a.id;m.dataset.id=a.id;m.className="on";
-  m.innerHTML=`<div class="annk annpk${fresh?" pop":""}"><div class="annh"><span style="font-size:30px">📢</span><div><b>تعميم من الإدارة</b><small>${E(a.n||"الإدارة")} · ${when(a.ts)}</small></div><button type="button" data-annpx aria-label="إغلاق">✕</button></div>
+  m.innerHTML=`<div class="annk annpk${fresh?" pop":""}"><div class="annh"><span style="font-size:30px">📢</span><div><b>تعميم من الإدارة</b><small>${E(a.n||"الإدارة")}${VF(a.by)} · ${when(a.ts)}</small></div><button type="button" data-annpx aria-label="إغلاق">✕</button></div>
   <div class="annpb">${bodyOf(a)}${Q.length>1?`<div class="annpn">يوجد ${Q.length-1} تعميم آخر بعد هذا</div>`:""}</div></div>`;
   if(a.img){fillImg(a.id,"f");if(icOf(a)>1)fillMore(a)}// الفرع بيشوف الصورة الأصلية على طول
 }
@@ -238,7 +239,7 @@ function paint(){
    ${VO?`<div class="annvop"><span>🎤</span><audio controls src="${VO.a}"></audio><button type="button" data-annvrm aria-label="حذف التسجيل">✕</button></div>`:""}
    <input id="annf" type="file" accept="image/*" multiple hidden>
    <div class="row">${PICS.length+PBUSY<PMAX?`<button type="button" class="pic" data-annpic ${PBUSY?"disabled":""}>📷 ${PICS.length?"إضافة صورة أخرى":"إضافة صور"}</button>`:""}<button type="button" class="pic${REC?" rec":""}" data-annrec>${REC?`⏹ إيقاف التسجيل <small>${fmtS((Date.now()-REC.t0)/1000)} / ${fmtS(MAXS)}</small>`:`🎤 ${VO?"إعادة التسجيل":"تسجيل صوت"}`}</button><small>سيصل إشعار فوري لكل الفروع والمستودع</small><button type="button" data-anns ${REC?"disabled":""}>📢 إرسال للجميع</button></div></div>`:""}
-  <div class="annl">${A.length?A.map(a=>`<div class="anni${N(a.ts)>s&&a.by!==X.email?" nw":""}"><div class="hd2"><b>${E(a.n||"الإدارة")}</b><span>· ${when(a.ts)}</span></div>${bodyOf(a)}
+  <div class="annl">${A.length?A.map(a=>`<div class="anni${N(a.ts)>s&&a.by!==X.email?" nw":""}"><div class="hd2"><b>${E(a.n||"الإدارة")}${VF(a.by)}</b><span>· ${when(a.ts)}</span></div>${bodyOf(a)}
    ${X.canPost?`<div class="rdrow"><span class="rd" data-annr="${E(a.id)}">👁 ${CNT[a.id]!=null?`قرأه ${CNT[a.id].n}`:"من قرأه؟"}</span><button type="button" class="anndel" data-anndel="${E(a.id)}">🗑 حذف</button></div>${CNT[a.id]&&CNT[a.id].open?`<div class="annrd">${CNT[a.id].names.map(E).join(" · ")||"لا أحد بعد"}</div>`:""}`:""}</div>`).join(""):`<div class="anne">📭<br>لا توجد تعميمات بعد</div>`}</div></div>`;
   const t=g("annt");if(t&&keep)t.value=keep;fitBg();if(t&&foc){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}
   A.forEach(a=>{if(a.img){fillImg(a.id,"t");if(icOf(a)>1)fillMore(a)}});// المصغّرة بس في القايمة (الأصلية لما يضغط)

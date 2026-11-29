@@ -108,6 +108,12 @@ function pname(p,c){const t=p[0],v=pv(p),s=c&&SUMS[c];
   const d=DIR[v];return (d&&d.n)||(s&&(s.whn||(s.nm&&s.nm[p])))||v.split("@")[0]}
 const pk=p=>p[0]==="w"?((DIR[pv(p)]||{}).k||""):"";
 const ph=p=>p&&p[0]==="w"?AVA[pv(p)]||"":"";
+// ✅ (v299) حساب موثّق: الأدمن ومالك النظام فقط (whdir.vf، والقواعد ترفض كتابته لغيرهما). STA = الحالة التي كتبها كل شخص (ava.st)
+let STA={};
+const VFSVG=`<svg class="tzvf" viewBox="0 0 24 24" role="img" aria-label="حساب موثّق"><title>حساب موثّق</title><path fill="#1d9bf0" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg>`;
+const isVf=p=>!!p&&p[0]==="w"&&!!(DIR[pv(p)]&&DIR[pv(p)].vf===true);
+const vb=p=>isVf(p)?VFSVG:"";
+const stOf=p=>p&&p[0]==="w"?String(STA[pv(p)]||""):"";
 // لا يزال ماقريتش كام في المحادثة دي
 function unreadOf(s){if(!s)return 0;
   if(s._g){const u=N((s.u||{})[gk(X.me)]);return u||(s.last&&s.last.by!==X.me&&N(s.last.ts)>N((s.r||{})[gk(X.me)])?1:0)}
@@ -161,6 +167,8 @@ function wire(el){
     if(t.closest("#bcpic")){const f=g("bcfile");if(f){f.value="";f.click()}return}
     if(t.closest("[data-img]"))return void viewImg(t.closest("[data-img]").dataset.img);
     // (v177) الضغط على صورة الشخص في رأس المحادثة يعرضها كبيرة
+    if(CUR&&!isG(CUR)&&t.closest(".bch")&&!t.closest("button"))return void profOpen(peerOf(CUR));
+    {const a0=t.closest(".bcr .avw"),r0=a0&&a0.closest("[data-bcc]");if(r0&&!isG(r0.dataset.bcc))return void profOpen(r0.dataset.bcc)}
     if(t.closest("#bcav img.av")){const src=t.closest("#bcav img.av").getAttribute("src")||"";if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src))return;
       let v=g("bciv");if(!v){v=document.createElement("div");v.id="bciv";v.addEventListener("click",e=>{if(e.target===v||e.target.closest("[data-ivx]"))v.className=""});document.body.appendChild(v)}
       v.className="on";v.innerHTML=`<div class="iv-t"><b>${E(g("bct")?g("bct").textContent:"")}</b><button data-ivx type="button" aria-label="إغلاق">✕</button></div><img src="${src}" alt="" style="width:min(320px,80vw);height:auto;border-radius:50%">`;return}
@@ -214,13 +222,13 @@ function paintHead(){
     g("bct").innerHTML=`<bdi>${E(n)}</bdi>`;
     paintPin();const ty=typingTxt();g("bcsub").innerHTML=ty||`👥 ${ms.length} عضو · اضغط لعرض الأعضاء`;
     if(av)av.innerHTML=avHtml(CUR,n," sm");return}
-  g("bct").innerHTML=`<bdi${p[0]==="b"?' dir="ltr"':""}>${E(n)}</bdi>`;
+  g("bct").innerHTML=`<bdi${p[0]==="b"?' dir="ltr"':""}>${E(n)}</bdi>${vb(p)}`;
   const kind=p[0]==="d"?"سائق":p[0]==="b"?"فرع":p[0]==="p"?(bpRole(pv(p))||"فرع"):"";
   // 🟢 متصل الآن / آخر ظهور (لو مفيش معلومة: "محادثة خاصة" زي الأول)
   const pr=presTxt(p),on=pr&&presOf(p).on;
   const ty=typingTxt();paintPin();
   if(ty){g("bcsub").innerHTML=ty;if(av)av.innerHTML=avHtml(p,n," sm");return}
-  g("bcsub").innerHTML=`${k?E(k)+" · ":kind?E(kind)+" · ":""}${pr?`<span class="${on?"bcpr":""}">${on?"🟢 ":""}${E(pr)}</span>`:`${IC.lock} محادثة خاصة بينكما فقط`}`;
+  g("bcsub").innerHTML=`${k?E(k)+" · ":kind?E(kind)+" · ":""}${pr?`<span class="${on?"bcpr":""}">${on?"🟢 ":""}${E(pr)}</span>`:(stOf(p)?`<span data-notr>${E(stOf(p))}</span>`:`${IC.lock} محادثة خاصة بينكما فقط`)}`;
   if(av)av.innerHTML=avHtml(p,n," sm");
 }
 function paintCtx(){const b=g("bcrq");if(!b)return;const c=CUR&&CTX[CUR];b.hidden=!c;if(c)b.innerHTML=`<span>📦 بخصوص طلب <bdi dir="ltr">${E(c.no)}</bdi></span><button data-bcrqx type="button" aria-label="أزل">✕</button>`}
@@ -258,7 +266,7 @@ function listen(my){
 // قُرئت إمتى: لو نفس يوم الإرسال الساعة بس، غير كده اليوم أيضاً
 const rdAt=(rd,ts)=>new Date(N(rd)).toDateString()===new Date(N(ts)).toDateString()?hm(rd):when(rd)+" "+hm(rd);
 function whoHtml(ap,m){
-  if(ap[0]==="w"){const img=ph(ap),k=pk(ap),n=(DIR[pv(ap)]&&DIR[pv(ap)].n)||m.n||"المستودع";return `${img?`<img src="${img}" alt="">`:""}${E(n)}${k?` · ${E(k)}`:""}`}
+  if(ap[0]==="w"){const img=ph(ap),k=pk(ap),n=(DIR[pv(ap)]&&DIR[pv(ap)].n)||m.n||"المستودع";return `${img?`<img src="${img}" alt="">`:""}${E(n)}${vb(ap)}${k?` · ${E(k)}`:""}`}
   if(ap[0]==="b")return `${m.n?E(m.n)+" · ":""}فرع <bdi dir="ltr">${E(X.brn(pv(ap))||pv(ap))}</bdi>`;
   return `🚚 ${E(m.n||pname(ap))}`;
 }
@@ -505,6 +513,30 @@ function markRead(){
   b.commit().catch(()=>{}).finally(()=>{marking=false});
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)markRead()});
+// ---------- 👤 (v299) بطاقة الشخص: الصورة كبيرة، الاسم والتوثيق، الصفة، الحالة، آخر ظهور، مراسلة ومكالمة ----------
+function bigPhoto(src,title){if(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(src||""))return;
+  let v=g("bciv");if(!v){v=document.createElement("div");v.id="bciv";v.addEventListener("click",e=>{if(e.target===v||e.target.closest("[data-ivx]"))v.className=""});document.body.appendChild(v)}
+  v.className="on";v.innerHTML=`<div class="iv-t"><b data-notr>${E(title||"")}</b><button data-ivx type="button" aria-label="إغلاق">✕</button></div><img src="${src}" alt="" style="width:min(420px,88vw);height:auto;border-radius:50%">`}
+function profOpen(p){if(!X||!p||isG(p))return;
+  let v=g("bcpf");if(!v){v=document.createElement("div");v.id="bcpf";document.body.appendChild(v);
+    v.addEventListener("click",e=>{const t=e.target,q=v.dataset.p||"";
+      if(t===v||t.closest("[data-pfx]")){v.className="";return}
+      if(t.closest("[data-pfimg]")){bigPhoto(ph(q),pname(q,cidFor(q)));return}
+      if(t.closest("[data-pfmsg]")){v.className="";setCode(cidFor(q));if(ROOT)ROOT.classList.add("open");paintList();return}
+      if(t.closest("[data-pfcall]")){v.className="";dispatchEvent(new CustomEvent("tz-call-start",{detail:{to:q,name:pname(q,cidFor(q))}}))}})}
+  v.dataset.p=p;v.dataset.h="";v.className="on";profPaint()}
+function profPaint(){const v=g("bcpf");if(!v||!X||v.className!=="on")return;const p=v.dataset.p||"";if(!p)return;
+  const cid=cidFor(p),n=pname(p,cid),t=p[0],d=t==="w"?DIR[pv(p)]:null,img=ph(p),st=stOf(p),pr=presTxt(p),on=!!pr&&presOf(p).on;
+  const kind=t==="b"?"فرع":t==="d"?"سائق":t==="p"?(bpRole(pv(p))||"فرع"):(d?(d.k||(isM(p)?"الإدارة":"المستودع")):"لم يعد في المستودع");
+  const h=`<div class="bpfc"><button class="bpfx" data-pfx type="button" aria-label="إغلاق">✕</button>
+  <button class="bpfa${img?" has":""}" data-pfimg type="button" aria-label="عرض الصورة"${img?"":" disabled"}>${avHtml(p,n," xl")}</button>
+  <h3><bdi${t==="b"?' dir="ltr"':""} data-notr>${E(n)}</bdi>${vb(p)}</h3>
+  ${isVf(p)?`<div class="bpfv">حساب موثّق · إدارة المنصة</div>`:""}
+  <div class="bpfk">${E(kind)}</div>
+  ${st?`<div class="bpfs"><small>الحالة</small><span data-notr>${E(st)}</span></div>`:""}
+  ${pr?`<div class="bpfp${on?" on":""}">${on?"🟢 ":""}${E(pr)}</div>`:""}
+  <div class="bpfb">${p!==X.me&&cid!==CUR?`<button data-pfmsg type="button">💬 مراسلة</button>`:""}${p!==X.me&&window.__tzCall?`<button data-pfcall type="button">📞 مكالمة صوتية</button>`:""}</div></div>`;
+  if(v.dataset.h!==h){v.innerHTML=h;v.dataset.h=h}}
 // ---------- الإرسال ----------
 function write(cid,m,a,full,mid,pre){
   // mid = رقم رسالة محجوز مسبقاً (ملف مقسوم: أجزاؤه fil/{mid}_{k} رُفعت قبل الرسالة)
@@ -845,8 +877,8 @@ function paintList(){
     const seen=my&&x.s?(x.s._g?false:x.s._old?(T()==="b"?N(x.s.rw)>=N(l.ts):N(x.s.rb)>=N(l.ts)):N(x.s["r"+(1-x.s.ps.indexOf(X.me))])>=N(l.ts)):false;
     // الجروب: اسم اللي كتب قبل الرسالة
     const gw=x.s&&x.s._g&&l&&!my&&l.n?`<b class="gwho">${E(String(l.n).split(" ")[0])}:</b> `:"";
-    const pvw=l?`${my?tick(seen):""}${gw}${l.v?"🎤 ":""}<span data-notr>${E(l.v?String(l.t).replace(/^🎤\s*/,""):l.t)}</span>`:`<span>${E("ابدأ محادثة")}</span>`;
-    return {k:"r:"+x.p,h:`<button class="bcr${x.cid===CUR?" on":""}${x.u?" nw":""}" data-bcc="${E(x.p)}" type="button"><span class="avw">${avHtml(x.p,x.n)}${x.p[0]!=="g"&&presOf(x.p)&&presOf(x.p).on?'<i class="bcon" title="متصل الآن"></i>':""}</span><span class="nm"><b><bdi${x.p[0]==="b"?' dir="ltr"':""}>${E(x.n)}</bdi>${x.role?`<u>${E(x.role)}</u>`:""}</b><small>${pvw}</small></span><span class="mt"><small>${l?when(l.ts):""}</small>${x.u?`<i>${x.u}</i>`:""}</span></button>`}});
+    const pvw=l?`${my?tick(seen):""}${gw}${l.v?"🎤 ":""}<span data-notr>${E(l.v?String(l.t).replace(/^🎤\s*/,""):l.t)}</span>`:(stOf(x.p)?`<span data-notr>${E(stOf(x.p))}</span>`:`<span>${E("ابدأ محادثة")}</span>`);
+    return {k:"r:"+x.p,h:`<button class="bcr${x.cid===CUR?" on":""}${x.u?" nw":""}" data-bcc="${E(x.p)}" type="button"><span class="avw">${avHtml(x.p,x.n)}${x.p[0]!=="g"&&presOf(x.p)&&presOf(x.p).on?'<i class="bcon" title="متصل الآن"></i>':""}</span><span class="nm"><b><bdi${x.p[0]==="b"?' dir="ltr"':""}>${E(x.n)}</bdi>${vb(x.p)}${x.role?`<u>${E(x.role)}</u>`:""}</b><small>${pvw}</small></span><span class="mt"><small>${l?when(l.ts):""}</small>${x.u?`<i>${x.u}</i>`:""}</span></button>`}});
   if(!LI.length)LI.push({k:"none:"+(Q?1:0),h:`<div class="bcnone"><b>🔎</b>${Q?"لا توجد نتائج بهذا الاسم":"لا يوجد أحد هنا بعد"}</div>`});
   patch(box,LI,LC);
 }
@@ -905,7 +937,9 @@ export function initBChat(ctx){
   const party=ctx.party||(ctx.by==="br"?"b-"+ctx.code:ctx.by==="wh"?"w-"+String(ctx.me||"").toLowerCase():"");
   if(!/^[bdpw]-./.test(party))return;
   X={...ctx,me:party,by:party[0]==="b"?"br":party[0]==="w"?"wh":"d",canBr:party[0]==="w"?ctx.canBr!==false:false,brn:ctx.brn||(c=>c)};
-  first=true;SUMS={};SO={};SN={};SG={};DIR={};DDIR={};FILT="";
+  first=true;SUMS={};SO={};SN={};SG={};DIR={};DDIR={};FILT="";STA={};
+  window.__tzVf=em=>{const d=DIR[String(em||"").toLowerCase()];return d&&d.vf===true?VFSVG:""};
+  window.__tzVfN=nm=>{nm=String(nm||"").trim();return nm&&Object.keys(DIR).some(k=>DIR[k].vf===true&&String(DIR[k].n||"").trim()===nm)?VFSVG:""};
   if(window.__mock)window.__bcTyping=(p,n,s)=>typingGot(CUR,{p,n,s});// نسخة التجربة فقط (لا Realtime فيها)
   if(!g("bc-css")){const s=document.createElement("style");s.id="bc-css";s.textContent=STYLE;document.head.appendChild(s)}
   if(!window.__bcrq){window.__bcrq=1;document.addEventListener("click",e=>{const b=e.target.closest("[data-bcrq]");if(!b||!X)return;
@@ -928,13 +962,13 @@ export function initBChat(ctx){
   let gotO=T()==="d"||T()==="p"||(T()==="w"&&!X.canBr),gotN=false,gotG=false;
   const fire=()=>{if(gotO&&gotN&&gotG)onSum()};
   // أسماء وكنيات وصور اللي في المستودع، وأسماء السائقين
-  const again=()=>{paintList();paintHead();if(CUR)paintMsgs()};
+  const again=()=>{paintList();paintHead();if(CUR)paintMsgs();profPaint();try{dispatchEvent(new Event("tz-dir"))}catch(e){}};
   // الحضور: لو أي حد فتح أو قفل، نحدّث القايمة والعنوان بس (مش الرسايل)
-  if(X.app)initPres(X.app,X.me,()=>{paintList();paintHead()});
+  if(X.app)initPres(X.app,X.me,()=>{paintList();paintHead();profPaint()});
   // "آخر ظهور منذ X د" بيتغيّر مع الوقت
   PRT=setInterval(()=>{if(CUR)paintHead()},60000);
   UND=onSnapshot(collection(X.db,"whdir"),sn=>{DIR={};sn.docs.forEach(d=>{DIR[d.id]=d.data()});again()},()=>{});
-  UNA=onSnapshot(collection(X.db,"ava"),sn=>{AVA={};sn.docs.forEach(d=>{const p=d.data().ph;if(typeof p==="string"&&/^data:image\/jpeg;base64,/.test(p))AVA[d.id]=p});again()},()=>{});
+  UNA=onSnapshot(collection(X.db,"ava"),sn=>{AVA={};STA={};sn.docs.forEach(d=>{const p=d.data().ph,s0=d.data().st;if(typeof p==="string"&&/^data:image\/jpeg;base64,/.test(p))AVA[d.id]=p;if(typeof s0==="string"&&s0.trim())STA[d.id]=s0.trim().slice(0,80)});again()},()=>{});
   // 👥 (v216) أشخاص الفروع: المستودع اللي بيكلّم الفروع يشوفهم تحت فروعهم
   /* ⛔ (v217) أشخاص الفروع أُلغوا: لا نقرأ bper ولا يظهر أحد منهم في القائمة */
   UNDD=onSnapshot(collection(X.db,"ddir"),sn=>{DDIR={};sn.docs.forEach(d=>{DDIR[d.id]=d.data()});again()},()=>{});
@@ -956,6 +990,7 @@ export function stopBChat(){
   typingJoin(null);SRCH={on:false,q:"",hits:[],i:-1};{const v=g("bcfw");if(v)v.remove()}
   const m=g("bcm");if(m)m.remove();["bcfab","bcme"].forEach(id=>{const e=g(id);if(e)e.remove()});
   if(ROOT){ROOT.remove();ROOT=null}
+  {const v0=g("bcpf");if(v0)v0.remove()}STA={};try{delete window.__tzVf;delete window.__tzVfN}catch(e){}
   X=null;
 }
 
