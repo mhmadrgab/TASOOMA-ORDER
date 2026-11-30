@@ -161,6 +161,7 @@ import {initShort,stopShort,shortView,weeklyCfgView} from "./short.js";
 import {initBCus,stopBCus,bcusView,bcusPend,bcusAlert} from "./bcus.js";// 💼 (v218) عهدة الفروع
 import {initDay,stopDay,dcView,dcPend,dcAlert} from "./bday.js";// 🧾 (v241) يومية الفروع
 import {initHr,stopHr,hrView,hrEmpView,hrCount,hrOpen} from "./hr.js";// 🧑‍💼 (v332) خدمات الموظفين وقسم الموارد البشرية
+import {initEv,stopEv,evView,evCount,evOpen} from "./ev.js";// ⭐ (v335) تقييم الفروع وقرارات الجزاء
 import {initMk,stopMk,mkView,mkMount,mkCount,mkOpen,mkVisible} from "./mkt.js";// 📣 (v246) الحملات التسويقية
 import {initTasks,stopTasks,tkView,tkCount,tkOpen,tkStats} from "./tasks.js";// ✅ (v243) المهام والتذكيرات
 import {initSpace,stopSpace,spaceMount,spaceGo} from "./space.js";// 🗂 (v245) «مساحتي» مكان قسم المهام (نفس المعرّف tk)
@@ -240,6 +241,7 @@ const TABS=[
  ["mk","📣","الحملات التسويقية",()=>mkRole()||mkVisible(),()=>mkCount(),"mkt"],// 📣 (v246) مدير التسويق وفريقه والمالية والمتابع، ومن له مهمة في حملة
  ["hr","🧑‍💼","خدمات الموظفين",()=>hrAny(),()=>hrCount(),"hr"],// 🧑‍💼 (v332) مشرف الفروع والموارد البشرية والتأشيرات والمالية والأدمن ومالك النظام
  ["hre","🗂","ملفات الموظفين",()=>ROLE.owner===true||ROLE.p.hr===true||ROLE.p.hv===true,null,"hr"],// 🧑‍💼 (v332) قسم الموارد البشرية
+ ["ev","⭐","تقييم الفروع",()=>evAny(),()=>evCount(),"hr"],// ⭐ (v335) يكتبه مشرف الفروع فقط (p.hs)، وتراه الموارد البشرية والأدمن ومالك النظام
  ["chat","💬","الدردشة",()=>ROLE.owner===true||ROLE.p.nc!==true,()=>bcUnread(),"com"],
  ["set","⚙","الإعدادات",()=>ROLE.admin,null,"sys"],
  ["log","📜","السجل",()=>(ROLE.owner===true||ROLE.v===true)&&secOk("log"),null,"sys"]];
@@ -249,12 +251,13 @@ const landTab=()=>ROLE.p.gm===true&&ROLE.owner!==true&&!ROLE.admin&&okTab("mk")?
 // حساب المتابع: أزرار الحفظ والتعديل والحذف بتستخبى وبتتقفل (والقواعد في Firebase بتمنع أي كتابة أصلاً). العرض والطباعة والتقارير شغّالة
 const RO_SEL='[data-a]:not([data-a="print"]),[data-fl]:not([data-fl="trd"]):not([data-fl="tmap"]):not([data-fl="pmap"]):not([data-fl="mfit"]):not([data-fl="mwh"]):not([data-fl="mbig"]):not([data-fl="mfollow"]):not([data-fl="ohv"]):not([data-fl="ohx"]):not([data-fl="oilv"]):not([data-fl="rep"]):not([data-fl="mrep"]):not([data-fl="cancel"]),[data-cx]:not([data-cx="img"]):not([data-cx="ps"]):not([data-cx="stmt"]):not([data-cx="cancel"]),[data-wk]:not([data-wk="rep"]):not([data-wk="slip"]),[data-gf="ok"],[data-gf="no"],[data-gf="new"],[data-gf="edit"],[data-gf="del"],[data-wst],[data-asd],[data-asc],[data-bk],#bkall,[data-bkd],#bkd,#bkc';
 // 👁 (v222) القسم المفتوح «مشاهدة فقط» للمتابع إلا لو معه صلاحيته (TRW = صلاحيات كل قسم)
-const TRW={req:["req"],cus:["cus"],bcus:["cus"],fl:["fl"],gift:["gift","ga","req"],mnt:["mt"],po:["po","rcv"],rcv:["rcv"],stk:["stk"],dc:["dc"],mk:["gm","mk","mf"],hr:["hs","hr","hv","hf"],hre:["hr","hv"],chat:["_"],tk:["_"]};
+const TRW={req:["req"],cus:["cus"],bcus:["cus"],fl:["fl"],gift:["gift","ga","req"],mnt:["mt"],po:["po","rcv"],rcv:["rcv"],stk:["stk"],dc:["dc"],mk:["gm","mk","mf"],hr:["hs","hr","hv","hf"],hre:["hr","hv"],ev:["hs","hr"],chat:["_"],tk:["_"]};
 const vwRO=t=>ROLE.v===true&&!(TRW[t]||[]).some(k=>k==="_"||ROLE.p[k]===true);
 const vwOn=k=>ROLE.v===true&&ROLE.p[k]!==true;// المتابع بلا صلاحية هذا القسم = مشاهدة فقط
 document.addEventListener("click",e=>{if(document.body.classList.contains("ro")&&e.target.closest(RO_SEL)){e.preventDefault();e.stopImmediatePropagation();toast("👁 حسابك للمتابعة فقط، وليس للتعديل")}},true);
 {const s=document.createElement("style");s.textContent=RO_SEL.split(",").map(x=>".ro "+x).join(",")+"{display:none!important}";document.head.appendChild(s)}
 const hrAny=()=>ROLE.owner===true||["hs","hr","hv","hf"].some(k=>ROLE.p[k]===true);// 🧑‍💼 (v332)
+const evAny=()=>ROLE.owner===true||ROLE.p.hs===true||ROLE.p.hr===true;// ⭐ (v335)
 const mkRole=()=>ROLE.owner===true||ROLE.v===true||ROLE.p.gm===true||ROLE.p.mf===true;// 📣 (v246) يرى كل الحملات. 🔒 (v281) فريق التسويق (p.mk) خرج منها: يرى حملاته ومهامه المسندة له فقط
 // 🔔 (v323) تنبيهات ذيب: من البيانات المحمّلة أصلاً، ولمن يفتح القسم فقط (لا للمشاهدة فقط). الترتيب = الأهم أولاً
 function orbAlerts(){
@@ -317,7 +320,7 @@ function deepReq(id){
   tab="req";fs="all";fb="";fdf="";fdt="";openSet.add(id);openSet.delete("-"+id);draw();
   setTimeout(()=>{const d=document.querySelector(`details[data-id="${CSS.escape(id)}"]`),a=d&&d.closest("article");if(a){a.scrollIntoView({block:"center"});setTimeout(()=>a.scrollIntoView({block:"center"}),600);a.classList.add("tzflash");setTimeout(()=>a.classList.remove("tzflash"),3600)}},300)},500)}
 window.addEventListener("tz-open",e=>{const m=/^(?:rm|[nsqyrx])([A-Za-z0-9]{15,})$/.exec(String(e.detail&&e.detail.tag||""));if(m&&okTab("req"))deepReq(m[1])});
-function stop(){Object.keys(tmpPw).forEach(k=>delete tmpPw[k]);stopPwSelf();stopCall();stopHealth();stopGifts();stopMnt();stopPo();stopPoRcv();stopStock();stopAnn();stopShort();stopExtra();stopFleet();stopStaff();stopBCus();stopDay();stopMk();stopHr();stopTasks();stopSpace();stopPimg();stopErrand();stopWorkers();stopBChat();stopNotes();stopBackup();LOCK={};LOCKR=false;setAudit(null);stopProf();stopAudit();if(g("sf"))g("sf").remove();document.documentElement.classList.remove("tzn-open");document.documentElement.removeAttribute("data-tab");unsubs.forEach(f=>f());unsubs=[];authed=false;first=true;R=[];P={};B={};RQ={o:new Map(),r:new Map()};RQ1={o:true,r:true};seenReq=new Set();ALLREQ=false;unOld=null}
+function stop(){Object.keys(tmpPw).forEach(k=>delete tmpPw[k]);stopPwSelf();stopCall();stopHealth();stopGifts();stopMnt();stopPo();stopPoRcv();stopStock();stopAnn();stopShort();stopExtra();stopFleet();stopStaff();stopBCus();stopDay();stopMk();stopEv();stopHr();stopTasks();stopSpace();stopPimg();stopErrand();stopWorkers();stopBChat();stopNotes();stopBackup();LOCK={};LOCKR=false;setAudit(null);stopProf();stopAudit();if(g("sf"))g("sf").remove();document.documentElement.classList.remove("tzn-open");document.documentElement.removeAttribute("data-tab");unsubs.forEach(f=>f());unsubs=[];authed=false;first=true;R=[];P={};B={};RQ={o:new Map(),r:new Map()};RQ1={o:true,r:true};seenReq=new Set();ALLREQ=false;unOld=null}
 // الطلبات: بدل ما نحمّل كل الطلبات من أول يوم، بنسمع لحاجتين بس:
 // (o) الطلبات المفتوحة مهما كان تاريخها، و(r) كل طلبات آخر 32 يوم (لوحة الأداء والنواقص والعمال محتاجين شهر).
 // توفير القراءات (نوفمبر 2026، القراءات وصلت 40 ألف من 50): كانت 60 يوم، وكل فتحة للوحة بتقرا كل طلب فيهم.
@@ -398,6 +401,7 @@ function start(){
  if(adm||can("cus")||vw)initBCus({db,toast,mode:"wh",staff:ROLE.owner===true||ROLE.p.cus===true,ping:id=>ping(auth,[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,redraw:draw});// 💼 (v218)
  window.__tzDc=ROLE.owner===true||ROLE.p.dc===true;if(window.__tzDc)initDay({db,toast,mode:"wh",staff:true,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,redraw:draw});// 🧾 (v241) يومية الفروع
  window.__tzHr=hrAny()?{own:ROLE.owner===true,hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true}:null;/* (v333) كارت التحديث */if(hrAny())initHr({db,toast,mode:"wh",own:ROLE.owner===true,root:ROLE.root===true,p:{hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:draw,active:()=>tab==="hr"||tab==="hre",badge:()=>navSync()});// 🧑‍💼 (v332) خدمات الموظفين
+ if(evAny())initEv({db,toast,mode:"wh",own:ROLE.owner===true,p:{hs:ROLE.p.hs===true,hr:ROLE.p.hr===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:s=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[s]),redraw:draw,active:()=>tab==="ev",badge:()=>navSync()});// ⭐ (v335)
  initMk({db,toast,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},mgr:ROLE.owner===true||(ROLE.p.gm===true&&ROLE.v!==true),team:ROLE.p.mk===true,fin:ROLE.owner===true||ROLE.p.mf===true,all:mkRole(),ro:ROLE.v===true&&ROLE.p.mk!==true&&ROLE.p.mf!==true,ping:l=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],l),redraw:draw,show:()=>{if(tab!=="mk"&&okTab("mk")){tab="mk";draw()}}});/* 📣 (v246) الحملات التسويقية */initTasks({db,toast,owner:ROLE.owner===true,ping:ids=>ping(auth,[],[],[],[],[],[],[],[],[],[],ids),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,tab:()=>tab,redraw:draw});// ✅ (v243) المهام والتذكيرات
  initSpace({db,toast,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},nav:()=>navSync(),tk:{view:tkView,stats:tkStats,count:tkCount}});// 🗂 (v245) مساحتي
  if(adm||can("cus")||vw)initExtra({db,toast,logo:LOGO1,BR,code,tab:()=>tab,redraw:draw,newReqs:()=>R.filter(r=>r.st==="new").length,cars:fleetCars,admin:adm,owner:ROLE.owner===true});
@@ -467,7 +471,8 @@ function start(){
   const tkq=q.get("tk");if(tkq&&okTab("tk")){tab="tk";spaceGo("tasks");tkOpen(tkq)}
    const mkq=q.get("mk");if(mkq&&/^[A-Za-z0-9_-]{1,64}$/.test(mkq)){mkOpen(mkq,q.get("mi")||"");if(okTab("mk"))tab="mk"}// 📣 (v246) إشعار حملة ← يفتحها// ✅ (v243) إشعار مهمة ← يفتحها
   const hrq=q.get("hr");if(hrq&&/^[A-Za-z0-9_-]{1,64}$/.test(hrq)&&okTab("hr")){tab="hr";hrOpen(hrq)}// 🧑‍💼 (v332) إشعار طلب موظف ← يفتحه
-  if(rq||tb||tkq||hrq)try{history.replaceState(null,"",location.pathname)}catch(e){}}
+  const evq=q.get("ev");if(evq&&/^[A-Za-z0-9_-]{1,64}$/.test(evq)&&okTab("ev")){tab="ev";evOpen(evq)}// ⭐ (v335)
+  if(rq||tb||tkq||hrq||evq)try{history.replaceState(null,"",location.pathname)}catch(e){}}
  draw();
 }
 const podHtml=r=>{const p=r.pod;if(!p||typeof p!=="object")return "";
@@ -496,6 +501,7 @@ document.addEventListener("input",e=>{const t=e.target;if(t&&t.id==="brc")brF.c=
 window.addEventListener("tz-news-go",e=>{const sb=e&&e.detail&&e.detail.sub;
  if(sb==="pm"&&ROLE.owner===true&&okTab("set")){tab="set";sub="pm";try{localStorage.setItem("st_sub","pm")}catch(x){}draw();return}// 👑 كارت الإدارة ← جدول الصلاحيات
  if(sb==="hr"&&okTab("hr")){tab="hr";draw();return}// 🧑‍💼 (v333) كارت خدمات الموظفين
+ if(sb==="ev"&&okTab("ev")){tab="ev";draw();return}
  if(sb==="dc"&&okTab("dc")){tab="dc";draw();return}// 🧾 (v242) كارت اليومية ← يومية الفروع
  if(ROLE.co&&okTab("set")){tab="set";draw()}});
 // أقسام الإعدادات: [المعرّف، الأيقونة، الاسم]. قسم جديد: أضفه هنا وفي سلسلة الشرط داخل setView (يظهر تلقائياً في القائمة الجانبية تحت «الإعدادات»)
@@ -587,7 +593,7 @@ function drawNow(){
  if(HT.getAttribute("data-tab")!==tab){HT.setAttribute("data-tab",tab);try{sessionStorage.setItem("tz_tab",tab)}catch(x){}}
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
  const stkOn=(tab==="stk"&&g("stkhost")&&g("stkhost").firstElementChild&&g("stkhost").firstElementChild.id==="stk")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
- if(!stkOn)g("tzm").innerHTML=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?giftsView():tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="stkhost"></div>`:tab==="wk"?wkView():brView()}`;
+ if(!stkOn)g("tzm").innerHTML=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="ev"?evView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?giftsView():tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="stkhost"></div>`:tab==="wk"?wkView():brView()}`;
  showSheet();
  if(tab==="chat")mountWh(g("bchost"));else hideWh();// الدردشة عنصر ثابت بيتحط في مكانه (الكتابة والتسجيل مايضيعوش)
  if(tab==="stk")stockMount(g("stkhost"));

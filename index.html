@@ -526,6 +526,7 @@ import {initCall,stopCall,earlyCall} from "./call.js";
 import {initBrNav,stopBrNav,brNavSec,brNavRefresh} from "./brnav.js";// 🧭 (v214) القائمة الجانبية
 import {initBCus,stopBCus} from "./bcus.js";// 💼 (v218) عهدة الفرع
 import {initHr,stopHr,hrOpen} from "./hr.js";// 🧑‍💼 (v332) خدمات الموظفين
+import {initEv,stopEv,evOpen} from "./ev.js";// ⭐ (v335) التقييمات وقرارات الجزاء
 import {initDay,stopDay} from "./bday.js";// 🧾 (v241) يومية الفرع
 const {app,db,auth}=makeFb("branch");
 earlyCall({db,auth,toast:(m,t)=>{try{toast(m,t)}catch(e){}}});// 📞 الصفحة اتفتحت على مكالمة: نبدأ المكالمات قبل باقي التحميل
@@ -664,9 +665,11 @@ function enter(b){
   visible:()=>{const m=g("bcm");return !!(m&&m.classList.contains("on"))},onBadge:()=>{setBadge();brNavRefresh()}});
  initBCus({db,toast,mode:"branch",code:code(b),brn:b,ping:id=>ping(auth,[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});
  initHr({db,toast,mode:"branch",code:code(b),brn:b,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});// 🧑‍💼 (v332)
+ initEv({db,toast,mode:"branch",code:code(b),brn:b,ping:s=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[s]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});// ⭐ (v335)
  initDay({db,toast,mode:"branch",code:code(b),brn:b,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});// 🧾 (v241)
  initBrNav({who:()=>b,myCount:()=>Object.values(REQS).filter(r=>r.st==="done").length+(XF||[]).filter(r=>(r.st==="new"||r.st==="prep")&&!+r.rdy).length,chatCount:()=>bcUnread()});
  {const m=/[?&]hr=([A-Za-z0-9_-]{1,64})/.exec(location.search);if(m&&g("bhr")){brNavSec("hr");if(m[1]!=="1")hrOpen(m[1])}}// 🧑‍💼 (v332) إشعار طلب موظف
+ {const m=/[?&]ev=([A-Za-z0-9_-]{1,64})/.exec(location.search);if(m&&g("bev")){brNavSec("ev");if(m[1]!=="1")evOpen(m[1])}}// ⭐ (v335)
  if(/[?&]dc=1/.test(location.search)&&g("bday"))brNavSec("dc");// 🧾 (v241) إشعار اليومية ← قسم اليومية
  // فتح من الإشعار: index.html?chat=إيميل الشخص (بيفتح محادثته على طول بعد ما الأسماء تتحمّل)
  const qc=new URLSearchParams(location.search).get("chat");if(qc!==null){setTimeout(()=>openBr((q=>/^g_/.test(q)?q:q.toLowerCase())(qc)),900);try{history.replaceState(null,"",location.pathname)}catch(e){}}
@@ -684,9 +687,9 @@ function deepReq(id){
  if(q.get("gift")){let n=0;const iv=setInterval(()=>{n++;const b=document.querySelector('[data-gf="bopen"]');if(b){clearInterval(iv);b.click()}else if(n>40)clearInterval(iv)},500)}
  if(rq||q.get("gift"))try{history.replaceState(null,"",location.pathname)}catch(e){}}
 // كارت التحديث (ui.js) زرار "اعرض طلباتي": ننزل لقايمة الطلبات ونفتح آخر طلب كورقة (لو فيه طلبات)
-window.addEventListener("tz-news-go",e=>{if(e&&e.detail&&e.detail.sub==="hr"&&g("bhr")){brNavSec("hr");try{scrollTo(0,0)}catch(x){}return}/* 🧑‍💼 (v333) */if(e&&e.detail&&e.detail.sub==="dc"&&g("bday")){brNavSec("dc");try{scrollTo(0,0)}catch(x){}return}/* 🧾 (v242) كارت اليومية ← قسم اليومية */if(e&&e.detail&&e.detail.sub==="cus"&&g("bcus")){brNavSec("cus");try{scrollTo(0,0)}catch(x){}return}/* 💼 (v220) كارت العهدة ← قسم العهدة */brNavSec("my");const my=g("my");if(my)my.scrollIntoView({behavior:"smooth",block:"start"});const c=document.querySelector("#ml .mr[data-id]"),b=c&&c.querySelector("[data-osh]");if(b)setTimeout(()=>b.click(),500)});
+window.addEventListener("tz-news-go",e=>{if(e&&e.detail&&e.detail.sub==="ev"&&g("bev")){brNavSec("ev");try{scrollTo(0,0)}catch(x){}return}if(e&&e.detail&&e.detail.sub==="hr"&&g("bhr")){brNavSec("hr");try{scrollTo(0,0)}catch(x){}return}/* 🧑‍💼 (v333) */if(e&&e.detail&&e.detail.sub==="dc"&&g("bday")){brNavSec("dc");try{scrollTo(0,0)}catch(x){}return}/* 🧾 (v242) كارت اليومية ← قسم اليومية */if(e&&e.detail&&e.detail.sub==="cus"&&g("bcus")){brNavSec("cus");try{scrollTo(0,0)}catch(x){}return}/* 💼 (v220) كارت العهدة ← قسم العهدة */brNavSec("my");const my=g("my");if(my)my.scrollIntoView({behavior:"smooth",block:"start"});const c=document.querySelector("#ml .mr[data-id]"),b=c&&c.querySelector("[data-osh]");if(b)setTimeout(()=>b.click(),500)});
 window.addEventListener("tz-open",e=>{const m=/^(?:rm|[wrx])([A-Za-z0-9]{15,})$/.exec(String(e.detail&&e.detail.tag||""));if(m)deepReq(m[1])});
-function gateOn(){B=null;stopHr();stopBCus();stopDay();stopPimg();stopBrNav();stopBrStock();stopNotes();stopSettings();stopPwSelf();stopCall();stopBranch();stopSheet();stopGifts();stopMnt();stopAnn();stopBChat();stopTrack();REQS={};XF=null;seenXf.clear();const xf=g("xf");if(xf)xf.remove();if(unsub){unsub();unsub=null}document.body.classList.remove("lock");g("gp").value="";g("gate").className="on"}
+function gateOn(){B=null;stopEv();stopHr();stopBCus();stopDay();stopPimg();stopBrNav();stopBrStock();stopNotes();stopSettings();stopPwSelf();stopCall();stopBranch();stopSheet();stopGifts();stopMnt();stopAnn();stopBChat();stopTrack();REQS={};XF=null;seenXf.clear();const xf=g("xf");if(xf)xf.remove();if(unsub){unsub();unsub=null}document.body.classList.remove("lock");g("gp").value="";g("gate").className="on"}
 g("gg").onclick=async()=>{
  const b=g("gb").value,p=g("gp").value;showErr("");
  if(!p){showErr("اكتب كلمة المرور");return}
