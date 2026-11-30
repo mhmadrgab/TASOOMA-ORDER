@@ -7393,4 +7393,17 @@ export default {
 "مناصب أُضيفت من نموذج الإضافة. ما يدخله كل موظف يُعدَّل من «🔐 الصلاحيات» في القائمة.":"Titles added from the form. What each employee can enter is edited from “🔐 Permissions” in the menu.",
 "بدون أي قسم يدخل الدردشة فقط. تستطيع تعديل صلاحياته في أي وقت من «🔐 الصلاحيات».":"Without any section they enter chat only. You can edit their permissions at any time from “🔐 Permissions”.",
 "للمشاهدة. التقييم وقرارات الجزاء لمن له صلاحيتهما في «الصلاحيات».":"View only. Evaluations and penalty decisions are for those granted them in Permissions.",
+/* v341 */
+"التراجع عن آخر خطوة":"Undo last step",
+"↩️ التراجع عن آخر خطوة":"↩️ Undo last step",
+"تراجع عن خطوة، وعاد الطلب إلى":"undid a step; the request returned to",
+"آخر خطوة:":"Last step:",
+"يعود الطلب إلى:":"The request returns to:",
+"المالية سجّلت الصرف. التراجع يفتح المرحلة من جديد ولا يسترد مبلغاً صُرف فعلاً.":"Finance recorded the payment. Undoing reopens the stage and does not recover money already paid.",
+"سبب التراجع (يظهر في سجل الطلب وللفرع)":"Reason (shown in the request history and to the branch)",
+"تأكيد التراجع":"Confirm undo",
+"تم التراجع، وأُبلغت المرحلة والفرع":"Undone; the stage and branch were notified",
+"↩️ تم التراجع، وأُبلغت المرحلة والفرع":"↩️ Undone; the stage and branch were notified",
+"على السلفة أقساط مسجلة. احذفها من «سداد السلفة» أولاً":"The advance has recorded instalments. Delete them from “Advance repayment” first",
+"قيد السداد":"Being repaid",
 };

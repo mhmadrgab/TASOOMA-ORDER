@@ -34,11 +34,17 @@ export function track(d){
  if(d.k==="lv"&&(d.nv===true||(d.nv===undefined&&d.dst==="out")))L.push("visa");
  if(d.k==="adv"||d.nf!==false)L.push("fin");
  L.push("ok");
- const h=Array.isArray(d.h)?d.h:[],fin=d.st==="ok"||d.st==="back"||d.st==="end",cur=d.st==="fix"?d.fx:(d.st==="no"||d.st==="x")?(h.length?h[h.length-1].f:"sup"):fin?"":d.st;
+ const h=Array.isArray(d.h)?d.h:[],fin=d.st==="ok"||d.st==="back"||d.st==="end",cur=d.st==="fix"?d.fx:(d.st==="no"||d.st==="x")?((eff(h).pop()||{}).f||"sup"):fin?"":d.st;
  const at=cur==="fix"?"sup":cur,ci=at?L.indexOf(at):L.length;
- return L.map((k,i)=>{const done=fin||i<ci,e=done?h.filter(x=>x.s==="ok"&&x.f===k).pop():null;
+ const hs=eff(h);return L.map((k,i)=>{const done=fin||i<ci,e=done?hs.filter(x=>x.s==="ok"&&x.f===k).pop():null;
   return {k,s:done?"done":i===ci?(d.st==="fix"?"fix":(d.st==="no"||d.st==="x")?"no":"now"):"wait",at:e?N(e.at):0,n:e?e.n:""}});
 }
+// ↩️ (v341) التراجع: الخطوات السارية فقط (كل «un» يلغي ما قبله). نفس hr_top في القواعد
+export function eff(h){const o=[];(Array.isArray(h)?h:[]).forEach(x=>{if(x.s==="un")o.pop();else o.push(x)});return o}
+// آخر خطوة يمكن التراجع عنها: {s, f: ترجع إليها, n, del: حقول تُحذف, fx?} أو null
+export function undoOf(d){const L=eff(d.h),t=L[L.length-1];if(!t||["ok","no","fix","x","back","end"].indexOf(t.s)<0||t.to!==d.st||!t.f)return null;
+ const del=["fx"];if(t.s==="ok"&&t.f==="hr")del.push("nv","nf","hrc","ap");if(t.s==="ok"&&t.f==="visa")del.push("vs");if(t.s==="ok"&&t.f==="fin")del.push("fn");if(t.s==="back")del.push("rt");
+ const r={s:t.s,f:t.f,n:t.n,del};if(t.f==="fix"){const p=L.slice(0,-1).filter(x=>x.s==="fix").pop();if(!p)return null;r.fx=p.f;r.del=[]}return r}
 export const lastAt=d=>{const h=Array.isArray(d.h)?d.h:[];return h.length?N(h[h.length-1].at):N(d.ts)};
 // أيام الإجازة الفعلية (بعد تأكيد العودة) أو المطلوبة
 export const realDays=d=>d.rt&&isDate(d.rt.dt)&&d.rt.dt>d.from?diffD(d.from,d.rt.dt):N(d.days);
