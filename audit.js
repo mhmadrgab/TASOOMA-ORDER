@@ -37,6 +37,7 @@ function say(o){
   }
   if(o.c==="branches"&&(o.s==="on"||o.s==="off"))return {i:o.s==="on"?"✅":"⛔",a:`${o.s==="on"?"فعّل":"عطّل"} فرع${t}`};
   if(o.c==="secrets")return {i:"🔑",a:`غيّر كلمة مرور${t}`};
+  if(o.c==="trips"&&o.op==="upd"&&k.some(x=>x==="carn"||x.startsWith("ext")))return {i:"✏️",a:`عدّل اسم شركة الشحن في رحلة${t}`};
   if(o.c==="trips"&&o.s==="done")return {i:"🏁",a:`أغلق رحلة${t}`};
   return {i:o.op==="set"?"💾":"✏️",a:`${o.op==="set"?"حفظ":"عدّل"} ${c}${t}`};
 }

@@ -545,7 +545,7 @@ export function view(){
    // الوقت المتوقع الأحدث: اللي على الطلب (تطبيق السائق بيحدّثه وهو ماشي)، وإلا اللي على الرحلة
    const rq=X.R().find(r=>r.id===s.rid),eta=N(rq&&rq.eta)||N(s.eta);
    const a=legMs(prev,c,pp);if(a&&!eta)p+=a;prev=c;return `<span>⏳ ${s.x?"🧭 ":""}${E(s.brn)}${st.filter(x=>x.rid===s.rid).length>1?' <b style="color:#c4362b">(مكرّرة)</b>':""}${eta?` · متوقع ~${hm(eta)}`:a?` · متوقع ~${hm(p)}`:""}${rq&&N(rq.near)>N(rq.dep)?" · 🔔 قرب":""}${X.admin&&!X.view?` <button type="button" class="st-x" data-fl="tsrm" data-id="${E(t.id)}" data-rid="${E(s.rid)}" data-i="${si}" title="إزالة هذه التوصيلة من الرحلة" aria-label="إزالة ${E(s.brn)} من الرحلة">✕</button>`:""}</span>`}).join("")})()}</div>
-  <div class="fl2" style="margin:0">${t.ext?telBtn({phone:t.ext.ph})+`<button class="bt s g" data-fl="xlink" data-id="${E(t.id)}" type="button">🔗 رابط السائق</button>`:telBtn(DRV.find(d=>d.id===t.drv))}<button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button>${hasMap(t)?`<button class="bt s" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 خريطة</button>`:""}<button class="bt s r" data-fl="tend" data-id="${E(t.id)}" type="button">⏹ إنهاء الرحلة من المستودع</button></div></div>`}).join(""):'<div class="pan off">لا توجد سيارة على الطريق حالياً.</div>'}
+  <div class="fl2" style="margin:0">${t.ext?telBtn({phone:t.ext.ph})+`<button class="bt s g" data-fl="xlink" data-id="${E(t.id)}" type="button">🔗 رابط السائق</button>${xcoBtn(t,"s")}`:telBtn(DRV.find(d=>d.id===t.drv))}<button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button>${hasMap(t)?`<button class="bt s" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 خريطة</button>`:""}<button class="bt s r" data-fl="tend" data-id="${E(t.id)}" type="button">⏹ إنهاء الرحلة من المستودع</button></div></div>`}).join(""):'<div class="pan off">لا توجد سيارة على الطريق حالياً.</div>'}
  ${X.errands?X.errands():""}
  <div class="fl2" style="margin-top:22px"><h3 class="sub" style="margin:0">📦 تعيين التوصيلات</h3>${!X.view&&openR.length?`<button class="bt s g" data-fl="xnew" type="button" style="margin-inline-start:auto" title="سيارة مستأجرة أو شركة شحن دون تطبيق: رابط واحد للسائق">🚐 رحلة خارجية</button>`:""}</div><div class="pan">${routeHtml(openR)}${openR.length>1?`<div class="fl2 bk"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bkall" style="width:auto" ${openR.every(r=>BK.has(r.id))?"checked":""}> الكل</label><span class="off">محدَّد <b id="bkn">${BK.size}</b></span><select id="bkd"><option value="">السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),bkD)}</select><select id="bkc"><option value="">السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),bkC)}</select><button class="bt s g" data-fl="bulk" type="button">تعيين المحدَّدين</button></div>`:""}<div class="tw"><table class="asgt"><thead><tr>${openR.length>1?"<th></th>":""}<th>الفرع</th><th>الطلب</th><th>قطع</th><th>المعيّن</th><th>سائق</th><th>سيارة</th><th></th></tr></thead><tbody>${openR.length?openR.map(r=>`<tr>${openR.length>1?`<td class="ag-ck"><input type="checkbox" data-bk="${E(r.id)}" style="width:20px;height:20px" ${BK.has(r.id)?"checked":""}></td>`:""}<td class="l ag-br">${r.tr?`<span class="ag-tr">🔄 تحويل ${N(r.rdy)?'<em class="ok">✅ جاهز</em>':'<em>⏳ يُجهَّز</em>'}</span><span>من <b><bdi dir="ltr">${E(r.tr.frn)}</bdi></b></span><span>إلى <b><bdi dir="ltr">${E(r.brn)}</bdi></b></span>`:`<bdi dir="ltr">${E(r.brn)}</bdi>`}</td><td class="ag-no"><bdi dir="ltr">${E(r.no)}</bdi></td><td class="ag-pc">${N(r.pcs)}<small> قطعة</small></td><td class="ag-as">${r.asg&&r.asg.drvn?`<span class="pill go">${E(r.asg.drvn)} · ${E(r.asg.carn||"")}</span>`:'<span class="off">—</span>'}</td><td class="ag-sd"><select data-asd="${E(r.id)}"><option value="">اختر السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),r.asg&&r.asg.drv)}</select></td><td class="ag-sc"><select data-asc="${E(r.id)}"><option value="">اختر السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),r.asg&&r.asg.car)}</select></td><td class="ag-bt2" style="white-space:nowrap"><button class="bt s g" data-fl="asg" data-id="${E(r.id)}" type="button">تعيين</button>${r.asg&&r.asg.drv?` <button class="bt s" data-fl="unasg" data-id="${E(r.id)}" type="button">إلغاء</button>`:""}</td></tr>`).join(""):'<tr><td colspan="7" class="off" style="text-align:center;padding:20px">لا توجد طلبات مفتوحة</td></tr>'}</tbody></table></div><p class="off" style="font-size:13px;margin:8px 0 0">بعد التعيين يظهر الطلب لدى السائق في تطبيقه، ويرى الفرع "في الطريق" عندما يبدأ السائق الرحلة.</p></div>
  ${oilHtml()}<div class="fl2" style="margin-top:22px"><h3 class="sub" style="margin:0">🚗 السيارات</h3>${X.admin?'<button class="bt s g" data-fl="car" type="button" style="margin-inline-start:auto">➕ إضافة سيارة</button>':""}<button class="bt s" data-fl="fuel" type="button" ${X.admin?"":'style="margin-inline-start:auto"'}>⛽ تسجيل بنزين</button></div>
@@ -649,6 +649,35 @@ function xShow(ext,name,fresh){
  <input readonly dir="ltr" value="${E(url)}" style="margin-top:10px;font-size:13px" onclick="this.select()">
  <div class="fl2" style="margin-top:12px">${n?`<a class="bt p" href="https://wa.me/${n}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener noreferrer">📲 إرسال على الواتساب</a>`:""}<button class="bt ${n?"":"p"}" data-fl="xcp" data-v="${E(msg)}" type="button">📋 نسخ الرسالة</button><button class="bt" data-fl="cancel" type="button">إغلاق</button></div>`);
 }
+// ✏️ (v328) تعديل اسم شركة الشحن لرحلة خارجية (جارية أو منتهية). الاسم مكتوب في: الرحلة (ext.co و carn)، وطلباتها (asg.carn)، وإثبات التسليم (pod.co)
+const xcoOk=t=>!!(t&&!X.view&&t.ext&&t.ext.t==="ship");
+const xcoBtn=(t,c)=>xcoOk(t)?`<button class="bt ${c}" data-fl="xco" data-id="${E(t.id)}" type="button">✏️ تعديل شركة الشحن</button>`:"";
+function xcoForm(id){
+ const t=TR.find(x=>x.id===id);if(!xcoOk(t))return;ctxEd=id;
+ openM(`<h3>✏️ تعديل شركة الشحن</h3><div class="off" style="font-size:14px"><span data-notr>${E(t.drvn)}</span> · <bdi dir="ltr">${dk(t.start)} ${hm(t.start)}</bdi></div>
+ <label>اسم شركة الشحن *</label><input id="xco2" maxlength="60" value="${E(t.ext.co||"")}">
+ <div class="off" style="font-size:14px;margin-top:8px">يتغيّر الاسم في الرحلة وطلباتها وإثبات التسليم وصفحة المندوب. لا يتأثر الرابط ولا الطلبات ولا ما سُلِّم، والإشعارات التي وصلت من قبل تبقى بالاسم القديم.</div>
+ <div class="fl2" style="margin-top:16px"><button class="bt p" data-fl="xcosave" type="button">حفظ</button><button class="bt" data-fl="cancel" type="button">رجوع</button></div>`);
+}
+async function xcoSave(btn){
+ const id=ctxEd,co=g("xco2").value.replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,60).trim();
+ if(!co){X.toast("اكتب اسم شركة الشحن");return}
+ if(!id||!xcoOk(TR.find(x=>x.id===id)))return;
+ btn.disabled=true;btn.textContent="جارٍ الحفظ…";
+ try{
+  const ref=doc(X.db,"trips",id),sn=await getDoc(ref),t=sn.exists()?sn.data():null;// أحدث نسخة: الرحلة قد تتغيّر والنافذة مفتوحة
+  if(!t||!t.ext||t.ext.t!=="ship"){closeM();X.toast("الرحلة لم تعد موجودة");return}
+  if(co===t.ext.co){closeM();X.toast("الاسم كما هو، لم يتغيّر شيء");return}
+  const carn=co+(t.ext.plate?" · "+t.ext.plate:""),b=writeBatch(X.db);
+  b.update(ref,{"ext.co":co,carn});
+  const ids=[...new Set((Array.isArray(t.stops)?t.stops:[]).map(s=>s&&s.rid).filter(Boolean))];
+  // الطلب الذي رجع إلى المستودع أو عُيّن لسائق آخر لا يُلمس (asg.drv مختلف)
+  (await Promise.all(ids.map(r=>getDoc(doc(X.db,"requests",r))))).forEach((q,i)=>{const r=q.exists()?q.data():null;if(!r||!r.asg||r.asg.drv!==t.drv)return;
+   const u={"asg.carn":carn};if(r.pod&&r.pod.co)u["pod.co"]=co;b.update(doc(X.db,"requests",ids[i]),u)});
+  await b.commit();closeM();X.toast("✅ تم تعديل اسم شركة الشحن");
+ }catch(e){btn.disabled=false;btn.textContent="حفظ";
+  X.toast(/denied/.test(String(e&&(e.code||e.message)))?"غير مسموح: هذه للمدير أو صلاحية السيارات":"تعذر الحفظ، تأكد من الإنترنت وحاول مجدداً","er")}
+}
 // ---------- النوافذ ----------
 function box(){let m=g("flm");if(!m){m=document.createElement("div");m.id="flm";m.className="fm";m.addEventListener("click",e=>{if(e.target===m)closeM()});document.body.appendChild(m)}return m}
 function closeM(){dropM();mode="";ctxEd=null;const m=box();m.className="fm";m.innerHTML=""}
@@ -694,7 +723,7 @@ function tripDetail(id){
  ${t.st==="done"?(()=>{const k=e?kmTo(e):null,l=N(t.end)-lastArr;return `<div class="le" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0"><div><b>🏁 إنهاء الرحلة</b><small class="off" style="display:block">${e?"المكان الذي أنهى فيه السائق الرحلة":t.forced?"أُغلقت من المستودع (لا يوجد موقع)":"لم يسجّل الجوال موقع الإنهاء"}</small></div><div style="text-align:left">${hm(t.end)}<small class="off" style="display:block">${l>0?dur(l):""}${obk!==null?` · <b>${fmt(obk)} كم</b> 🔢`:k!==null?` · ~${k.toFixed(1)} كم`:""}</small>${e?`<a href="#" data-fl="pmap" data-id="${E(t.id)}" data-lat="${N(e.lat)}" data-lng="${N(e.lng)}" data-t="إنهاء الرحلة" data-s="${E(hm(t.end))}">📍</a>`:""}</div></div>`})():""}</div>
  ${t.note?`<div class="gn">${t.forced?"⏹ ":"ملاحظة السائق: "}${E(t.note)}</div>`:""}${fu.length?`<div class="off">⛽ بنزين في الرحلة: ${fu.map(f=>fmt(f.liters)+" لتر / "+fmt(f.cost)).join(" · ")}</div>`:""}
  <div class="off" style="font-size:13px">🔢 = كيلومترات بالضبط من العداد الذي كتبه السائق عند التسليم. ~ = تقريبي من أماكن التسليم (رحلات قبل أن يصبح العداد مطلوباً عند كل فرع). الإجمالي من العداد في الأعلى.</div>
- <div class="fl2" style="margin-top:14px">${map?`<button class="bt p" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 الرحلة على الخريطة</button>`:""}<button class="bt" data-fl="cancel" type="button">إغلاق</button></div>`);
+ <div class="fl2" style="margin-top:14px">${map?`<button class="bt p" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 الرحلة على الخريطة</button>`:""}${xcoBtn(t,"")}<button class="bt" data-fl="cancel" type="button">إغلاق</button></div>`);
 }
 function report(){
  const d=fday,tr=TR.filter(t=>dk(t.start)===d).sort((a,b)=>N(a.start)-N(b.start));
@@ -792,6 +821,8 @@ async function click(e){
   else if(a==="xnew")xForm();
   else if(a==="xtype")xForm(t.dataset.v);
   else if(a==="xsave")await xSave(t);
+  else if(a==="xco")xcoForm(id);
+  else if(a==="xcosave")await xcoSave(t);
   else if(a==="xlink"){const t0=TR.find(x=>x.id===id);if(t0&&t0.ext&&t0.ext.tok)xShow(t0.ext,t0.drvn)}
   else if(a==="xcp")cpy(t.dataset.v);
   else if(a==="trx"){if(confirm("حذف الرحلة من السجل؟"))await deleteDoc(doc(X.db,"trips",id))}
