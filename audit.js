@@ -5,7 +5,7 @@ import {collection,query,orderBy,limit,onSnapshot} from "./fb.js";
 import {E} from "./cust.js";
 import {avatar} from "./prof.js";
 const PAGE=150;
-const CN={requests:"طلب",ledger:"حركة عهدة",settlements:"إقفال عهدة",staff:"موظف",secrets:"كلمة مرور",branches:"فرع",drivers:"سائق",cars:"سيارة",trips:"رحلة",fuel:"تعبئة بنزين",workers:"عامل",wrate:"تقييم العمال"};
+const CN={requests:"طلب",ledger:"حركة عهدة",settlements:"إقفال عهدة",staff:"موظف",secrets:"كلمة مرور",branches:"فرع",drivers:"سائق",cars:"سيارة",trips:"رحلة",fuel:"تعبئة بنزين",workers:"عامل",wrate:"تقييم العمال",hrq:"طلب موظف",hrx:"تصفية موظف",hremp:"موظف فرع",hrfile:"ملف موظف"};
 const STN={new:"جديد",prep:"قيد التجهيز",go:"في الطريق",done:"تم التسليم",recv:"تم الاستلام"};
 const STYLE=`.lgw .fl{margin-bottom:12px}.lgr{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
 .lgr:last-child{border-bottom:0}.lgr .tx{flex:1;min-width:0;font-size:15px;line-height:1.7}.lgr .tx b{font-weight:800}
@@ -39,6 +39,7 @@ function say(o){
   if(o.c==="secrets")return {i:"🔑",a:`غيّر كلمة مرور${t}`};
   if(o.c==="trips"&&o.op==="upd"&&k.some(x=>x==="carn"||x.startsWith("ext")))return {i:"✏️",a:`عدّل اسم شركة الشحن في رحلة${t}`};
   if(o.c==="trips"&&o.s==="done")return {i:"🏁",a:`أغلق رحلة${t}`};
+  if(o.c==="hrq"){const z={sup:"أعاد إرسال",hr:"اعتمد (مشرف الفروع)",visa:"حوّل للتأشيرات",fin:"حوّل للمالية",ok:"أكمل",fix:"أعاد للفرع",no:"رفض",x:"ألغى",back:"سجّل العودة من",end:"أقفل سلفة"}[o.s];if(z)return {i:"🧑‍💼",a:`${z} طلب موظف${t}`}}
   return {i:o.op==="set"?"💾":"✏️",a:`${o.op==="set"?"حفظ":"عدّل"} ${c}${t}`};
 }
 function listen(){

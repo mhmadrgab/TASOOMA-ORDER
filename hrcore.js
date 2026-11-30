@@ -1,0 +1,84 @@
+// 🧑‍💼 (v332) منطق خدمات الموظفين (إجازات وسلف) بلا واجهة ولا قاعدة: يختبره dev-tools/pg/test-hrcore.mjs
+// المسار: sup مشرف الفروع (p.hs) ← hr الموارد البشرية (p.hr) ← visa التأشيرات (p.hv) ← fin المالية (p.hf) ← ok
+export const N=v=>Number.isFinite(+v)?+v:0;
+export const LT={yr:"سنوية",em:"اضطرارية",sk:"مرضية",un:"بدون راتب",mr:"زواج",de:"وفاة قريب",nb:"مولود جديد",hj:"حج",ex:"اختبارات",ot:"أخرى"};
+// مدد إرشادية تظهر للمدقق فقط (القرار للموارد البشرية)
+export const LHINT={mr:5,de:5,nb:3,hj:15};
+// المستند المطلوب عادةً مع كل نوع
+export const LDOC={sk:"التقرير الطبي",mr:"عقد الزواج",de:"شهادة الوفاة",nb:"شهادة الميلاد",hj:"تصريح الحج",ex:"جدول الاختبارات"};
+export const STG=["sup","hr","visa","fin"];
+export const SN={sup:"مشرف الفروع",hr:"الموارد البشرية",visa:"التأشيرات",fin:"المالية",ok:"تم"};
+export const SK={sup:"hs",hr:"hr",visa:"hv",fin:"hf"};
+export const STL={sup:"عند مشرف الفروع",hr:"عند الموارد البشرية",visa:"عند مسؤول التأشيرات",fin:"عند المالية",ok:"مكتمل",fix:"مُعاد للفرع للاستكمال",no:"مرفوض",x:"ملغي",back:"عاد إلى العمل",end:"سُدِّدت بالكامل"};
+const Z=n=>(n<10?"0":"")+n;
+export const isDate=s=>/^20\d{2}-\d{2}-\d{2}$/.test(String(s||""));
+const U=s=>{const a=String(s).split("-");return Date.UTC(+a[0],a[1]-1,+a[2])};
+export const addD=(s,n)=>{const d=new Date(U(s)+n*864e5);return d.getUTCFullYear()+"-"+Z(d.getUTCMonth()+1)+"-"+Z(d.getUTCDate())};
+export const diffD=(a,b)=>Math.round((U(b)-U(a))/864e5);// عدد الأيام من a إلى b
+export const daysOf=(f,t)=>isDate(f)&&isDate(t)&&t>=f?diffD(f,t)+1:0;
+export const today=()=>{const d=new Date();return d.getFullYear()+"-"+Z(d.getMonth()+1)+"-"+Z(d.getDate())};
+export const ymAdd=(ym,n)=>{const a=String(ym).split("-"),k=+a[0]*12+(+a[1]-1)+n;return Math.floor(k/12)+"-"+Z(k%12+1)};
+export const r2=v=>Math.round(N(v)*100)/100;
+// المرحلة التالية بعد الاعتماد
+export function nextOf(d,nv,nf){
+ const v=nv===undefined?d.nv:nv,f=nf===undefined?d.nf:nf;
+ if(d.st==="sup")return "hr";
+ if(d.st==="hr")return d.k==="adv"?"fin":v?"visa":f?"fin":"ok";
+ if(d.st==="visa")return f?"fin":"ok";
+ if(d.st==="fin")return "ok";
+ return "";
+}
+// محطات الطلب: [{k, s: done|now|wait|fix|no, at?, n?}]
+export function track(d){
+ const L=["sup","hr"];
+ if(d.k==="lv"&&(d.nv===true||(d.nv===undefined&&d.dst==="out")))L.push("visa");
+ if(d.k==="adv"||d.nf!==false)L.push("fin");
+ L.push("ok");
+ const h=Array.isArray(d.h)?d.h:[],fin=d.st==="ok"||d.st==="back"||d.st==="end",cur=d.st==="fix"?d.fx:(d.st==="no"||d.st==="x")?(h.length?h[h.length-1].f:"sup"):fin?"":d.st;
+ const at=cur==="fix"?"sup":cur,ci=at?L.indexOf(at):L.length;
+ return L.map((k,i)=>{const done=fin||i<ci,e=done?h.filter(x=>x.s==="ok"&&x.f===k).pop():null;
+  return {k,s:done?"done":i===ci?(d.st==="fix"?"fix":(d.st==="no"||d.st==="x")?"no":"now"):"wait",at:e?N(e.at):0,n:e?e.n:""}});
+}
+export const lastAt=d=>{const h=Array.isArray(d.h)?d.h:[];return h.length?N(h[h.length-1].at):N(d.ts)};
+// أيام الإجازة الفعلية (بعد تأكيد العودة) أو المطلوبة
+export const realDays=d=>d.rt&&isDate(d.rt.dt)&&d.rt.dt>d.from?diffD(d.from,d.rt.dt):N(d.days);
+// رصيد السنوية حتى يوم: الافتتاحي + المستحق منذ تاريخه − ما اعتُمد بعده. null = لا بيانات كافية
+export function leaveBal(f,L,asOf,skip){
+ if(!f)return null;const base=isDate(f.opd)?f.opd:"";if(!base||!isDate(asOf))return null;
+ const ent=f.ent===undefined?21:N(f.ent),op=N(f.op),acc=Math.max(0,ent*diffD(base,asOf)/365);
+ const used=(L||[]).filter(d=>d&&d.id!==skip&&d.k==="lv"&&d.t==="yr"&&["visa","fin","ok","back"].indexOf(d.st)>=0&&d.from>=base).reduce((a,d)=>a+realDays(d),0);
+ return {base,ent,op,acc:r2(acc),used,bal:Math.floor((op+acc-used)*10)/10};
+}
+export const svcYears=(hd,asOf)=>isDate(hd)&&isDate(asOf)&&asOf>hd?Math.floor(diffD(hd,asOf)/365.25*10)/10:0;
+// زملاء الفرع الذين تتقاطع إجازاتهم
+export const overlaps=(d,L)=>(L||[]).filter(x=>x&&x.id!==d.id&&x.k==="lv"&&x.br===d.br&&["sup","hr","visa","fin","ok"].indexOf(x.st)>=0&&x.from<=d.to&&x.to>=d.from);
+export const sameEmp=(a,b)=>!!(a&&b&&a.br===b.br&&(a.emp&&b.emp?a.emp===b.emp:nrm(a.en)===nrm(b.en)));
+export const nrm=s=>String(s||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim();
+export const plan=d=>{const p=d.ap||d,amt=r2(p.amt),ins=Math.max(1,Math.round(N(p.ins))),m=Math.floor(amt/ins*100)/100;return {amt,ins,fm:p.fm,m,last:r2(amt-m*(ins-1)),to:ymAdd(p.fm,ins-1)}};
+export const paid=x=>r2((x&&Array.isArray(x.pd)?x.pd:[]).reduce((a,p)=>a+N(p.a),0));
+// القسط التالي: الشهر والمبلغ المتبقي
+export function nextIns(d,x){const p=plan(d),L=x&&Array.isArray(x.pd)?x.pd:[],left=r2(p.amt-paid(x));return {left,m:L.length?ymAdd(L[L.length-1].m,1):p.fm,a:Math.min(left,L.length>=p.ins-1?left:p.m)}}
+// إضاءات التدقيق للموارد البشرية: [{k, t, s: g|a|r|n, d}] (g تمام · a انتبه · r مشكلة · n لا بيانات)
+export function checks(d,f,L,advs){
+ const o=[],ret=d.k==="lv"?addD(d.to,1):"";
+ if(d.k==="lv"){
+  const b=leaveBal(f,(L||[]).filter(x=>sameEmp(x,d)),d.from,d.id);
+  o.push({k:"id",t:"بيانات الموظف مطابقة لملفه",s:d.emp?"g":"a",d:d.emp?"مربوط بملفه":"غير مربوط بملف بعد"});
+  if(d.t==="yr")o.push({k:"bal",t:"رصيد الإجازات يكفي",s:!b?"n":b.bal>=d.days?"g":"r",d:b?`الرصيد عند بدايتها ${b.bal} يوم والمطلوب ${d.days}`:"لا رصيد مسجل في ملفه"});
+  else o.push({k:"bal",t:"المدة مناسبة لنوع الإجازة",s:!LHINT[d.t]?"n":d.days<=LHINT[d.t]?"g":"a",d:LHINT[d.t]?`المعتاد حتى ${LHINT[d.t]} يوم والمطلوب ${d.days}`:"لا مدة معتادة لهذا النوع"});
+  o.push({k:"doc",t:LDOC[d.t]?"المستند المطلوب مرفق":"المرفقات مكتملة",s:"n",d:LDOC[d.t]||"راجع المرفقات"});
+  if(d.dst==="out"){const ps=f&&f.ps,iq=f&&f.iq,bad=(ps&&ps<ret)||(iq&&iq<ret),near=(ps&&diffD(ret,ps)<90)||(iq&&diffD(ret,iq)<30);
+   o.push({k:"pass",t:"الجواز والإقامة ساريان حتى العودة",s:!ps&&!iq?"n":bad?"r":near?"a":"g",d:!ps&&!iq?"لا تواريخ في ملفه":[ps?"الجواز حتى "+dmy(ps):"",iq?"الإقامة حتى "+dmy(iq):""].filter(Boolean).join(" · ")})}
+  const ov=overlaps(d,L);o.push({k:"cov",t:"لا تعارض مع زملائه في الفرع",s:ov.length?"a":"g",d:ov.length?ov.map(x=>x.en+" "+dmy(x.from)+" ← "+dmy(x.to)).slice(0,3).join("، "):"لا إجازات متقاطعة"});
+  const od=(advs||[]).filter(x=>sameEmp(x,d)&&x.st==="ok");o.push({k:"adv",t:"السلف القائمة مراجَعة",s:od.length?"a":"g",d:od.length?"عليه سلفة قائمة، تُراعى في التصفية":"لا سلف قائمة"});
+ }else{
+  const p=plan(d),od=(advs||[]).filter(x=>x.id!==d.id&&sameEmp(x,d)&&["hr","fin","ok"].indexOf(x.st)>=0),y=f&&isDate(f.hd)?svcYears(f.hd,today()):-1;
+  o.push({k:"id",t:"بيانات الموظف مطابقة لملفه",s:d.emp?"g":"a",d:d.emp?"مربوط بملفه":"غير مربوط بملف بعد"});
+  o.push({k:"adv",t:"لا سلفة سابقة قائمة",s:od.length?"r":"g",d:od.length?`عليه ${od.length} سلفة لم تُقفل`:"لا سلف قائمة"});
+  o.push({k:"svc",t:"مدة خدمته تسمح",s:y<0?"n":y>=1?"g":"a",d:y<0?"لا تاريخ تعيين في ملفه":`سنوات الخدمة ${y}`});
+  o.push({k:"pay",t:"القسط الشهري يناسب راتبه",s:"n",d:`القسط ${p.m} ريال، من ${mName(p.fm)} إلى ${mName(p.to)}`});
+ }
+ return o;
+}
+export const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));return m?m[3]+"/"+m[2]+"/"+m[1]:""};
+export const mName=ym=>{const a=String(ym||"").split("-"),M=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];return a.length>1?M[a[1]-1]+" "+a[0]:""};
