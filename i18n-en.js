@@ -7329,4 +7329,9 @@ export default {
 "مشرف الفروع: اعتماد طلبات الموظفين وتقييم الفروع والجزاءات":"Branch supervisor: employee requests, branch evaluation and penalties",
 "مشرف الفروع (طلبات الموظفين والتقييم والجزاءات)":"Branch supervisor (requests, evaluation, penalties)",
 "تقييم فرع":"branch evaluation",
+"لم تُرفع مبيعات هذه الفترة بعد:":"Sales for this period are not uploaded yet:",
+"اعرض آخر أيام مرفوعة:":"Show the latest uploaded days:",
+"من قائمة محفوظة في المنصة، وقد لا تشمل الأكواد الجديدة. ارفع ملف كميات فيه عمود":"From a list saved in the platform; it may not include new codes. Upload a quantities file with the column",
+"لتكتمل.":"to complete it.",
+"لا يوجد صنف بهذه الشروط في ملف الكميات.":"No item matches these conditions in the quantities file.",
 };
