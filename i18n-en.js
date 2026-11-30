@@ -7406,4 +7406,6 @@ export default {
 "↩️ تم التراجع، وأُبلغت المرحلة والفرع":"↩️ Undone; the stage and branch were notified",
 "على السلفة أقساط مسجلة. احذفها من «سداد السلفة» أولاً":"The advance has recorded instalments. Delete them from “Advance repayment” first",
 "قيد السداد":"Being repaid",
+/* v342 */
+"© 2026 شركة تاسومة للتجارة. جميع الحقوق محفوظة":"© 2026 شركة تاسومة للتجارة. All rights reserved",
 };
