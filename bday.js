@@ -2,9 +2,10 @@
 //   الفرع: يومية لكل يوم: الشبكة لكل جهاز (من فاتورة الموازنة)، النقد في الدرج، مدفوعات أخرى، مبيعات النظام، المرتجع، ملاحظات،
 //   وصور الموازنة والسندات إجبارياً (حتى 10). الفرق يُحسب وحده = (الشبكة + النقد + الأخرى) − (مبيعات النظام − المرتجع).
 //   يعدّلها طول ما هي «بانتظار المراجعة» أو «مرجّعة». المحاسب (p.dc) والأدمن ومالك النظام: اعتماد وإقفال، أو إرجاع بسبب، وإعادة فتح المعتمدة بسبب.
-//   dclose/{فرع}_{YYYY-MM-DD} = {br, dt, net:[{n,a}], cash, oth?, sys, ret?, note?, ni, by:{e,n}, ts, upd?, st: pend|ok|back, rv?, hx?}
+//   (v320، محمد: «خانة واحدة يحط فيها إجمالي المبالغ بس») الفرع يكتب إجمالياً واحداً tot فقط؛ التفصيل لليوميات القديمة.
+//   dclose/{فرع}_{YYYY-MM-DD} = {br, dt, tot,…} أو القديم {br, dt, net:[{n,a}], cash, oth?, sys, ret?, note?, ni, by:{e,n}, ts, upd?, st: pend|ok|back, rv?, hx?}
 //   dcimg/{فرع}_{YYYY-MM-DD}_{1..10} = {img}. القواعد في 002_rules.sql (v241)، والإشعارات onDc في السيرفر.
-import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,deleteField,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
 import {openBytes} from "./att.js";// (v244) فتح/تنزيل مرفق PDF
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -20,7 +21,7 @@ const WD=["الأحد","الاثنين","الثلاثاء","الأربعاء","�
 const wday=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));return m?WD[new Date(+m[1],+m[2]-1,+m[3]).getDay()]:""};
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
 const STL={pend:"بانتظار المراجعة",ok:"معتمدة ومُقفلة",back:"مُعادة للتصحيح"};
-const MAXI=10,MAXN=8,LIVE_DAYS=40;
+const MAXI=10,LIVE_DAYS=40;
 let X=null,LIVE=new Map(),PB=new Map(),LOADED=false,HIST=new Map(),HK="",UN=[],ON=false,BUSY=false,F=null,OPEN="",IMGS=[],IMGK="";
 // الحساب: المحصّل والمطلوب والفرق
 export function dcCalc(r){
@@ -28,6 +29,10 @@ export function dcCalc(r){
  const got=R2(net+N(r&&r.cash)+N(r&&r.oth)),want=R2(N(r&&r.sys)-N(r&&r.ret)),diff=R2(got-want);
  return {net:R2(net),got,want,diff};
 }
+// (v320) الإجمالي المعروض: tot الجديد، أو المحصّل في اليومية القديمة (التي فيها تفصيل وفرق)
+const isTot=r=>!!r&&r.tot!=null;
+export const dcTotal=r=>isTot(r)?R2(r.tot):dcCalc(r).got;
+const dcDiff=r=>isTot(r)?0:dcCalc(r).diff;
 const diffTxt=d=>Math.abs(d)<0.005?"مطابقة":d<0?"عجز "+money(-d):"زيادة "+money(d);
 const diffCls=d=>Math.abs(d)<0.005?"eq":d<0?"neg":"pos";
 const CSS=`
@@ -83,6 +88,8 @@ const CSS=`
 #dcxm .ach{display:grid;gap:6px;margin-top:8px}#dcxm .ach button{all:unset;cursor:pointer;display:block;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}#dcxm .ach button:hover,#dcxm .ach button:focus-visible{border-color:var(--acc,#8a5a83)}#dcxm .ach b{display:block;font-size:15px}#dcxm .ach small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 #dcxm .th .pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:100%;padding:6px;box-sizing:border-box;text-align:center;background:#fdecea;color:#8a2218}#dcxm .th .pdf b{font-size:15px}#dcxm .th .pdf small{font-size:11px;word-break:break-all;line-height:1.3;max-height:4em;overflow:hidden}
 [data-theme=dark] #dcxm .th .pdf{background:#3a1f1d;color:#f4b5ad}
+#dcxm input.dctot{font-size:24px;font-weight:800;text-align:center;min-height:58px}#dcxm .dctp{font-size:13.5px;color:var(--mut);margin-top:5px;min-height:20px;text-align:center}#dcxm .dctp b{color:var(--ink)}#dcxm .dctp.bad{color:#b03a2e;font-weight:700}
+[data-theme=dark] #dcxm .dctp.bad{color:#f4b5ad}
 #dcxm .hx{margin-top:12px;font-size:13px;color:var(--mut)}#dcxm .hx p{margin:3px 0}
 #dcxm .pg{font-size:13px;color:var(--mut);margin-top:8px;min-height:18px}
 @media (max-width:720px){.dcx-t{grid-template-columns:1fr 1fr}.dcx-l thead{display:none}.dcx-l,.dcx-l tbody,.dcx-l tr,.dcx-l td{display:block;width:100%;box-sizing:border-box}
@@ -124,16 +131,16 @@ function branchHtml(){
  const nudge=LOADED&&!hasY?`<div class="dcx-miss">⚠️ لم تُرسل يومية أمس (<b>${E(wday(y))} ${E(dmy(y))}</b>) بعد. <button type="button" class="b p" data-dc="new" data-d="${y}">أرسلها الآن</button></div>`:"";
  const bk=back.map(r=>`<div class="dcx-bk"><h4>↩️ أُرجعت يومية ${E(wday(r.dt))} ${E(dmy(r.dt))} للتصحيح</h4><p>السبب: <b data-notr>${E(r.rv&&r.rv.note||"")}</b></p><p class="dcx-r">بواسطة <bdi data-notr>${E(r.rv&&r.rv.n||"")}</bdi> · <bdi dir="ltr">${E(dts(r.rv&&r.rv.at))}</bdi></p><div class="dcx-a" style="margin-top:8px"><button type="button" class="b p" data-dc="edit" data-i="${E(r.id)}">✏️ صحّح وأعد الإرسال</button><button type="button" class="b" data-dc="open" data-i="${E(r.id)}">عرض</button></div></div>`).join("");
  return `<div class="dcx-h"><h2>🧾 اليومية</h2><button type="button" class="b p" data-dc="new" data-d="${hasT?"":t}">➕ يومية جديدة</button></div>
- <p class="off" style="margin:0 0 12px;font-size:13px">في آخر اليوم: اطبع فاتورة الموازنة من جهاز الشبكة، وطابق النقد في الدرج، ثم سجّل اليومية هنا مع صور الموازنة والسندات. المحاسب يراجعها ويقفلها، أو يعيدها إليك مع السبب.</p>
+ <p class="off" style="margin:0 0 12px;font-size:13px">في آخر اليوم: اكتب إجمالي مبالغ اليوم في خانة واحدة، وأرفق ملفات PDF للموازنة والسندات. المحاسب يراجعها ويقفلها، أو يعيدها إليك مع السبب.</p>
  ${bk}${nudge}${rows(L,false)}`;
 }
 function rows(L,wh){
  if(!L.length)return `<div class="dcx-e">${wh?"لا توجد يوميات بهذا الفلتر":"لم تُسجَّل أي يومية بعد"}</div>`;
- return `<div style="overflow-x:auto"><table class="dcx-l"><thead><tr>${wh?"<th>الفرع</th>":""}<th>التاريخ</th><th>الشبكة</th><th>النقد</th><th>المحصّل</th><th>صافي النظام</th><th>الفرق</th><th>الحالة</th><th class="hm"></th></tr></thead><tbody>${L.map(r=>{
-  const c=dcCalc(r),why=r.st==="back"&&r.rv&&r.rv.note?`<span class="dcx-r bad" data-notr>${E(r.rv.note)}</span>`:r.st==="ok"&&r.rv&&r.rv.n?`<span class="dcx-r">اعتمدها <span data-notr>${E(r.rv.n)}</span></span>`:"";
+ return `<div style="overflow-x:auto"><table class="dcx-l"><thead><tr>${wh?"<th>الفرع</th>":""}<th>التاريخ</th><th>إجمالي المبالغ</th><th>الحالة</th><th class="hm"></th></tr></thead><tbody>${L.map(r=>{
+  const df=dcDiff(r),why=r.st==="back"&&r.rv&&r.rv.note?`<span class="dcx-r bad" data-notr>${E(r.rv.note)}</span>`:r.st==="ok"&&r.rv&&r.rv.n?`<span class="dcx-r">اعتمدها <span data-notr>${E(r.rv.n)}</span></span>`:"";
   const acts=[`<button type="button" class="b" data-dc="open" data-i="${E(r.id)}">فتح</button>`];
   if(!wh&&(r.st==="pend"||r.st==="back"))acts.push(`<button type="button" class="b" data-dc="edit" data-i="${E(r.id)}">تعديل</button>`);
-  return `<tr data-dco="${E(r.id)}" data-tzi="dc:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${N(r.ts)}">${wh?`<td data-notr><b>‎${E(brName(r.br))}</b></td>`:""}<td><b>${E(dmy(r.dt))}</b><span class="dcx-r">${E(wday(r.dt))}</span></td><td class="n" data-l="الشبكة">${money(c.net)}</td><td class="n" data-l="النقد">${money(r.cash)}</td><td class="n" data-l="المحصّل">${money(c.got)}</td><td class="n" data-l="صافي النظام">${money(c.want)}</td><td><span class="dcx-d ${diffCls(c.diff)}">${diffTxt(c.diff)}</span></td><td><span class="dcx-s ${E(r.st)}">${E(STL[r.st]||r.st)}</span>${why}</td><td class="hm"><div class="dcx-a">${acts.join("")}</div></td></tr>`}).join("")}</tbody></table></div>`;
+  return `<tr data-dco="${E(r.id)}" data-tzi="dc:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${N(r.ts)}">${wh?`<td data-notr><b>‎${E(brName(r.br))}</b></td>`:""}<td><b>${E(dmy(r.dt))}</b><span class="dcx-r">${E(wday(r.dt))}</span></td><td class="n" data-l="الإجمالي">${money(dcTotal(r))}${Math.abs(df)>=0.005?`<span class="dcx-r"><span class="dcx-d ${diffCls(df)}">${diffTxt(df)}</span></span>`:""}</td><td><span class="dcx-s ${E(r.st)}">${E(STL[r.st]||r.st)}</span>${why}</td><td class="hm"><div class="dcx-a">${acts.join("")}</div></td></tr>`}).join("")}</tbody></table></div>`;
 }
 // ---------- المحاسب (اللوحة) ----------
 function quick(q){const t=today();F.q=q;if(q==="y"){F.from=F.to=dayAgo(1)}else if(q==="t"){F.from=F.to=t}else if(q==="7"){F.from=dayAgo(7);F.to=t}else if(q==="m"){F.from=t.slice(0,8)+"01";F.to=t}else if(q==="30"){F.from=dayAgo(30);F.to=t}}
@@ -150,54 +157,43 @@ export function dcView(){
  if(!X||!isWh())return "";start();
  const codes=(X.branches?X.branches():[]).map(b=>String(b).split("-")[0]),M=all(),y=dayAgo(1);
  const pend=[...M.values()].filter(r=>r.st==="pend").length,back=[...M.values()].filter(r=>r.st==="back").length;
- const L=filtered(),P=L,sumD=R2(P.reduce((a,r)=>a+dcCalc(r).diff,0)),okN=P.filter(r=>r.st==="ok").length;
+ const L=filtered(),P=L,sumT=R2(P.reduce((a,r)=>a+dcTotal(r),0)),okN=P.filter(r=>r.st==="ok").length;
  const miss=codes.filter(c=>!M.has(c+"_"+y));
  const opt=`<option value="">كل الفروع</option>${codes.map(c=>`<option value="${E(c)}"${c===F.br?" selected":""}>‎${E(brName(c))}</option>`).join("")}`;
  const sto=[["","كل الحالات"],["pend","بانتظار المراجعة"],["back","مرجّعة"],["ok","معتمدة"]].map(s=>`<option value="${s[0]}"${s[0]===F.st?" selected":""}>${s[1]}</option>`).join("");
  const Q=[["y","أمس"],["t","اليوم"],["7","آخر 7 أيام"],["m","هذا الشهر"],["30","آخر 30 يوماً"]].map(q=>`<button type="button" class="b${F.q===q[0]?" on":""}" data-dc="q" data-q="${q[0]}">${q[1]}</button>`).join("");
  return `<div class="pan dcx"><div class="dcx-h"><h2>🧾 يومية الفروع</h2><button type="button" class="b" data-dc="csv">⬇️ إكسل</button></div>
- <div class="dcx-t"><button type="button" class="w${F.st==="pend"?" on":""}" data-dc="st" data-s="pend"><small>بانتظار المراجعة</small><b>${pend}</b></button><button type="button" class="r${F.st==="back"?" on":""}" data-dc="st" data-s="back"><small>مرجّعة للفروع</small><b>${back}</b></button><div class="k"><small>معتمدة في القائمة</small><b>${okN}</b></div><div class="${sumD<0?"r":""}"><small>صافي الفروقات في القائمة</small><b>${sumD>0?"+":""}${money(sumD)}</b></div></div>
+ <div class="dcx-t"><button type="button" class="w${F.st==="pend"?" on":""}" data-dc="st" data-s="pend"><small>بانتظار المراجعة</small><b>${pend}</b></button><button type="button" class="r${F.st==="back"?" on":""}" data-dc="st" data-s="back"><small>مرجّعة للفروع</small><b>${back}</b></button><div class="k"><small>معتمدة في القائمة</small><b>${okN}</b></div><div><small>إجمالي المبالغ في القائمة</small><b>${money(sumT)}</b></div></div>
  ${miss.length?`<details class="dcx-miss"><summary>⚠️ <b>${miss.length}</b> فرع لم يرسل يومية أمس (${E(wday(y))} ${E(dmy(y))}) — اضغط للأسماء</summary>${miss.map(c=>`<span class="ch" data-notr>‎${E(brName(c))}</span>`).join("")}</details>`:`<div class="dcx-ok">✅ كل الفروع أرسلت يومية أمس.</div>`}
  <div class="dcx-f"><label>الفرع<select data-dcf="br">${opt}</select></label><label>من<input type="date" data-dcf="from" value="${E(F.from)}" max="${today()}"></label><label>إلى<input type="date" data-dcf="to" value="${E(F.to)}" max="${today()}"></label><label>الحالة<select data-dcf="st">${sto}</select></label></div>
  <div class="dcx-q" style="margin:0 0 12px">${Q}</div>
  ${rows(L,true)}
- <p class="off" style="font-size:13px;margin-top:12px">الفرق = (الشبكة + النقد + المدفوعات الأخرى) − (مبيعات النظام − المرتجع). اضغط أي يومية لفتح صورها ومراجعتها.${canAct()?"":" المراجعة لمن معه صلاحية «يومية الفروع»."}</p></div>`;
+ <p class="off" style="font-size:13px;margin-top:12px">الإجمالي كما كتبه الفرع. اضغط أي يومية لفتح مرفقاتها ومراجعتها.${canAct()?"":" المراجعة لمن معه صلاحية «يومية الفروع»."}</p></div>`;
 }
 // ---------- النوافذ ----------
 function modal(h,v){let m=g("dcxm");if(!m){m=document.createElement("div");m.id="dcxm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");document.body.appendChild(m)}m.innerHTML=`<div>${h}</div>`;m.className="on";m.dataset.v=v||"";return m}
 const closeM=()=>{const m=g("dcxm");if(m){m.className="";m.innerHTML="";m.dataset.v=""}BUSY=false;OPEN="";IMGS=[]};
-const devKey=()=>"tz_dcdev_"+(X&&X.code||"");
-function devNames(){try{const a=JSON.parse(localStorage.getItem(devKey())||"[]");return Array.isArray(a)?a.filter(s=>typeof s==="string").slice(0,MAXN):[]}catch(e){return []}}
-function netRow(n,a,k){return `<div class="nt" data-nr><input data-nn maxlength="30" value="${E(n)}" placeholder="اسم الجهاز" aria-label="اسم جهاز الشبكة ${k}"><input data-na type="text" inputmode="decimal" dir="ltr" value="${a===""?"":E(a)}" placeholder="0.00" aria-label="مبلغ الشبكة ${k}"><button type="button" class="b" data-dc="nrm" aria-label="حذف الجهاز">×</button></div>`}
 function dayForm(r,dflt){
- IMGS=[];const dv=devNames(),net=r?r.net:(dv.length?dv:["جهاز 1"]).map(n=>({n,a:""}));
- const m=modal(`<h3>${r?"تعديل يومية "+E(wday(r.dt))+" "+E(dmy(r.dt)):"يومية جديدة"}</h3><p class="sub">من فاتورة الموازنة في جهاز الشبكة، ومطابقة النقد في الدرج.</p>
+ IMGS=[];
+ modal(`<h3>${r?"تعديل يومية "+E(wday(r.dt))+" "+E(dmy(r.dt)):"يومية جديدة"}</h3>
  ${r&&r.st==="back"?`<div class="dcx-bk"><h4>↩️ سبب الإرجاع</h4><p data-notr>${E(r.rv&&r.rv.note||"")}</p></div>`:""}
  <label for="dc-d">التاريخ</label><input id="dc-d" type="date" value="${E(r?r.dt:dflt||"")}" max="${today()}" min="${dayAgo(60)}"${r?" disabled":""}>
- <label>الشبكة (مدى/فيزا) لكل جهاز</label><div id="dc-net">${net.map((x,k)=>netRow(x.n,x.a,k+1)).join("")}</div>
- <button type="button" class="b" data-dc="nadd" style="padding:4px 10px;min-height:0">➕ جهاز آخر</button>
- <div class="g2"><div><label for="dc-c">النقد في الدرج</label><input id="dc-c" type="text" inputmode="decimal" dir="ltr" value="${r?E(r.cash):""}" placeholder="0.00"></div>
- <div><label for="dc-o">مدفوعات أخرى (تابي، تمارا، تحويل) — اختياري</label><input id="dc-o" type="text" inputmode="decimal" dir="ltr" value="${r&&r.oth?E(r.oth):""}" placeholder="0.00"></div>
- <div><label for="dc-s">إجمالي مبيعات اليوم في النظام</label><input id="dc-s" type="text" inputmode="decimal" dir="ltr" value="${r?E(r.sys):""}" placeholder="0.00"></div>
- <div><label for="dc-r">المرتجع — اختياري</label><input id="dc-r" type="text" inputmode="decimal" dir="ltr" value="${r&&r.ret?E(r.ret):""}" placeholder="0.00"></div></div>
- <div class="sum" id="dc-sum"></div>
- <label for="dc-n">ملاحظات (اختياري، مثلاً سبب الفرق)</label><textarea id="dc-n" rows="2" maxlength="400">${r?E(r.note||""):""}</textarea>
- <label>ملفات PDF للموازنة والسندات ${r?"(أضف ملفات جديدة فقط إذا أردت استبدال الحالية: "+N(r.ni)+")":"(إجباري، حتى "+MAXI+" ملفات، كل ملف حتى 3 ميجا)"}</label>
+ <label for="dc-t">إجمالي مبالغ اليوم (ريال)</label><input id="dc-t" class="dctot" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${r?E(dcTotal(r)):""}" placeholder="0.00"><div class="dctp" id="dc-tp" aria-live="polite"></div>
+ <label for="dc-n">ملاحظات (اختياري)</label><textarea id="dc-n" rows="2" maxlength="400">${r?E(r.note||""):""}</textarea>
+ <label>ملفات PDF للموازنة والسندات ${r?"(أضف ملفات جديدة فقط إذا أردت استبدال الحالية: "+N(r.ni)+")":"(إجباري، حتى "+MAXI+" ملفات، كل ملف حتى 20 ميجا)"}</label>
  <button type="button" class="b p" data-dc="pdf">📑 إضافة ملف PDF</button>
  <input id="dc-p" type="file" accept="application/pdf,.pdf" multiple hidden>
  <div class="th" id="dc-th"></div><div class="pg" id="dc-pg" aria-live="polite"></div>
  <div class="row"><button type="button" class="b" data-dc="mx">إلغاء</button><button type="button" class="b p" data-dc="${r?"esave":"save"}" data-i="${r?E(r.id):""}">${r&&r.st==="back"?"حفظ وإعادة الإرسال":"حفظ وإرسال للمحاسب"}</button></div>`,"form");
- sumPaint();const f=m.querySelector(r?"[data-na]":"#dc-d");if(f)setTimeout(()=>{try{f.focus()}catch(e){}},60);
+ totPaint();const f=g(r||dflt?"dc-t":"dc-d");if(f)setTimeout(()=>{try{f.focus()}catch(e){}},60);
 }
-const num=s=>{const t=String(s==null?"":s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٫,]/g,".").replace(/\s/g,"");if(t==="")return 0;return /^\d+(\.\d+)?$/.test(t)?R2(+t):NaN};
-function readForm(){
- const net=[];let bad=false;
- document.querySelectorAll("#dc-net [data-nr]").forEach(row=>{const n=String(row.querySelector("[data-nn]").value||"").trim().slice(0,30),a=num(row.querySelector("[data-na]").value);if(isNaN(a))bad=true;else if(a>0||n)net.push({n:n||"جهاز",a})});
- const v={dt:String(g("dc-d").value||""),net,cash:num(g("dc-c").value),oth:num(g("dc-o").value),sys:num(g("dc-s").value),ret:num(g("dc-r").value),note:String(g("dc-n").value||"").trim().slice(0,400)};
- return {v,bad:bad||[v.cash,v.oth,v.sys,v.ret].some(x=>isNaN(x))};
-}
-function sumPaint(){const s=g("dc-sum");if(!s)return;const f=readForm().v,c=dcCalc({net:f.net,cash:N(f.cash),oth:N(f.oth),sys:N(f.sys),ret:N(f.ret)});
- s.innerHTML=`<div><span>الشبكة</span><b>${money(c.net)}</b></div><div><span>المحصّل (شبكة + نقد + أخرى)</span><b>${money(c.got)}</b></div><div><span>صافي النظام (المبيعات − المرتجع)</span><b>${money(c.want)}</b></div><div class="df ${diffCls(c.diff)}"><span>الفرق</span><b>${diffTxt(c.diff)}</b></div>`}
+// (v320) قراءة المبلغ: فاصلة الآلاف (12,450 أو 12,450.75 أو ١٢٬٤٥٠٫٧٥) تُفهم صحيحة، وكان «12,450» يُقرأ 12.45. غير الواضح = NaN
+export const num=s=>{let t=String(s==null?"":s).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[٬،]/g,",").replace(/[\s\u200e\u200f]/g,"");if(t==="")return 0;
+ if(/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(t))t=t.replace(/,/g,"");else if(/^\d+,\d{1,2}$/.test(t))t=t.replace(",",".");
+ return /^\d+(\.\d{1,2})?$/.test(t)?R2(+t):NaN};
+function readForm(){const tot=num(g("dc-t").value);return {v:{dt:String(g("dc-d").value||""),tot,note:String(g("dc-n").value||"").trim().slice(0,400)},bad:isNaN(tot)}}
+function totPaint(){const s=g("dc-tp"),i=g("dc-t");if(!s||!i)return;const v=num(i.value),bad=isNaN(v);s.className="dctp"+(bad?" bad":"");
+ s.innerHTML=bad?"الرقم غير واضح. اكتبه هكذا: 12450.75":v>0?`سيُسجَّل: <b dir="ltr">${money(v)}</b> ريال`:"رقم واحد: مجموع كل مبالغ اليوم"}
 // (v249، محمد: «المرفقات في اليوميات PDF فقط») المرفق = {k:"pdf", d: data URL, nm, sz}. الصور القديمة تُعرض كما هي.
 const pdfTile=(nm,sz)=>`<span class="pdf"><b>📄 PDF</b><small data-notr>${E(nm||"")}</small>${sz?`<small dir="ltr">${sz<104858?Math.max(1,Math.round(sz/1024))+" KB":(sz/1048576).toFixed(1)+" MB"}</small>`:""}</span>`;
 function thumbs(){const t=g("dc-th");if(!t)return;t.innerHTML=IMGS.map((x,k)=>`<button type="button" data-dc="irm" data-k="${k}" title="إزالة الملف">${pdfTile(x.nm,x.sz)}<i>${k+1} ×</i></button>`).join("")}
@@ -224,12 +220,12 @@ function cleanParts(id,keep,n0){const J=[];for(let k=1;k<=Math.max(n0,keep.lengt
 async function fail(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما أُقفلت اليومية أو لم تُحدَّث القواعد بعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}
 function check(v,isNew){
  if(isNew&&(!/^\d{4}-\d{2}-\d{2}$/.test(v.dt)||v.dt>today()||v.dt<dayAgo(60))){X.toast("اختر تاريخ اليومية (ليس في المستقبل)","er");return false}
- if(v.net.length>MAXN){X.toast("الحد "+MAXN+" أجهزة","er");return false}
- if(!(v.sys>0)&&!(dcCalc(v).got>0)){X.toast("اكتب مبالغ اليوم (الشبكة أو النقد ومبيعات النظام)","er");return false}
- if(!(v.sys>0)){X.toast("اكتب إجمالي مبيعات اليوم في النظام","er");return false}
+ if(!(v.tot>0)){X.toast("اكتب إجمالي مبالغ اليوم","er");return false}
+ if(v.tot>10000000){X.toast("الإجمالي أكبر من الحد المسموح (10 ملايين)","er");return false}
  return true;
 }
-const body=(v,o)=>{const d={net:v.net,cash:N(v.cash),sys:N(v.sys)};if(v.oth>0||o&&o.oth!=null)d.oth=N(v.oth);if(v.ret>0||o&&o.ret!=null)d.ret=N(v.ret);if(v.note||o&&o.note!=null)d.note=v.note;return d};
+// عند تعديل يومية قديمة (بالتفصيل) تتحول لإجمالي واحد: الحقول القديمة تُحذف
+const body=(v,o)=>{const d={tot:v.tot};if(o)["net","cash","oth","sys","ret"].forEach(k=>{if(o[k]!=null)d[k]=deleteField()});if(v.note||o&&o.note!=null)d.note=v.note;return d};
 // نافذة العرض (الفرع والمحاسب)
 function viewForm(id,keep){
  const r=all().get(id);if(!r){closeM();return}OPEN=id;const c=dcCalc(r);
@@ -242,13 +238,13 @@ function viewForm(id,keep){
  modal(`<h3>🧾 يومية ${isWh()?`<span data-notr>‎${E(brName(r.br))}</span> · `:""}${E(wday(r.dt))} ${E(dmy(r.dt))}</h3>
  <p class="sub"><span class="dcx-s ${E(r.st)}">${E(STL[r.st]||r.st)}</span> · سجّلها <bdi data-notr>${E(r.by&&r.by.n||"")}</bdi> · <bdi dir="ltr">${E(dts(r.upd||r.ts))}</bdi>${r.st==="ok"&&r.rv?` · اعتمدها <bdi data-notr>${E(r.rv.n||"")}</bdi> <bdi dir="ltr">${E(dts(r.rv.at))}</bdi>`:""}</p>
  ${r.st==="back"&&r.rv&&r.rv.note?`<div class="dcx-bk"><h4>↩️ سبب الإرجاع</h4><p data-notr>${E(r.rv.note)}</p></div>`:""}
- <div class="sum">${(r.net||[]).map(x=>`<div><span data-notr>${E(x.n||"جهاز")}</span><b>${money(x.a)}</b></div>`).join("")}<div><span>النقد في الدرج</span><b>${money(r.cash)}</b></div>${N(r.oth)?`<div><span>مدفوعات أخرى</span><b>${money(r.oth)}</b></div>`:""}
+ <div class="sum">${isTot(r)?`<div class="df eq"><span>إجمالي المبالغ</span><b>${money(r.tot)}</b></div></div>`:`${(r.net||[]).map(x=>`<div><span data-notr>${E(x.n||"جهاز")}</span><b>${money(x.a)}</b></div>`).join("")}<div><span>النقد في الدرج</span><b>${money(r.cash)}</b></div>${N(r.oth)?`<div><span>مدفوعات أخرى</span><b>${money(r.oth)}</b></div>`:""}
  <div><span><b>المحصّل</b></span><b>${money(c.got)}</b></div><div><span>مبيعات النظام</span><b>${money(r.sys)}</b></div>${N(r.ret)?`<div><span>المرتجع</span><b dir="ltr">−${money(r.ret)}</b></div>`:""}<div><span><b>صافي النظام</b></span><b>${money(c.want)}</b></div>
- <div class="df ${diffCls(c.diff)}"><span>الفرق</span><b>${diffTxt(c.diff)}</b></div></div>
+ <div class="df ${diffCls(c.diff)}"><span>الفرق</span><b>${diffTxt(c.diff)}</b></div></div>`}
  ${r.note?`<label>ملاحظة الفرع</label><p style="margin:0" data-notr>${E(r.note)}</p>`:""}
  <label>المرفقات (${N(r.ni)})</label><div class="th" id="dc-imgs">${prev||Array.from({length:N(r.ni)},(_,k)=>`<button type="button" data-dc="img" data-i="${E(id)}" data-k="${k+1}"><span class="ld">جارٍ التحميل…</span><i>${k+1}</i></button>`).join("")}</div>
  ${hx?`<div class="hx"><b>سجل الإرجاع</b>${hx}</div>`:""}
- ${acts.length&&isWh()?`<label for="dc-rn">سبب الإرجاع (يظهر للفرع)</label><textarea id="dc-rn" rows="2" maxlength="300" placeholder="مثال: النقد ناقص 50 ريالاً، أو صورة الموازنة غير واضحة">${E(note)}</textarea>`:""}
+ ${acts.length&&isWh()?`<label for="dc-rn">سبب الإرجاع (يظهر للفرع)</label><textarea id="dc-rn" rows="2" maxlength="300" placeholder="مثال: النقد ناقص 50 ريالاً، أو ملف الموازنة غير واضح">${E(note)}</textarea>`:""}
  <div class="row"><button type="button" class="b" data-dc="mx">إغلاق</button>${acts.join("")}</div>`,"view");
  if(!prev||IMGK!==id+":"+N(r.ni)+":"+N(r.upd))loadImgs(id,N(r.ni),N(r.upd));
 }
@@ -262,8 +258,8 @@ async function openPdf(d,base){try{let b64="";if(d.pn){X.toast("جاري تحم�
  const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);openBytes(u8,d.nm||"yomia.pdf",X.toast,b64)}catch(e){X.toast("تعذّر فتح الملف","er")}}
 function csv(){
  const L=filtered(),q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
- const rows=[["الفرع","التاريخ","اليوم","أجهزة الشبكة","الشبكة","النقد","مدفوعات أخرى","المحصّل","مبيعات النظام","المرتجع","صافي النظام","الفرق","الحالة","سجّلها","راجعها","سبب الإرجاع","ملاحظة الفرع","عدد الصور"]].concat(L.map(r=>{const c=dcCalc(r);
-  return [brName(r.br),dmy(r.dt),wday(r.dt),(r.net||[]).map(x=>(x.n||"")+": "+N(x.a)).join(" | "),c.net,N(r.cash),N(r.oth),c.got,N(r.sys),N(r.ret),c.want,c.diff,STL[r.st]||r.st,r.by&&r.by.n||"",r.rv&&r.rv.n||"",r.st==="back"&&r.rv?r.rv.note||"":"",r.note||"",N(r.ni)]}));
+ const rows=[["الفرع","التاريخ","اليوم","إجمالي المبالغ","أجهزة الشبكة","الشبكة","النقد","مدفوعات أخرى","المحصّل","مبيعات النظام","المرتجع","صافي النظام","الفرق","الحالة","سجّلها","راجعها","سبب الإرجاع","ملاحظة الفرع","عدد المرفقات"]].concat(L.map(r=>{const c=dcCalc(r);
+  return [brName(r.br),dmy(r.dt),wday(r.dt),dcTotal(r)].concat(isTot(r)?["","","","","","","","",""]:[(r.net||[]).map(x=>(x.n||"")+": "+N(x.a)).join(" | "),c.net,N(r.cash),N(r.oth),c.got,N(r.sys),N(r.ret),c.want,c.diff],[STL[r.st]||r.st,r.by&&r.by.n||"",r.rv&&r.rv.n||"",r.st==="back"&&r.rv?r.rv.note||"":"",r.note||"",N(r.ni)])}));
  const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=u;a.download=`tasooma-daily-${F.br||"all"}-${F.from}-${F.to}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
@@ -275,8 +271,6 @@ async function onClick(e){
  if(a==="mx"){closeM();return}
  if(a==="open"&&r){viewForm(id);return}
  if(a==="edit"&&r&&!isWh()){dayForm(r);return}
- if(a==="nadd"){const w=g("dc-net");if(w&&w.querySelectorAll("[data-nr]").length<MAXN){const k=w.querySelectorAll("[data-nr]").length+1;w.insertAdjacentHTML("beforeend",netRow("جهاز "+k,"",k));const f=w.lastElementChild.querySelector("[data-na]");if(f)f.focus()}else X.toast("الحد "+MAXN+" أجهزة","er");return}
- if(a==="nrm"){const row=t.closest("[data-nr]");if(row)row.remove();sumPaint();return}
  if(a==="irm"){IMGS.splice(+t.dataset.k,1);thumbs();return}
  if(a==="img"){const d=r?ICACHE.get(id+"_"+t.dataset.k+"@"+N(r.upd)):null;if(d&&(d.pdf||d.pn)){openPdf(d,id+"_"+t.dataset.k);return}const b=t.querySelector("img");if(b&&b.src)zoomOpen(b.src,"يومية "+(r?brName(r.br)+" "+dmy(r.dt):""));return}
  if(a==="pdf"){if(IMGS.length>=MAXI){X.toast("الحد "+MAXI+" ملفات","er");return}const i=g("dc-p");if(i)i.click();return}
@@ -285,7 +279,7 @@ async function onClick(e){
  if(a==="csv"){csv();return}
  if(BUSY)return;
  if(a==="save"||a==="esave"){
-  const {v,bad}=readForm();if(bad){X.toast("اكتب المبالغ أرقاماً فقط","er");return}
+  const {v,bad}=readForm();if(bad){X.toast("اكتب الإجمالي رقماً فقط، مثل 12450.75","er");return}
   const isNew=a==="save";if(!check(v,isNew))return;
   if(isNew&&!IMGS.length){X.toast("ملف PDF للموازنة والسندات إجباري","er");return}
   BUSY=true;t.disabled=true;
@@ -294,7 +288,6 @@ async function onClick(e){
     const ex=await withTimeout(getDoc(doc(X.db,"dclose",did)),15000);if(ex.exists()){BUSY=false;t.disabled=false;X.toast("يومية هذا اليوم مسجّلة بالفعل. افتحها من القائمة وعدّلها","er");return}
     await upImgs(did);
     await withTimeout(setDoc(doc(X.db,"dclose",did),Object.assign({br:X.code,dt:v.dt},body(v),{ni:IMGS.length,by:{e:X.me.e,n:String(X.me.n||"").slice(0,60)},ts:Date.now(),st:"pend"})),20000);
-    try{localStorage.setItem(devKey(),JSON.stringify(v.net.map(x=>x.n).slice(0,MAXN)))}catch(x){}
     closeM();X.toast("✅ أُرسلت اليومية للمحاسب");pg(did)}
    else if(r){const n0=N(r.ni);let ni=n0;
     let keep=[];if(IMGS.length){keep=await upImgs(id);ni=IMGS.length}
@@ -306,7 +299,7 @@ async function onClick(e){
   return}
  if((a==="ok"||a==="back")&&r&&canAct()){
   let note="";if(a==="back"){note=String(g("dc-rn")&&g("dc-rn").value||"").trim().slice(0,300);if(note.length<2){X.toast("اكتب سبب الإرجاع ليصل للفرع","er");const f=g("dc-rn");if(f)f.focus();return}}
-  else if(Math.abs(dcCalc(r).diff)>=0.005&&!confirm(`في هذه اليومية ${diffTxt(dcCalc(r).diff)} ريال. اعتمادها وإقفالها رغم الفرق؟`))return;
+  else if(Math.abs(dcDiff(r))>=0.005&&!confirm(`في هذه اليومية ${diffTxt(dcDiff(r))} ريال. اعتمادها وإقفالها رغم الفرق؟`))return;
   const rv=Object.assign({e:X.me.e,n:String(X.me.n||"").slice(0,60),at:Date.now()},note?{note}:{}),u={st:a,rv};
   if(a==="back")u.hx=(Array.isArray(r.hx)?r.hx:[]).concat([{at:Date.now(),n:rv.n,note,st:r.st}]).slice(-30);
   BUSY=true;t.disabled=true;
@@ -318,4 +311,4 @@ function onChange(e){
  if(t.id==="dc-p"){addPdfs(t.files);t.value="";return}
  if(t.matches&&t.matches("[data-dcf]")){const k=t.dataset.dcf;F[k]=String(t.value||"");if(k==="from"||k==="to")F.q="";if(F.from&&F.to&&F.from>F.to){const z=F.from;F.from=F.to;F.to=z}if(X.redraw)X.redraw()}
 }
-function onInput(e){const t=e.target;if(!X||!t||!t.closest||!t.closest("#dcxm"))return;if(t.matches("[data-na],#dc-c,#dc-o,#dc-s,#dc-r"))sumPaint()}
+function onInput(e){const t=e.target;if(!X||!t||!t.closest||!t.closest("#dcxm"))return;if(t.id==="dc-t")totPaint()}
