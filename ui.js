@@ -318,7 +318,7 @@
 // وأول ما يقفلها مابتظهرش تاني على الجهاز ده (localStorage: tz_news). لرسالة جديدة بعدين: غيّر NEWS_ID والنص.
 (function(){
  if(!/(admin|index|driver)\.html$|\/$/.test(location.pathname))return;
- const NEWS_ID="total-2026-11-30";// (30 نوفمبر 2026، v321) كارت "اليومية بإجمالي واحد" (قبله pdf-2026-11-26). لكارت جديد بعدين: غيّر NEWS_ID والنص (T) والرسمة (HERO)
+ const NEWS_ID="hr-2026-11-30";// (30 نوفمبر 2026، v333) كارت "خدمات الموظفين": للفروع، ولمن له دور في القسم فقط من اللوحة (window.__tzHr) (قبله total-2026-11-30). لكارت جديد بعدين: غيّر NEWS_ID والنص (T) والرسمة (HERO)
  const DRV_ID="calls-app-2026-11-17";// السائق: لا جديد له في هذا التحديث، فيبقى على الكارت السابق (لا يظهر له شيء)
  const APK_URL="https://github.com/mhmadrgab/TASOOMA-ORDER/releases/latest/download/tasooma-driver.apk",UA=navigator.userAgent,DROID=/android/i.test(UA),IOS=/iphone|ipad|ipod/i.test(UA),INAPP=!!window.TasoomaApp;
  try{localStorage.getItem("tz_news")}catch(e){return}// مفيش تخزين = مانعرضش (علشان ماتطلعش كل مرة)
@@ -339,17 +339,22 @@
    // الترتيب: مالك النظام الجديد يرى كارت الترقية أولاً ثم هذا في الفتحة التالية، والأدمن يراه قبل الكارت العام. لكارت إدارة جديد: غيّر OWN_ID ونص T.o.
    const OWN_ID="perms-2026-11-18",rd=k=>{try{return localStorage.getItem(k)}catch(e){return undefined}};
    if(ADM&&(co||window.__tzRoot===true)&&rd("tz_news_own")!==OWN_ID&&!(co&&rd("tz_news_co")!=="coowner-2026-11-16")){role="o";KEY="tz_news_own";ID=OWN_ID}
+   const HR=window.__tzHr;if(role==="a"&&!HR)return;// (v333) من لا يرى القسم لا يظهر له الكارت (ولا يُسجَّل أنه شافه، فيظهر له لو عُيِّن لاحقاً)
    let seen;try{seen=localStorage.getItem(KEY)}catch(e){return}if(seen===ID)return;
   const T={
-   b:{k:"تحديث جديد · اليومية",t:"اليومية أصبحت أسهل: رقم واحد فقط",go:"افتح اليومية",sub:"dc",lv:"💡 لأرقام الآلاف اكتبها 12450 أو 12,450، وكلاهما صحيح.",
-    L:[["🧾","خانة واحدة للمبلغ","اكتب إجمالي مبالغ اليوم في خانة واحدة، دون تقسيمها إلى شبكة ونقد ومبيعات النظام."],
-       ["✅","تأكّد قبل الإرسال","يظهر تحت الخانة الرقم الذي سيُسجَّل، وإن كان غير واضح تطلب منك المنصة تصحيحه."],
-       ["📑","مرفقات PDF كما هي","أرفق فاتورة الموازنة والسندات ملفات PDF، حتى 10 ملفات وكل ملف حتى 100 ميجا."]]},
-   a:{k:"تحديث جديد · يومية الفروع",t:"الفرع يسجّل اليومية بإجمالي واحد",lv:"🔐 «يومية الفروع» تظهر لمن معه صلاحيتها في جدول الصلاحيات، وللأدمن ومالك النظام.",
-    L:[["🧾","إجمالي المبالغ","كل يومية فيها إجمالي واحد كتبه الفرع، والمقارنة مع الشبكة والنظام من ملفات PDF المرفقة."],
-       ["📊","إجمالي القائمة والإكسل","بلاطة بإجمالي اليوميات المعروضة، وعمود «إجمالي المبالغ» في ملف الإكسل."],
-       ["🔎","اليوميات القديمة كما هي","تُفتح بتفاصيلها وفرقها كما سُجّلت."]]},
-   c:{k:"ترقية حسابك",t:"أصبحت الآن مالك النظام",go:"افتح الإعدادات",
+   b:{k:"تحديث جديد · خدمات الموظفين",t:"اطلب الإجازة أو السلفة من المنصة",go:"افتح خدمات الموظفين",sub:"hr",lv:"🔒 مبالغ التصفية والصرف لا تظهر في حساب الفرع.",
+    L:[["🧑‍💼","طلب إجازة أو سلفة","اختر الموظف والتاريخ أو المبلغ وأرسل. تُحسب الأيام وموعد العودة والقسط تلقائياً."],
+       ["✅","تابع كل مرحلة","مشرف الفروع، ثم الموارد البشرية، ثم التأشيرات عند السفر، ثم المالية. ويصلك إشعار مع كل خطوة."],
+       ["↩️","استكمل وأكّد العودة","إن أُعيد الطلب فأكمل المطلوب وأعد إرساله، وبعد الإجازة أكّد عودة الموظف إلى العمل."]]},
+   a:{k:"تحديث جديد · الموارد البشرية",t:"خدمات الموظفين: إجازات وسلف في مسار واحد",go:"افتح خدمات الموظفين",sub:"hr",lv:"🔒 يظهر القسم لمن له دور في المسار فقط، وللأدمن ومالك النظام.",
+    L:[HR&&HR.own?["🧭","عيّن مسؤول كل مرحلة","من «مسار الاعتماد» اختر مشرف الفروع والموارد البشرية والتأشيرات والمالية، ليصل الطلب إلى صاحبه."]
+       :HR&&HR.hr?["🧑‍💼","دورك: الموارد البشرية","دقّق البنود والرصيد والمستندات، وحدّد الحاجة إلى تأشيرة وتصفية. وملفات الموظفين في قائمتك."]
+       :HR&&HR.hs?["🧭","دورك: مشرف الفروع","كل طلب من الفروع يصل إليك أولاً: اعتمده، أو أعده للفرع، أو ارفضه بسبب."]
+       :HR&&HR.hf?["💵","دورك: المالية","صفِّ المستحقات وسجّل الصرف، وتابع أقساط السلف من «السلف القائمة»."]
+       :["🛂","دورك: التأشيرات","سجّل تأشيرة الخروج والعودة وأرفق صورتها، فيتحول الطلب إلى المالية."],
+       ["🔔","إشعار عند وصول الدور","يصلك إشعار فور وصول طلب إلى مرحلتك، وتجده في «تنتظر إجراءك»."],
+       HR&&(HR.own||HR.hr||HR.hs)?["📅","تقويم الإجازات","يعرض من في إجازة في كل فرع، وينبّه إذا اجتمع زميلان من الفرع نفسه."]:["📜","كل خطوة باسم صاحبها","يحفظ سجل الطلب من اعتمد ومتى، ولا يُعدَّل."]]},
+     c:{k:"ترقية حسابك",t:"أصبحت الآن مالك النظام",go:"افتح الإعدادات",
      L:[["👑","كل الصلاحيات بين يديك","الطلبات والعهدة والسيارات والموظفون والصيانة وأوامر الشراء والإعدادات، كلها متاحة لك الآن."],
         ["⚙️","الإعدادات في مكان واحد","تبويب ⚙ الإعدادات يجمع الصلاحيات والموظفين وحسابات الفروع والتقارير."],
         ["🔔","إشعارات المالك تصلك","تصلك إشعارات الطلبات والصيانة والحاويات المتجهة للمستودع كما تصل للأدمن."]]},
@@ -362,7 +367,6 @@
        ["📱","حدّث التطبيق","بالنسخة الجديدة تصلك المكالمة كاتصال حقيقي يرنّ حتى والجوال مُقفَل."],
        ["🔔","رنّة تاسومة","رنّة خاصة بالمنصة لتعرف أن الاتصال للعمل."]]}
   }[role];
-  if(role==="a"&&window.__tzDc===true){T.go="افتح يومية الفروع";T.sub="dc"}// (v242) لمن يرى القسم فقط
   if(role==="d"){T.lv=IOS?"📱 تطبيق تاسومة متاح لأجهزة أندرويد حالياً. على الآيفون تصلك المكالمة إشعاراً فيه «رد» و«رفض».":"🔒 المكالمات مشفّرة بين الطرفين، ولا يسمعها أحد غيركما.";
    if(DROID&&!INAPP){T.go=role==="d"?"⬇️ حدّث التطبيق":"⬇️ ثبّت تطبيق تاسومة";T.url=APK_URL}
    else if(!DROID&&!IOS&&role==="a"){T.go="📋 انسخ رابط التطبيق للموظفين";T.copy=APK_URL}}
@@ -409,7 +413,7 @@
   const d=document.createElement("div");d.id="tz-news";d.setAttribute("role","dialog");d.setAttribute("aria-modal","true");d.setAttribute("aria-labelledby","tz-news-t");
   d.innerHTML=`<div class="k"><div class="tn-hero"><span class="tn-dot tn-d1"></span><span class="tn-dot tn-d2"></span>
 <div class="tn-lgo"><img src="./icon-192.png" alt=""><span>تاسومة</span></div><span class="tn-nw">جديد</span><button class="tn-xb" type="button" data-n="x" aria-label="إغلاق">✕</button>
-<div class="tn-ps tn-bk"></div>${role==="o"?`<div class="tn-ps"><div class="tn-t"><b>جدول الصلاحيات</b><span>جديد</span></div>${[[1,1,0,1],[0,1,1,0],[1,0,1,1]].map((r,i)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:${i?7:11}px"><u style="display:block;height:7px;border-radius:9px;background:#e3d6e1;flex:1"></u>${r.map(x=>`<span style="display:block;width:15px;height:15px;border-radius:5px;flex:none;${x?"background:#8a5a83":"border:1.5px solid #cdbfca"}"></span>`).join("")}</div>`).join("")}</div>`:role==="c"?`<div class="tn-ps"><div class="tn-t"><b>مالك النظام</b><span>مفعّل</span></div><div style="font-size:46px;text-align:center;margin:8px 0 6px">👑</div><div class="tn-at"><b>📦 الطلبات</b><b>👥 الموظفون</b><b>⚙ الإعدادات</b></div></div>`:role!=="d"?`<div class="tn-ps"><div class="tn-t"><b>يومية اليوم</b><span>جديد</span></div><div style="margin-top:9px;font-size:9.5px;color:#74687a">إجمالي المبالغ</div><div data-notr style="margin-top:4px;background:#f6eee3;border:1.5px solid #8a5a83;border-radius:10px;padding:5px 0;text-align:center;font-size:21px;font-weight:800;direction:ltr;color:#231a25">12,450</div><div style="margin-top:8px;background:#6f7d45;color:#fff;border-radius:8px;padding:5px;text-align:center;font-size:9.5px;font-weight:700">حفظ وإرسال للمحاسب</div></div>`:`<div class="tn-ps" style="text-align:center"><div class="tn-t"><b>مكالمة واردة</b><span>تاسومة</span></div><div style="width:48px;height:48px;border-radius:50%;margin:12px auto 10px;background:linear-gradient(150deg,#c9a3c0,#8a5a83);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:21px">ت</div><div style="display:flex;justify-content:center;gap:26px"><span style="width:32px;height:32px;border-radius:50%;background:#e5372b;display:block"></span><span style="width:32px;height:32px;border-radius:50%;background:#34c759;display:block"></span></div></div>`}</div>
+<div class="tn-ps tn-bk"></div>${role==="o"?`<div class="tn-ps"><div class="tn-t"><b>جدول الصلاحيات</b><span>جديد</span></div>${[[1,1,0,1],[0,1,1,0],[1,0,1,1]].map((r,i)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:${i?7:11}px"><u style="display:block;height:7px;border-radius:9px;background:#e3d6e1;flex:1"></u>${r.map(x=>`<span style="display:block;width:15px;height:15px;border-radius:5px;flex:none;${x?"background:#8a5a83":"border:1.5px solid #cdbfca"}"></span>`).join("")}</div>`).join("")}</div>`:role==="c"?`<div class="tn-ps"><div class="tn-t"><b>مالك النظام</b><span>مفعّل</span></div><div style="font-size:46px;text-align:center;margin:8px 0 6px">👑</div><div class="tn-at"><b>📦 الطلبات</b><b>👥 الموظفون</b><b>⚙ الإعدادات</b></div></div>`:role!=="d"?`<div class="tn-ps"><div class="tn-t"><b>طلب إجازة</b><span>قيد الاعتماد</span></div><div style="display:flex;align-items:center;gap:10px;margin-top:6px"><div style="background:#f6eee3;border-radius:10px;padding:2px 12px 3px;text-align:center"><b data-notr style="display:block;font-size:18px;line-height:1.1;font-weight:800;color:#8a5a83">21</b><span style="display:block;line-height:1.25;font-size:9.5px;color:#74687a">يوماً</span></div><div style="flex:1"><u style="display:block;height:7px;border-radius:9px;background:#e3d6e1;width:88%"></u><u style="display:block;height:7px;border-radius:9px;background:#efe6ee;width:60%;margin-top:6px"></u></div></div><div style="display:flex;align-items:center;margin-top:7px">${[1,1,2,0,0].map((x,i)=>`${i?`<i style="flex:1;height:2px;background:${x?"#6f7d45":"#e0d5dd"}"></i>`:""}<i style="flex:none;width:17px;height:17px;border-radius:50%;box-sizing:border-box;display:grid;place-items:center;font-style:normal;font-size:10px;line-height:1;color:#fff;${x===1?"background:#6f7d45":x===2?"background:#fffdf8;border:3px solid #8a5a83":"background:#fffdf8;border:2px solid #e0d5dd"}">${x===1?`<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`:""}</i>`).join("")}</div></div>`:`<div class="tn-ps" style="text-align:center"><div class="tn-t"><b>مكالمة واردة</b><span>تاسومة</span></div><div style="width:48px;height:48px;border-radius:50%;margin:12px auto 10px;background:linear-gradient(150deg,#c9a3c0,#8a5a83);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:21px">ت</div><div style="display:flex;justify-content:center;gap:26px"><span style="width:32px;height:32px;border-radius:50%;background:#e5372b;display:block"></span><span style="width:32px;height:32px;border-radius:50%;background:#34c759;display:block"></span></div></div>`}</div>
 <div class="tn-hd"><small>${T.k}</small><b id="tz-news-t">${T.t}</b></div>
 <div class="b"><ul>${T.L.map(x=>`<li><i>${x[0]}</i><div><b>${x[1]}</b><span>${x[2]}</span></div></li>`).join("")}</ul>
 <div class="tn-lv"><span style="display:inline;font-size:13px;color:inherit">${T.lv||"⚡ الطلبات والتغييرات الجديدة تصل لحظياً دون إعادة تحميل الصفحة."}</span></div></div>
