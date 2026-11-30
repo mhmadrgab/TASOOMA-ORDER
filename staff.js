@@ -69,7 +69,7 @@ const cpy=async t=>{try{await navigator.clipboard.writeText(t);X.toast("تم ا�
 // الصفحة مقسومة: مالك النظام، المديرين، المحاسبين. المالك بس اللي بيعدّل؛ المدير بيشوف بس (ويلاقي نفسه في قسم المديرين)
 // صندوق المنصب تحت نموذج الإضافة: اسم المنصب (للجديد) + الأقسام التي يدخلها
 const ttlBox=()=>{if(!isCus())return "";const nw=f.r==="new";
- return `<div class="sft-box" style="margin-top:10px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px">${nw?`<input id="sft" placeholder="اسم المنصب (مثلاً: أمين مخزن)" value="${E(f.t)}" maxlength="30" autocomplete="off" style="display:block;width:100%;max-width:340px;margin:0 0 12px">`:""}<div style="font-size:14px;margin:0 0 8px"><b>الأقسام التي يدخلها صاحب هذا المنصب</b></div><div style="display:flex;flex-wrap:wrap;gap:10px 20px">${Object.keys(SECL).filter(k=>!secDenyKey(k)).map(k=>`<label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:14px"><input type="checkbox" data-stp="${k}" ${f.tp[k]?"checked":""} style="width:19px;height:19px;margin:0;accent-color:var(--acc)">${SECL[k]}</label>`).join("")}</div><p class="off" style="margin:10px 0 0;font-size:13px;line-height:1.8">بدون أي قسم يدخل الدردشة فقط. تستطيع تعديل صلاحياته في أي وقت من «🔐 جدول الصلاحيات».</p></div>`};
+ return `<div class="sft-box" style="margin-top:10px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px">${nw?`<input id="sft" placeholder="اسم المنصب (مثلاً: أمين مخزن)" value="${E(f.t)}" maxlength="30" autocomplete="off" style="display:block;width:100%;max-width:340px;margin:0 0 12px">`:""}<div style="font-size:14px;margin:0 0 8px"><b>الأقسام التي يدخلها صاحب هذا المنصب</b></div><div style="display:flex;flex-wrap:wrap;gap:10px 20px">${Object.keys(SECL).filter(k=>!secDenyKey(k)).map(k=>`<label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:14px"><input type="checkbox" data-stp="${k}" ${f.tp[k]?"checked":""} style="width:19px;height:19px;margin:0;accent-color:var(--acc)">${SECL[k]}</label>`).join("")}</div><p class="off" style="margin:10px 0 0;font-size:13px;line-height:1.8">بدون أي قسم يدخل الدردشة فقط. تستطيع تعديل صلاحياته في أي وقت من «🔐 الصلاحيات».</p></div>`};
 export function view(){// (خانات الصلاحيات انتقلت إلى permView: جدول الصلاحيات)
  // V = المتابعين (صاحب الشركة): بيشوفوا كل حاجة من غير تعديل
  const pw=PW(),own=X.owner,me=X.me,V=S.filter(s=>s.v===true),M=S.filter(s=>s.v!==true&&s.admin===true&&s.co!==true),C=S.filter(s=>s.v!==true&&s.admin===true&&s.co===true),G=S.filter(s=>isMkt(s)),T=S.filter(s=>isEng(s)),U=S.filter(s=>isPur(s)),HRL=S.filter(isHr),O=S.filter(s=>hasT(s)&&!isHr(s)),A=S.filter(s=>s.v!==true&&s.admin!==true&&!hasT(s)&&!isHr(s)&&!isMkt(s)&&!isEng(s)&&!isPur(s));
@@ -104,13 +104,13 @@ export function view(){// (خانات الصلاحيات انتقلت إلى per
   ${U.length?U.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,""):""}</tr>`).join(""):empty(own?7:4,"لا يوجد مديرو مشتريات بعد. أضفه من الأعلى واختر \"🚢 مدير المشتريات\"")}</tbody></table></div></div>`:""}
   ${own||HRL.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🧑‍💼 قسم الموارد البشرية (${HRL.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">يدققون طلبات الإجازات والسلف ويصدرون التأشيرات، ويرون «ملفات الموظفين». مشرف الفروع والمالية يُعيَّنان من «خدمات الموظفين» ← «مسار الاعتماد» أو من جدول الصلاحيات.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>المنصب</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
   ${HRL.length?HRL.map(s=>`<tr>${who(s)}<td><span class="pill" style="white-space:nowrap">${hasT(s)?`<span data-notr>${E(s.t)}</span>`:s.p.hr===true?"الموارد البشرية":"التأشيرات"}</span></td>${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`<button class="bt s" data-sf="ttl" data-id="${E(s.id)}" type="button">✏️ تغيير المنصب</button> `):""}</tr>`).join(""):empty(own?8:5,"لا أحد بعد. أضفه من الأعلى واختر «الموارد البشرية» أو «مسؤول التأشيرات»، أو عيّن موظفاً موجوداً من «خدمات الموظفين» ← «مسار الاعتماد»")}</tbody></table></div></div>`:""}
-  ${O.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">💼 مناصب أخرى (${O.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">مناصب أُضيفت من نموذج الإضافة. ما يدخله كل موظف يُعدَّل من «🔐 جدول الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>المنصب</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
+  ${O.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">💼 مناصب أخرى (${O.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">مناصب أُضيفت من نموذج الإضافة. ما يدخله كل موظف يُعدَّل من «🔐 الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>المنصب</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
   ${O.map(s=>`<tr>${who(s)}<td><span class="pill" data-notr style="white-space:nowrap">${E(s.t)}</span></td>${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`<button class="bt s" data-sf="ttl" data-id="${E(s.id)}" type="button">✏️ تغيير المنصب</button> <button class="bt s g" data-sf="toadm" data-id="${E(s.id)}" type="button">ترقية لمدير</button> `):""}</tr>`).join("")}</tbody></table></div></div>`:""}
    ${own||C.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">👑 ملّاك النظام (${C.length})</h3>${X.root?`<p class="off" style="margin:0 0 8px;font-size:13px">لهم كل الصلاحيات (الطلبات والعهدة والموظفين والإعدادات وغيرها)، لكنهم لا يستطيعون تعيين مالك نظام آخر ولا لمس حسابك ولا حسابات ملّاك النظام الآخرين. التعيين والإزالة لك وحدك.</p>`:""}<div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
   ${C.length?C.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,X.root?`<button class="bt s r" data-sf="unco" data-id="${E(s.id)}" type="button">إزالة صلاحية المالك</button> `:""):""}</tr>`).join(""):empty(own?7:4,X.root?'لا يوجد ملّاك نظام بعد. أضف من الأعلى واختر "👑 مالك النظام"، أو رقِّ مديراً من جدول المديرين.':'لا يوجد ملّاك نظام آخرون.')}</tbody></table></div></div>`:""}
-  <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🛡 المديرين (${M.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">صلاحيات كل موظف تُعدَّل من «🔐 جدول الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
+  <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🛡 المديرين (${M.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">صلاحيات كل موظف تُعدَّل من «🔐 الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
  ${M.length?M.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`${X.root?`<button class="bt s g" data-sf="tocoo" data-id="${E(s.id)}" type="button">👑 ترقية لمالك نظام</button> `:""}<button class="bt s" data-sf="toacc" data-id="${E(s.id)}" type="button">تحويل لمحاسب</button> `):""}</tr>`).join(""):empty(own?7:4,"لا يوجد مديرون بعد")}</tbody></table></div></div>
- <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🧾 المحاسبين (${A.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">صلاحيات كل موظف تُعدَّل من «🔐 جدول الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
+ <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🧾 المحاسبين (${A.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">صلاحيات كل موظف تُعدَّل من «🔐 الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
  ${A.length?A.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`<button class="bt s" data-sf="ttl" data-id="${E(s.id)}" type="button">💼 تحديد منصب</button> <button class="bt s g" data-sf="toadm" data-id="${E(s.id)}" type="button">ترقية لمدير</button> `):""}</tr>`).join(""):empty(own?7:4,"لا يوجد محاسبون بعد")}</tbody></table></div></div>`;
 }
 // 🔐 جدول الصلاحيات (18 نوفمبر 2026، طلب محمد: "أي صلاحية حطها في الإعدادات في مكانها وأنا أختار أديها لمين، أنا أو مالك النظام").
@@ -125,47 +125,86 @@ const PG=[["أقسام يدخلها",[["req","الطلبات"],["cus","العه�
  ["الدردشة",[["cw","مراسلة الفروع"],["chat","الدردشة مفتوحة"]]],
  ["إدارة",[["pm","تعديل صلاحيات المحاسبين"]]]];
 const SECK=["req","cus","fl","gift","mt","po"];
-const PMX_CSS=`.pmx-t{border-collapse:separate;border-spacing:0;min-width:640px;width:100%;table-layout:auto}.pmx-t th,.pmx-t td{text-align:center;padding:9px 4px;border-bottom:1px solid var(--line)}
-.pmx-t thead th{font-size:12px;color:var(--mut);font-weight:700;white-space:normal;line-height:1.4;vertical-align:bottom;min-width:44px}.pmx-t thead tr:first-child th{font-size:13px;color:var(--ink);border-bottom:0;padding-bottom:2px}
-.pmx-t thead th.gs,.pmx-t td.gs{border-inline-start:2px solid var(--line)}
-.pmx-t td.pn{text-align:start;white-space:normal;min-width:120px;max-width:180px;position:sticky;inset-inline-start:0;background:var(--card);z-index:1}.pmx-t th.pn{text-align:start;position:sticky;inset-inline-start:0;background:var(--card);z-index:1}
-.pmx-t td.pn small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.pmx-t tr.dis td{opacity:.55}
-.pmx-t input[type=checkbox]{width:20px;height:20px;margin:0;cursor:pointer;accent-color:var(--acc)}.pmx-t input:disabled{cursor:default}
-.pmx-lk{color:var(--olive,#6f7d45);font-weight:800}.pmx-na{color:var(--mut);opacity:.5}
-.pmx-leg{display:flex;gap:6px 18px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin:0 0 10px}
-@media (max-width:760px){.pmx-t{min-width:0;width:100%}.pmx-t thead{display:none}.pmx-t tr{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
- .pmx-t td{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-bottom:1px dashed var(--line);padding:8px 0;text-align:start}.pmx-t td.gs{border-inline-start:0}
- .pmx-t td::before{content:attr(data-l);font-size:13px;color:var(--ink)}.pmx-t td.pn{grid-column:1/-1;position:static;border-bottom:1px solid var(--line);padding-bottom:10px}.pmx-t td.pn::before{content:none}}`;
+// 🔐 (v340، محمد: «شكله مش أحسن حاجة، ولو نزلت لتحت مش بشوف اسم الصلاحية») بدل الجدول العريض: عرضان بسيطان
+//   «حسب الموظف»: قائمة الأشخاص + صلاحيات المختار بمجموعات ومفاتيح وشرح لكل صلاحية. «حسب الصلاحية»: اختر صلاحية فترى كل الأشخاص ومفاتيحهم.
+//   الاسم المختار مثبّت أعلى اللوحة دائماً. القواعد والحفظ كما هما (data-sp2 / data-scw / data-snc). كلاسات pmx-، الحالة PX (لا تُحفظ).
+const PD={req:"الطلبات الواردة من الفروع وتجهيزها، والورقة اليدوية",cus:"عهدة المستودع وعهدة الفروع ومراجعة المصروفات",fl:"الرحلات والسائقون والمشاوير وتعيين التوصيلات",gift:"مشاهدة الهدايا المعتمدة وتسويتها وتقاريرها",mt:"بلاغات الصيانة: الاعتماد والجدولة والإصلاح",po:"إنشاء أوامر الشراء وتحديث مراحل الحاويات",stk:"المشاهدة والتحليل والإكسل. رفع الملفات للأدمن ومالك النظام",sv:"قيمة مبيعات الفروع بالريال في التقارير",dc:"مراجعة يوميات الفروع واعتمادها أو إرجاعها",
+ mk:"حملاته ومهامه المسندة إليه",mf:"تسجيل تحويلات المؤثرين (المالية)",hs:"الاعتماد الأول لطلبات الإجازات والسلف، ومعه التقييم والجزاء تلقائياً",hr:"تدقيق الطلبات وملفات الموظفين وتنفيذ قرارات الجزاء",hv:"إصدار تأشيرات الخروج والعودة",hf:"تصفية المستحقات وصرفها وأقساط السلف",ev:"تقييم الفرع ومديره وموظفيه بعد الزيارة",pn:"إصدار قرارات الجزاء على موظفي الفروع",ga:"اعتماد الهدايا والعينات أو رفضها",rcv:"تأكيد وصول الحاويات إلى المستودع",cw:"يرى الفروع في الدردشة ويراسلها ويظهر لها",chat:"إيقافها يقفل الدردشة كلها عن الموظف",pm:"مدير يعدّل الطلبات والعهدة والسيارات والهدايا للمحاسبين"};
+const PX={v:"u",id:"",k:"req",q:"",off:false,d:false,st:0};
+const PMX_CSS=`.pmx{--pt:64px}.pmx *{box-sizing:border-box}
+.pmx-h{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;margin:0 0 14px}.pmx-h>div:first-child{flex:1;min-width:220px}.pmx-h h3{margin:0;font-size:21px}.pmx-h p{margin:2px 0 0;color:var(--mut);font-size:14.5px;line-height:1.7}
+.pmx-sg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}.pmx-sg button{font:inherit;font-size:15px;font-weight:700;border:0;background:none;color:var(--mut);border-radius:11px;padding:8px 16px;min-height:42px;cursor:pointer}.pmx-sg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.pmx-g{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.pmx-a{position:sticky;top:calc(var(--pt) + 10px);background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;max-height:calc(100vh - var(--pt) - 24px)}
+.pmx-s{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}.pmx-s input[type=search]{font:inherit;width:100%;background:var(--field);border:1.5px solid transparent;border-radius:12px;padding:9px 12px;min-height:44px;color:var(--ink)}.pmx-s input[type=search]:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px var(--ring)}.pmx-s label{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mut);cursor:pointer;min-height:28px}.pmx-s label input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+.pmx-l{overflow:auto;padding:6px;overscroll-behavior:contain}.pmx-l h5{margin:12px 10px 4px;font-size:13px;color:var(--mut);font-weight:700}.pmx-l h5:first-child{margin-top:4px}
+.pmx-i{font:inherit;color:inherit;width:100%;text-align:start;border:0;background:none;border-radius:13px;padding:8px 10px;display:flex;gap:10px;align-items:center;cursor:pointer;min-height:52px}.pmx-i:hover{background:var(--soft)}.pmx-i:focus-visible,.pmx-sg button:focus-visible,.pmx-bk:focus-visible{outline:3px solid var(--ring);outline-offset:-2px}.pmx-i.on{background:color-mix(in srgb,var(--acc) 15%,transparent)}.pmx-i>div{flex:1;min-width:0}.pmx-i b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.pmx-i small{display:block;color:var(--mut);font-size:13px;line-height:1.4}.pmx-i.on b{color:var(--acc)}.pmx-i.dis{opacity:.55}
+.pmx-n{flex:none;min-width:30px;text-align:center;background:var(--soft);border-radius:999px;padding:1px 9px;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}.pmx-i.on .pmx-n{background:var(--card)}
+.pmx-d{background:var(--card);border:1px solid var(--line);border-radius:18px;min-width:0}
+.pmx-dh{position:sticky;top:var(--pt);z-index:5;background:var(--card);border-bottom:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 18px;display:flex;gap:12px;align-items:center}.pmx-dh>div{flex:1;min-width:0}.pmx-dh b{display:block;font-size:18px;line-height:1.4;overflow-wrap:anywhere}.pmx-dh small{display:block;color:var(--mut);font-size:14px;line-height:1.5}
+.pmx-bk{display:none;font:inherit;border:0;background:var(--soft);color:var(--ink);width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1;cursor:pointer;flex:none}
+.pmx-b{padding:4px 18px 18px}.pmx-b h4{margin:20px 0 4px;font-size:14px;color:var(--mut);font-weight:700}
+.pmx-r{display:flex;gap:14px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);min-height:58px}.pmx-r:last-child{border-bottom:0}label.pmx-r{cursor:pointer}.pmx-r>div{flex:1;min-width:0}.pmx-r b{display:block;font-size:16px;line-height:1.45;font-weight:700;overflow-wrap:anywhere}.pmx-r small{display:block;color:var(--mut);font-size:14px;line-height:1.55}.pmx-r.dis{opacity:.55}
+.pmx-sw{-webkit-appearance:none;appearance:none;flex:none;width:50px!important;height:30px!important;min-height:0!important;padding:0!important;margin:0;border:0!important;border-radius:999px!important;background:color-mix(in srgb,var(--mut) 38%,transparent)!important;position:relative;cursor:pointer;transition:background .18s}.pmx-sw::before{content:"";position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:inset-inline-start .18s}.pmx-sw:checked{background:var(--olive,#6f7d45)!important}.pmx-sw:checked::before{inset-inline-start:23px}.pmx-sw:disabled{cursor:default;opacity:.55}.pmx-sw:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.pmx-c{flex:none;min-width:86px;display:flex}.pmx-t{flex:none;font-size:13.5px;font-weight:700;border-radius:999px;padding:3px 12px;white-space:nowrap}.pmx-t.au{background:color-mix(in srgb,var(--olive,#6f7d45) 18%,transparent);color:var(--olive,#5d7a3a)}.pmx-t.no{background:var(--soft);color:var(--mut)}:where([data-theme=dark]) .pmx-t.au{color:#b9c68a}
+.pmx-e{padding:26px 14px;text-align:center;color:var(--mut)}.pmx-na{color:var(--mut);opacity:.5}
+@media (max-width:900px){.pmx-g{grid-template-columns:minmax(0,1fr)}.pmx-a{position:static;max-height:none}.pmx-l{overflow:visible}.pmx-g.d .pmx-a{display:none}.pmx-g:not(.d) .pmx-d{display:none}.pmx-bk{display:grid;place-items:center}.pmx-dh{padding:12px 14px}.pmx-b{padding:2px 14px 14px}.pmx-sg{display:flex;width:100%}.pmx-sg button{flex:1;padding:8px 6px}.pmx-i{min-height:58px}}
+@media (prefers-reduced-motion:reduce){.pmx-sw,.pmx-sw::before{transition:none}}`;
 const roleLbl=s=>s.co===true&&s.admin===true?"👑 مالك نظام":s.v===true?"👁 متابع":s.admin===true?"🛡 مدير":isMkt(s)?"📣 مدير تسويق":isEng(s)?"🔧 مهندس صيانة":isPur(s)?"🚢 مدير مشتريات":isHr(s)&&!hasT(s)?"🧑‍💼 موارد بشرية":hasT(s)?'💼 <span data-notr>'+E(s.t)+"</span>":"🧾 محاسب";
 // ⭐ (v338) تقييم الفروع وقرارات الجزاء: مشرف الفروع (hs) له الاثنتان ما لم تُزل العلامة (false صريحة)
 const pOn=(s,k)=>!!s.p&&(s.p[k]===true||((k==="ev"||k==="pn")&&s.p.hs===true&&s.p[k]!==false));
+// حالة صلاحية لشخص: {t: au تلقائياً | na لا تنطبق | sw مفتاح, on, can, why, at}
+function pmSt(s,k){
+ const own=X.owner,me=X.me,co=s.co===true&&s.admin===true,vw=s.v===true,adm=s.admin===true&&!vw,id=E(s.id),sw=(on,can,at,why)=>({t:"sw",on,can,at,why:why||""}),au=w=>({t:"au",on:true,why:w}),na={t:"na",on:false};
+ if(k==="chat")return co?au("مالك النظام"):sw(!(s.p&&s.p.nc===true),own,`data-snc="${id}"`);
+ if(k==="cw")return vw?au("بحكم دوره"):sw(s.cw===true,own&&!(co&&!X.root),`data-scw="${id}"`);// حساب مالك النظام يعدّله الأدمن فقط
+ const at=`data-sp2="${k}" data-id="${id}"`,lk=secDenyKey(k),lw=lk?"قسم خاص: يعدّلها مالك النظام فقط":"";// 🔒 قسم محجوب عني أو «خاص»
+ // 👁 (v222) المتابع: يرى كل الأقسام، والقسم الذي يُعلَّم له يعمل فيه فعلاً. يمنحها الأدمن ومالك النظام فقط
+ if(vw)return k==="pm"?na:sw(pOn(s,k),own&&!lk,at,lw);
+ if(co)return au("مالك النظام");
+ if(k==="pm")return adm?sw(!!s.p&&s.p.pm===true,own,at):na;
+ if(adm&&SECK.includes(k))return au("المدير يدخل كل الأقسام");
+ return sw(pOn(s,k),!lk&&(own||(X.pm&&PM_KEYS.includes(k)&&!adm&&!(s.p&&s.p.gm)&&s.id!==me)),at,lw);
+}
+const PK=PG.reduce((a,gp)=>a.concat(gp[1].map(c=>c[0])),[]);
+const pLab=k=>PG.reduce((a,gp)=>a||((gp[1].find(x=>x[0]===k)||[])[1]),"")||k;
+const pmCtl=(st,lab)=>st.t==="au"?`<span class="pmx-t au">تلقائياً</span>`:st.t==="na"?`<span class="pmx-t no">لا تنطبق</span>`:`<input type="checkbox" role="switch" class="pmx-sw" ${st.at} ${st.on?"checked":""} ${st.can?"":"disabled"} aria-label="${lab}">`;
+const pmRow=(st,title,sub,cls,lab)=>{const t=st.t==="sw"&&st.can?"label":"div";return `<${t} class="pmx-r${cls||""}"><span class="pmx-c">${pmCtl(st,lab)}</span><div><b>${title}</b>${sub||st.why?`<small>${sub||""}${sub&&st.why?" · ":""}${st.why||""}</small>`:""}</div></${t}>`};
+const pmCnt=s=>PK.filter(k=>k!=="chat"&&pmSt(s,k).on).length;
 export function permView(){
  if(!X)return "";
  if(!g("pmx-css")){const st=document.createElement("style");st.id="pmx-css";st.textContent=PMX_CSS;document.head.appendChild(st)}
- const own=X.owner,me=X.me,L=S.slice().sort((a,b)=>{const r=s=>s.co&&s.admin?0:s.admin&&!s.v?1:s.v?3:2;return r(a)-r(b)||String(a.name||"").localeCompare(String(b.name||""),"ar")});
- const cell=(s,k,first)=>{
-  const co=s.co===true&&s.admin===true,vw=s.v===true,adm=s.admin===true&&!vw,id=E(s.id),lab=PG.reduce((a,gp)=>a||((gp[1].find(x=>x[0]===k)||[])[1]),"")||k;
-  const td=h=>`<td class="${first?"gs":""}" data-l="${lab}">${h}</td>`,lk='<span class="pmx-lk" title="تلقائياً">✓</span>',na='<span class="pmx-na">—</span>';
-  const lockedCo=co&&!X.root;// حساب مالك النظام يعدّله الأدمن فقط
-  if(k==="chat"){if(co)return td(lk);const on=!(s.p&&s.p.nc===true);return td(`<input type="checkbox" data-snc="${id}" ${on?"checked":""} ${own?"":"disabled"} aria-label="الدردشة مفتوحة">`)}
-  if(k==="cw"){if(vw)return td(lk);return td(`<input type="checkbox" data-scw="${id}" ${s.cw===true?"checked":""} ${own&&!lockedCo?"":"disabled"} aria-label="مراسلة الفروع">`)}
-  // 👁 (v222، طلب محمد) المتابع: يرى كل الأقسام كما هو، والقسم الذي يُعلَّم له يعمل فيه فعلاً كأي موظف معه الصلاحية. يمنحها الأدمن ومالك النظام فقط
-  if(vw){if(k==="pm")return td(na);const lkv=secDenyKey(k);return td(`<input type="checkbox" data-sp2="${k}" data-id="${id}" ${pOn(s,k)?"checked":""} ${own&&!lkv?"":"disabled"} ${lkv?'title="قسم خاص: يعدّلها مالك النظام فقط"':""} aria-label="${lab}">`)}
-  if(co)return td(lk);
-  if(k==="pm")return adm?td(`<input type="checkbox" data-sp2="pm" data-id="${id}" ${s.p&&s.p.pm===true?"checked":""} ${own?"":"disabled"} aria-label="${lab}">`):td(na);
-  if(adm&&SECK.includes(k))return td(lk);
-  const lkd=secDenyKey(k);// 🔒 قسم محجوب عني أو «خاص»: صلاحيته لمالك النظام فقط
-  const can=!lkd&&(own||(X.pm&&PM_KEYS.includes(k)&&!adm&&!(s.p&&s.p.gm)&&s.id!==me));
-  return td(`<input type="checkbox" data-sp2="${k}" data-id="${id}" ${pOn(s,k)?"checked":""} ${can?"":"disabled"} ${lkd?'title="قسم خاص: يعدّلها مالك النظام فقط"':""} aria-label="${lab}">`);
- };
- const rows=L.map(s=>`<tr class="${s.enabled?"":"dis"}"><td class="pn"><b>${E(s.name||"")}</b>${s.id===me?' <span class="pill go">أنت</span>':""}<small>${roleLbl(s)}${s.enabled?"":" · معطّل"}</small></td>${PG.map(gp=>gp[1].map((c,i)=>cell(s,c[0],i===0)).join("")).join("")}</tr>`).join("");
- return `<div class="pan"><h3 style="margin:0 0 4px">🔐 جدول الصلاحيات</h3>
- <p class="off" style="margin:0 0 8px;font-size:14px;line-height:1.8">${own?"ضع العلامة لمنح الصلاحية وأزلها لسحبها، وتُحفظ فوراً. تصل الموظف عند فتحه المنصة أو خلال لحظات إن كانت مفتوحة.":X.pm?"🔑 يمكنك تعديل الطلبات والعهدة والسيارات والهدايا للمحاسبين. باقي الصلاحيات للأدمن ومالك النظام.":"للمشاهدة. التعديل للأدمن ومالك النظام."}</p>
- <div class="pmx-leg"><span><span class="pmx-lk">✓</span> تلقائياً بحكم الدور (المدير يدخل كل الأقسام)</span><span><span class="pmx-na">—</span> لا تنطبق على هذا الدور</span></div>
- <div class="tw"><table class="pmx-t"><thead><tr><th class="pn" rowspan="2">الموظف</th>${PG.map(gp=>`<th class="gs" colspan="${gp[1].length}">${gp[0]}</th>`).join("")}</tr><tr>${PG.map(gp=>gp[1].map((c,i)=>`<th class="${i===0?"gs":""}">${c[1]}</th>`).join("")).join("")}</tr></thead>
- <tbody>${rows||`<tr><td class="off" colspan="12" style="padding:18px">لا يوجد موظفون بعد. أضفهم من «👥 الموظفون والحسابات».</td></tr>`}</tbody></table></div>
- <p class="off" style="margin:10px 0 0;font-size:13px;line-height:1.8">«تحليل المخزون»: يفتح القسم للمشاهدة والتحليل والإكسل فقط (رفع الملفات والقواعد وإنشاء الطلبات للأدمن ومالك النظام)، ويمنحه الأدمن أو مالك النظام حتى للمدير. «مراسلة الفروع»: يرى الفروع في الدردشة ويراسلها، ويظهر لها في قسم المستودع. «تقييم الفروع» و«قرارات الجزاء»: لمشرف الفروع تلقائياً، ويمكن منحهما لغيره أو إزالتهما عنه. «الدردشة مفتوحة»: إزالتها تُقفل الدردشة كلها عن الموظف.</p></div>`;
+ const own=X.owner,me=X.me,ord=s=>s.co&&s.admin?0:s.admin&&!s.v?1:s.v?3:2,ALL=S.slice().sort((a,b)=>ord(a)-ord(b)||String(a.name||"").localeCompare(String(b.name||""),"ar")),L=ALL.filter(s=>PX.off||s.enabled);
+ if(!L.some(s=>s.id===PX.id))PX.id=L.length?(L.find(s=>ord(s)===2)||L[0]).id:"";
+ if(PK.indexOf(PX.k)<0)PX.k=PK[0];
+ const you=s=>s.id===me?' <span class="pill go">أنت</span>':"",dis=s=>s.enabled?"":" dis",nm=s=>`<span data-notr>${E(s.name||s.id)}</span>${you(s)}`;
+ const src=s=>E(String((s.name||"")+" "+(s.t||"")+" "+(s.k||"")+" "+s.id).toLowerCase());
+ let side="",body="";
+ const GR=[[0,"ملّاك النظام"],[1,"المديرون"],[2,"الموظفون"],[3,"المتابعون"]];
+ if(PX.v==="u"){
+  side=GR.map(gr=>{const A=L.filter(s=>ord(s)===gr[0]);return A.length?`<h5>${gr[1]}</h5>${A.map(s=>`<button type="button" class="pmx-i${s.id===PX.id?" on":""}${dis(s)}" data-pmx="u" data-id="${E(s.id)}" data-s="${src(s)}"${s.id===PX.id?' aria-current="true"':""}>${avatar(s.id,s.name,36)}<div><b>${nm(s)}</b><small>${roleLbl(s)}${s.enabled?"":" · معطّل"}</small></div><span class="pmx-n" data-notr title="عدد الصلاحيات">${pmCnt(s)}</span></button>`).join("")}`:""}).join("");
+  const s=L.find(x=>x.id===PX.id);
+  body=s?`<div class="pmx-dh"><button type="button" class="pmx-bk" data-pmx="bk" aria-label="رجوع">‹</button>${avatar(s.id,s.name,44)}<div><b>${nm(s)}</b><small>${roleLbl(s)}${s.enabled?"":" · معطّل"} · الصلاحيات: <span data-notr>${pmCnt(s)}</span></small></div></div><div class="pmx-b">${PG.map(gp=>`<h4>${gp[0]}</h4>${gp[1].map(c=>pmRow(pmSt(s,c[0]),c[1],PD[c[0]]||"","",c[1])).join("")}`).join("")}</div>`:`<div class="pmx-e">لا يوجد موظفون بعد. أضفهم من «👥 الموظفون والحسابات».</div>`;
+ }else{
+  side=PG.map(gp=>`<h5>${gp[0]}</h5>${gp[1].map(c=>{const n=L.filter(s=>pmSt(s,c[0]).on).length;return `<button type="button" class="pmx-i${c[0]===PX.k?" on":""}" data-pmx="k" data-k="${c[0]}" data-s="${E((c[1]+" "+(PD[c[0]]||"")).toLowerCase())}"${c[0]===PX.k?' aria-current="true"':""}><div><b>${c[1]}</b></div><span class="pmx-n" data-notr title="عدد من معهم الصلاحية">${n}</span></button>`}).join("")}`).join("");
+  const R=L.map(s=>({s,st:pmSt(s,PX.k)})),row=x=>pmRow(x.st,nm(x.s),roleLbl(x.s)+(x.s.enabled?"":" · معطّل"),dis(x.s),E(x.s.name||x.s.id)+": "+pLab(PX.k)),sec=(t,A)=>A.length?`<h4>${t} (${A.length})</h4>${A.map(row).join("")}`:"";
+  const on=R.filter(x=>x.st.t==="sw"&&x.st.on),no=R.filter(x=>x.st.t==="sw"&&!x.st.on),au=R.filter(x=>x.st.t==="au");
+  body=`<div class="pmx-dh"><button type="button" class="pmx-bk" data-pmx="bk" aria-label="رجوع">‹</button><div><b>${pLab(PX.k)}</b><small>${PD[PX.k]||""}</small></div><span class="pmx-n" data-notr>${on.length+au.length}</span></div><div class="pmx-b">${sec("معهم الصلاحية",on)}${sec("ليست معهم",no)}${sec("تلقائياً بحكم الدور",au)}${R.length?"":`<div class="pmx-e">لا يوجد موظفون بعد. أضفهم من «👥 الموظفون والحسابات».</div>`}</div>`;
+ }
+ requestAnimationFrame(pmFix);
+ return `<div class="pmx"><div class="pmx-h"><div><h3>🔐 الصلاحيات</h3><p>${own?"شغّل المفتاح لمنح الصلاحية وأوقفه لسحبها. يُحفظ فوراً ويصل الموظف خلال لحظات.":X.pm?"🔑 يمكنك تعديل الطلبات والعهدة والسيارات والهدايا للمحاسبين. باقي الصلاحيات للأدمن ومالك النظام.":"للمشاهدة. التعديل للأدمن ومالك النظام."}</p></div><div class="pmx-sg" role="tablist"><button type="button" role="tab" data-pmx="vu" aria-selected="${PX.v==="u"}" class="${PX.v==="u"?"on":""}">حسب الموظف</button><button type="button" role="tab" data-pmx="vk" aria-selected="${PX.v==="k"}" class="${PX.v==="k"?"on":""}">حسب الصلاحية</button></div></div>
+ <div class="pmx-g${PX.d?" d":""}" id="pmx-g"><aside class="pmx-a"><div class="pmx-s"><input type="search" id="pmx-q" value="${E(PX.q)}" placeholder="${PX.v==="u"?"ابحث باسم الموظف أو منصبه":"ابحث عن صلاحية"}" aria-label="بحث" autocomplete="off">${ALL.some(s=>!s.enabled)?`<label><input type="checkbox" data-pmoff ${PX.off?"checked":""}>إظهار الحسابات المعطّلة</label>`:""}</div><div class="pmx-l" id="pmx-l">${side}<div class="pmx-e" id="pmx-no" hidden>لا نتائج</div></div></aside><section class="pmx-d" id="pmx-d">${body}</section></div></div>`;
 }
+// بعد كل رسم: موضع التمرير في القائمة، والبحث، وارتفاع الشريط العلوي (ليثبت الاسم تحته تماماً)
+function pmFix(){const r=document.querySelector(".pmx");if(!r)return;const t=document.querySelector(".tzt");if(t){const p=getComputedStyle(t).position;r.style.setProperty("--pt",(p==="sticky"||p==="fixed"?t.offsetHeight:0)+"px")}const l=g("pmx-l");if(l&&PX.st)l.scrollTop=PX.st;pmSearch()}
+function pmSearch(){const l=g("pmx-l");if(!l)return;const q=PX.q.trim().toLowerCase();let n=0;l.querySelectorAll(".pmx-i").forEach(b=>{const h=!!q&&b.dataset.s.indexOf(q)<0;b.hidden=h;b.style.display=h?"none":"";if(!h)n++});
+ l.querySelectorAll("h5").forEach(h=>{let e=h.nextElementSibling,v=false;while(e&&e.tagName!=="H5"){if(e.classList.contains("pmx-i")&&!e.hidden)v=true;e=e.nextElementSibling}h.style.display=v?"":"none"});const e=g("pmx-no");if(e)e.hidden=n>0}
+function pmClick(t){const a=t.dataset.pmx;
+ if(a==="vu"||a==="vk"){PX.v=a[1];PX.q="";PX.st=0;PX.d=false;X.redraw();return}
+ if(a==="bk"){PX.d=false;X.redraw();return}
+ if(a==="u")PX.id=t.dataset.id;else PX.k=t.dataset.k;
+ PX.d=true;X.redraw();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const d=g("pmx-d"),r=document.querySelector(".pmx");if(!d||!r)return;const pt=parseFloat(r.style.getPropertyValue("--pt"))||0,y=d.getBoundingClientRect().top;if(y<pt-2||innerWidth<=900)window.scrollTo(0,Math.max(0,scrollY+y-pt-10))}))}
 // 🔒 الأقسام الخاصة v2 (18 نوفمبر 2026): جدول الأشخاص × الأقسام. مالك النظام يضغط العين ليخفي القسم عن شخص بعينه أو يظهره،
 // والجرس ليوقف إشعارات القسم عنه أو يشغّلها، و«خاص» في رأس العمود ليحجبه عن كل من ليس له صلاحيته صراحةً. الأدمن يرى الجدول للعرض فقط.
 const LKM_CSS=`.lkm-t{border-collapse:separate;border-spacing:0;width:100%;min-width:620px}.lkm-t th,.lkm-t td{text-align:center;padding:9px 6px;border-bottom:1px solid var(--line)}
@@ -261,6 +300,7 @@ async function add(){
  busy=false;X.redraw();
 }
 async function click(e){
+ const px=e.target.closest("[data-pmx]");if(px&&X){pmClick(px);return}
  const lk=e.target.closest("[data-lkc],[data-lkb],[data-lkon],[data-lkr]");if(lk&&X){lockClick(lk);return}
  const t=e.target.closest("[data-sf]");if(!t||!X)return;
  const a=t.dataset.sf,id=t.dataset.id,s=S.find(x=>x.id===id);
@@ -305,12 +345,14 @@ export function initStaff(ctx){
  X=ctx;stop();PW=ctx.pw;
  if(!window.__stc){window.__stc=1;
   document.addEventListener("click",click);
-  document.addEventListener("input",e=>{const k={sfe:"e",sfn:"n",sfp:"p",sft:"t"}[e.target.id];if(k)f[k]=e.target.value});
+  document.addEventListener("scroll",e=>{if(e.target&&e.target.id==="pmx-l")PX.st=e.target.scrollTop},true);
+  document.addEventListener("input",e=>{if(e.target.id==="pmx-q"){PX.q=e.target.value;pmSearch();return}const k={sfe:"e",sfn:"n",sfp:"p",sft:"t"}[e.target.id];if(k)f[k]=e.target.value});
   document.addEventListener("change",async e=>{const t=e.target;if(!X||!t.dataset)return;
    if(t.id==="sfr"){const was=isCus();f.r=t.value;f.tp={};
     // منصب أُضيف من قبل: نبدأ بنفس أقسام من يشغله الآن (تظهر في الخانات قبل الإضافة)
     if(f.r.indexOf("t:")===0){const h=S.filter(x=>hasT(x)&&tClean(x.t)===f.r.slice(2)).sort((a,b)=>(b.enabled?1:0)-(a.enabled?1:0))[0];if(h&&h.p)Object.keys(SECL).forEach(k=>{if(h.p[k]===true)f.tp[k]=true})}
     if(was||isCus()){X.redraw();if(f.r==="new")setTimeout(()=>{const el=g("sft");if(el)el.focus()},260)}return}
+   if(t.dataset.pmoff!==undefined){PX.off=t.checked;X.redraw();return}
    if(t.dataset.stp){if(X.owner)f.tp[t.dataset.stp]=t.checked;return}
    if(t.dataset.sp2&&secDenyKey(t.dataset.sp2)){t.checked=!t.checked;X.toast(LK_MSG);return}
    // الكنية: بتتحفظ أول ما تخلّص كتابة (وبتظهر للفروع في الدردشة لوحدها)

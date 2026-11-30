@@ -506,7 +506,7 @@ window.addEventListener("tz-news-go",e=>{const sb=e&&e.detail&&e.detail.sub;
  if(sb==="dc"&&okTab("dc")){tab="dc";draw();return}// 🧾 (v242) كارت اليومية ← يومية الفروع
  if(ROLE.co&&okTab("set")){tab="set";draw()}});
 // أقسام الإعدادات: [المعرّف، الأيقونة، الاسم]. قسم جديد: أضفه هنا وفي سلسلة الشرط داخل setView (يظهر تلقائياً في القائمة الجانبية تحت «الإعدادات»)
-const setSubs=()=>{const S=[["perm","👥","الموظفون والحسابات"],["br","🏬","حسابات الفروع"],["rep","📊","التقارير والإشعارات"]].concat(ROLE.owner===true?[["cat","📦","كتالوج الأصناف"],["img","🖼","صور الأصناف"],["hl","📏","صحة المنصة"]]:[]);S.splice(1,0,["pm","🔐","جدول الصلاحيات"]);if(ROLE.owner===true)S.splice(2,0,["lk","🔒","الأقسام الخاصة"]);return S};
+const setSubs=()=>{const S=[["perm","👥","الموظفون والحسابات"],["br","🏬","حسابات الفروع"],["rep","📊","التقارير والإشعارات"]].concat(ROLE.owner===true?[["cat","📦","كتالوج الأصناف"],["img","🖼","صور الأصناف"],["hl","📏","صحة المنصة"]]:[]);S.splice(1,0,["pm","🔐","الصلاحيات"]);if(ROLE.owner===true)S.splice(2,0,["lk","🔒","الأقسام الخاصة"]);return S};
 const fixSub=()=>{if(!setSubs().some(a=>a[0]===sub))sub="perm"};
 function setView(){
  const S=setSubs();fixSub();
