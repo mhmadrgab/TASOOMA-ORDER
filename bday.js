@@ -123,6 +123,15 @@ function start(){
 function paint(){if(!X)return;if(X.mode==="branch"){const h=g("bday");if(h){h.innerHTML=branchHtml();h.dataset.n=String(dayBadge())}}else if(X.redraw)X.redraw()}
 // عدد ما يحتاج تصرّف الفرع (مرجّعة) للقائمة الجانبية
 export const dayBadge=()=>[...LIVE.values()].filter(r=>r.st==="back").length;
+// (v323) لتنبيه ذيب: ما ينتظر المراجعة، والفروع التي لم ترسل يومية أمس. القسم مفتوح = بياناته الحية، وإلا قراءة صغيرة كل 10 دقائق
+let PK=null,PKT=0,PKW=null;
+export function dcAlert(){
+ if(!X||X.mode==="branch")return {pend:0,miss:0};const y=dayAgo(1),cs=(X.branches?X.branches():[]).map(b=>String(b).split("-")[0]);
+ if(ON&&LOADED){const M=all();return {pend:dcPend(),miss:cs.filter(c=>!M.has(c+"_"+y)).length}}
+ if(PKW!==X){PKW=X;PK=null;PKT=0}
+ if(!ON&&Date.now()-PKT>6e5){PKT=Date.now();const x=X;Promise.all([getDocs(query(collection(x.db,"dclose"),where("st","==","pend"))),getDocs(query(collection(x.db,"dclose"),where("dt","==",y)))])
+  .then(r=>{if(X===x)PK={y,pend:r[0].docs.length,has:new Set(r[1].docs.map(d=>String(d.data().br)))}}).catch(()=>{})}
+ return PK?{pend:PK.pend,miss:PK.y===y?cs.filter(c=>!PK.has.has(c)).length:0}:{pend:0,miss:0}}
 export const dcPend=()=>{let n=0;all().forEach(r=>{if(r.st==="pend")n++});return n};
 // ---------- الفرع ----------
 function branchHtml(){

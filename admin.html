@@ -158,8 +158,8 @@ import {initPwSelf,stopPwSelf} from "./pwself.js";
 import {initCall,stopCall,earlyCall} from "./call.js";
 import {initAnn,stopAnn,annBtn} from "./ann.js";
 import {initShort,stopShort,shortView,weeklyCfgView} from "./short.js";
-import {initBCus,stopBCus,bcusView,bcusPend} from "./bcus.js";// 💼 (v218) عهدة الفروع
-import {initDay,stopDay,dcView,dcPend} from "./bday.js";// 🧾 (v241) يومية الفروع
+import {initBCus,stopBCus,bcusView,bcusPend,bcusAlert} from "./bcus.js";// 💼 (v218) عهدة الفروع
+import {initDay,stopDay,dcView,dcPend,dcAlert} from "./bday.js";// 🧾 (v241) يومية الفروع
 import {initMk,stopMk,mkView,mkMount,mkCount,mkOpen,mkVisible} from "./mkt.js";// 📣 (v246) الحملات التسويقية
 import {initTasks,stopTasks,tkView,tkCount,tkOpen,tkStats} from "./tasks.js";// ✅ (v243) المهام والتذكيرات
 import {initSpace,stopSpace,spaceMount,spaceGo} from "./space.js";// 🗂 (v245) «مساحتي» مكان قسم المهام (نفس المعرّف tk)
@@ -252,6 +252,25 @@ const vwOn=k=>ROLE.v===true&&ROLE.p[k]!==true;// المتابع بلا صلاح�
 document.addEventListener("click",e=>{if(document.body.classList.contains("ro")&&e.target.closest(RO_SEL)){e.preventDefault();e.stopImmediatePropagation();toast("👁 حسابك للمتابعة فقط، وليس للتعديل")}},true);
 {const s=document.createElement("style");s.textContent=RO_SEL.split(",").map(x=>".ro "+x).join(",")+"{display:none!important}";document.head.appendChild(s)}
 const mkRole=()=>ROLE.owner===true||ROLE.v===true||ROLE.p.gm===true||ROLE.p.mf===true;// 📣 (v246) يرى كل الحملات. 🔒 (v281) فريق التسويق (p.mk) خرج منها: يرى حملاته ومهامه المسندة له فقط
+// 🔔 (v323) تنبيهات ذيب: من البيانات المحمّلة أصلاً، ولمن يفتح القسم فقط (لا للمشاهدة فقط). الترتيب = الأهم أولاً
+function orbAlerts(){
+ const o=[],now=Date.now(),H=36e5,own=ROLE.owner===true,add=(k,t,x,n,s)=>{if(n>0&&okTab(t)&&!vwRO(t))o.push({k,t,x,n,s:s||""})};
+ if(okTab("req")&&!first){
+  add("new","req","طلبات جديدة تنتظر منذ أكثر من ساعتين",R.filter(r=>r.st==="new"&&!r.tr&&now-NUM(r.ts)>2*H).length,"new");
+  add("rdy","fl","طلبات جاهزة بلا سائق منذ أكثر من ساعة",R.filter(r=>isPd(r)&&!(r.asg&&r.asg.drv)&&now-NUM(r.pdn)>H).length);
+  add("trd","fl","تحويلات جاهزة بلا سائق",R.filter(r=>r.tr&&!isDn(r)&&r.st!=="go"&&NUM(r.rdy)>0&&!(r.asg&&r.asg.drv)).length);
+  add("late","req","طلبات في الطريق منذ أكثر من يوم",R.filter(r=>r.st==="go"&&NUM(r.dep)>0&&now-NUM(r.dep)>24*H).length,"go");
+  add("ack","req","طلبات سُلِّمت ولم يؤكدها الفرع منذ يومين",R.filter(r=>r.st==="done"&&NUM(r.dlv)>0&&now-NUM(r.dlv)>48*H).length,"done")}
+ add("mnt","mnt","بلاغات صيانة جديدة",own||ROLE.admin||ROLE.p.mt===true?mntCount():0);
+ {const d=okTab("dc")&&!vwRO("dc")?dcAlert():{pend:0,miss:0};add("dcm","dc","فروع لم ترسل يومية أمس",new Date().getHours()>=12?d.miss:0);add("dcp","dc","يوميات تنتظر المراجعة",d.pend)}
+ add("bcp","bcus","مصروفات فروع تنتظر المراجعة",okTab("bcus")&&(own||ROLE.p.cus===true)?bcusAlert():0);
+ add("gf","gift","هدايا وعينات تنتظر الاعتماد",ROLE.p.gm===true||ROLE.p.ga===true?giftPend():0);
+ add("po","po","أوامر شراء متأخرة عن المعتاد",ROLE.p.po===true&&!own&&ROLE.p.rcv!==true?poCount():0);
+ add("mk","mk","بنود في الحملات تنتظر إجراءك",mkCount());
+ add("tk","tk","مهام موعدها اليوم أو متأخرة",tkCount());
+ return o}
+function orbOpenAt(a){if(!a||!okTab(a.t))return;if(a.t==="req"){fs=a.s||"all";fb="";fdf="";fdt=""}tab=a.t;draw();
+ if(a.t==="req"&&a.s)setTimeout(()=>{const c=document.querySelector('main .chip[data-s="all"]'),hd=document.querySelector(".tzt,.hd");if(c)window.scrollTo(0,c.getBoundingClientRect().top+scrollY-(hd?hd.offsetHeight:0)-12)},350);else window.scrollTo(0,0)}
 const okTab=t=>{const x=TABS.find(a=>a[0]===t);return !!x&&x[3]()};
 let R=[],P={},B={},unsubs=[],tab="req",fs="all",fb="",fdf="",fdt="",first=true,openSet=new Set(),authed=false,tt;
 const toast=m=>{const t=g("toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(()=>t.className="",3500)};
@@ -411,8 +430,8 @@ function start(){
  }
  // تبويب الموظفين: المدير بيشوف بس، والتعديل لمالك النظام فقط (والقواعد بتمنع غير كده)
  if(adm)initStaff({setPw:adminSetPw,tmpPw,db,toast,tab:()=>tab==="set"&&(sub==="perm"||sub==="pm"||sub==="lk")?"stf":tab,redraw:draw,pw:()=>P,owner:ROLE.owner===true,root:ROLE.root===true,co:ROLE.co===true,lock:()=>LOCK,rootEmail:ADMIN_EMAIL,pm:ROLE.owner!==true&&!!(ROLE.p&&ROLE.p.pm),me:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),name:ROLE.name,test:to=>pushTest(auth,to)});
- if(ROLE.owner===true)initStock({sv:true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},transfer:stockTransfer,dispatch:stockDispatch,branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});
- else if(ROLE.p.stk===true)initStock({sv:ROLE.p.sv===true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,ro:true,me:{e:me,get n(){return ROLE.name||me}},branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});/* (v194) صلاحية «تحليل المخزون»: مشاهدة وتحليل فقط */// 📊 تحليل المخزون (يحمّل بياناته عند فتح القسم فقط)
+ if(ROLE.owner===true)initStock({alerts:orbAlerts,goAlert:orbOpenAt,sv:true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},transfer:stockTransfer,dispatch:stockDispatch,branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});
+ else if(ROLE.p.stk===true)initStock({alerts:orbAlerts,goAlert:orbOpenAt,sv:ROLE.p.sv===true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,ro:true,me:{e:me,get n(){return ROLE.name||me}},branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});/* (v194) صلاحية «تحليل المخزون»: مشاهدة وتحليل فقط */// 📊 تحليل المخزون (يحمّل بياناته عند فتح القسم فقط)
  initDash({redraw:draw});// لوحة الأداء أول تبويب الطلبات
  // النسخة الاحتياطية: لمالك النظام بس
  initBackup({db,toast,owner:ROLE.owner===true,redraw:draw});

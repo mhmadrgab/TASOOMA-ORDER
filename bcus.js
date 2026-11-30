@@ -122,6 +122,12 @@ export function bcusView(){
  const c=calc(SEL);
  return `<div class="pan bcx">${head}${tiles(c)}${rowsHtml(c.L,SEL,false)}${viewHtml()}${setsHtml(c,SEL)}</div>`;
 }
+// (v323) لتنبيه ذيب: القسم لم يُفتح = قراءة صغيرة كل 10 دقائق
+let PKN=0,PKT=0,PKW=null;
+export function bcusAlert(){
+ if(!X||X.mode==="branch")return 0;if(ON)return bcusPend();if(PKW!==X){PKW=X;PKN=0;PKT=0}
+ if(Date.now()-PKT>6e5){PKT=Date.now();const x=X;getDocs(query(collection(x.db,"bled"),where("o","==",1),where("st","==","pend"))).then(s=>{if(X===x)PKN=s.docs.filter(d=>d.data().k==="out").length}).catch(()=>{})}
+ return PKN}
 export const bcusPend=()=>[...OPEN.values()].filter(r=>r.k==="out"&&r.st==="pend").length;
 // ---------- النموذج ----------
 function modal(h){let m=g("bcxm");if(!m){m=document.createElement("div");m.id="bcxm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");document.body.appendChild(m)}m.innerHTML=`<div>${h}</div>`;m.className="on";const f=m.querySelector("input,select,textarea");if(f)setTimeout(()=>{try{f.focus()}catch(e){}},60)}

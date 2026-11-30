@@ -1440,6 +1440,12 @@ html:not(.tz-en) .stk-ai-send svg{transform:scaleX(-1)}
 .stk-orb .hd{all:unset;position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border:1px solid var(--line,#d9cbbb);font:700 13px/20px inherit;text-align:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .15s}
 .stk-orb.on:hover .hd,.stk-orb.on .hd:focus-visible{opacity:1;pointer-events:auto}
 .stk-orb .bb{position:absolute;left:calc(100% + 13px);top:2px;width:max-content;box-sizing:border-box;background:color-mix(in srgb,var(--card,#fffaf3) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink,#2a1d2c);border:1px solid color-mix(in srgb,#b48aab 55%,var(--line,#d9cbbb));border-radius:16px;border-top-left-radius:5px;padding:10px 30px 10px 14px;box-shadow:0 22px 40px -22px rgba(42,29,44,.6);opacity:0;visibility:hidden;transform:translateX(-8px) scale(.94);transform-origin:left top;transition:opacity .25s ease,transform .3s cubic-bezier(.16,1,.3,1),visibility .25s;pointer-events:none}
+.stk-orb .stk-oal{all:unset;position:absolute;top:-4px;left:-6px;min-width:22px;height:22px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:#c4382f;color:#fff;font-size:13px;font-weight:800;line-height:22px;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px rgba(42,29,44,.35)}
+.stk-orb .stk-oal[hidden]{display:none}.stk-orb .stk-oal:after{content:"";position:absolute;inset:-9px}.stk-orb .stk-oal:focus-visible{outline:2px solid #d9a441;outline-offset:2px}
+.stk-orb .stk-oar{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% + 18px);margin:6px -18px 0 0;padding:8px 10px;min-height:38px;border-radius:11px;background:color-mix(in srgb,#8a5a83 11%,transparent);font-size:13px;font-weight:600;line-height:1.55;cursor:pointer}
+.stk-orb .stk-oar:hover,.stk-orb .stk-oar:focus-visible{background:color-mix(in srgb,#8a5a83 22%,transparent)}.stk-orb .stk-oar:focus-visible{outline:2px solid #d9a441}
+.stk-orb .stk-oar span{min-width:0}.stk-orb .stk-oar b{flex:none;min-width:24px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#6d4468;color:#fff;font-size:13px;line-height:22px;text-align:center}
+.stk-orb .stk-oam{all:unset;display:block;margin-top:7px;padding:4px 2px;font-size:13px;font-weight:700;color:color-mix(in srgb,#8a5a83 70%,var(--ink,#2a1d2c));cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .stk-orb.up .bb{top:auto;bottom:2px;border-top-left-radius:16px;border-bottom-left-radius:5px;transform-origin:left bottom}
 .stk-orb.on.say .bb{opacity:1;visibility:visible;transform:none;pointer-events:auto}
 .stk-orb .bb p{margin:0;font-size:14px;line-height:1.75;font-weight:600}
@@ -2620,21 +2626,42 @@ function orbTalk(){if(!ORB||!orbVis()||orbZ()||ORB.classList.contains("say"))ret
  else if(r<.3&&stkOpen()&&ORB_TAB[UI.tab])t=ORB_TAB[UI.tab];
  else if(r<.72&&DATA&&DATA.has){let X0=[];try{X0=askEx(en)}catch(e){}if(X0.length){q=X0[Math.floor(Math.random()*X0.length)];t="جرّب أن تسألني:"}}
  if(!t)t=ORB_MSG[Math.floor(Math.random()*ORB_MSG.length)];orbSay(t,q)}
-function orbTick(){if(!ORB)return;const so=stkOpen();if(ORB._so!==so){ORB._so=so;if(ORB.classList.contains("on"))orbGo(0)}if(!orbVis()){ORB.classList.remove("on","say");return}ORB.classList.add("on");ORB.classList.toggle("th",!!UI.think);if(UI.think)kidPose(orbKid(),"search");else if(orbKid()&&orbKid().dataset.kp==="search")kidPose(orbKid(),"idle")}
+function orbTick(){if(!ORB)return;const so=stkOpen();if(ORB._so!==so){ORB._so=so;if(ORB.classList.contains("on"))orbGo(0)}if(!orbVis()){ORB.classList.remove("on","say");return}ORB.classList.add("on");ORB.classList.toggle("th",!!UI.think);orbAlGet();orbAlAuto();if(UI.think)kidPose(orbKid(),"search");else if(orbKid()&&orbKid().dataset.kp==="search")kidPose(orbKid(),"idle")}
 function orbRoam(){clearTimeout(ORBT);ORBT=setTimeout(orbRoam,24000+Math.random()*14000);if(!ORB||!orbVis()||document.hidden||orbZ())return;if(aiCalm()){orbTalk();return}const n=orbPts().P.length;let i=Math.floor(Math.random()*n);if(i===ORBP)i=(i+1)%n;const w=Math.round((orbGo(i)||0)*1000)+350;if(Math.random()<.7){setTimeout(()=>orbTrick(),w);setTimeout(orbTalk,w+5600)}else setTimeout(orbTalk,w+1500)}
 // (v318) حركة بصوتها (المتجوّل)، وبعدها يرجع يقف. cb بعد ما تخلص
 const ORB_TR=["perfume","shoe","yay","point","found","wave","confused","shoe","perfume","yay"];
 function orbTrick(p,cb){if(!p&&orbZ())return;if(!ORB||!orbVis()||document.hidden||ORB.classList.contains("mv")||ORB.classList.contains("say")){if(cb)cb();return}p=p||ORB_TR[Math.floor(Math.random()*ORB_TR.length)];kidPose(orbKid(),p);kidSnd(p);
  clearTimeout(ORBN);ORBN=setTimeout(()=>{const k=orbKid();if(k&&ORB&&!ORB.classList.contains("mv")&&k.dataset.kp===p)kidPose(k,UI.think?"search":"idle");if(cb)cb()},kidMs(p))}
-// أول ظهور في الجلسة: يمشي ← يرش البرفيوم ← يسلّم ويقول التحية
-function orbHello(){if(!ORB)return;const g=()=>{const h=new Date().getHours();orbSay((h<12?"صباح الخير":"مساء الخير")+"، أنا ذيب. اسألني ما تريد.")};
+// (v323) 🔔 ذيب ينبّه: شارة بعدد التنبيهات دائماً، وفقاعة بأهم 3 (مرة لكل تنبيه، وتعود لو زاد العدد أو بعد 3 ساعات). لا يقاطع كتابة ولا نوماً ولا حركة
+let ORBAL=[],ORBAT=0,ORBAS=0,ORBH=0,ORBSEEN=null;
+const orbSeen=()=>{if(!ORBSEEN)try{ORBSEEN=JSON.parse(sessionStorage.getItem("stk_orb_al")||"{}")||{}}catch(e){ORBSEEN={}}return ORBSEEN};
+const orbNew=()=>{const S=orbSeen(),t=Date.now();return ORBAL.filter(a=>{const s=S[a.k];return !s||a.n>s.n||t-s.at>3*36e5})};
+function orbAlGet(f){const t=Date.now();if(!f&&(document.hidden||t-ORBAT<5000))return;ORBAT=t;try{ORBAL=X&&X.alerts?X.alerts()||[]:[]}catch(e){ORBAL=[]}
+ const S=orbSeen();for(const k in S){const a=ORBAL.find(x=>x.k===k);if(!a)delete S[k];else if(a.n<S[k].n)S[k].n=a.n}// خفّ العدد: أي زيادة بعدها تنبيه جديد
+ const b=ORB&&ORB.querySelector(".stk-oal");if(b){const n=String(ORBAL.length);b.hidden=!ORBAL.length;if(b.textContent!==n)b.textContent=n}}
+const orbAlRow=a=>'<button type="button" class="stk-oar" data-ob="al1" data-k="'+E(a.k)+'"><span>'+E(a.x)+"</span><b data-notr>"+a.n+"</b></button>";
+function orbAlSay(hi){if(!ORB||!orbVis()||!ORBAL.length)return;const b=ORB.querySelector(".bb"),o=orbPts(),p=o.P[ORBP]||o.P[0],S=orbSeen(),t=Date.now();
+ b.style.maxWidth=Math.max(170,Math.min(300,window.innerWidth-(ORB._x==null?p[0]:ORB._x)-o.s-30))+"px";
+ b.innerHTML="<p>"+(hi?E(hi)+"، أنا ذيب. ":"")+"هذا ما يحتاج متابعتك:</p>"+ORBAL.slice(0,3).map(orbAlRow).join("")+(ORBAL.length>3?'<button type="button" class="stk-oam" data-ob="almore">عرض الكل</button>':"")+'<button type="button" class="x" data-ob="shut" aria-label="إغلاق">×</button>';
+ ORBAL.forEach(a=>{S[a.k]={n:a.n,at:t}});try{sessionStorage.setItem("stk_orb_al",JSON.stringify(S))}catch(e){}ORBAS=t;
+ ORB.classList.add("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),hi?"wave":"point");aiSnd(hi?"hi":"pop");orbAlOff(11000)}
+function orbAlOff(ms){clearTimeout(ORBB);ORBB=setTimeout(()=>{if(!ORB)return;if(ORB.querySelector(".bb:hover")){orbAlOff(2500);return}ORB.classList.remove("say");if(!ORB.classList.contains("mv")&&!orbZ())kidPose(orbKid(),"idle")},ms)}
+function orbAlMore(){const b=ORB&&ORB.querySelector(".bb"),m=b&&b.querySelector(".stk-oam");if(!m)return;m.outerHTML=ORBAL.slice(3).map(orbAlRow).join("");orbAlOff(15000)}
+function orbAlAuto(){if(!ORB||!orbVis()||document.hidden||UI.think||ORB.classList.contains("mv")||ORB.classList.contains("say"))return;const k=orbKid();if(!k||k.dataset.kp!=="idle")return;
+ const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;const t=Date.now();if(t-ORBAS<12e4||t-ORBH<16000)return;if(orbNew().length)orbAlSay("")}
+// أول ظهور في الجلسة: يمشي ← يرش البرفيوم ← يسلّم ويقول التحية (ومعها أهم التنبيهات)
+function orbHello(){if(!ORB)return;ORBH=Date.now();const g=()=>{const h=new Date().getHours(),t=h<12?"صباح الخير":"مساء الخير";orbAlGet(true);if(ORBAL.length)orbAlSay(t);else orbSay(t+"، أنا ذيب. اسألني ما تريد.")};
  if(!orbVis()||aiCalm()){g();return}const d=orbGo(1)||0;setTimeout(()=>orbTrick("perfume",()=>setTimeout(g,250)),Math.round(d*1000)+300)}
 function orbKill(){clearInterval(ORBI);clearTimeout(ORBT);clearTimeout(ORBB);clearTimeout(ORBN);if(ORB){ORB.remove();ORB=null}}
-function orbInit(){if(ORB||!orbOn()||!X)return;KIDLP=Date.now();ORB=document.createElement("div");ORB.id="stk-orb";ORB.className="stk-orb";ORB.setAttribute("data-noico","");
- kidPre();ORB.innerHTML='<button type="button" class="ob" data-ob="open" aria-label="ذيب: اسألني ما تريد" title="ذيب: اسألني ما تريد">'+aiKid("idle","mini")+'</button><button type="button" class="hd" data-ob="hide" aria-label="إخفاء ذيب المتجوّل" title="إخفاء ذيب المتجوّل">×</button><div class="bb" role="status" aria-live="polite"></div>';
+function orbInit(){if(ORB||!orbOn()||!X)return;KIDLP=Date.now();try{if(sessionStorage.getItem("stk_orb_hi")!=="1")ORBH=Date.now()}catch(e){}ORB=document.createElement("div");ORB.id="stk-orb";ORB.className="stk-orb";ORB.setAttribute("data-noico","");
+ kidPre();ORB.innerHTML='<button type="button" class="ob" data-ob="open" aria-label="ذيب: اسألني ما تريد" title="ذيب: اسألني ما تريد">'+aiKid("idle","mini")+'</button><button type="button" class="hd" data-ob="hide" aria-label="إخفاء ذيب المتجوّل" title="إخفاء ذيب المتجوّل">×</button><button type="button" class="stk-oal" data-ob="al" aria-label="تنبيهات ذيب" title="تنبيهات ذيب" hidden></button><div class="bb" role="status" aria-live="polite"></div>';
  document.body.appendChild(ORB);
  ORB.addEventListener("click",e=>{const t=e.target.closest("[data-ob]");if(!t||!ORB)return;const k=t.dataset.ob;
   if(k==="shut"){ORB.classList.remove("say");kidPose(orbKid(),"idle")}
+  else if(k==="al"){orbAlGet(true);if(ORB.classList.contains("mv")){const r=ORB.getBoundingClientRect();clearTimeout(ORBN);clearInterval(ORBS);ORB._x=Math.round(r.left);ORB._y=Math.round(r.top);ORB.style.transition="";ORB.style.transform="translate3d("+ORB._x+"px,"+ORB._y+"px,0)";ORB.classList.remove("mv","lt")}
+   if(ORB.classList.contains("say")&&ORB.querySelector(".stk-oar")){ORB.classList.remove("say");kidPose(orbKid(),"idle")}else{clearTimeout(ORBN);orbAlSay("")}}
+  else if(k==="almore")orbAlMore();
+  else if(k==="al1"){const a=ORBAL.find(x=>x.k===t.dataset.k);ORB.classList.remove("say");kidPose(orbKid(),"idle");aiSnd("pop");if(a&&X&&X.goAlert)X.goAlert(a)}
   else if(k==="hide"){try{localStorage.setItem("stk_orb","0")}catch(x){}orbKill();if(X&&X.toast)X.toast("أخفيتُ ذيب المتجوّل. تستطيع إظهاره من قسم «اسأل».");if(UI.tab==="ask")paint(false)}
   else if(k==="ask"){ORB.classList.remove("say");orbOpen();UI.tab="ask";doAsk(t.dataset.q);window.scrollTo(0,0)}
   else if(k==="open"){ORB.classList.remove("say");aiSnd("pop");orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
