@@ -7339,4 +7339,7 @@ export default {
 "اختر الفرع أو القسم":"Choose the branch or department",
 "القسم":"Department",
 "الرقمان 000 و001 محجوزان للإدارة والمستودع":"Numbers 000 and 001 are reserved for management and the warehouse",
+/* v338 */
+"للمشاهدة. التقييم وقرارات الجزاء لمن له صلاحيتهما في جدول الصلاحيات.":"View only. Evaluations and penalty decisions are for those granted them in the permissions table.",
+"«تقييم الفروع» و«قرارات الجزاء»: لمشرف الفروع تلقائياً، ويمكن منحهما لغيره أو إزالتهما عنه.":"“Branch evaluation” and “Penalty decisions”: automatic for the branch supervisor; they can be granted to others or removed.",
 };

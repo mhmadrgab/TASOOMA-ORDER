@@ -20,7 +20,7 @@ const T_RES=["محاسب","مدير","متابع","مالك النظام","ال�
 const tErr=v=>!v?"اكتب اسم المنصب":T_RES.includes(v)?"هذا المنصب موجود في القائمة بالفعل، اختره منها":"";
 const TL=()=>{const o=[];S.forEach(s=>{if(hasT(s)){const v=tClean(s.t);if(v&&!o.includes(v))o.push(v)}});return o.sort((a,b)=>a.localeCompare(b,"ar"))};
 const tSame=v=>TL().find(x=>x.toLowerCase()===String(v).toLowerCase())||v;
-const SECL={req:"الطلبات",cus:"العهدة",fl:"السيارات والسائقون",gift:"الهدايا: مشاهدة وتسوية",mt:"الصيانة",po:"أوامر الشراء",hs:"مشرف الفروع: اعتماد طلبات الموظفين وتقييم الفروع والجزاءات",hr:"الموارد البشرية",hv:"تأشيرات الخروج والعودة",hf:"تصفية وصرف مستحقات الموظفين (المالية)"};
+const SECL={req:"الطلبات",cus:"العهدة",fl:"السيارات والسائقون",gift:"الهدايا: مشاهدة وتسوية",mt:"الصيانة",po:"أوامر الشراء",hs:"مشرف الفروع: اعتماد طلبات الموظفين وتقييم الفروع والجزاءات",ev:"تقييم الفروع",pn:"قرارات الجزاء",hr:"الموارد البشرية",hv:"تأشيرات الخروج والعودة",hf:"تصفية وصرف مستحقات الموظفين (المالية)"};
 // 🧑‍💼 (v332) «قسم الموارد البشرية» = من معه p.hr أو p.hv (غير المدير والمتابع). خيارات الإضافة الأربعة وما تمنحه:
 const HRR={hr:["hr","الموارد البشرية"],hv:["hv","مسؤول التأشيرات"],hf:["hf","مالية الموظفين"],hs:["hs","مشرف الفروع"]};
 const isHr=s=>s.v!==true&&s.admin!==true&&!!(s.p&&(s.p.hr===true||s.p.hv===true));
@@ -120,7 +120,7 @@ export function view(){// (خانات الصلاحيات انتقلت إلى per
 //   من يعدّل: الأدمن ومالك النظام كل شيء (حساب مالك النظام للأدمن فقط)، والمدير الذي معه 🔑 يعدّل الأربعة الأولى للمحاسبين.
 const PG=[["أقسام يدخلها",[["req","الطلبات"],["cus","العهدة"],["fl","السيارات والسائقون"],["gift","الهدايا: مشاهدة وتسوية"],["mt","الصيانة"],["po","أوامر الشراء"],["stk","تحليل المخزون"],["sv","مبيعات الفروع بالريال"],["dc","يومية الفروع"]]],
  ["الحملات التسويقية",[["mk","فريق التسويق"],["mf","تحويلات المؤثرين"]]],// 📣 (v246) مدير التسويق (p.gm) يدير الحملات بحكم دوره
- ["خدمات الموظفين",[["hs","مشرف الفروع"],["hr","الموارد البشرية"],["hv","التأشيرات"],["hf","تصفية وصرف"]]],// 🧑‍💼 (v332)
+ ["خدمات الموظفين",[["hs","مشرف الفروع"],["hr","الموارد البشرية"],["hv","التأشيرات"],["hf","تصفية وصرف"]]],["تقييم الفروع",[["ev","تقييم الفروع"],["pn","قرارات الجزاء"]]],// 🧑‍💼 (v332)
  ["اعتماد واستلام",[["ga","اعتماد الهدايا"],["rcv","استلام الحاويات"]]],
  ["الدردشة",[["cw","مراسلة الفروع"],["chat","الدردشة مفتوحة"]]],
  ["إدارة",[["pm","تعديل صلاحيات المحاسبين"]]]];
@@ -137,6 +137,8 @@ const PMX_CSS=`.pmx-t{border-collapse:separate;border-spacing:0;min-width:640px;
  .pmx-t td{display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;border-bottom:1px dashed var(--line);padding:8px 0;text-align:start}.pmx-t td.gs{border-inline-start:0}
  .pmx-t td::before{content:attr(data-l);font-size:13px;color:var(--ink)}.pmx-t td.pn{grid-column:1/-1;position:static;border-bottom:1px solid var(--line);padding-bottom:10px}.pmx-t td.pn::before{content:none}}`;
 const roleLbl=s=>s.co===true&&s.admin===true?"👑 مالك نظام":s.v===true?"👁 متابع":s.admin===true?"🛡 مدير":isMkt(s)?"📣 مدير تسويق":isEng(s)?"🔧 مهندس صيانة":isPur(s)?"🚢 مدير مشتريات":isHr(s)&&!hasT(s)?"🧑‍💼 موارد بشرية":hasT(s)?'💼 <span data-notr>'+E(s.t)+"</span>":"🧾 محاسب";
+// ⭐ (v338) تقييم الفروع وقرارات الجزاء: مشرف الفروع (hs) له الاثنتان ما لم تُزل العلامة (false صريحة)
+const pOn=(s,k)=>!!s.p&&(s.p[k]===true||((k==="ev"||k==="pn")&&s.p.hs===true&&s.p[k]!==false));
 export function permView(){
  if(!X)return "";
  if(!g("pmx-css")){const st=document.createElement("style");st.id="pmx-css";st.textContent=PMX_CSS;document.head.appendChild(st)}
@@ -148,13 +150,13 @@ export function permView(){
   if(k==="chat"){if(co)return td(lk);const on=!(s.p&&s.p.nc===true);return td(`<input type="checkbox" data-snc="${id}" ${on?"checked":""} ${own?"":"disabled"} aria-label="الدردشة مفتوحة">`)}
   if(k==="cw"){if(vw)return td(lk);return td(`<input type="checkbox" data-scw="${id}" ${s.cw===true?"checked":""} ${own&&!lockedCo?"":"disabled"} aria-label="مراسلة الفروع">`)}
   // 👁 (v222، طلب محمد) المتابع: يرى كل الأقسام كما هو، والقسم الذي يُعلَّم له يعمل فيه فعلاً كأي موظف معه الصلاحية. يمنحها الأدمن ومالك النظام فقط
-  if(vw){if(k==="pm")return td(na);const lkv=secDenyKey(k);return td(`<input type="checkbox" data-sp2="${k}" data-id="${id}" ${s.p&&s.p[k]===true?"checked":""} ${own&&!lkv?"":"disabled"} ${lkv?'title="قسم خاص: يعدّلها مالك النظام فقط"':""} aria-label="${lab}">`)}
+  if(vw){if(k==="pm")return td(na);const lkv=secDenyKey(k);return td(`<input type="checkbox" data-sp2="${k}" data-id="${id}" ${pOn(s,k)?"checked":""} ${own&&!lkv?"":"disabled"} ${lkv?'title="قسم خاص: يعدّلها مالك النظام فقط"':""} aria-label="${lab}">`)}
   if(co)return td(lk);
   if(k==="pm")return adm?td(`<input type="checkbox" data-sp2="pm" data-id="${id}" ${s.p&&s.p.pm===true?"checked":""} ${own?"":"disabled"} aria-label="${lab}">`):td(na);
   if(adm&&SECK.includes(k))return td(lk);
   const lkd=secDenyKey(k);// 🔒 قسم محجوب عني أو «خاص»: صلاحيته لمالك النظام فقط
   const can=!lkd&&(own||(X.pm&&PM_KEYS.includes(k)&&!adm&&!(s.p&&s.p.gm)&&s.id!==me));
-  return td(`<input type="checkbox" data-sp2="${k}" data-id="${id}" ${s.p&&s.p[k]===true?"checked":""} ${can?"":"disabled"} ${lkd?'title="قسم خاص: يعدّلها مالك النظام فقط"':""} aria-label="${lab}">`);
+  return td(`<input type="checkbox" data-sp2="${k}" data-id="${id}" ${pOn(s,k)?"checked":""} ${can?"":"disabled"} ${lkd?'title="قسم خاص: يعدّلها مالك النظام فقط"':""} aria-label="${lab}">`);
  };
  const rows=L.map(s=>`<tr class="${s.enabled?"":"dis"}"><td class="pn"><b>${E(s.name||"")}</b>${s.id===me?' <span class="pill go">أنت</span>':""}<small>${roleLbl(s)}${s.enabled?"":" · معطّل"}</small></td>${PG.map(gp=>gp[1].map((c,i)=>cell(s,c[0],i===0)).join("")).join("")}</tr>`).join("");
  return `<div class="pan"><h3 style="margin:0 0 4px">🔐 جدول الصلاحيات</h3>
@@ -162,7 +164,7 @@ export function permView(){
  <div class="pmx-leg"><span><span class="pmx-lk">✓</span> تلقائياً بحكم الدور (المدير يدخل كل الأقسام)</span><span><span class="pmx-na">—</span> لا تنطبق على هذا الدور</span></div>
  <div class="tw"><table class="pmx-t"><thead><tr><th class="pn" rowspan="2">الموظف</th>${PG.map(gp=>`<th class="gs" colspan="${gp[1].length}">${gp[0]}</th>`).join("")}</tr><tr>${PG.map(gp=>gp[1].map((c,i)=>`<th class="${i===0?"gs":""}">${c[1]}</th>`).join("")).join("")}</tr></thead>
  <tbody>${rows||`<tr><td class="off" colspan="12" style="padding:18px">لا يوجد موظفون بعد. أضفهم من «👥 الموظفون والحسابات».</td></tr>`}</tbody></table></div>
- <p class="off" style="margin:10px 0 0;font-size:13px;line-height:1.8">«تحليل المخزون»: يفتح القسم للمشاهدة والتحليل والإكسل فقط (رفع الملفات والقواعد وإنشاء الطلبات للأدمن ومالك النظام)، ويمنحه الأدمن أو مالك النظام حتى للمدير. «مراسلة الفروع»: يرى الفروع في الدردشة ويراسلها، ويظهر لها في قسم المستودع. «الدردشة مفتوحة»: إزالتها تُقفل الدردشة كلها عن الموظف.</p></div>`;
+ <p class="off" style="margin:10px 0 0;font-size:13px;line-height:1.8">«تحليل المخزون»: يفتح القسم للمشاهدة والتحليل والإكسل فقط (رفع الملفات والقواعد وإنشاء الطلبات للأدمن ومالك النظام)، ويمنحه الأدمن أو مالك النظام حتى للمدير. «مراسلة الفروع»: يرى الفروع في الدردشة ويراسلها، ويظهر لها في قسم المستودع. «تقييم الفروع» و«قرارات الجزاء»: لمشرف الفروع تلقائياً، ويمكن منحهما لغيره أو إزالتهما عنه. «الدردشة مفتوحة»: إزالتها تُقفل الدردشة كلها عن الموظف.</p></div>`;
 }
 // 🔒 الأقسام الخاصة v2 (18 نوفمبر 2026): جدول الأشخاص × الأقسام. مالك النظام يضغط العين ليخفي القسم عن شخص بعينه أو يظهره،
 // والجرس ليوقف إشعارات القسم عنه أو يشغّلها، و«خاص» في رأس العمود ليحجبه عن كل من ليس له صلاحيته صراحةً. الأدمن يرى الجدول للعرض فقط.
