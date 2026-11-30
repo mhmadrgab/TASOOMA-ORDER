@@ -819,6 +819,7 @@ document.addEventListener("click",async e=>{
    if(!ROLE.admin){toast("إضافة الفروع للمدير فقط");return}
    const c=String(brF.c||"").trim(),n=String(brF.n||"").replace(/\s+/g," ").trim().toUpperCase();
    if(!/^\d{3}$/.test(c)){toast("اكتب رقم الفرع من 3 أرقام، مثل 035");return}
+   if(c==="000"||c===WHC){toast("الرقمان 000 و001 محجوزان للإدارة والمستودع");return}/* (v337) ملفات الموظفين */
    if(BR.some(b=>code(b)===c)){toast("رقم الفرع "+c+" موجود في القائمة بالفعل");return}
    if(n.length<2||n.length>40||/[<>"'&\\\/]/.test(n)){toast("اكتب اسم الفرع (من حرفين إلى 40 حرفاً، بلا رموز خاصة)");return}
    if(!confirm(`إضافة الفرع ${c}-${n} إلى قائمة الفروع؟\n\nسيظهر في كل المنصة. بعدها أنشئ حسابه من الجدول.`))return;

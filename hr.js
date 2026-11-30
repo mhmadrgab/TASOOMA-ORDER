@@ -27,6 +27,9 @@ const turn=d=>!!d&&STG.indexOf(d.st)>=0&&(own()||P(SK[d.st]));
 const mine=d=>!!d&&STG.indexOf(d.st)>=0&&P(SK[d.st]);
 const finSee=()=>own()||P("hf")||P("hr");
 const fileSee=()=>own()||P("hr")||P("hv")||P("hf");
+// 🏢 (v337) قسمان بلا حساب فرع في ملفات الموظفين: 000 الإدارة و001 المستودع (نفس كود المستودع WHC في admin.html). لا حساب لهما فلا يقدّمان طلبات من المنصة
+const DEP=[["000","الإدارة"],["001","المستودع"]],depN=c=>{const x=DEP.find(d=>d[0]===c);return x?x[1]:""};
+const plOpts=v=>{const B=(X&&X.branches?X.branches():[]).map(String).filter(b=>!depN(b.split("-")[0])),o=(c,t,n)=>`<option${n?" data-notr":""} value="${E(c)}"${v===c?" selected":""}>${n?"‎":""}${E(t)}</option>`;return DEP.map(d=>o(d[0],d[1],false)).join("")+B.map(b=>o(b.split("-")[0],b,true)).join("")};
 const brName=c=>{const L=(X&&X.branches?X.branches():[]).map(String);return L.find(b=>b.split("-")[0]===c)||c};
 const all=()=>[...RQ.values()];
 const find=id=>RQ.get(id)||(ARC||[]).find(x=>x.id===id)||DOC.get(id)||null;
@@ -214,31 +217,30 @@ export function hrEmpView(){
  const L=[...EM.values()].filter(e=>(UI.eoff||e.on===true)&&(!UI.ebr||e.br===UI.ebr)&&(!UI.eq||nrm([e.n,e.no,e.job].join(" ")).indexOf(nrm(UI.eq))>=0)).sort((a,b)=>a.br.localeCompare(b.br)||String(a.n).localeCompare(String(b.n),"ar"));
  needFiles();const soon=L.map(e=>({e,f:FL.get(e.id)})).filter(x=>x.f&&[x.f.iq,x.f.ps].some(v=>isDate(v)&&diffD(td,v)<60));
  const exp=v=>!isDate(v)?"—":`<span data-notr dir="ltr"${diffD(td,v)<0?' class="hrs-p s-no"':diffD(td,v)<60?' class="hrs-p s-fix"':""}>${E(dmy(v))}</span>`;
- const B=(X.branches?X.branches():[]);
  return `<div class="hrs"><div class="hrs-top"><div><h2>ملفات الموظفين</h2><p>تُستعمل لحساب رصيد الإجازات والتأكد من الجواز والإقامة عند كل طلب.</p></div>${ed?`<button type="button" class="hrs-b p" data-hr="emnew">➕ موظف جديد</button>`:""}</div>
  ${soon.length?`<div class="hrs-warn">جواز أو إقامة تنتهي خلال 60 يوماً أو انتهت: <b data-notr>${E(soon.map(x=>x.e.n).slice(0,8).join("، "))}</b>${soon.length>8?` +${soon.length-8}`:""}</div>`:""}
- <div class="hrs-f"><input id="hre-s" type="search" data-hrf="eq" value="${E(UI.eq)}" placeholder="ابحث بالاسم أو الرقم الوظيفي" aria-label="بحث" autocomplete="off"><select data-hrf="ebr" aria-label="الفرع"><option value="">كل الفروع</option>${B.map(b=>{const c=String(b).split("-")[0];return `<option data-notr value="${E(c)}"${UI.ebr===c?" selected":""}>‎${E(b)}</option>`}).join("")}</select><button type="button" class="hrs-chip${UI.eoff?" on":""}" data-hr="eoff" aria-pressed="${UI.eoff}">مع غير النشطين</button></div>
- ${L.length?`<div class="hrs-tw"><table class="hrs-tb r"><thead><tr><th>الموظف</th><th>الفرع</th><th>التعيين</th><th>رصيد السنوية اليوم</th><th>الإقامة</th><th>الجواز</th><th></th></tr></thead><tbody>${L.slice(0,400).map(e=>{const f=FL.get(e.id),b=f&&ed?leaveBal(f,all().concat(ARC||[]).filter(x=>x.emp===e.id),td):null;return `<tr><td><b data-notr>${E(e.n)}</b>${e.on?"":' <span class="hrs-p s-x">غير نشط</span>'}<div style="color:var(--mut);font-size:13.5px" data-notr>${E([e.job,e.no].filter(Boolean).join(" · "))}</div></td><td data-l="الفرع" data-notr>‎${E(brName(e.br))}</td><td data-l="التعيين">${f&&isDate(f.hd)?`<span data-notr dir="ltr">${E(dmy(f.hd))}</span>`:"—"}</td><td data-l="الرصيد">${b?`<b data-notr>${b.bal}</b> يوم`:"—"}</td><td data-l="الإقامة">${e.sa?"سعودي":exp(f&&f.iq)}</td><td data-l="الجواز">${exp(f&&f.ps)}</td><td><button type="button" class="hrs-b sm" data-hr="emopen" data-i="${E(e.id)}">${ed?"تعديل":"عرض"}</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="hrs-e"><b>لا ملفات بعد</b>${ed?"أضف الموظفين من هنا، أو من داخل أي طلب بزر «إنشاء ملف من الطلب».":""}</div>`}</div>`;
+ <div class="hrs-f"><input id="hre-s" type="search" data-hrf="eq" value="${E(UI.eq)}" placeholder="ابحث بالاسم أو الرقم الوظيفي" aria-label="بحث" autocomplete="off"><select data-hrf="ebr" aria-label="الفرع أو القسم"><option value="">كل الفروع والأقسام</option>${plOpts(UI.ebr)}</select><button type="button" class="hrs-chip${UI.eoff?" on":""}" data-hr="eoff" aria-pressed="${UI.eoff}">مع غير النشطين</button></div>
+ ${L.length?`<div class="hrs-tw"><table class="hrs-tb r"><thead><tr><th>الموظف</th><th>الفرع أو القسم</th><th>التعيين</th><th>رصيد السنوية اليوم</th><th>الإقامة</th><th>الجواز</th><th></th></tr></thead><tbody>${L.slice(0,400).map(e=>{const f=FL.get(e.id),b=f&&ed?leaveBal(f,all().concat(ARC||[]).filter(x=>x.emp===e.id),td):null;return `<tr><td><b data-notr>${E(e.n)}</b>${e.on?"":' <span class="hrs-p s-x">غير نشط</span>'}<div style="color:var(--mut);font-size:13.5px" data-notr>${E([e.job,e.no].filter(Boolean).join(" · "))}</div></td>${depN(e.br)?`<td data-l="القسم">${depN(e.br)}</td>`:`<td data-l="الفرع" data-notr>‎${E(brName(e.br))}</td>`}<td data-l="التعيين">${f&&isDate(f.hd)?`<span data-notr dir="ltr">${E(dmy(f.hd))}</span>`:"—"}</td><td data-l="الرصيد">${b?`<b data-notr>${b.bal}</b> يوم`:"—"}</td><td data-l="الإقامة">${e.sa?"سعودي":exp(f&&f.iq)}</td><td data-l="الجواز">${exp(f&&f.ps)}</td><td><button type="button" class="hrs-b sm" data-hr="emopen" data-i="${E(e.id)}">${ed?"تعديل":"عرض"}</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="hrs-e"><b>لا ملفات بعد</b>${ed?"أضف الموظفين من هنا، أو من داخل أي طلب بزر «إنشاء ملف من الطلب».":""}</div>`}</div>`;
 }
 let FLQ=0;function needFiles(){if(FLQ===2||!fileSee())return;if(FLQ===1)return;FLQ=1;const x=X;Promise.all([getDocs(collection(x.db,"hrfile")),getDocs(query(collection(x.db,"hrq"),where("o","==",0)))]).then(r=>{if(X!==x)return;r[0].docs.forEach(d=>FL.set(d.id,d.data()));if(!ARC)ARC=r[1].docs.map(d=>Object.assign({id:d.id},d.data()));FLQ=2;paint()}).catch(()=>{FLQ=0})}
 async function emForm(e,from){
  DET="";
  const ed=own()||P("hr");let f=e?FL.get(e.id):null;if(e&&!f){try{const s=await getDoc(doc(X.db,"hrfile",e.id));f=s.exists()?s.data():null;if(f)FL.set(e.id,f)}catch(x){}}
- f=f||{};const s=e||from||{},B=(X.branches?X.branches():[]),d=ed?"":" disabled";
+ f=f||{};const s=e||from||{},d=ed?"":" disabled";
  FM={k:"emp",id:e?e.id:"",rq:from&&from.rq||"",ts:e?e.ts:0};
  modal(`<div class="hrs-mh"><i>${ICE}</i><div><h3>${e?"ملف الموظف":"موظف جديد"}</h3><small>البيانات الخاصة لا يراها الفرع</small></div><button type="button" class="hrs-x" data-hr="mx" data-close aria-label="إغلاق">✕</button></div><div class="hrs-mb hrs-fm">
- <div class="hrs-g2"><div><label class="hl" for="em-n">الاسم</label><input id="em-n" maxlength="60" value="${E(s.n||"")}"${d}></div><div><label class="hl" for="em-br">الفرع</label><select id="em-br"${d}><option value="">اختر الفرع</option>${B.map(b=>{const c=String(b).split("-")[0];return `<option data-notr value="${E(c)}"${s.br===c?" selected":""}>‎${E(b)}</option>`}).join("")}</select></div>
+ <div class="hrs-g2"><div><label class="hl" for="em-n">الاسم</label><input id="em-n" maxlength="60" value="${E(s.n||"")}"${d}></div><div><label class="hl" for="em-br">الفرع أو القسم</label><select id="em-br"${d}><option value="">اختر الفرع أو القسم</option>${plOpts(s.br||(e?"":UI.ebr))}</select></div>
  <div><label class="hl" for="em-job">الوظيفة</label><input id="em-job" maxlength="40" value="${E(s.job||"")}"${d}></div><div><label class="hl" for="em-no">الرقم الوظيفي</label><input id="em-no" maxlength="20" dir="ltr" value="${E(s.no||"")}"${d}></div>
  <div><label class="hl" for="em-hd">تاريخ التعيين</label><input id="em-hd" type="date" value="${E(f.hd||"")}"${d}></div><div><label class="hl" for="em-ent">أيام السنوية في السنة</label><input id="em-ent" type="number" min="0" max="90" inputmode="numeric" value="${f.ent===undefined?21:N(f.ent)}"${d}></div>
  <div><label class="hl" for="em-op">رصيد الإجازات الحالي (يوم)</label><input id="em-op" inputmode="decimal" dir="ltr" value="${f.op===undefined?"":N(f.op)}"${d}></div><div><label class="hl" for="em-opd">الرصيد حتى تاريخ</label><input id="em-opd" type="date" value="${E(f.opd||(e?"":today()))}"${d}></div>
  <div><label class="hl" for="em-iq">انتهاء الإقامة</label><input id="em-iq" type="date" value="${E(f.iq||"")}"${d}></div><div><label class="hl" for="em-ps">انتهاء الجواز</label><input id="em-ps" type="date" value="${E(f.ps||"")}"${d}></div></div>
- <label class="hrs-ck" style="margin-top:14px"><input type="checkbox" id="em-sa"${s.sa?" checked":""}${d}><div><b>سعودي الجنسية</b><small>لا يحتاج تأشيرة خروج وعودة</small></div></label><label class="hrs-ck"><input type="checkbox" id="em-on"${!e||s.on?" checked":""}${d}><div><b>على رأس العمل</b><small>يظهر للفرع عند تقديم الطلب</small></div></label>
+ <label class="hrs-ck" style="margin-top:14px"><input type="checkbox" id="em-sa"${s.sa?" checked":""}${d}><div><b>سعودي الجنسية</b><small>لا يحتاج تأشيرة خروج وعودة</small></div></label><label class="hrs-ck"><input type="checkbox" id="em-on"${!e||s.on?" checked":""}${d}><div><b>على رأس العمل</b><small id="em-onh"${depN(s.br||(e?"":UI.ebr))?" style=display:none":""}>يظهر للفرع عند تقديم الطلب</small></div></label>
  <label class="hl" for="em-nt">ملاحظات القسم</label><textarea id="em-nt" maxlength="400"${d}>${E(f.nt||"")}</textarea>
  ${ed?`<div class="hrs-btns"><button type="button" class="hrs-b p gw" data-hr="emsave">حفظ</button>${e?`<button type="button" class="hrs-b bad" data-hr="emdel" data-i="${E(e.id)}">حذف الملف</button>`:""}</div>`:""}</div>`);
 }
 async function emSave(t){
  const n=clean(V("em-n"),60),br=V("em-br"),op=V("em-op"),opv=op===""?null:num(op),ent=Math.round(num(V("em-ent")));
- if(n.length<3){X.toast("اكتب اسم الموظف كاملاً","er");return}if(!br){X.toast("اختر الفرع","er");return}
+ if(n.length<3){X.toast("اكتب اسم الموظف كاملاً","er");return}if(!br){X.toast("اختر الفرع أو القسم","er");return}
  if(opv!==null&&(isNaN(opv)||!isDate(V("em-opd")))){X.toast("اكتب الرصيد رقماً ومعه تاريخه","er");return}
  const id=FM.id||doc(collection(X.db,"hremp")).id,w=who(),now=Date.now();
  const a=Object.assign({n,br,on:g("em-on").checked,sa:g("em-sa").checked,by:w,ts:FM.ts||now,upd:now},V("em-job")?{job:clean(V("em-job"),40)}:{},V("em-no")?{no:clean(V("em-no"),20)}:{});
@@ -469,6 +471,7 @@ async function onClick(e){
 function onChange(e){
  const t=e.target;if(!X||!t)return;
  if(t.closest&&t.closest("#hrm")){if(FM)FM.t=1;
+  if(t.id==="em-br"&&g("em-onh"))g("em-onh").style.display=depN(t.value)?"none":"";
   if(t.id==="hq-e"){const w=g("hq-ow");if(w)w.hidden=t.value!=="_"}
   if(t.dataset.hrlink){const id=t.dataset.hrlink;if(t.value)LINK.set(id,t.value);else LINK.delete(id);FM.t=0;const d=find(id);if(d){ensure(d);paintDet(true)}return}
   if(FM&&(FM.k==="lv"||FM.k==="adv"))sumPaint();return}

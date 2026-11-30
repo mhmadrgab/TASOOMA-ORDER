@@ -7334,4 +7334,9 @@ export default {
 "من قائمة محفوظة في المنصة، وقد لا تشمل الأكواد الجديدة. ارفع ملف كميات فيه عمود":"From a list saved in the platform; it may not include new codes. Upload a quantities file with the column",
 "لتكتمل.":"to complete it.",
 "لا يوجد صنف بهذه الشروط في ملف الكميات.":"No item matches these conditions in the quantities file.",
+"الفرع أو القسم":"Branch or department",
+"كل الفروع والأقسام":"All branches and departments",
+"اختر الفرع أو القسم":"Choose the branch or department",
+"القسم":"Department",
+"الرقمان 000 و001 محجوزان للإدارة والمستودع":"Numbers 000 and 001 are reserved for management and the warehouse",
 };
