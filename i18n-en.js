@@ -3903,6 +3903,8 @@ export default {
 "إدارة المستودع · تقارير المخزون":"Warehouse department · inventory reports",
 "قطعة واحدة":"one piece",
 "قطعتين":"two pieces",
+"كل كود بألوانه":"Every code with its colours",
+"المقاسات المتاحة":"Available sizes",
 "لم أفهم من سؤالك:":"I did not understand this part of your question:",
 "— لم يدخل في الحساب.":"— it was not used in the calculation.",
 "«المستلم» غير متاح: عمود":"“Received” is not available: the column",
