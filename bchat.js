@@ -12,7 +12,7 @@
 import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch,increment,deleteField,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {initPres,stopPres,presOf,presTxt} from "./pres.js";
 import {STYLE} from "./bchat-css.js";
-import {openPdf,readFile,fileErr,putParts,getParts,openBytes,fileLabel,extOf,FILE_ACCEPT} from "./att.js";// 📎 (v175) أي ملف مسموح حتى 3 ميجا، مقسوم على أجزاء// 🟢 متصل الآن / آخر ظهور
+import {openPdf,readFile,fileErr,putParts,getParts,openBytes,fileLabel,extOf,fileSrc,attMs,FILE_RAM,FILE_ACCEPT} from "./att.js";// 📎 (v175) أي ملف مسموح حتى 3 ميجا، مقسوم على أجزاء// 🟢 متصل الآن / آخر ظهور
 const LEN=1000,MAXS=60,MAXB=470000,PAGE=40,SEP="__";// نفس الحدود اللي في firestore.rules
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const N=x=>Number.isFinite(+x)?+x:0;
@@ -445,8 +445,8 @@ async function fwdTo(m,p){if(!m||!p)return;const src=CUR,cid=cidFor(p),nm=pname(
       const mm={img:1,w:N(m.w)||4,h:N(m.h)||3,th:String(m.th||""),fw:1};if(m.t)mm.t=String(m.t);return void deliver(cid,mm,null,ok,/^data:image\/jpeg;base64,/.test(full)?full:null)}
     if(m.v){if(m.gone)return void X.toast("انتهت مدة حفظ هذه الرسالة الصوتية، فلا يمكن تحويلها",true);X.toast("⏳ جارٍ التحويل…");const s=await withTimeout(getDoc(subDoc(src,"aud",m.id)),30000),a=s.exists()?String(s.data().a||""):"";if(!a)throw new Error("gone");return void deliver(cid,{v:true,d:N(m.d)||1,fw:1},a,ok)}
     if(m.sk)return void deliver(cid,{sk:String(m.sk).slice(0,16),fw:1},null,ok);
-    if(m.f&&N(m.fp)){X.toast("⏳ جارٍ تحويل الملف…");const fv=await withTimeout(getParts(j=>subDoc(src,"fil",m.id+"_"+j),m.fp,m.fs),150000),mid=doc(sub(cid,"msgs")).id;
-      const pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),fv.b64,1),150000);return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fp:pn,fw:1},null,ok,null,mid)}
+    if(m.f&&N(m.fp)){X.toast("⏳ جارٍ تحويل الملف…");const fv=await withTimeout(getParts(j=>subDoc(src,"fil",m.id+"_"+j),m.fp,m.fs),attMs(N(m.fs))),mid=doc(sub(cid,"msgs")).id;
+      const pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),fv.u8,1),attMs(N(m.fs)));return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fp:pn,fw:1},null,ok,null,mid)}
     if(m.f){X.toast("⏳ جارٍ تحويل الملف…");const s=await withTimeout(getDoc(subDoc(src,"fil",m.id)),30000),pp=s.exists()?String(s.data().p||""):"";if(!pp)throw new Error("gone");return void deliver(cid,{f:1,fn:m.fn,fs:m.fs,fw:1},null,ok,pp)}
     if(typeof m.t==="string"&&m.t)return void deliver(cid,{t:m.t.slice(0,LEN),fw:1},null,ok);
   }catch(x){const w=await failReason(x);X.toast(w==="denied"?"تعذّر التحويل. ربما لم تُحدَّث القواعد بعد":x&&x.message==="gone"?"المحتوى الأصلي لم يعد موجوداً":FAIL_MSG[w]||"تعذّر التحويل",true)}}
@@ -731,8 +731,8 @@ async function sendFiles(files){
     let x;try{x=await readFile(f)}catch(e){X.toast(fileErr(e),true);continue}
     const mid=doc(sub(cid,"msgs")).id;let pn=0;
     busy=true;X.toast("⏳ جارٍ إرسال الملف...");
-    try{pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),x.b64,1,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جارٍ إرسال الملف... ${a} من ${n}`)}),150000)}
-    catch(e){busy=false;const w=await failReason(e);X.toast(w==="denied"?"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تُحدَّث القواعد بعد)":w==="slow"?"الإنترنت بطيء: تعذّر رفع الملف، حاول مجدداً":FAIL_MSG[w]||"تعذّر رفع الملف",true);continue}
+    try{pn=await withTimeout(putParts(j=>subDoc(cid,"fil",mid+"_"+j),fileSrc(x),1,(a,n)=>{if(n>1&&n<8&&a<n)X.toast(`⏳ جارٍ إرسال الملف... ${a} من ${n}`)}),attMs(x))}
+    catch(e){busy=false;const w=await failReason(e);X.toast(w==="denied"?"غير مسموح لك بالإرسال في هذه المحادثة (ربما لم تُحدَّث القواعد بعد)":w==="quota"?"بلغ هذا الحساب حد الرفع المسموح اليوم. أرسل الملف غداً":w==="slow"?"الإنترنت بطيء: تعذّر رفع الملف، حاول مجدداً":FAIL_MSG[w]||"تعذّر رفع الملف",true);continue}
     busy=false;
     pendMsg(cid,{f:1,fn:x.nm,fs:x.sz,fp:pn},null,null,mid);
   }
@@ -745,11 +745,11 @@ async function viewFile(id){
     const key=cid+"/"+id;let v=FILN.get(key);
     if(!v){
       if(FBUSY)return;FBUSY=true;X.toast("⏳ جارٍ تحميل الملف...");
-      try{v=await withTimeout(getParts(j=>subDoc(cid,"fil",id+"_"+j),m.fp,m.fs,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جارٍ تحميل الملف... ${a} من ${n}`)}),150000);FILN.set(key,v);if(FILN.size>3)FILN.delete(FILN.keys().next().value)}
+      try{v=await withTimeout(getParts(j=>subDoc(cid,"fil",id+"_"+j),m.fp,m.fs,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جارٍ تحميل الملف... ${a} من ${n}`)}),attMs(N(m.fs)));if(N(m.fs)>FILE_RAM)FILN.clear();FILN.set(key,v);if(FILN.size>3)FILN.delete(FILN.keys().next().value)}
       catch(e){FBUSY=false;X.toast(e&&e.message==="gone"?"الملف غير مكتمل أو حُذف":e&&e.message==="bad"?"الملف تالف ولا يمكن فتحه":"تعذر تحميل الملف",true);return}
       FBUSY=false;
     }
-    if(openBytes(v.u8,m.fn,X.toast,v.b64)&&extOf(m.fn)!=="pdf")X.toast("⬇️ نُزِّل الملف");
+    if(openBytes(v.u8,m.fn,X.toast)&&extOf(m.fn)!=="pdf")X.toast("⬇️ نُزِّل الملف");
     return;
   }
   let p=FILC.get(cid+"/"+id);

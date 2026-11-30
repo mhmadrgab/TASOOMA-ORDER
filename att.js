@@ -14,10 +14,12 @@
 import {doc,getDoc,getDocs,collection,setDoc,deleteDoc} from "./fb.js";
 import {shrink} from "./cust.js";
 export const MAXI=10;
-export const FILE_MAX=20*1024*1024;/* 📎 (v304) كان 3 ميجا */// 3 ميجا: نفس الرقم في القواعد (file_max) وفي السيرفر (رابط السائق الخارجي)
+export const FILE_MAX=100*1024*1024;/* 📎 (v331) 100 ميجا، كان 20 */// نفس الرقم في القواعد (file_max) وفي السيرفر (رابط السائق الخارجي)
+// (v331) ملف أكبر من كده مايتقريش كله في الذاكرة: بيفضل File ويتقرا قطعة قطعة وقت الرفع (100 ميجا base64 توقّع صفحة الموبايل)
+export const FILE_RAM=20*1024*1024;
+const FILE_RAW=675000;// بايتات الجزء الواحد (= FILE_CH حرف base64)
 export const PDF_MAX=FILE_MAX;
-// 📎 (v263) أوامر الشراء فقط: 15 ميجا للملف (محمد). القواعد نفس الرقم (file_max_po). باقي المرفقات 3 ميجا زي ما هي
-export const PO_FILE_MAX=FILE_MAX;/* (v304) كل المرفقات 20 ميجا، وأوامر الشراء مثلها */
+export const PO_FILE_MAX=FILE_MAX;/* القواعد: file_max_po. من v304 مثل باقي المرفقات */
 export const fileMaxOf=col=>col==="poatt"?PO_FILE_MAX:FILE_MAX;
 export const mbText=n=>Math.round((+n||0)/1048576)+" ميجا";
 export const FILE_CH=900000;// حروف base64 في الجزء الواحد (من مضاعفات 4، فكل جزء base64 صالح وحده)
@@ -62,19 +64,25 @@ export const fileLabel=n=>(extOf(n)||"ملف").toUpperCase();
 export const filePn=sz=>Math.max(1,Math.ceil(Math.ceil((+sz||0)/3)*4/FILE_CH));
 const isImgFile=f=>f&&(/^image\//.test(f.type||"")||(!f.type&&/\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name||"")));
 // ---------- المرجع النصي للملف: "tzf:{المجموعة}/{الرقم}/{x أو a}/{N}|{pn}|{sz}" ----------
-const REF=/^tzf:([A-Za-z0-9_-]{1,40})\/([A-Za-z0-9_-]{1,64})\/(x|a)\/([0-9]{1,2})\|([0-9]{1,2})\|([0-9]{1,8})$/;
+const REF=/^tzf:([A-Za-z0-9_-]{1,40})\/([A-Za-z0-9_-]{1,64})\/(x|a)\/([0-9]{1,2})\|([0-9]{1,3})\|([0-9]{1,9})$/;
 export const fileRef=(col,id,sub,k,pn,sz)=>`tzf:${col}/${id}/${sub}/${k}|${pn}|${sz}`;
 export const isFileRef=s=>typeof s==="string"&&REF.test(s);
 export function parseRef(s){const m=REF.exec(String(s||""));return m?{col:m[1],id:m[2],sub:m[3],k:+m[4],pn:+m[5],sz:+m[6],path:`${m[1]}/${m[2]}/${m[3]}/${m[4]}`}:null}
 const partDoc=(db,r,j)=>doc(db,r.col,r.id,r.sub+"f",r.k+"_"+j);
+// قطعة (Blob) ← base64
+export function blobB64(b){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=()=>no(new Error("read"));r.onload=()=>{const s=String(r.result||""),i=s.indexOf(","),t=i>0?s.slice(i+1):"";if(t)ok(t);else no(new Error("read"))};r.readAsDataURL(b)})}
+// محتوى الملف للرفع: File للكبير أو نص base64. والمهلة الكلية حسب الحجم (150 ثانية + 20 ثانية لكل ميجا)
+export const fileSrc=x=>x&&x.f?x.f:x&&x.b64;
+export const attMs=x=>150000+Math.ceil((typeof x==="number"?x:+(x&&x.sz)||0)/1048576)*20000;
 // ---------- قراءة ملف من الجهاز ----------
-// بيرجّع {fl:1, nm, sz, b64}. الأخطاء: big (أكبر من الحد) · type (نوع غير مسموح) · notpdf (اسمه PDF وليس PDF) · empty · read
+// بيرجّع {fl:1, nm, sz, b64}، أو للكبير {fl:1, nm, sz, f: File}. الأخطاء: big (أكبر من الحد) · type (نوع غير مسموح) · notpdf (اسمه PDF وليس PDF) · empty · read
 export function readFile(f,mx){
  return new Promise((ok,no)=>{
   if(!f)return no(new Error("read"));
   const nm=fileName(f.name);if(!nm)return no(new Error("type"));
   if(!(f.size>0))return no(new Error("empty"));
   if(f.size>(mx||FILE_MAX))return no(new Error("big"));
+  if(f.size>FILE_RAM)return void blobB64(f.slice(0,6)).then(h=>extOf(nm)==="pdf"&&!/^JVBERi0/.test(h)?no(new Error("notpdf")):ok({fl:1,nm,sz:f.size,f}),()=>no(new Error("read")));
   const r=new FileReader();r.onerror=()=>no(new Error("read"));
   r.onload=()=>{const s=String(r.result||""),i=s.indexOf(","),b=i>0?s.slice(i+1):"";
    if(!b||!/^[A-Za-z0-9+/]+={0,2}$/.test(b))return no(new Error("read"));
@@ -92,59 +100,105 @@ export function readPdf(f){
   r.readAsDataURL(f);
  });
 }
-export const fileErr=e=>{const m=e&&e.message;return m==="big"?"الملف أكبر من 20 ميجا، صغّره ثم أعد المحاولة":m==="type"?"نوع الملف غير مسموح. المسموح: صور، PDF، إكسل، وورد، باوربوينت، نص، ملف مضغوط":m==="notpdf"?"هذا الملف ليس PDF صالحاً":m==="empty"?"الملف فارغ":"تعذّر تجهيز الملف"};
+export const fileErr=e=>{const m=e&&e.message;return m==="big"?"الملف أكبر من 100 ميجا، صغّره ثم أعد المحاولة":m==="type"?"نوع الملف غير مسموح. المسموح: صور، PDF، إكسل، وورد، باوربوينت، نص، ملف مضغوط":m==="notpdf"?"هذا الملف ليس PDF صالحاً":m==="empty"?"الملف فارغ":"تعذّر تجهيز الملف"};
 // ---------- رفع وتنزيل الأجزاء ----------
 export function partsOf(b64){const a=[];for(let i=0;i<b64.length;i+=FILE_CH)a.push(b64.slice(i,i+FILE_CH));return a}
 // mk(j) = مستند الجزء رقم j (من 1). tries = عدد المحاولات لكل جزء (2 للمرفقات: الجزء يُعاد رفعه قبل كتابة الرأس؛ 1 للدردشة)
-export async function putParts(mk,b64,tries,onProg){
- const P=partsOf(b64);
- for(let j=0;j<P.length;j++){
-  let done=false,err=null;
-  for(let a=0;a<(tries||1)&&!done;a++){try{await setDoc(mk(j+1),{d:P[j]});done=true}catch(e){err=e;if(e&&e.code==="permission-denied")break}}
-  if(!done)throw err||new Error("part");
-  if(onProg)onProg(j+1,P.length);
- }
- return P.length;
+// (v331) src = نص base64، أو Blob/File، أو Uint8Array (تحويل ملف في الدردشة). الملف الكبير (8 أجزاء فأكثر): يُقرأ جزءاً جزءاً، ولكل جزء مهلة و5 محاولات،
+// والسرعة أقل من حد القاعدة (150 ميجا في الدقيقة للحساب) حتى لا يُرفض في منتصفه، ومعه شريط نسبة.
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const lim=(p,ms)=>{let t;return Promise.race([p,new Promise((_,r)=>{t=setTimeout(()=>r(new Error("timeout")),ms)})]).then(v=>{clearTimeout(t);return v},e=>{clearTimeout(t);throw e})};
+const PART_MS=120000,MIN_MAX=115e6;let SENT=[];
+async function pace(n){
+ for(;;){const t=Date.now();SENT=SENT.filter(x=>t-x[0]<62000);if(!SENT.length||SENT.reduce((a,x)=>a+x[1],0)+n<=MIN_MAX)break;await pause(Math.max(200,SENT[0][0]+62000-t))}
+ SENT.push([Date.now(),n]);
 }
-const b64Bytes=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return u};
-// تنزيل الأجزاء وتجميعها: بيرجّع {u8, b64} أو يرمي خطأ (gone = جزء ناقص · bad = محتوى غير صالح أو حجم لا يطابق)
-export async function getParts(mk,pn,sz,onProg,mx){
+const pnOf=src=>typeof src==="string"?Math.ceil(src.length/FILE_CH):src?Math.ceil((src.size||src.length||0)/FILE_RAW):0;
+function partAt(src,j){
+ if(typeof src==="string")return Promise.resolve(src.slice(j*FILE_CH,(j+1)*FILE_CH));
+ const a=j*FILE_RAW,b=a+FILE_RAW;
+ return blobB64(src instanceof Uint8Array?new Blob([src.subarray(a,b)]):src.slice(a,b));
+}
+export async function putParts(mk,src,tries,onProg){
+ const n=pnOf(src),big=n>=8,T=big?5:(tries||1);if(!n)throw new Error("part");
+ const bar=big?upBar():null;
+ try{
+  for(let j=0;j<n;j++){
+   const d=await partAt(src,j);let done=false,err=null;
+   for(let a=0;a<T&&!done;a++){
+    if(a&&big)await pause(1500*a);
+    if(big)await pace(d.length);
+    try{await lim(setDoc(mk(j+1),{d}),PART_MS);done=true}
+    catch(e){err=e;
+     if(e&&e.code==="resource-exhausted")break;
+     if(e&&e.code==="permission-denied"){// محاولة سابقة وصلت وضاع ردها (الدردشة لا تقبل كتابة الجزء مرتين): لو الجزء نفسه موجود فهو تمام
+      if(a)try{const s=await getDoc(mk(j+1));if(s.exists()&&(s.data()||{}).d===d)done=true}catch(x){}
+      break}
+    }
+   }
+   if(!done)throw err||new Error("part");
+   if(bar)bar.set((j+1)/n);
+   if(onProg)onProg(j+1,n);
+  }
+ }finally{if(bar)bar.end()}
+ return n;
+}
+// شريط «جارٍ رفع ملف كبير». window.__tzUp = عدد الملفات الجاري رفعها (ui.js لا يعيد تحميل الصفحة للتحديث وقتها)
+let UPN=0;const upLeave=e=>{e.preventDefault();e.returnValue="";return ""};
+function upBar(){
+ if(typeof document==="undefined"||!document.body)return null;
+ UPN++;window.__tzUp=UPN;if(UPN===1)addEventListener("beforeunload",upLeave);
+ let el=document.getElementById("tzupb");
+ if(!el){el=document.createElement("div");el.id="tzupb";el.setAttribute("role","status");
+  el.style.cssText="position:fixed;z-index:99988;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));margin:0 auto;max-width:420px;background:#2a1d2c;color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);font:600 14px/1.5 'IBM Plex Sans Arabic',Tahoma,sans-serif;pointer-events:none";
+  el.innerHTML='<div style="display:flex;gap:10px;justify-content:space-between"><span>جارٍ رفع ملف كبير، لا تُغلق الصفحة</span><b dir="ltr" data-notr></b></div><div style="height:6px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#b48aab"></i></div>';
+  document.body.appendChild(el)}
+ const set=r=>{const p=Math.floor(r*100)+"%",b=el.querySelector("b"),i=el.querySelector("i");if(b)b.textContent=p;if(i)i.style.width=p};
+ set(0);
+ return {set,end(){UPN=Math.max(0,UPN-1);window.__tzUp=UPN;if(!UPN){removeEventListener("beforeunload",upLeave);el.remove()}}};
+}
+export const b64Bytes=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return u};
+// تنزيل الأجزاء (4 معاً) وتجميعها: بيرجّع {u8} أو يرمي خطأ (gone = جزء ناقص · bad = محتوى غير صالح أو حجم لا يطابق)
+// ch = أقصى حروف للجزء (اليومية القديمة 1.1 مليون)
+export async function getParts(mk,pn,sz,onProg,mx,ch){
  mx=mx||FILE_MAX;pn=+pn||0;sz=+sz||0;if(pn<1||pn>filePn(mx)||sz<1||sz>mx)throw new Error("bad");
- const u8=new Uint8Array(sz),B=[];let at=0;
+ const u8=new Uint8Array(sz),Q=[];let at=0;
  for(let j=1;j<=pn;j++){
-  const s=await getDoc(mk(j));if(!s.exists())throw new Error("gone");
-  const d=String((s.data()||{}).d||"");if(!d||d.length>FILE_CH||!/^[A-Za-z0-9+/]+={0,2}$/.test(d))throw new Error("bad");
+  if(!Q.length)for(let k=j;k<=pn&&k<j+4;k++){const p=lim(getDoc(mk(k)),PART_MS);p.catch(()=>{});Q.push(p)}
+  const s=await Q.shift();if(!s.exists())throw new Error("gone");
+  const d=String((s.data()||{}).d||"");if(!d||d.length>(ch||FILE_CH)||!/^[A-Za-z0-9+/]+={0,2}$/.test(d))throw new Error("bad");
   const u=b64Bytes(d);if(at+u.length>sz)throw new Error("bad");
-  u8.set(u,at);at+=u.length;B.push(d);if(onProg)onProg(j,pn);
+  u8.set(u,at);at+=u.length;if(onProg)onProg(j,pn);
  }
  if(at!==sz)throw new Error("bad");
- return {u8,b64:B.join("")};
+ return {u8};
 }
 const isPdfBytes=u=>u&&u.length>4&&u[0]===0x25&&u[1]===0x50&&u[2]===0x44&&u[3]===0x46&&u[4]===0x2d;// "%PDF-"
 const inApp=()=>!!window.TasoomaApp;
 // داخل تطبيق الأندرويد لا يوجد تنزيل من الصفحة: لو التطبيق فيه saveFile (نسخة أحدث) نستعمله، وإلا نقول للمستخدم
-function appSave(nm,b64,toast){
- try{if(window.TasoomaApp&&typeof window.TasoomaApp.saveFile==="function"){window.TasoomaApp.saveFile(String(nm),String(b64));return true}}catch(e){}
+function u8B64(u){let s="";for(let i=0;i<u.length;i+=30000)s+=btoa(String.fromCharCode.apply(null,u.subarray(i,i+30000)));return s}// (30000 من مضاعفات 3)
+function appSave(nm,u8,toast){
+ try{if(window.TasoomaApp&&typeof window.TasoomaApp.saveFile==="function"){window.TasoomaApp.saveFile(String(nm),u8B64(u8));return true}}catch(e){}
  if(toast)toast("تنزيل الملفات غير متاح داخل تطبيق الأندرويد الحالي. افتح المنصة من المتصفح لتنزيل الملف","er");
  return false;
 }
 // تنزيل بايتات كملف: النوع دائماً application/octet-stream (المتصفح لا يعرضه ولا ينفّذه)، والاسم نظيف بامتداد مسموح
-export function saveBytes(u8,nm,toast,b64){
+export function saveBytes(u8,nm,toast){
  const name=fileName(nm)||"tasooma-file.bin";
- if(inApp())return appSave(name,b64||"",toast);
+ if(inApp())return appSave(name,u8,toast);
  try{const url=URL.createObjectURL(new Blob([u8],{type:"application/octet-stream"}));
   const a=document.createElement("a");a.href=url;a.download=name;a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),60000);return true}
  catch(e){if(toast)toast("تعذّر حفظ الملف على هذا الجهاز","er");return false}
 }
 // فتح: PDF حقيقي فقط يُفتح في تبويب جديد (عارض المتصفح)، وأي شيء آخر يُنزَّل
-export function openBytes(u8,nm,toast,b64){
- if(extOf(nm)!=="pdf"||!isPdfBytes(u8)||inApp())return saveBytes(u8,nm,toast,b64);
+export function openBytes(u8,nm,toast){
+ if(extOf(nm)!=="pdf"||!isPdfBytes(u8)||inApp())return saveBytes(u8,nm,toast);
  try{const url=URL.createObjectURL(new Blob([u8],{type:"application/pdf"}));
   const w=window.open(url,"_blank");// (من غير noopener: معاه window.open بيرجّع null دايماً)
   setTimeout(()=>URL.revokeObjectURL(url),60000);
-  if(!w)return saveBytes(u8,nm,toast,b64);return true}
- catch(e){return saveBytes(u8,nm,toast,b64)}
+  if(!w)return saveBytes(u8,nm,toast);return true}
+ catch(e){return saveBytes(u8,nm,toast)}
 }
 // ملف من مرجعه (مرفقات x / a): تنزيل الأجزاء ثم فتح أو حفظ. how = "open" | "save". onProg(تم، الكل)
 const FC=new Map();// آخر 3 ملفات نُزّلت (علشان «فتح» ثم «تنزيل» لا ينزّلان مرتين)
@@ -152,16 +206,17 @@ export async function fetchRef(db,ref,onProg){
  const r=parseRef(ref);if(!r||!db)throw new Error("bad");
  const c=FC.get(ref);if(c&&c.db===db)return c.v;// (نفس الاتصال فقط: لا يُسلَّم ملف نزّله حساب آخر)
  const v=await getParts(j=>partDoc(db,r,j),r.pn,r.sz,onProg,fileMaxOf(r.col));
+ if(v.u8.length>FILE_RAM)FC.clear();// ملف كبير: لا نحتفظ في الذاكرة بغيره
  FC.set(ref,{db,v});if(FC.size>3)FC.delete(FC.keys().next().value);
  return v;
 }
 export async function openRef(db,ref,nm,how,toast,onProg){
- try{const v=await fetchRef(db,ref,onProg);return how==="open"?openBytes(v.u8,nm,toast,v.b64):saveBytes(v.u8,nm,toast,v.b64)}
+ try{const v=await fetchRef(db,ref,onProg);return how==="open"?openBytes(v.u8,nm,toast):saveBytes(v.u8,nm,toast)}
  catch(e){if(toast)toast(e&&e.code==="permission-denied"?"غير مسموح لك بفتح هذا الملف":e&&e.message==="gone"?"الملف غير مكتمل أو حُذف":e&&e.message==="bad"?"الملف تالف ولا يمكن فتحه":"تعذّر تحميل الملف، تأكد من الإنترنت","er");return false}
 }
 // فتح PDF القديم (رابط data:): بنحوّله لملف مؤقت في الذاكرة (المتصفحات بتمنع فتح data: مباشرة)، ولو الفتح اتمنع بنحمّله
 export function openPdf(data,nm){
- try{const i=data.indexOf(","),b=data.slice(i+1),u8=b64Bytes(b);openBytes(u8,fileName(nm)||"tasooma.pdf",null,b)}catch(e){}
+ try{const i=data.indexOf(","),b=data.slice(i+1),u8=b64Bytes(b);openBytes(u8,fileName(nm)||"tasooma.pdf",null)}catch(e){}
 }
 // صندوق المرفقات: el = العنصر اللي هيترسم جوّاه. بيرجّع {imgs(), files(), busy(), set(list)}
 // opts: max (عدد المرفقات)، w (أقصى عرض للصورة)، cap (أقصى حجم للصورة)، add (نص زرار الإضافة)، pdf (يقبل ملفات، افتراضياً آه)، onChange
@@ -193,15 +248,15 @@ export function multiPick(el,opts={}){
   });
  };
  paint();
- return {imgs:()=>L.slice(),files:()=>F.map(f=>({fl:1,nm:f.nm,sz:f.sz,b64:f.b64})),busy:()=>wait>0,set:l=>{L=(l||[]).slice(0,max);paint()}};
+ return {imgs:()=>L.slice(),files:()=>F.map(f=>f.f?{fl:1,nm:f.nm,sz:f.sz,f:f.f}:{fl:1,nm:f.nm,sz:f.sz,b64:f.b64}),busy:()=>wait>0,set:l=>{L=(l||[]).slice(0,max);paint()}};
 }
 // حفظ مرفق واحد في {col}/{id}/{sub}/{n}: صورة (نص data:image) أو PDF قديم {pdf,nm} أو ملف {fl,nm,sz,b64} (الأجزاء أولاً ثم الرأس).
 // more = حقول إضافية على الرأس (مرفقات المحاسب: {n, at})
 export async function putAtt(db,col,id,sub,n,x,more){
  if(typeof x==="string")return setDoc(doc(db,col,id,sub,String(n)),Object.assign({img:x},more||{}));
- if(x&&x.fl===1&&typeof x.b64==="string"){
+ if(x&&x.fl===1&&(x.f||typeof x.b64==="string")){
   const nm=fileName(x.nm);if(!nm)throw new Error("type");
-  const pn=await putParts(j=>doc(db,col,id,sub+"f",n+"_"+j),x.b64,2);
+  const pn=await putParts(j=>doc(db,col,id,sub+"f",n+"_"+j),fileSrc(x),2);
   return setDoc(doc(db,col,id,sub,String(n)),Object.assign({fl:1,nm,sz:+x.sz,pn},more||{}));
  }
  return setDoc(doc(db,col,id,sub,String(n)),Object.assign({pdf:x.pdf,nm:pdfName(x.nm)},more||{}));

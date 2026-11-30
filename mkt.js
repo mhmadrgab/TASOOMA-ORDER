@@ -7,7 +7,7 @@
 // دورة العمل: المهمة التي «تحتاج اعتماداً» (rq) يرسلها المسؤول للمراجعة (rev) ← المدير يعتمدها (done + ok) أو يعيدها بملاحظة (rt، rn+1).
 // القواعد mk_read / mk_write / mk_sub_write في 002_rules.sql، والإشعارات onMkTask / onMkDeal / onMkCm في السيرفر.
 import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, query, where, withTimeout} from "./fb.js";
-import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, FILE_ACCEPT} from "./att.js";
+import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, attMs, FILE_ACCEPT} from "./att.js";
 import {E, N, money, today, dmy, addD, nid, num, CH, PF, KP, RL, XK, DST, PRI, CLR, TPL, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName,
   spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey} from "./mkt-core.js";
 import {topHtml, bodyHtml, drawerHtml, reportHtml, viewsOf, nameOf as nameOfA, av as avA} from "./mkt-views.js";
@@ -162,7 +162,7 @@ async function cmDel(cid) {
   const p = drDoc(); if (!p || !confirm("حذف التعليق؟")) return; const col = drCol(), id = DR.id;
   try { await withTimeout(deleteDoc(doc(X.db, col, id, "cm", cid))); if (N(p.cn) > 0) updateDoc(doc(X.db, col, id), {cn: N(p.cn) - 1, upd: Date.now()}).catch(() => {}) } catch (e) { toast(errTxt(e), "er") }
 }
-// 📎 المرفقات (صور تُصغَّر، وملفات حتى 3 ميجا بنفس طريقة المنصة: أجزاء ثم رأس)
+// 📎 المرفقات (صور تُصغَّر، وملفات حتى 100 ميجا بنفس طريقة المنصة: أجزاء ثم رأس)
 async function loadAt() {
   const k = DR.k, id = DR.id; if (!k) return;
   try { const L = await loadAtts(X.db, drCol(), id, "x"); if (DR.k !== k || DR.id !== id) return; DR.at = L } catch (e) {} if (DR.k === k && DR.id === id) { DR.atOk = true; drawerPaint() }
@@ -184,7 +184,7 @@ async function addFiles(files) {
   const L = files.slice(0, free.length); if (!L.length) { toast("الحد الأقصى 9 مرفقات", "er"); return } if (files.length > L.length) toast("أُضيف " + L.length + " فقط (الحد 9 مرفقات)", "er");
   let an = N(p.an), bad = ""; DR.up = L.length; drawerPaint();
   for (const f of L) {
-    try { const x = isImg(f) ? await shrinkImg(f, 1800, 650000) : await readFile(f); await withTimeout(putAtt(X.db, col, id, "x", free.shift(), x), 60000); an++; await updateDoc(doc(X.db, col, id), {an, upd: Date.now()}).catch(() => {}) }
+    try { const x = isImg(f) ? await shrinkImg(f, 1800, 650000) : await readFile(f); await withTimeout(putAtt(X.db, col, id, "x", free.shift(), x), attMs(x)); an++; await updateDoc(doc(X.db, col, id), {an, upd: Date.now()}).catch(() => {}) }
     catch (e) { bad = /permission|denied|42501/.test(String(e && (e.code || e.message))) ? errTxt(e) : isImg(f) ? "تعذّر تجهيز الصورة" : fileErr(e) }
     if (DR.k !== k || DR.id !== id) return; DR.up--; drawerPaint();
   }

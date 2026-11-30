@@ -7,7 +7,7 @@
 //   dcimg/{فرع}_{YYYY-MM-DD}_{1..10} = {img}. القواعد في 002_rules.sql (v241)، والإشعارات onDc في السيرفر.
 import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,deleteField,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
-import {openBytes} from "./att.js";// (v244) فتح/تنزيل مرفق PDF
+import {openBytes,blobB64,b64Bytes,putParts,getParts,FILE_RAM} from "./att.js";// (v244) فتح/تنزيل مرفق PDF
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const N=v=>Number.isFinite(+v)?+v:0;
 const R2=v=>Math.round(N(v)*100)/100;
@@ -189,7 +189,7 @@ function dayForm(r,dflt){
  <label for="dc-d">التاريخ</label><input id="dc-d" type="date" value="${E(r?r.dt:dflt||"")}" max="${today()}" min="${dayAgo(60)}"${r?" disabled":""}>
  <label for="dc-t">إجمالي مبالغ اليوم (ريال)</label><input id="dc-t" class="dctot" type="text" inputmode="decimal" dir="ltr" autocomplete="off" value="${r?E(dcTotal(r)):""}" placeholder="0.00"><div class="dctp" id="dc-tp" aria-live="polite"></div>
  <label for="dc-n">ملاحظات (اختياري)</label><textarea id="dc-n" rows="2" maxlength="400">${r?E(r.note||""):""}</textarea>
- <label>ملفات PDF للموازنة والسندات ${r?"(أضف ملفات جديدة فقط إذا أردت استبدال الحالية: "+N(r.ni)+")":"(إجباري، حتى "+MAXI+" ملفات، كل ملف حتى 20 ميجا)"}</label>
+ <label>ملفات PDF للموازنة والسندات ${r?"(أضف ملفات جديدة فقط إذا أردت استبدال الحالية: "+N(r.ni)+")":"(إجباري، حتى "+MAXI+" ملفات، كل ملف حتى 100 ميجا)"}</label>
  <button type="button" class="b p" data-dc="pdf">📑 إضافة ملف PDF</button>
  <input id="dc-p" type="file" accept="application/pdf,.pdf" multiple hidden>
  <div class="th" id="dc-th"></div><div class="pg" id="dc-pg" aria-live="polite"></div>
@@ -207,26 +207,29 @@ function totPaint(){const s=g("dc-tp"),i=g("dc-t");if(!s||!i)return;const v=num(
 const pdfTile=(nm,sz)=>`<span class="pdf"><b>📄 PDF</b><small data-notr>${E(nm||"")}</small>${sz?`<small dir="ltr">${sz<104858?Math.max(1,Math.round(sz/1024))+" KB":(sz/1048576).toFixed(1)+" MB"}</small>`:""}</span>`;
 function thumbs(){const t=g("dc-th");if(!t)return;t.innerHTML=IMGS.map((x,k)=>`<button type="button" data-dc="irm" data-k="${k}" title="إزالة الملف">${pdfTile(x.nm,x.sz)}<i>${k+1} ×</i></button>`).join("")}
 const fnm=s=>String(s||"").replace(/[<>"'&\\/:*?|\u0000-\u001f\u007f‎‏‪-‮⁦-⁩]/g,"").trim().slice(0,80);
-const PDF_ONE=1150000,PDF_PART=1100000,PDF_MAX=20971520,PDF_PN=30;/* (v304) حتى 20 ميجا = حتى 26 جزءاً (القواعد تقبل 30) */// مستند واحد لحد 1.15 مليون حرف، وإلا أجزاء 1.1 مليون (حتى 4)، والملف حتى 3 ميجا
+const PDF_ONE=1150000,PDF_PART=1100000,PDF_MAX=104857600;/* (v331) حتى 100 ميجا = حتى 156 جزءاً بنفس putParts (900 ألف حرف)؛ القديم أجزاؤه 1.1 مليون ويُقرأ */// مستند واحد لحد 1.15 مليون حرف، وإلا أجزاء
+// المرفق الجديد = {k, d: base64 (حتى 20 ميجا) أو f: File (الأكبر يُقرأ جزءاً جزءاً وقت الرفع), nm, sz}
 function addPdfs(files){
  const L=[].slice.call(files||[]);let bad=0,big=0;
  Promise.all(L.map(f=>new Promise(ok=>{if(!/\.pdf$/i.test(f.name)&&f.type!=="application/pdf"){bad++;return ok(null)}if(f.size>PDF_MAX){big++;return ok(null)}
-  const rd=new FileReader();rd.onload=()=>{const d=String(rd.result||"").replace(/^data:[^;,]*;base64,/,"data:application/pdf;base64,");
-   if(d.indexOf("data:application/pdf;base64,JVBERi0")!==0){bad++;return ok(null)}ok({k:"pdf",d,nm:fnm(f.name)||"ملف.pdf",sz:f.size})};
-  rd.onerror=()=>{bad++;ok(null)};rd.readAsDataURL(f)}))).then(R=>{
+  const L2=f.size>FILE_RAM;if(!f.size){bad++;return ok(null)}
+  blobB64(L2?f.slice(0,6):f).then(d=>{if(d.indexOf("JVBERi0")!==0){bad++;return ok(null)}ok(Object.assign({k:"pdf",nm:fnm(f.name)||"ملف.pdf",sz:f.size},L2?{f}:{d}))},()=>{bad++;ok(null)})}))).then(R=>{
   const b0=IMGS.length;R.filter(Boolean).forEach(x=>IMGS.push(x));if(IMGS.length>MAXI){IMGS=IMGS.slice(0,MAXI);X.toast("الحد "+MAXI+" ملفات","er")}
-  if(big)X.toast("ملف PDF أكبر من 20 ميجا. صغّره ثم أرفقه","er");else if(bad)X.toast("الملف ليس PDF صالحاً","er");
+  if(big)X.toast("ملف PDF أكبر من 100 ميجا. صغّره ثم أرفقه","er");else if(bad)X.toast("الملف ليس PDF صالحاً","er");
   if(IMGS.length!==b0)thumbs()})}
 // الرفع: الملف الصغير مستند واحد، والكبير أجزاء أولاً ثم الرأس {nm, pn, sz}. ترجع عدد الأجزاء لكل ملف (0 = مستند واحد)
 async function upImgs(id){const P=g("dc-pg"),out=[];for(let k=0;k<IMGS.length;k++){const x=IMGS[k],nm=`جاري رفع الملف ${k+1} من ${IMGS.length}`;
-  if(x.d.length<=PDF_ONE){if(P)P.textContent=nm+"…";await withTimeout(setDoc(doc(X.db,"dcimg",id+"_"+(k+1)),{pdf:x.d,nm:x.nm}),30000);out.push(0);continue}
-  const b=x.d.slice(x.d.indexOf(",")+1),pn=Math.ceil(b.length/PDF_PART);
-  for(let j=1;j<=pn;j++){if(P)P.textContent=`${nm} (جزء ${j} من ${pn})…`;await withTimeout(setDoc(doc(X.db,"dcimg",id+"_"+(k+1)+"p"+j),{d:b.slice((j-1)*PDF_PART,j*PDF_PART)}),45000)}
+  if(P)P.textContent=nm+"…";
+  if(x.d&&x.d.length<=PDF_ONE){await withTimeout(setDoc(doc(X.db,"dcimg",id+"_"+(k+1)),{pdf:"data:application/pdf;base64,"+x.d,nm:x.nm}),30000);out.push(0);continue}
+  const pn=await putParts(j=>doc(X.db,"dcimg",id+"_"+(k+1)+"p"+j),x.f||x.d,2,(j,m)=>{if(P)P.textContent=`${nm} (جزء ${j} من ${m})…`});
   await withTimeout(setDoc(doc(X.db,"dcimg",id+"_"+(k+1)),{nm:x.nm,pn,sz:x.sz}),30000);out.push(pn)}
  if(P)P.textContent="";return out}
 // بعد التعديل: امسح أجزاء قديمة لم تعد مستخدمة (ملف استُبدل بأصغر، أو ملفات زادت عن العدد الجديد)
-function cleanParts(id,keep,n0){const J=[];for(let k=1;k<=Math.max(n0,keep.length);k++)for(let j=(keep[k-1]||0)+1;j<=PDF_PN;j++)J.push(deleteDoc(doc(X.db,"dcimg",id+"_"+k+"p"+j)).catch(()=>{}));return Promise.all(J)}
-async function fail(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما أُقفلت اليومية أو لم تُحدَّث القواعد بعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}
+// old = عدد أجزاء كل ملف قديم (oldPn قبل الرفع)؛ 30 = أقصى عدد قبل v331 (أجزاء يتيمة من رفع انقطع). 10 حذف معاً بالكثير
+async function oldPn(id,n0){const a=[];for(let k=1;k<=n0;k++){try{const s=await withTimeout(getDoc(doc(X.db,"dcimg",id+"_"+k)),15000);a.push(s.exists()?Math.min(156,N(s.data().pn)):0)}catch(e){a.push(0)}}return a}
+async function cleanParts(id,keep,n0,old){const J=[];for(let k=1;k<=Math.max(n0,keep.length);k++)for(let j=(keep[k-1]||0)+1;j<=Math.max(30,old[k-1]||0);j++)J.push(id+"_"+k+"p"+j);
+ for(let i=0;i<J.length;i+=10)await Promise.all(J.slice(i,i+10).map(p=>deleteDoc(doc(X.db,"dcimg",p)).catch(()=>{})))}
+async function fail(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما أُقفلت اليومية أو لم تُحدَّث القواعد بعد":w==="quota"?"بلغ هذا الحساب حد الرفع المسموح اليوم. أرسل الملف غداً":FAIL_MSG[w]||"تعذّر الحفظ","er")}
 function check(v,isNew){
  if(isNew&&(!/^\d{4}-\d{2}-\d{2}$/.test(v.dt)||v.dt>today()||v.dt<dayAgo(60))){X.toast("اختر تاريخ اليومية (ليس في المستقبل)","er");return false}
  if(!(v.tot>0)){X.toast("اكتب إجمالي مبالغ اليوم","er");return false}
@@ -263,8 +266,8 @@ async function loadImgs(id,n,upd){IMGK=id+":"+n+":"+upd;
   if(!d){try{const s=await getDoc(doc(X.db,"dcimg",id+"_"+k)),v=s.exists()?s.data():null;d=v&&v.pdf?{pdf:String(v.pdf),nm:String(v.nm||"")}:v&&v.pn?{pn:+v.pn,nm:String(v.nm||""),sz:+v.sz||0}:v&&v.img?{img:String(v.img)}:null;if(d){if(ICACHE.size>40)ICACHE.delete(ICACHE.keys().next().value);ICACHE.set(key,d)}}catch(e){d=null}}
   if(OPEN!==id)return;const b=document.querySelector(`#dc-imgs [data-k="${k}"]`);if(b)b.innerHTML=d&&(d.pdf||d.pn)?`${pdfTile(d.nm,d.sz)}<i>${k}</i>`:d?`<img alt="صورة ${k}" src="${E(d.img)}"><i>${k}</i>`:`<span class="ld">غير موجودة</span><i>${k}</i>`}}
 // (v249) فتح PDF: مستند واحد، أو تجميع الأجزاء p1..pn ثم التأكد أن أوله %PDF- (openBytes يتأكد)
-async function openPdf(d,base){try{let b64="";if(d.pn){X.toast("جاري تحميل الملف…");for(let j=1;j<=d.pn;j++){const s=await getDoc(doc(X.db,"dcimg",base+"p"+j));if(!s.exists())throw new Error("part");b64+=String(s.data().d||"")}}else b64=d.pdf.split(",")[1]||"";
- const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);openBytes(u8,d.nm||"yomia.pdf",X.toast,b64)}catch(e){X.toast("تعذّر فتح الملف","er")}}
+async function openPdf(d,base){try{let u8;if(d.pn){X.toast("جاري تحميل الملف…");u8=(await getParts(j=>doc(X.db,"dcimg",base+"p"+j),d.pn,d.sz,null,PDF_MAX,PDF_PART)).u8}else u8=b64Bytes(d.pdf.split(",")[1]||"");
+ openBytes(u8,d.nm||"yomia.pdf",X.toast)}catch(e){X.toast("تعذّر فتح الملف","er")}}
 function csv(){
  const L=filtered(),q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
  const rows=[["الفرع","التاريخ","اليوم","إجمالي المبالغ","أجهزة الشبكة","الشبكة","النقد","مدفوعات أخرى","المحصّل","مبيعات النظام","المرتجع","صافي النظام","الفرق","الحالة","سجّلها","راجعها","سبب الإرجاع","ملاحظة الفرع","عدد المرفقات"]].concat(L.map(r=>{const c=dcCalc(r);
@@ -299,10 +302,10 @@ async function onClick(e){
     await withTimeout(setDoc(doc(X.db,"dclose",did),Object.assign({br:X.code,dt:v.dt},body(v),{ni:IMGS.length,by:{e:X.me.e,n:String(X.me.n||"").slice(0,60)},ts:Date.now(),st:"pend"})),20000);
     closeM();X.toast("✅ أُرسلت اليومية للمحاسب");pg(did)}
    else if(r){const n0=N(r.ni);let ni=n0;
-    let keep=[];if(IMGS.length){keep=await upImgs(id);ni=IMGS.length}
+    let keep=[],old=[];if(IMGS.length){old=await oldPn(id,n0);keep=await upImgs(id);ni=IMGS.length}
     await withTimeout(updateDoc(doc(X.db,"dclose",id),Object.assign(body(v,r),{ni,upd:Date.now(),st:"pend"})),20000);
     for(let k=ni+1;k<=n0;k++){try{await deleteDoc(doc(X.db,"dcimg",id+"_"+k))}catch(x){}}
-    if(IMGS.length||n0>ni)await cleanParts(id,keep,n0);
+    if(IMGS.length||n0>ni)await cleanParts(id,keep,n0,old);
     const was=r.st;closeM();X.toast(was==="back"?"✅ أُعيد إرسال اليومية للمحاسب":"✅ عُدّلت اليومية");if(was==="back")pg(id)}
   }catch(x){BUSY=false;t.disabled=false;const P=g("dc-pg");if(P)P.textContent="";fail(x)}
   return}

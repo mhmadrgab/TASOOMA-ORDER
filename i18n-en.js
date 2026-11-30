@@ -6764,4 +6764,15 @@ export default {
 "ميناء التحميل":"Port of loading",
 "أنشأه:":"Created by:",
 "كم يوماً":"how many days",
+/* v331: المرفقات حتى 100 ميجا */
+"الملف أكبر من 100 ميجا، صغّره ثم أعد المحاولة":"The file is larger than 100 MB, reduce it and try again",
+"الملف أكبر من 100 ميجا":"The file is larger than 100 MB",
+"ملف PDF أكبر من 100 ميجا. صغّره ثم أرفقه":"PDF file is larger than 100 MB. Reduce it then attach it",
+"(صور، أو ملفات PDF وإكسل ووورد حتى 100 ميجا للملف)":"(photos, or PDF, Excel and Word files up to 100 MB each)",
+"ملف أكبر من 100 ميجا (":"File larger than 100 MB (",
+"صوّر مباشرة أو اختر صوراً أو ملفات (حتى 100 ميجا للملف)":"Take a photo, or choose photos or files (up to 100 MB each)",
+"(إجباري، حتى 10 ملفات، كل ملف حتى 100 ميجا)":"(required, up to 10 files, each up to 100 MB)",
+"أرفق فاتورة الموازنة والسندات ملفات PDF، حتى 10 ملفات وكل ملف حتى 100 ميجا.":"Attach the settlement slip and receipts as PDF files, up to 10 files of up to 100 MB each.",
+"جارٍ رفع ملف كبير، لا تُغلق الصفحة":"Uploading a large file, do not close the page",
+"بلغ هذا الحساب حد الرفع المسموح اليوم. أرسل الملف غداً":"This account reached today's upload limit. Send the file tomorrow",
 };

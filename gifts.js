@@ -9,7 +9,7 @@
 import {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {E,N,fmt,today,shrink,printStmt,ensurePrintCss} from "./cust.js";
 import {initZoom,zoomOpen,zoomGallery} from "./zoom.js";
-import {multiPick,saveExtras,loadExtras,dropExtras,loadAtts,putAtt,dropAtt} from "./att.js";
+import {multiPick,saveExtras,loadExtras,dropExtras,loadAtts,putAtt,dropAtt,attMs} from "./att.js";
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[٬,]/g,"");
 const WHY=["هدية لعميل","تعويض عميل","عينة","تسويق / مؤثر","مناسبة / حدث","أخرى"];
@@ -602,7 +602,7 @@ async function accSave(id){
  const btn=document.querySelector('[data-gf="accsave"]');if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ الرفع..."}
  const start=ACCL.reduce((m,x)=>Math.max(m,x.k),0)+1,nm=String(X.me.n||X.me.e||"").slice(0,60);let ok=0,bad=0,denied=false;
  for(let k=0;k<IMS.length;k++){const n=start+k;if(n>10){bad+=IMS.length-k;break}
-  try{await withTimeout(putAtt(X.db,"giftimg",id,"a",n,IMS[k],{n:nm,at:Date.now(),e:meE()}),150000);ok++}/* (v264) e = بريد اللي رفع: علشان يقدر يمسحه */// الملف: أجزاؤه في af ثم رأسه في a
+  try{await withTimeout(putAtt(X.db,"giftimg",id,"a",n,IMS[k],{n:nm,at:Date.now(),e:meE()}),attMs(IMS[k]));ok++}/* (v264) e = بريد اللي رفع: علشان يقدر يمسحه */// الملف: أجزاؤه في af ثم رأسه في a
   catch(e){bad++;if((await failReason(e))==="denied")denied=true}}
  if(!bad)X.toast("📎 تم إرفاق المرفقات ✅");
  else X.toast(denied&&!ok?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":"تعذّر رفع بعض المرفقات، حاول مرة أخرى","er");

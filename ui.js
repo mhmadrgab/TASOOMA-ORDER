@@ -280,7 +280,7 @@
   if(t==="INPUT"){const ty=String(a.type||"text").toLowerCase();if(/^(checkbox|radio|button|submit|range|file)$/.test(ty))return false;return String(a.value||"").length>0}
   return false};
  const recording=()=>{const r=document.getElementById("bcrec");return !!(r&&!r.hidden)};
- const safe=()=>!overlayOpen()&&!typing()&&!recording()&&Date.now()-lastAct>(document.hidden?3000:6000);
+ const safe=()=>!window.__tzUp&&!overlayOpen()&&!typing()&&!recording()&&Date.now()-lastAct>(document.hidden?3000:6000);
  const hist=()=>{let a=[];try{a=JSON.parse(ss("tz_hot")||"[]")}catch(e){}return a.filter(t=>Date.now()-t<18e5)};
  const guard=()=>{const h=hist();return h.length>=3||(h.length>0&&Date.now()-h[h.length-1]<60000)};
  // 3) الشريط والتطبيق
@@ -344,7 +344,7 @@
    b:{k:"تحديث جديد · اليومية",t:"اليومية أصبحت أسهل: رقم واحد فقط",go:"افتح اليومية",sub:"dc",lv:"💡 لأرقام الآلاف اكتبها 12450 أو 12,450، وكلاهما صحيح.",
     L:[["🧾","خانة واحدة للمبلغ","اكتب إجمالي مبالغ اليوم في خانة واحدة، دون تقسيمها إلى شبكة ونقد ومبيعات النظام."],
        ["✅","تأكّد قبل الإرسال","يظهر تحت الخانة الرقم الذي سيُسجَّل، وإن كان غير واضح تطلب منك المنصة تصحيحه."],
-       ["📑","مرفقات PDF كما هي","أرفق فاتورة الموازنة والسندات ملفات PDF، حتى 10 ملفات وكل ملف حتى 20 ميجا."]]},
+       ["📑","مرفقات PDF كما هي","أرفق فاتورة الموازنة والسندات ملفات PDF، حتى 10 ملفات وكل ملف حتى 100 ميجا."]]},
    a:{k:"تحديث جديد · يومية الفروع",t:"الفرع يسجّل اليومية بإجمالي واحد",lv:"🔐 «يومية الفروع» تظهر لمن معه صلاحيتها في جدول الصلاحيات، وللأدمن ومالك النظام.",
     L:[["🧾","إجمالي المبالغ","كل يومية فيها إجمالي واحد كتبه الفرع، والمقارنة مع الشبكة والنظام من ملفات PDF المرفقة."],
        ["📊","إجمالي القائمة والإكسل","بلاطة بإجمالي اليوميات المعروضة، وعمود «إجمالي المبالغ» في ملف الإكسل."],
