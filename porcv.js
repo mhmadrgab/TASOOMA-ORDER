@@ -17,13 +17,17 @@ const today=()=>new Date().toLocaleDateString("en-CA");
 let X=null,L=[],LOADED=false,LOADING=false,ERR="",AT=0,OPEN=new Set(),PK=null,RK=true,busy=false,tm=null,wired=false;
 const STG={out:["🚚","متجه إلى المستودع"],cust:["📋","التخليص الجمركي"],port:["⚓","وصل ميناء الوصول"],ship:["🚢","تم الشحن (في البحر)"]};
 const PRC_CSS=`.prc-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 4px}.prc-hd h3{margin:0}.prc-hd .bt{margin-inline-start:auto}
-.prc-c{border:1px solid var(--line);border-inline-start:5px solid var(--mut);border-radius:16px;padding:14px 16px;margin-top:12px;background:var(--card)}
-.prc-c.s-out{border-inline-start-color:#2f7d62}.prc-c.s-cust{border-inline-start-color:#c98a1b}.prc-c.s-port{border-inline-start-color:#2f6f9e}.prc-c.s-ship{border-inline-start-color:var(--acc)}
-.prc-top{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.prc-top b{font-size:17px}.prc-top .no{color:var(--mut);font-size:13px}
-.prc-sg{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:4px 12px;background:var(--bg);border:1px solid var(--line)}
-.prc-c.s-out .prc-sg{background:#2f7d62;border-color:#2f7d62;color:#fff}
-.prc-m{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0 0;font-size:14px;line-height:1.7}.prc-m span b{font-weight:700}.prc-m small{color:var(--mut);font-size:13px;display:block}
-.prc-ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.prc-c{--c:#8a5a83;border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px;background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 20px;align-items:center}
+.prc-c.s-out{--c:#6f7d45}.prc-c.s-cust,.prc-c.s-port{--c:#a8702a}.prc-c.s-ship{--c:#2f7391}
+.prc-top{min-width:0;display:grid;gap:4px}.prc-top b{font-size:18px;line-height:1.4}.prc-top .prc-no{justify-self:start;color:var(--mut);font-size:14px}
+.prc-sg{justify-self:end;display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:700;line-height:1.4;border-radius:999px;padding:5px 13px;color:var(--c);color:color-mix(in srgb,var(--c) 70%,var(--ink));background:var(--field);background:color-mix(in srgb,var(--c) 14%,var(--card))}
+[data-theme=dark] .prc-sg{color:color-mix(in srgb,var(--c) 45%,var(--ink));background:color-mix(in srgb,var(--c) 28%,var(--card))}
+.prc-tr{grid-column:1/-1;display:flex;gap:4px;align-items:center}.prc-tr i{flex:1;height:5px;border-radius:9px;background:var(--line)}.prc-tr i.prc-on{background:var(--c)}.prc-tr i.prc-cur{height:9px}
+.prc-m{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 18px;font-size:15px;line-height:1.5}.prc-m>span{min-width:0;overflow-wrap:anywhere}.prc-m .prc-w{grid-column:1/-1}.prc-m span b{font-weight:700}.prc-m small{color:var(--mut);font-size:13px;display:block}
+.prc-c .prc-it{grid-column:1/-1;margin-top:0}
+.prc-ac{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.prc-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:8px 18px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.prc-b.prc-go{background:#5f6d38;border-color:#5f6d38;color:#fff}.prc-c:not(.s-out) .prc-b.prc-go{background:var(--card);color:var(--ink);border-color:var(--line)}.prc-b:disabled{opacity:.6;cursor:progress}
+@media (max-width:620px){.prc-c{padding:14px;grid-template-columns:minmax(0,1fr)}.prc-sg{justify-self:start}.prc-m{grid-template-columns:repeat(2,minmax(0,1fr))}.prc-ac .prc-b{flex:1 1 100%}.prc-ac .prc-go{order:-1}}
 .prc-it{margin-top:12px;overflow:auto}.prc-it table{border-collapse:collapse;width:100%;min-width:420px;font-size:14px}
 .prc-it th,.prc-it td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:start}.prc-it th{color:var(--mut);font-size:13px;font-weight:700}.prc-it td.q{font-weight:800}
 .prc-dn{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;border-bottom:1px dashed var(--line);padding:9px 0;font-size:14px}.prc-dn:last-child{border-bottom:0}.prc-dn small{color:var(--mut)}
@@ -35,9 +39,7 @@ const PRC_CSS=`.prc-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;m
 #prm textarea{min-height:76px;resize:vertical}#prm .chs{display:flex;flex-wrap:wrap;gap:6px}
 #prm .chs button{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
 #prm .chs button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
-#prm .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-#prm .act button{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 18px;cursor:pointer}
-#prm .act button.g{background:#6f7d45;border-color:#6f7d45;color:#fff}#prm .act button:disabled{opacity:.6;cursor:progress}`;
+#prm .act{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}#prm .act .prc-go{flex:1 1 200px}#prm .chs button{min-height:44px}`;
 const css=()=>{if(!g("prc-css")){const st=document.createElement("style");st.id="prc-css";st.textContent=PRC_CSS;document.head.appendChild(st)}};
 async function load(silent){
  if(!X||LOADING)return;LOADING=true;if(!silent&&X.active())X.redraw();
@@ -50,10 +52,12 @@ const itSum=r=>{const it=Array.isArray(r.it)?r.it:[];return {cnt:it.length,q:it.
 function itTable(r){const it=Array.isArray(r.it)?r.it:[],hasK=it.some(x=>N(x.k)>0),hasN=it.some(x=>x.n);
  return `<div class="prc-it"><table><thead><tr><th>#</th><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th>${hasK?"<th>الحاوية</th>":""}${hasN?"<th>ملاحظات</th>":""}</tr></thead><tbody>${it.map((x,i)=>`<tr><td>${i+1}</td><td><bdi dir="ltr" data-notr>${E(x.c||"")}</bdi></td><td data-notr>${E(x.cl||"—")}</td><td data-notr>${E(x.z||"—")}</td><td class="q">${N(x.q)}</td>${hasK?`<td>${N(x.k)||"—"}</td>`:""}${hasN?`<td data-notr>${E(x.n||"")}</td>`:""}</tr>`).join("")}</tbody></table></div>`}
 function card(r){const sg=STG[r.st]||["📦",""],s=itSum(r),op=OPEN.has(r.id);
- return `<article class="prc-c s-${E(r.st)}"><div class="prc-top"><span class="prc-sg">${sg[0]} ${sg[1]}</span><b>🏭 <bdi data-notr>${E(r.supn||"")}</bdi></b><bdi dir="ltr" class="no">${E(r.no||"")}</bdi></div>
- <div class="prc-m"><span><small>الحاويات</small><b>${Math.max(1,N(r.cn))} × <bdi dir="ltr">${E(r.ctype||"")}</bdi></b></span>${r.desc?`<span><small>البضاعة</small><span data-notr>${E(r.desc)}</span></span>`:""}${r.cnos?`<span><small>أرقام الحاويات</small><bdi dir="ltr" data-notr>${E(r.cnos)}</bdi></span>`:""}${r.pod?`<span><small>ميناء الوصول</small><span data-notr>${E(r.pod)}</span></span>`:""}${r.eta?`<span><small>الوصول المتوقع</small><bdi dir="ltr">${E(r.eta)}</bdi></span>`:""}</div>
+ const st=["ship","port","cust","out","wh"],at=st.indexOf(r.st);
+ return `<article class="prc-c s-${E(r.st)}"><div class="prc-top"><b><bdi data-notr>${E(r.supn||"")}</bdi></b><bdi dir="ltr" class="prc-no">${E(r.no||"")}</bdi></div><span class="prc-sg">${sg[0]} <span>${sg[1]}</span></span>
+ <div class="prc-tr" aria-hidden="true">${st.map((x,k)=>`<i class="${k<=at?"prc-on":""}${k===at?" prc-cur":""}"></i>`).join("")}</div>
+ <div class="prc-m">${r.desc?`<span class="prc-w"><small>البضاعة</small><span data-notr>${E(r.desc)}</span></span>`:""}<span><small>الحاويات</small><b>${Math.max(1,N(r.cn))} × <bdi dir="ltr">${E(r.ctype||"")}</bdi></b></span>${r.pod?`<span><small>ميناء الوصول</small><span data-notr>${E(r.pod)}</span></span>`:""}${r.eta?`<span><small>الوصول المتوقع</small><bdi dir="ltr">${E(r.eta)}</bdi></span>`:""}${r.cnos?`<span class="prc-w"><small>أرقام الحاويات</small><bdi dir="ltr" data-notr>${E(r.cnos)}</bdi></span>`:""}</div>
  ${op&&s.cnt?itTable(r):""}
- <div class="prc-ac">${s.cnt?`<button class="bt s" data-prc="it" data-id="${E(r.id)}" type="button">📋 ${op?"إخفاء الأصناف":`الأصناف (${s.cnt} صنف · ${s.q} قطعة)`}</button>`:""}<button class="bt g" data-prc="rcv" data-id="${E(r.id)}" type="button">✅ تأكيد الاستلام</button></div></article>`}
+ <div class="prc-ac"><button class="prc-b prc-go" data-prc="rcv" data-id="${E(r.id)}" type="button">✅ تأكيد الاستلام</button>${s.cnt?`<button class="prc-b" data-prc="it" data-id="${E(r.id)}" type="button" aria-expanded="${op}">📋 ${op?"إخفاء الأصناف":`الأصناف (${s.cnt} صنف · ${s.q} قطعة)`}</button>`:""}</div></article>`}
 export function poRcvView(){
  if(!X)return "";css();
  if(LOADED&&!LOADING&&Date.now()-AT>60000)setTimeout(()=>load(true),0);// فُتح التبويب والقائمة قديمة: نحدّثها في الخلفية
@@ -77,7 +81,7 @@ function rcvForm(id){const r=L.find(x=>x.id===id);if(!r||!X)return;css();RK=true
  <label>حالة البضاعة</label><div class="chs" id="prc-rk"><button type="button" data-k="1" class="on">✅ سليمة</button><button type="button" data-k="0">⚠️ بملاحظات</button></div>
  <label>ملاحظة</label><textarea id="prc-rn" maxlength="500" placeholder="مثلاً: كرتونتان تالفتان، أو نقص في الكمية"></textarea>
  ${slots?`<label>صور الاستلام (اختياري)</label><div id="prc-rp"></div>`:""}
- <div class="act"><button class="g" data-prc="save" data-id="${E(id)}" type="button">تأكيد الاستلام</button><button data-prc="close" type="button">رجوع</button></div></div>`;
+ <div class="act"><button class="prc-b prc-go" data-prc="save" data-id="${E(id)}" type="button">تأكيد الاستلام</button><button class="prc-b" data-prc="close" type="button">رجوع</button></div></div>`;
  m.className="on";
  PK=slots?multiPick(g("prc-rp"),{w:1600,cap:280000,max:Math.min(9,slots),fmax:PO_FILE_MAX,toast:X.toast}):null;
  g("prc-rk").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;RK=b.dataset.k==="1";g("prc-rk").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};
