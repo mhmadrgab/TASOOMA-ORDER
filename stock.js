@@ -817,6 +817,47 @@ export function stkFlow(D,C,o){
  return {months:Object.keys(M).sort().map(k=>M[k]),byDay,sold,gross,ret,days:sd.size,buy,buyRet,buyDays:bd,times:bd.filter(x=>x.p>0).length,buyLast:bd.filter(x=>x.p>0).map(x=>x.d)[0]||"",buyC:[...buyC.values()].map(e=>{e.times=e.ds.size;delete e.ds;return e}).sort((p,r)=>r.q-p.q)};
 }
 
+/* ---- (v326) 🕰 تاريخ المخزون: لقطة ملخصة ليوم ملف الكميات. كل رقم من stkReport للشركة كلها (نفس أرقام «تقرير المخزون») ----
+   stkh/y2026 = {v,d:[{d يوم البيانات, at وقت رفع الملف, f بداية مبيعات الملف, n عدد الأيام, t أرقام الشركة, s {فرع:[رصيد، مبيعات السنة، أصناف بيعت، لها رصيد، راكد]}, v {مورد:[رصيد، مبيعات السنة]}}]}
+   stkh/m2026-11 = {v,days:[يوم], c:{كود:[[رصيد لكل يوم],[المستودع],[مبيعات السنة]]}} */
+export function histSnap(D,C,o){
+ const R=stkReport(D,C,{days:o.days});if(!R)return null;const h=R.hl,s={},v={},c={};
+ R.stores.forEach(x=>{if(x.on||x.sold)s[D.st[x.ti]]=[x.on,x.sold,x.sell,x.inn,x.idle]});R.vendors.forEach(x=>{const n=x.vi>=0?D.vn[x.vi]:"";if(n)v[n]=[x.on,x.sold]});R.codes.forEach(x=>{c[x.code]=[x.on,x.wh,x.sold]});
+ return {row:{d:o.day,at:N(o.at),f:o.from||"",n:N(o.days),t:{on:R.on,wh:R.wh,br:R.br,sold:R.sold,sell:R.av.sell,inn:R.av.inn,as:R.av.aSell,ai:R.av.aInn,idle:R.idle.pcs,low:h.low.pcs,ok:h.ok.pcs,slow:h.slow.pcs,over:h.over.pcs,dead:h.dead.pcs,nowh:R.noWh,neg:R.negN,nc:R.nCodes},s,v},codes:c};
+}
+// يضيف لقطة اليوم (أو يستبدلها لو رُفع ملف أحدث لنفس اليوم). لا يمسّ أي يوم آخر
+export function histPut(doc,row){const L=doc&&Array.isArray(doc.d)?doc.d.filter(x=>x&&x.d!==row.d):[];L.push(row);L.sort((a,b)=>a.d<b.d?-1:1);return {v:1,d:L}}
+export function histPutC(doc,day,codes){
+ const days=doc&&Array.isArray(doc.days)?doc.days.slice():[],c={};let i=days.indexOf(day),ins=false;if(i<0){ins=true;i=0;while(i<days.length&&days[i]<day)i++;days.splice(i,0,day)}
+ const zero=()=>days.map(()=>0);if(doc&&doc.c)for(const k in doc.c){c[k]=doc.c[k].map(a=>{const b=a.slice();if(ins)b.splice(i,0,0);else b[i]=0;return b})}
+ for(const k in codes){const e=c[k]||(c[k]=[zero(),zero(),zero()]);for(let j=0;j<3;j++)e[j][i]=codes[k][j]}
+ for(const k in c)if(!c[k].some(a=>a.some(x=>x)))delete c[k];
+ return {v:1,days,c};
+}
+// لو كبر مستند السنة: ما قبل آخر 120 يوماً يبقى منه آخر لقطة في كل أسبوع
+export function histThin(doc){const L=doc.d,last=L.length?L[L.length-1].d:"",lim=last?new Date(new Date(last+"T12:00:00").getTime()-120*864e5).toISOString().slice(0,10):"",wk=d=>Math.floor((new Date(d+"T12:00:00").getTime()/864e5+4)/7),keep=new Map();L.forEach(x=>keep.set(x.d>lim?x.d:"w"+wk(x.d),x));return {v:1,d:[...keep.values()].sort((a,b)=>a.d<b.d?-1:1)}}
+// صفوف النطاق من الملخص: الشركة، أو فرع، أو مورد
+export function histRows(days,o){
+ return (days||[]).map(x=>{if(o.store){const e=x.s&&x.s[o.store];return e?{d:x.d,f:x.f,on:e[0],sold:e[1],sell:e[2],inn:e[3],idle:e[4]}:null}
+  if(o.vendor){const e=x.v&&x.v[o.vendor];return e?{d:x.d,f:x.f,on:e[0],sold:e[1]}:null}
+  const t=x.t;return t?{d:x.d,f:x.f,on:t.on,wh:t.wh,sold:t.sold,sell:t.as||t.sell,inn:t.as?t.ai:t.inn,idle:t.idle,slow:t.slow+t.over+t.dead}:null}).filter(Boolean);
+}
+// صفوف مجموعة أكواد من مستندات الشهور (fOf: بداية مبيعات ملف ذلك اليوم)
+export function histRowsC(docs,test,fOf){
+ const out=[];for(const doc of docs||[]){if(!doc||!doc.days)continue;const S0=doc.days.map(d=>({d,f:fOf(d),on:0,wh:0,sold:0}));for(const k in doc.c){if(!test(k))continue;const e=doc.c[k];for(let i=0;i<S0.length;i++){S0[i].on+=N(e[0][i]);S0[i].wh+=N(e[1][i]);S0[i].sold+=N(e[2][i])}}S0.forEach(x=>out.push(x))}
+ return out.sort((a,b)=>a.d<b.d?-1:1);
+}
+/* الأرقام الفعلية من اللقطات: مبيعات ما بين كل لقطتين (فرق مبيعات السنة لو بدايتهما واحدة)، متوسط الرصيد الموزون بالأيام، والدوران الفعلي (لو المدة 28 يوماً فأكثر وكل الفترات معروفة) */
+export function histStats(rows){
+ const dn=d=>Math.round(new Date(d+"T12:00:00").getTime()/864e5),L=(rows||[]).map((r,i)=>{const p=i?rows[i-1]:null;return Object.assign({},r,{gap:p?dn(r.d)-dn(p.d):0,flow:p&&p.f&&p.f===r.f?r.sold-p.sold:null})});
+ if(L.length<2)return {L,n:L.length,span:0,avg:null,flow:null,turn:null,ref:null};
+ let area=0,flow=0,known=true;for(let i=1;i<L.length;i++){area+=(Math.max(0,L[i].on)+Math.max(0,L[i-1].on))/2*L[i].gap;if(L[i].flow==null)known=false;else flow+=L[i].flow}
+ const span=dn(L[L.length-1].d)-dn(L[0].d),avg=span>0?area/span:null,last=dn(L[L.length-1].d);let ref=null;for(const x of L){const g=last-dn(x.d);if(g>=25&&g<=45)ref=x}
+ return {L,n:L.length,span,avg,flow:known?flow:null,turn:known&&span>=28&&avg>0?flow/avg*365/span:null,ref:ref};
+}
+// للعرض: كل اللقطات لو 14 أو أقل، وإلا آخر لقطة في كل أسبوع، وإلا آخر لقطة في كل شهر
+export function histPick(L,max){const m=max||14;if(L.length<=m)return L.slice();const by=f=>{const M=new Map();L.forEach(x=>M.set(f(x.d),x));return [...M.values()]},w=by(d=>Math.floor((new Date(d+"T12:00:00").getTime()/864e5+4)/7));if(w.length<=m)return w;const mo=by(d=>d.slice(0,7));return mo.slice(-m)}
+
 /* ---- (v174) فهم السؤال: قواعد ثابتة، لا تخمين. ما لم يُفهم يُعاد في unk، وما يحتمل أكثر من معنى في amb ---- */
 const arDig=s=>s.replace(/[٠-٩]/g,c=>String(c.charCodeAt(0)-1632)).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));
 export const normAr=s=>arDig(String(s==null?"":s)).toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي");
@@ -1077,7 +1118,7 @@ async function load(){
   if(META&&META.q&&N(META.q.parts)>0){const z=await getParts(fb,"q",N(META.q.parts));if(z)loadQ(DATA,JSON.parse(await gun(z)))}
   }catch(e){if(!DATA)DATA=newData();REP=[{kind:"r",t:"تعذّر تحميل بيانات المخزون. تأكد من الإنترنت ومن لصق القواعد الجديدة، ثم أعد فتح القسم."}];UI.tab="up"}
  LOADED=true;
- LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();
+ LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);
 }
 // تحميل شهور ملفات التاريخ عند الحاجة فقط
 async function needMonths(from,to){
@@ -1096,6 +1137,35 @@ async function saveQ(R,src){
  b.set(fb.doc(X.db,"stk","meta"),meta);await b.commit();META=meta;
  DATA=newData();loadQ(DATA,{nm:R.nm||{},st:R.st,vn:R.vn,k:R.k,rv:1,vs:R.vs||[],rc:rcFlat(R),r:[...R.q].map(e=>[e[0]].concat(e[1]))});SOLDC={};// شهور التاريخ تُحمَّل من جديد عند الطلب (على القاموس الجديد)
 }
+/* ---- (v326) 🕰 تاريخ المخزون: الحفظ (للأدمن ومالك النظام، تلقائياً بعد كل ملف كميات أو أول فتح بعده) والقراءة ---- */
+let HIST=null,HISTS=0,HISTV=0,HM={},HMS={},HBZ=false,HERR="";// HISTS: 0 لم يُقرأ، 1 جارٍ، 2 تم، 3 فشل · HM = مستندات الشهور
+function histReset(){HIST=null;HISTS=0;HISTV=0;HM={};HMS={};HBZ=false;HERR=""}
+async function histDoc(fb,id){const s=await fb.getDoc(fb.doc(X.db,"stkh",id));return s.exists()?JSON.parse(await gun(String(s.data().z||""))):null}
+async function histLoad(){if(HISTS===1||!X)return;HISTS=1;try{const fb=await FB(),y=+qEnd().slice(0,4),a=await histDoc(fb,"y"+(y-1)),b=await histDoc(fb,"y"+y);HIST={};HIST[y-1]=a;HIST[y]=b;HISTS=2}catch(e){HISTS=3}HISTV++;if(UI.tab==="ask"||UI.tab==="up")paint()}
+const histDays=()=>{const o=[];if(HIST)for(const y of Object.keys(HIST).sort())if(HIST[y]&&Array.isArray(HIST[y].d))HIST[y].d.forEach(x=>o.push(x));return o};
+async function histMonths(yms){const w=yms.filter(m=>!HMS[m]);if(!w.length||!X)return;w.forEach(m=>{HMS[m]=1});try{const fb=await FB();for(const m of w){HM[m]=await histDoc(fb,"m"+m);HMS[m]=2}}catch(e){w.forEach(m=>{if(HMS[m]===1)HMS[m]=3})}HISTV++;if(UI.tab==="ask")paint()}
+async function histEnsure(){
+ if(HBZ||!X||X.ro||!DATA||!DATA.has||!META||!META.q||!N(META.q.at))return;if(BUSY){setTimeout(histEnsure,4000);return}
+ HBZ=true;const D0=DATA,at=N(META.q.at),day=qEnd(),y=day.slice(0,4),ym=day.slice(0,7);
+ try{const fb=await FB();if(HISTS!==2)await histLoad();if(HISTS!==2)throw new Error("read");
+  const cur=HIST[y]||null,old=cur?cur.d.find(x=>x.d===day):null;if(old&&N(old.at)>=at){HERR="";return}
+  // المستلم حديثاً (لحساب الراكد كما في التقرير): شهور المشتريات اللازمة
+  const RR=rcvRange();if(RR)for(const m of months(RR.from,RR.to))if(META.d&&META.d[m]&&!DATA.d[m]){const z=await getParts(fb,"d"+m,Math.max(1,N(META.d[m].parts)));if(DATA!==D0)return;if(!z)throw new Error("read");loadMonth(DATA,m,JSON.parse(await gun(z)))}
+  envSync();const sp=spanR(),S=histSnap(DATA,CFG,{day,at,from:META.q.from||"",days:pDays(null)});if(!S||!sp)return;
+  // 🛡 قراءة حديثة قبل الكتابة: مستند غير موجود يُتأكد منه مرة ثانية بعد قراءة meta (إثبات أن القراءة تعمل) حتى لا يُكتب فوق تاريخ موجود
+  const fresh=async id=>{const a=await histDoc(fb,id);if(a)return a;const m=await fb.getDoc(fb.doc(X.db,"stk","meta"));if(!m.exists())throw new Error("read");return await histDoc(fb,id)};
+  const yd=await fresh("y"+y),md=await fresh("m"+ym);if(DATA!==D0)return;const ex=yd?yd.d.find(x=>x.d===day):null;if(ex&&N(ex.at)>=at){HIST[y]=yd;HISTV++;return}
+  let Y=histPut(yd,S.row),zy=await gz(JSON.stringify(Y));if(zy.length>880000){Y=histThin(Y);zy=await gz(JSON.stringify(Y))}
+  const M=histPutC(md,day,S.codes),zm=await gz(JSON.stringify(M));if(zy.length>980000||zm.length>980000)throw new Error("big");
+  const b=fb.writeBatch(X.db);b.set(fb.doc(X.db,"stkh","y"+y),{v:1,z:zy,at:Date.now()});b.set(fb.doc(X.db,"stkh","m"+ym),{v:1,z:zm,at:Date.now()});await b.commit();
+  HIST[y]=Y;HM[ym]=M;HMS[ym]=2;HERR="";HISTV++}
+ catch(e){HERR=e&&e.code==="permission-denied"?"rules":String(e&&(e.code||e.message)||"x").slice(0,40);HISTV++}
+ finally{HBZ=false;if(X&&UI.tab==="up"&&!BUSY)paint()}
+}
+function histCard(){
+ if(HISTS===0){setTimeout(histLoad,0)}const L=histDays();
+ const st=HERR==="rules"?`<div class="stk-rep w">لم يبدأ الحفظ: الصق القواعد الجديدة في Supabase ثم افتح هذا القسم مرة أخرى.</div>`:HERR?`<div class="stk-rep w">تعذّر حفظ لقطة اليوم. يُعاد تلقائياً عند فتح القسم مرة أخرى.</div>`:HISTS===3?`<div class="stk-rep w">تعذّرت قراءة تاريخ المخزون. تأكد من الإنترنت ومن لصق القواعد الجديدة.</div>`:"";
+ return `<div class="stk-card"><h3>🕰 تاريخ المخزون</h3>${L.length?`<p>عدد اللقطات المحفوظة <b data-notr>${fmt(L.length)}</b> · من <b data-notr dir="ltr">${E(L[0].d)}</b> إلى <b data-notr dir="ltr">${E(L[L.length-1].d)}</b></p>`:`<p>${HISTS===1?"جاري القراءة…":"لا لقطات محفوظة بعد."}</p>`}${st}<p style="margin-top:10px">مع كل ملف كميات تُحفظ لقطة ملخصة (رصيد ومبيعات الشركة وكل فرع ومورد وكود)، فيظهر في «اسأل» تطوّر المخزون والدوران الفعلي. لقطة واحدة لكل يوم، ولا تُحذف، وهي داخل النسخة الاحتياطية.</p></div>`}
 // ملف تاريخ: يستبدل أيام فترته فقط في كل شهر يمسّه (الفترة من ذيل الملف، وإلا الأيام الموجودة فيه)
 async function saveD(R){
  const fb=await FB(),touched=Object.keys(R.mon).sort();if(!touched.length)return 0;
@@ -1250,7 +1320,7 @@ async function onFiles(files){
   catch(e){const c=e&&(e.code||e.message)||"";REP.push({kind:"r",f:nm,t:c==="notzip"?"الملف ليس xlsx ولا csv صالحاً.":c==="permission-denied"?"غير مسموح بالحفظ. تأكد من لصق القواعد الجديدة في Supabase.":c==="big"?"الملف أكبر من المسموح بتخزينه.":"تعذّرت قراءة الملف أو حفظه ("+String(c).slice(0,60)+")."})}}
  if((TQ||TY.size)&&rpcC()){BUSY="جاري تحديث جداول قاعدة البيانات…";paint();const tb=await tabSync({q:TQ,yms:[...TY].sort()});
   if(tb)REP.push(tb.err?{kind:"w",t:"لم تُحدَّث جداول قاعدة البيانات ("+tb.err+"). البيانات محفوظة في المنصة كالمعتاد، واضغط «حدّث الجداول الآن» لاحقاً."}:{kind:"g",t:"🗄 حُدِّثت جداول قاعدة البيانات (stock.onhand و stock.sales_daily) للإدارة والـ IT."})}
- BUSY="";if(DATA&&DATA.has&&!REP.some(r=>r.kind==="r"))UI.tab="up";paint();
+ BUSY="";if(DATA&&DATA.has&&!REP.some(r=>r.kind==="r"))UI.tab="up";paint();setTimeout(histEnsure,1200);
 }
 async function saveCfg(){try{const fb=await FB();const c={min:N(CFG.min),keep:N(CFG.keep),slow:N(CFG.slow),days:N(CFG.days),stale:N(CFG.stale),ex:(CFG.ex||[]).slice(0,40),wh:String(CFG.wh||DEF.wh),ov:(CFG.ov||[]).slice(0,60),at:Date.now(),by:by().e};
   await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ القواعد ✅");if(DATA&&DATA.has)publish(true)}catch(e){if(X.toast)X.toast("تعذّر حفظ القواعد")}}
@@ -1606,11 +1676,11 @@ html.lite .stk-kid .fx,html.lite .stk-kid .sh,html.lite .stk-kid img.in{animatio
 .srp-lg{display:flex;gap:18px;font-size:13px;margin:4px 0 8px}.srp-lg span::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:6px;vertical-align:-1px;background:var(--s1)}.srp-lg .s2::before{background:var(--s2)}
 .srp-mc{display:flex;gap:6px;align-items:stretch;border-bottom:1px solid var(--line);margin:0 0 14px;overflow-x:auto}.srp-mc .c{flex:1 1 0;min-width:38px;display:flex;flex-direction:column;align-items:center;gap:4px}.srp-mc .bs{height:130px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}.srp-mc .bs i{display:block;width:min(20px,42%);border-radius:4px 4px 0 0;background:var(--s1)}.srp-mc .bs .s2{background:var(--s2)}.srp-mc .c:hover i{filter:brightness(1.12)}.srp-mc small{font-size:12px;color:var(--mut);padding-bottom:4px}
 .srp-mv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.srp-mv>div{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.srp-mv span{display:block;font-size:13px;color:var(--mut)}.srp-mv b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;text-align:start}.srp-mv .t{background:var(--soft);border-color:var(--s1)}
-.srp-hb{display:flex;gap:2px;height:18px;margin:2px 0 12px}.srp-hb i{min-width:3px;flex:0 1 0;border-radius:4px}.srp-hb .low,.srp-dt.low{background:#c4362b}.srp-hb .ok,.srp-dt.ok{background:#6f8a2f}.srp-hb .slow,.srp-dt.slow{background:#e0b456}.srp-hb .over,.srp-dt.over{background:#b8720f}.srp-hb .dead,.srp-dt.dead{background:#8c8189}.srp-dt{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:8px;vertical-align:-1px}
+.srp-ln{margin:2px 0 14px}.srp-ln svg{display:block;width:100%;height:130px;overflow:visible}.srp-ln .a{fill:var(--s1);opacity:.1}.srp-ln .l{fill:none;stroke:var(--s1);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.srp-ln .b{stroke:var(--line);stroke-width:1;vector-effect:non-scaling-stroke}.srp-ln>div{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:4px}.srp-ln>div b{color:var(--ink)}.srp-hb{display:flex;gap:2px;height:18px;margin:2px 0 12px}.srp-hb i{min-width:3px;flex:0 1 0;border-radius:4px}.srp-hb .low,.srp-dt.low{background:#c4362b}.srp-hb .ok,.srp-dt.ok{background:#6f8a2f}.srp-hb .slow,.srp-dt.slow{background:#e0b456}.srp-hb .over,.srp-dt.over{background:#b8720f}.srp-hb .dead,.srp-dt.dead{background:#8c8189}.srp-dt{display:inline-block;width:11px;height:11px;border-radius:3px;margin-inline-end:8px;vertical-align:-1px}
 .srp-df{margin:12px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}.srp-df dt{font-weight:800;font-size:13.5px}.srp-df dd{margin:0;font-size:13px;line-height:1.8;color:var(--mut)}.srp-df dd b{color:inherit}
 .srp-ed{border:1px solid var(--line);border-radius:14px;margin:0 0 12px;background:var(--card)}.srp-ed>summary{cursor:pointer;padding:11px 16px;font-size:14px;font-weight:700}.srp-ed[open]>summary{border-bottom:1px solid var(--line)}.srp-ed>div{padding:10px 12px}
 @media (max-width:760px){.srp-h,.srp-s{padding:16px 14px}.srp-toc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 14px}.srp-h h2{font-size:21px}.srp-h .m{align-items:flex-start}.srp-k,.srp-k.k3,.srp-k.k5,.srp-mv{grid-template-columns:repeat(2,minmax(0,1fr))}.srp-k>div>b{font-size:21px}.srp-df{grid-template-columns:minmax(0,1fr)}.srp-ld li{font-size:15px}.srp-t{font-size:14px}.srp-t td:first-child,.srp-t th:first-child{position:sticky;inset-inline-start:0;background:var(--card);z-index:1}.srp-t.ac thead{display:none}.srp-t.ac tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.srp-t.ac td,.srp-t.ac td:first-child{position:static;display:block;border:0;padding:0;min-width:0;background:none}.srp-t.ac td:nth-child(3){font-weight:800}.srp-t.ac td:last-child{grid-column:1/-1;font-size:13px;color:var(--mut)}.srp-t tfoot td:first-child{background:var(--soft)}}
-@media print{#pa.srpa{font-size:9.5pt}#pa .srp{border:0;border-radius:0;overflow:visible;--card:#fff;--ink:#1c141d;--mut:#5d5360;--line:#cfc6cf;--soft:#f4eff3;--s1:#8a4f86;--s2:#7a8a3a;color:#1c141d;background:#fff}#pa .srp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#pa .srp-br{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5pt solid #2a1d2c;padding:0 0 2mm;margin:0 0 3mm;font-size:9pt}#pa .srp-br b{font-size:13pt}#pa .srp-h{border-radius:2mm;padding:4mm 5mm;flex-wrap:nowrap}#pa .srp-h h2{font-size:17pt}#pa .srp-h p,#pa .srp-h .m{font-size:9pt}#pa .srp-h small{font-size:9pt}#pa .srp-s{padding:4mm 0 3mm;border-bottom:0}#pa .srp-s>h3{font-size:12.5pt;margin:0 0 2mm;break-after:avoid}#pa .srp-s>h3>i{font-size:9pt;min-width:6mm;height:6mm;border-radius:1.5mm;color:#fff}#pa .srp-s h4{font-size:10.5pt;margin:3mm 0 1mm;break-after:avoid}#pa .srp-ld li{font-size:10pt;line-height:1.75;padding-block:.6mm}#pa .srp-ld li::before{top:2.6mm;width:2.2mm;height:2.2mm}#pa .srp-rd{margin:0 0 2mm}#pa .srp-rd li{font-size:9.5pt;line-height:1.7}#pa .srp-k{break-inside:avoid;border-radius:2mm}#pa .srp-k>div{padding:2mm 3mm}#pa .srp-k span,#pa .srp-k small{font-size:8pt}#pa .srp-k>div>b{font-size:14pt}#pa .srp .tw{overflow:visible}#pa .srp-t{font-size:8.5pt}#pa .srp-t th{font-size:8pt;padding:1.2mm 1.4mm;white-space:normal;background:#f4eff3}#pa .srp-t td{padding:1mm 1.4mm;font-size:8.5pt}#pa .srp-t td:nth-child(2):not(.n){min-width:0}#pa .srp-t thead{display:table-header-group}#pa .srp-t tfoot{display:table-row-group}#pa .srp-t tr{break-inside:avoid}#pa .srp-t.ac thead{display:table-header-group}#pa .srp-t.ac tr{display:table-row}#pa .srp-t.ac td,#pa .srp-t.ac td:first-child{display:table-cell;border-bottom:1px solid var(--line);padding:1mm 1.4mm}#pa .srp-t td:first-child,#pa .srp-t th:first-child{position:static}#pa .srp-t .srp-bc{min-width:12mm;width:16mm}#pa .srp a{color:inherit!important;text-decoration:none}#pa .srp .stk-vd{font-size:8pt;padding:0 2mm;border:1px solid #bbb;background:#fff;color:#1c141d}#pa .srp .stk-vd.bad{background:#fbe9e7;color:#9a2a20}#pa .srp .stk-vd.warn{background:#fdf1dc;color:#7a4d0c}#pa .srp .stk-vd.good{background:#eef2e2;color:#415020}#pa .srp .srp-z{color:#b3261e}#pa .srp .srp-up{color:#4f6a1c}#pa .srp .srp-w{color:#8a5a12}#pa .srp-mc{overflow:visible;break-inside:avoid;margin:0 0 3mm}#pa .srp-mc .bs{height:30mm}#pa .srp-mc small,#pa .srp-lg{font-size:8pt}#pa .srp-mv{grid-template-columns:repeat(4,1fr);gap:2mm;break-inside:avoid}#pa .srp-mv>div{padding:2mm 3mm}#pa .srp-mv span{font-size:8pt}#pa .srp-mv b{font-size:13pt}#pa .srp-hb{height:5mm;break-inside:avoid}#pa .srp-df{grid-template-columns:1fr 1fr;gap:2mm 6mm}#pa .srp-df dt{font-size:9pt}#pa .srp-df dd{font-size:8.5pt;line-height:1.6}#pa .srp-df>div{break-inside:avoid}#pa.srpa .sg{margin-top:8mm;break-inside:avoid;font-size:10pt}#pa .srp-more{font-size:8pt}}
+@media print{#pa.srpa{font-size:9.5pt}#pa .srp{border:0;border-radius:0;overflow:visible;--card:#fff;--ink:#1c141d;--mut:#5d5360;--line:#cfc6cf;--soft:#f4eff3;--s1:#8a4f86;--s2:#7a8a3a;color:#1c141d;background:#fff}#pa .srp *{-webkit-print-color-adjust:exact;print-color-adjust:exact}#pa .srp-br{display:flex;justify-content:space-between;align-items:center;border-bottom:1.5pt solid #2a1d2c;padding:0 0 2mm;margin:0 0 3mm;font-size:9pt}#pa .srp-br b{font-size:13pt}#pa .srp-h{border-radius:2mm;padding:4mm 5mm;flex-wrap:nowrap}#pa .srp-h h2{font-size:17pt}#pa .srp-h p,#pa .srp-h .m{font-size:9pt}#pa .srp-h small{font-size:9pt}#pa .srp-s{padding:4mm 0 3mm;border-bottom:0}#pa .srp-s>h3{font-size:12.5pt;margin:0 0 2mm;break-after:avoid}#pa .srp-s>h3>i{font-size:9pt;min-width:6mm;height:6mm;border-radius:1.5mm;color:#fff}#pa .srp-s h4{font-size:10.5pt;margin:3mm 0 1mm;break-after:avoid}#pa .srp-ld li{font-size:10pt;line-height:1.75;padding-block:.6mm}#pa .srp-ld li::before{top:2.6mm;width:2.2mm;height:2.2mm}#pa .srp-rd{margin:0 0 2mm}#pa .srp-rd li{font-size:9.5pt;line-height:1.7}#pa .srp-k{break-inside:avoid;border-radius:2mm}#pa .srp-k>div{padding:2mm 3mm}#pa .srp-k span,#pa .srp-k small{font-size:8pt}#pa .srp-k>div>b{font-size:14pt}#pa .srp .tw{overflow:visible}#pa .srp-t{font-size:8.5pt}#pa .srp-t th{font-size:8pt;padding:1.2mm 1.4mm;white-space:normal;background:#f4eff3}#pa .srp-t td{padding:1mm 1.4mm;font-size:8.5pt}#pa .srp-t td:nth-child(2):not(.n){min-width:0}#pa .srp-t thead{display:table-header-group}#pa .srp-t tfoot{display:table-row-group}#pa .srp-t tr{break-inside:avoid}#pa .srp-t.ac thead{display:table-header-group}#pa .srp-t.ac tr{display:table-row}#pa .srp-t.ac td,#pa .srp-t.ac td:first-child{display:table-cell;border-bottom:1px solid var(--line);padding:1mm 1.4mm}#pa .srp-t td:first-child,#pa .srp-t th:first-child{position:static}#pa .srp-t .srp-bc{min-width:12mm;width:16mm}#pa .srp a{color:inherit!important;text-decoration:none}#pa .srp .stk-vd{font-size:8pt;padding:0 2mm;border:1px solid #bbb;background:#fff;color:#1c141d}#pa .srp .stk-vd.bad{background:#fbe9e7;color:#9a2a20}#pa .srp .stk-vd.warn{background:#fdf1dc;color:#7a4d0c}#pa .srp .stk-vd.good{background:#eef2e2;color:#415020}#pa .srp .srp-z{color:#b3261e}#pa .srp .srp-up{color:#4f6a1c}#pa .srp .srp-w{color:#8a5a12}#pa .srp-mc{overflow:visible;break-inside:avoid;margin:0 0 3mm}#pa .srp-mc .bs{height:30mm}#pa .srp-mc small,#pa .srp-lg{font-size:8pt}#pa .srp-mv{grid-template-columns:repeat(4,1fr);gap:2mm;break-inside:avoid}#pa .srp-mv>div{padding:2mm 3mm}#pa .srp-mv span{font-size:8pt}#pa .srp-mv b{font-size:13pt}#pa .srp-ln svg{height:26mm}#pa .srp-ln{break-inside:avoid;margin:0 0 3mm}#pa .srp-ln>div{font-size:8pt}#pa .srp-hb{height:5mm;break-inside:avoid}#pa .srp-df{grid-template-columns:1fr 1fr;gap:2mm 6mm}#pa .srp-df dt{font-size:9pt}#pa .srp-df dd{font-size:8.5pt;line-height:1.6}#pa .srp-df>div{break-inside:avoid}#pa.srpa .sg{margin-top:8mm;break-inside:avoid;font-size:10pt}#pa .srp-more{font-size:8pt}}
 html.lite .stk-ai-box::after{display:none}html.lite .stk-ai *,html.lite .stk-ai *::before,html.lite .stk-ai *::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){.stk-ai *,.stk-ai *::before,.stk-ai *::after{animation:none!important;transition:none!important}}
 @media print{.stk-ai-hero,.stk-ai-box,.stk-ai-sug,.stk-ai-more,.stk-ai-fu,.stk-ai-lbl{display:none!important}}
@@ -2481,7 +2551,7 @@ function vUp(){
  <div class="stk-card"><h3>📅 ملف التاريخ</h3>${yms.length?`<p>${yms.length} شهر محفوظ · ${fmt(dsold)} قطعة مباعة${q?` · يغطي <b>${cov}%</b> من مبيعات ملف الكميات`:""}</p>`:`<p>لم يُرفع بعد. هو التقرير الذي فيه السنة والشهر واليوم بلا كمية.</p>`}
  <div class="stk-mo">${need.map(ym=>d[ym]?`<span data-notr title="${fmt(d[ym].n)} · ${N(d[ym].dmin)}–${N(d[ym].dmax)}">${ym} ✓</span>`:`<span class="x" data-notr>${ym}</span>`).join("")}</div>
  <p style="margin-top:10px">Power BI يقطع التصدير عند 150 ألف سطر. نزّل ملف التاريخ على فترات (شهر أو شهرين) وارفعها كلها مرة واحدة للتأسيس، ثم يكفي كل يوم ملف الشهر الحالي: كل ملف يستبدل أيام فترته فقط.</p></div>
- ${X.sv?`<div class="stk-card"><h3>💰 ملف قيمة المبيعات (بالريال)</h3><p>تقرير Power BI الذي أعمدته: السنة والشهر واليوم، الفرع، و<b data-notr dir="ltr">Net Sales WoTax</b> (بلا أكواد). ارفعه هنا مع باقي الملفات، وكل ملف يستبدل أيام فترته فقط. يظهر في قسم «مبيعات الفروع بالريال» لمن له صلاحيتها.</p>${VALM&&VALM.y?`<div class="stk-mo">${Object.keys(VALM.y).sort().map(y=>`<span data-notr>${E(y)} · ${fmt(N(VALM.y[y].tot))} ✓</span>`).join("")}</div>`:""}</div>`:""}${(()=>{const rm=rcvMonths(),tq=rm.reduce((s,ym)=>s+N(d[ym].rq),0);return `<div class="stk-card"><h3>📥 ملف المشتريات</h3>${rm.length?`<p>${rm.length} شهر · ${fmt(tq)} قطعة مستلمة</p><div class="stk-mo">${rm.map(ym=>`<span data-notr title="${E(d[ym].rv.map(x=>x[0]+"–"+x[1]).join(", "))}">${ym} ✓</span>`).join("")}</div>`:`<p>لم يُرفع بعد. هو التقرير الذي فيه الكود واللون والمقاس والمخزن و<b data-notr>RCVD_QTY</b> (الكمية المستلمة) والتاريخ، بلا مبيعات.</p>`}<p style="margin-top:10px">يُستخدم ليُستثنى من «الراكد» في كل الفروع ما استلمه المستودع (أو الفرع) خلال آخر ${fmt(freshOf(CFG))} يوماً. كل ملف يستبدل استلام أيام فترته فقط ولا يلمس المبيعات.</p></div>`})()}</div>${chk}`;
+ ${X.sv?`<div class="stk-card"><h3>💰 ملف قيمة المبيعات (بالريال)</h3><p>تقرير Power BI الذي أعمدته: السنة والشهر واليوم، الفرع، و<b data-notr dir="ltr">Net Sales WoTax</b> (بلا أكواد). ارفعه هنا مع باقي الملفات، وكل ملف يستبدل أيام فترته فقط. يظهر في قسم «مبيعات الفروع بالريال» لمن له صلاحيتها.</p>${VALM&&VALM.y?`<div class="stk-mo">${Object.keys(VALM.y).sort().map(y=>`<span data-notr>${E(y)} · ${fmt(N(VALM.y[y].tot))} ✓</span>`).join("")}</div>`:""}</div>`:""}${(()=>{const rm=rcvMonths(),tq=rm.reduce((s,ym)=>s+N(d[ym].rq),0);return `<div class="stk-card"><h3>📥 ملف المشتريات</h3>${rm.length?`<p>${rm.length} شهر · ${fmt(tq)} قطعة مستلمة</p><div class="stk-mo">${rm.map(ym=>`<span data-notr title="${E(d[ym].rv.map(x=>x[0]+"–"+x[1]).join(", "))}">${ym} ✓</span>`).join("")}</div>`:`<p>لم يُرفع بعد. هو التقرير الذي فيه الكود واللون والمقاس والمخزن و<b data-notr>RCVD_QTY</b> (الكمية المستلمة) والتاريخ، بلا مبيعات.</p>`}<p style="margin-top:10px">يُستخدم ليُستثنى من «الراكد» في كل الفروع ما استلمه المستودع (أو الفرع) خلال آخر ${fmt(freshOf(CFG))} يوماً. كل ملف يستبدل استلام أيام فترته فقط ولا يلمس المبيعات.</p></div>`})()}${histCard()}</div>${chk}`;
 }
 function vCfg(){
  const row=(k,t,s,mn)=>`<div class="f"><div><b>${t}</b><small>${s}</small></div><input type="number" min="${mn}" max="9999" data-cf="${k}" id="stk-c-${k}" value="${E(CFG[k])}"></div>`;
@@ -3099,8 +3169,21 @@ const rpRange=P=>{if(P)return P;if(!dHas())return null;const f=spanR(),b=buyR({}
 const rpGap=(from,to)=>{const out=[];let any=false;for(const ym of months(from,to)){const x=META&&META.d&&META.d[ym],rv=x&&Array.isArray(x.rv)&&x.rv.length?x.rv:null,a=from.slice(0,7)===ym?+from.slice(8):1,b=to.slice(0,7)===ym?+to.slice(8):dim(ym);if(!rv){out.push(ym);continue}any=true;let c=a;for(const r of cvAdd(rv,0,0)){if(r[1]<c)continue;if(r[0]>b)break;if(r[0]>c)out.push(ymd(ym,c)+" ← "+ymd(ym,Math.min(b,r[0]-1)));c=Math.max(c,r[1]+1);if(c>b)break}if(c<=b)out.push(ymd(ym,c)+" ← "+ymd(ym,b))}const tl=out.length===1&&out[0].slice(-10)===to&&out[0].length>10?Math.round((new Date(to)-new Date(out[0].slice(0,10)))/864e5)+1:0;return {any,ok:!out.length,near:!out.length||tl>0&&tl<=7,miss:out}};
 let RPC={k:"",m:null};
 function rpModel(a,P,K){
- const RR=rpRange(P),ld=RR?months(RR.from,RR.to).filter(ym=>DATA.d[ym]).join(","):"",key=[K,JSON.stringify(rpScope(a,K)),P?P.from+P.to:"",ENVK,ld,VALS,Object.keys(MFAIL).length,UI.bh,UI.ba,X&&X.sv?1:0].join("~");
+ const RR=rpRange(P),ld=RR?months(RR.from,RR.to).filter(ym=>DATA.d[ym]).join(","):"",key=[K,JSON.stringify(rpScope(a,K)),P?P.from+P.to:"",ENVK,ld,VALS,HISTV,Object.keys(MFAIL).length,UI.bh,UI.ba,X&&X.sv?1:0].join("~");
  if(RPC.k===key&&RPC.D===DATA&&RPC.C===CFG)return RPC.m;const m=rpBuild(a,P,K,RR);RPC={k:key,D:DATA,C:CFG,m};return m;
+}
+// (v326) لقطات نطاق التقرير (بلا فلتر لون أو مقاس: اللقطات للكود كله، وللفرع والمورد كلٍّ على حدة)
+function rpHist(a,K,R){
+ if(HISTS===0)setTimeout(histLoad,0);const days=histDays();
+ const pure=!(a.zs&&a.zs.length)&&!(a.cls&&a.cls.length);
+ if(K==="g")return {k:"g",s:histStats(histRows(days,{}))};
+ if(K==="s")return {k:"s",s:histStats(histRows(days,{store:a.store}))};
+ if(K==="v"&&!a.store)return {k:"v",s:histStats(histRows(days,{vendor:a.vendor}))};
+ if((K==="c"&&!a.cl&&!a.z&&!a.store)||((K==="nm"||K==="pf")&&pure&&!a.store&&!a.vendor)){
+  const yms=[...new Set(days.map(x=>x.d.slice(0,7)))].sort().slice(-6);if(yms.some(m=>!HMS[m]))setTimeout(()=>histMonths(yms),0);
+  const set=K==="c"?null:new Set(R.codes.map(c=>c.code)),fm=new Map(days.map(x=>[x.d,x.f]));
+  return {k:"c",wait:yms.some(m=>!HMS[m]||HMS[m]===1),s:histStats(histRowsC(yms.map(m=>HM[m]),k=>set?set.has(k):k===a.code,d=>fm.get(d)||""))}}
+ return null;
 }
 function rpBuild(a,P,K,RR){
  const sc=rpScope(a,K),days=pDays(P),R=stkReport(DATA,CFG,Object.assign({period:P,days,horizon:UI.bh,alert:UI.ba,isBranch:ti=>isBr(DATA.st[ti])},sc));if(!R||(!R.nCodes&&!R.out.length))return null;
@@ -3149,6 +3232,9 @@ function rpBuild(a,P,K,RR){
  kp(fmt(R.idle.pcs),fs===undefined?"قطعة راكدة في الفروع":"قطعة راكدة عند الفرع",idP!=null?`${rpB(pct(idP))} من الرصيد`:"",R.idle.pcs?(idP>.15?"bad":"warn"):"good");
  if(fs===undefined&&!one)kp(fmt(R.noWh),"كود يُباع والمستودع خالٍ منه","",R.noWh?"bad":"good");
  if(fs===undefined&&one)kp(R.nHold+" / "+R.nSell,"فروع عندها رصيد / فروع باعت","","");
+ const HS=P?null:rpHist(a,K,R);
+ if(HS&&HS.s.turn!=null){const k=M.kpi.find(x=>x.l==="معدل الدوران السنوي");if(k){const t=HS.s.turn;k.v=(Math.round(t*10)/10)+"×";k.s=`فعلي من متوسط الرصيد خلال ${rpB(fmt(HS.s.span))} يوماً`;k.c=t>=2?"good":"warn"}}
+ if(HS&&HS.s.ref){const r0=HS.s.ref,l=HS.s.L[HS.s.L.length-1],ch=r0.on>0?(l.on-r0.on)/r0.on:null;if(ch!=null)say(ch>=.15?"warn":"",`الرصيد كان ${rpQ(r0.on)} يوم ${rpB(r0.d)}: ${ch>=.005?"ارتفاع":ch<=-.005?"انخفاض":"ثبات"} ${rpB(pct(Math.abs(ch)))} حتى الآن.`)}
  /* 3) الإجراءات المقترحة */
  const act=(p,t,q,w,u)=>M.acts.push({p,t,q,w,u});
  if(R.buy.qty>0)act(0,one?"طلب شراء من المورد":`طلب شراء من المورد (عدد الأكواد ${rpB(fmt(R.buy.rows.length))})`,R.buy.qty,`المستودع خالٍ أو الرصيد يكفي أقل من ${rpB(fmt(R.buy.AL))} يوماً. الكمية تكفي ${rpB(fmt(R.buy.H))} يوماً بمعدل البيع`);
@@ -3169,6 +3255,13 @@ function rpBuild(a,P,K,RR){
   const ch=ms.length>1?`<div class="srp-lg"><span class="s1">صافي المبيعات</span>${hb?`<span class="s2">المشتريات</span>`:""}</div><div class="srp-mc">${ms.map(m=>`<div class="c" title="${E(m.ym+" · "+(hasS(m.ym)?fmt(m.sold):"—")+(hb?" / "+fmt(m.buy):""))}"><div class="bs">${hasS(m.ym)?`<i class="s1" style="height:${Math.max(1,Math.round(Math.max(0,m.sold)/mx*100))}%"></i>`:""}${hb?`<i class="s2" style="height:${Math.max(m.buy>0?1:0,Math.round(Math.max(0,m.buy)/mx*100))}%"></i>`:""}</div><small data-notr dir="ltr">${E(m.ym.slice(2))}</small></div>`).join("")}</div>`:"";
   sec("mo","الاتجاه شهراً بشهر",[hi&&lo&&hi.ym!==lo.ym?`أعلى شهر مكتمل ${rpB(hi.ym)} بعدد ${rpQ(hi.sold)}، وأقل شهر ${rpB(lo.ym)} بعدد ${rpB(fmt(lo.sold))}.`:"",okM.length<ms.length?"الشهر المعلَّم بنجمة غير مكتمل في ملفات التاريخ فلا يُقارَن بغيره، و«—» يعني أن ملف مبيعاته لم يُرفع.":""],ch,[{id:"mo",head:[["الشهر"],["صافي المبيعات",1],["التغير",1],["المرتجع",1]].concat(hb?[["المشتريات",1]]:[]),rows:ms.map((m,i)=>{const pv=i>0&&full(m.ym)&&full(ms[i-1].ym)&&ms[i-1].sold>0?(m.sold-ms[i-1].sold)/ms[i-1].sold:null;return [rpC(m.ym,`<bdi data-notr dir="ltr">${E(m.ym)}</bdi>${full(m.ym)?"":" *"}`),hasS(m.ym)?rpN(m.sold,1):rpC("","—"),pv==null?rpC("","—"):rpC(Math.round(pv*1000)/10,`<i class="${pv>=0?"srp-up":"srp-z"}">${pv>0?"+":""}${pct(pv)}</i>`),hasS(m.ym)?rpN(m.ret):rpC("","—")].concat(hb?[rpN(m.buy)]:[])}),tot:[rpC("الإجمالي"),rpN(F.sold,1),rpC("",""),rpN(F.ret)].concat(hb?[rpN(F.buy,1)]:[]),max:13}])}
  else if(RR&&!rdy)sec("mo","الاتجاه شهراً بشهر",["جاري تحميل ملفات التاريخ والمشتريات…"]);
+ /* 5ب) (v326) تطوّر المخزون من اللقطات المحفوظة */
+ if(HS){const s=HS.s,L=s.L;
+  if(L.length<2)sec("hs","تطوّر المخزون",[HISTS===1||HS.wait?"جاري قراءة تاريخ المخزون…":HISTS===3?"تعذّرت قراءة تاريخ المخزون.":L.length?`بدأ حفظ تاريخ المخزون يوم ${rpB(L[0].d)}. يظهر التطوّر هنا من ثاني ملف كميات ليوم آخر.`:"لا لقطات محفوظة بعد. يبدأ الحفظ تلقائياً مع ملف الكميات."]);
+  else{const PK=histPick(L,14),W=600,HH=130,mx=Math.max(1,...PK.map(x=>x.on)),d0=new Date(PK[0].d).getTime(),d1=Math.max(d0+1,new Date(PK[PK.length-1].d).getTime()),enL=document.documentElement.classList.contains("tz-en"),fx=x=>(new Date(x.d).getTime()-d0)/(d1-d0),px=x=>Math.round((enL?fx(x):1-fx(x))*W*10)/10,py=x=>Math.round((HH-Math.max(0,x.on)/mx*(HH-10))*10)/10,pts=PK.map(x=>px(x)+","+py(x)).join(" "),z=PK[PK.length-1],a0=PK[0],hi=L.reduce((m,x)=>x.on>m.on?x:m,L[0]),lo=L.reduce((m,x)=>x.on<m.on?x:m,L[0]),idle=HS.k!=="c"&&L.some(x=>x.idle!=null),av=HS.k!=="c"&&L.some(x=>x.sell>0),slow=L.some(x=>x.slow!=null),whc=L.some(x=>x.wh!=null);
+   const chart=`<div class="srp-ln"><svg viewBox="0 0 ${W} ${HH}" preserveAspectRatio="none" aria-hidden="true"><line class="b" x1="0" y1="${HH}" x2="${W}" y2="${HH}"/><polygon class="a" points="${enL?0:W},${HH} ${pts} ${enL?W:0},${HH}"/><polyline class="l" points="${pts}"/></svg><div><span>${rpB(a0.d)} · ${rpB(fmt(a0.on))}</span><span>${rpB(z.d)} · ${rpB(fmt(z.on))}</span></div></div>`;
+   const dl=(x,p,f)=>p&&p[f]!=null&&x[f]!=null?x[f]-p[f]:null;
+   sec("hs","تطوّر المخزون",[`${rpCt(L.length,["لقطة واحدة","لقطتان","لقطات","لقطة"])} خلال ${rpCt(s.span,["يوم","يومين","أيام","يوماً"])}. أعلى رصيد ${rpB(fmt(hi.on))} يوم ${rpB(hi.d)}، وأقل رصيد ${rpB(fmt(lo.on))} يوم ${rpB(lo.d)}.`,s.avg!=null?`متوسط الرصيد خلال المدة ${rpQ(s.avg)}${s.turn!=null?`، والدوران الفعلي ${rpB((Math.round(s.turn*10)/10)+"×")} في السنة`:s.span<28?"، والدوران الفعلي يظهر بعد 28 يوماً من أول لقطة":""}.`:""],PK.length>2?chart:"",[{id:"hs",head:[["اليوم"],["الرصيد",1],["التغير",1]].concat(whc?[["المستودع",1]]:[],[["بِيع منذ السابقة",1]],idle?[["الراكد",1]]:[],av?[["التوفر",1]]:[],slow?[["بطيء وزائد وراكد",1]]:[]),rows:PK.map((x,i)=>{const p=PK[i-1],c=dl(x,p,"on"),fl=p&&p.f&&p.f===x.f?x.sold-p.sold:null;return [rpC(x.d,`<bdi data-notr dir="ltr">${E(x.d)}</bdi>`),rpN(x.on,1),c==null?rpC("","—"):rpC(c,`<bdi dir="ltr">${c>0?"+":""}${fmt(c)}</bdi>`)].concat(whc?[x.wh==null?rpC("","—"):rpN(x.wh)]:[],[fl==null?rpC("","—"):rpN(fl)],idle?[x.idle==null?rpC("","—"):rpN(x.idle)]:[],av?[x.sell>0?rpP(x.inn/x.sell):rpC("","—")]:[],slow?[x.slow==null?rpC("","—"):rpN(x.slow)]:[])}).reverse(),max:14,pmax:14}])}}
  /* 6) الفروع */
  const SL=R.stores.filter(s=>s.on||s.sold||s.rc||s.give||s.tin),rcOn=R.rc!=null&&!P,bx=SL.filter(s=>!s.isWh&&!s.ex);
  if(bx.length){const mx=Math.max(1,...SL.map(s=>s.sold)),t3=bx.slice(0,3).reduce((s,x)=>s+Math.max(0,x.share||0),0),me=fs;
@@ -3565,7 +3658,7 @@ export function stockMount(host){
  if(ROOT.parentNode!==host)host.appendChild(ROOT);
  if(!LOADED&&!LOADING)load();
 }
-export function stopStock(){orbKill();un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];SOLDC={};MFAIL={};VALM=null;VALR=[];VALS=0;CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
+export function stopStock(){orbKill();un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];SOLDC={};MFAIL={};VALM=null;VALR=[];VALS=0;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
 // 🧭 (v226، طلب محمد: «خلي الأقسام تحت المديول في القائمة الجانبية») الأقسام المتاحة الآن، والمفتوح، والانتقال من القائمة
 export const stockTabs=()=>{if(!X)return [];const has=!!(DATA&&DATA.has);return TABS.filter(a=>(has||a[0]==="up")&&!(X.ro&&a[0]==="cfg")&&!(a[0]==="val"&&!X.sv)).map(a=>[a[0],a[1],a[2]])};
 export const stockTab=()=>DATA&&DATA.has?UI.tab:"up";
