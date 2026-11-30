@@ -7342,4 +7342,8 @@ export default {
 /* v338 */
 "للمشاهدة. التقييم وقرارات الجزاء لمن له صلاحيتهما في جدول الصلاحيات.":"View only. Evaluations and penalty decisions are for those granted them in the permissions table.",
 "«تقييم الفروع» و«قرارات الجزاء»: لمشرف الفروع تلقائياً، ويمكن منحهما لغيره أو إزالتهما عنه.":"“Branch evaluation” and “Penalty decisions”: automatic for the branch supervisor; they can be granted to others or removed.",
+/* v339 */
+"تفاصيل ما حدث (5 أحرف على الأقل)":"What happened (at least 5 characters)",
+"اكتب تفاصيل ما حدث (5 أحرف على الأقل)":"Enter what happened (at least 5 characters)",
+"مثال: رفع صوته على عميل يوم السبت أمام الكاشير":"Example: raised his voice at a customer on Saturday at the cashier",
 };

@@ -103,14 +103,18 @@ const CSS=`
  .hrs-pipe{grid-template-columns:repeat(2,minmax(0,1fr))}.hrs-st:nth-child(2){border-inline-end:0}.hrs-st:nth-child(-n+2){border-bottom:1px solid var(--line)}.hrs-mo{padding:0}.hrs-mo>div{border-radius:0;min-height:100%}.hrs-mh{top:0;border-radius:0;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top,0px))}.hrs-mh .hrs-p{white-space:normal;max-width:98px;text-align:center;line-height:1.4}.hrs-mb{padding:14px 16px calc(28px + env(safe-area-inset-bottom,0px))}.hrs-g2,.hrs-g3{grid-template-columns:minmax(0,1fr)}.hrs-ln{grid-template-columns:minmax(0,1fr) 110px 40px}.hrs-f input{flex:1 1 100%}.hrs-f select{max-width:none;flex:1 1 40%}.hrs-btns .hrs-b{flex:1;min-width:130px}
  .hrs-tb.r thead{display:none}.hrs-tb.r,.hrs-tb.r tbody,.hrs-tb.r tr,.hrs-tb.r td{display:block}.hrs-tb.r tr{border-bottom:1px solid var(--line);padding:8px 4px}.hrs-tb.r td{border:0;padding:3px 6px}.hrs-tb.r td::before{content:attr(data-l) " ";color:var(--mut);font-size:13px}}
 @media (prefers-reduced-motion:no-preference){.hrs-mo.on>div{animation:hrs-in .22s cubic-bezier(.2,.8,.2,1) both}@keyframes hrs-in{from{opacity:0;transform:translateY(10px)}}}
-#bhr{margin-top:20px}.hrs-nw{white-space:nowrap}
+#bhr{margin-top:20px}#toast{z-index:99!important}.hrs-err{background:var(--hrs);color:var(--hr);border-radius:12px;padding:10px 14px;margin:14px 0 0;font-size:15px;font-weight:700;line-height:1.7}.hrs-nw{white-space:nowrap}
 @media print{.hrs-mo{display:none!important}}
 `;
 const css=()=>{if(!g("hrs-css")){const s=document.createElement("style");s.id="hrs-css";s.textContent=CSS;document.head.appendChild(s)}};
+// (v339، محمد: «مش راضي») رسالة الخطأ كانت تظهر خلف النافذة (toast z 80 ونافذتنا 81): صارت فوقها، ومكتوبة أيضاً داخل النموذج فوق الأزرار حتى يبدأ التصحيح
+export function hrToast(toast,mid){return (m,er)=>{toast(m,er);const w=g(mid);if(!w)return;const o=w.querySelector(".hrs-err");if(o)o.remove();if(er!=="er"||!w.classList.contains("on"))return;
+ const bs=w.querySelectorAll(".hrs-btns"),act=w.querySelector(".hrs-act .hrs-btns"),b=act||bs[bs.length-1];if(!b)return;const d=document.createElement("div");d.className="hrs-err";d.setAttribute("role","alert");d.textContent=m;b.parentNode.insertBefore(d,b);try{d.scrollIntoView({block:"nearest"})}catch(e){}
+ const off=()=>{d.remove();w.removeEventListener("input",off);w.removeEventListener("change",off)};w.addEventListener("input",off);w.addEventListener("change",off)}}
 export const hrCss=()=>css();// ⭐ (v335) نفس أنماط hrs- في ev.js
 // ctx: {db, toast, mode:"branch"|"wh", code?, brn?, me:{e,n}, own?, p?:{hs,hr,hv,hf}, branches?, ping, redraw?, logo?, badge?}
 export function initHr(ctx){
- stopHr();X=ctx;css();
+ stopHr();X=Object.assign({},ctx,{toast:hrToast(ctx.toast,"hrm")});css();
  document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput);document.addEventListener("keydown",onKey,true);
  if(isBr()){let h=g("bhr");if(!h){h=document.createElement("div");h.id="bhr";h.className="hrs";const w=document.querySelector(".w"),a=g("hist");if(w)w.insertBefore(h,a?a.nextSibling:null)}paint()}
  start();

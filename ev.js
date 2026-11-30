@@ -5,7 +5,7 @@ import {collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,
 import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {multiPick,saveExtras,loadAtts,dropExtras,openRef} from "./att.js";
-import {hrCss} from "./hr.js";
+import {hrCss,hrToast} from "./hr.js";
 import {N,isDate,today,diffD,addD,dmy,nrm} from "./hrcore.js";
 import {C_BR,critOf,SL,PT,VIO,MAXD,pct,total,grade,tone,avg,board,weak,people} from "./evcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -42,7 +42,7 @@ const CSS=`
 const css=()=>{hrCss();if(!g("ev-css")){const s=document.createElement("style");s.id="ev-css";s.textContent=CSS;document.head.appendChild(s)}};
 // ctx: {db,toast,mode,code?,brn?,me,own?,p?:{hs,hr},branches?,ping,redraw?,active?,badge?,logo?}
 export function initEv(ctx){
- stopEv();X=ctx;css();
+ stopEv();X=Object.assign({},ctx,{toast:hrToast(ctx.toast,"evm")});css();
  document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput);document.addEventListener("keydown",onKey,true);
  if(isBr()){let h=g("bev");if(!h){h=document.createElement("div");h.id="bev";h.className="hrs";const w=document.querySelector(".w"),a=g("hist");if(w)w.insertBefore(h,a?a.nextSibling:null)}}
  const q=c=>isBr()?query(collection(X.db,c),where("br","==",X.code)):query(collection(X.db,c),where("ts",">=",Date.now()-(c==="brv"?200:400)*864e5));
@@ -132,7 +132,7 @@ function penForm(br,n,emp){
  <label class="hl" for="ev-vio">المخالفة</label><select id="ev-vio"><option value="">اختر المخالفة</option>${VIO.map(v=>`<option>${v}</option>`).join("")}<option value="_">مخالفة أخرى</option></select><input id="ev-vo" maxlength="60" placeholder="اكتب المخالفة" aria-label="المخالفة" hidden style="margin-top:8px">
  <label class="hl">القرار</label><div class="hrs-ty">${Object.keys(PT).map((k,i)=>`<label><input type="radio" name="ev-t" value="${k}"${i===0?" checked":""}>${PT[k]}</label>`).join("")}</div>
  <div id="ev-dw" hidden><label class="hl" for="ev-d">عدد الأيام (حتى ${MAXD})</label><input id="ev-d" inputmode="decimal" dir="ltr" value="1"></div>
- <label class="hl" for="ev-de">تفاصيل ما حدث</label><textarea id="ev-de" maxlength="1000"></textarea><label class="hl">مستندات أو صور (اختياري، يراها الفرع)</label><div id="ev-at"></div>
+ <label class="hl" for="ev-de">تفاصيل ما حدث (5 أحرف على الأقل)</label><textarea id="ev-de" maxlength="1000" placeholder="مثال: رفع صوته على عميل يوم السبت أمام الكاشير"></textarea><label class="hl">مستندات أو صور (اختياري، يراها الفرع)</label><div id="ev-at"></div>
  <div class="hrs-warn" style="margin:14px 0 0">يظهر القرار في حساب الفرع المشترك، فيراه كل من يفتحه. ولا يُعدَّل بعد الإصدار، بل يُلغى بسبب.</div>
  <div class="hrs-btns"><button type="button" class="hrs-b p gw" data-ev="psave">إصدار القرار</button><button type="button" class="hrs-b" data-ev="mx">إلغاء</button></div></div>`);
  MP=multiPick(g("ev-at"),{max:6,toast:X.toast,w:1400,cap:300000});
@@ -141,7 +141,7 @@ function penEmp(n){const A=emOf(FD.br),L=A.length&&!(n&&!FD.emp);return `${A.len
 const rad=n=>{const e=document.querySelector(`#evm input[name="${n}"]:checked`);return e?e.value:""};
 async function psave(t){
  const es=V$("ev-e"),em=es&&es!=="_"?EM.get(es):null,en=em?em.n:clean(V$("ev-en"),60),vv=V$("ev-vio"),vio=vv==="_"?clean(V$("ev-vo"),60):vv,ty=rad("ev-t"),dt=V$("ev-dt"),desc=text(V$("ev-de"),1000),dd=num(V$("ev-d")),need=ty==="ded"||ty==="sus";
- if(!FD.br){X.toast("اختر الفرع","er");return}if(en.length<3){X.toast("اختر الموظف أو اكتب اسمه كاملاً","er");return}if(!isDate(dt)||dt>today()){X.toast("اختر تاريخ المخالفة (ليس في المستقبل)","er");return}if(!vio){X.toast("اختر المخالفة","er");return}if(desc.length<5){X.toast("اكتب تفاصيل ما حدث","er");return}
+ if(!FD.br){X.toast("اختر الفرع","er");return}if(en.length<3){X.toast("اختر الموظف أو اكتب اسمه كاملاً","er");return}if(!isDate(dt)||dt>today()){X.toast("اختر تاريخ المخالفة (ليس في المستقبل)","er");return}if(!vio){X.toast("اختر المخالفة","er");return}if(desc.length<5){X.toast("اكتب تفاصيل ما حدث (5 أحرف على الأقل)","er");const f=g("ev-de");if(f)f.focus();return}
  if(need&&!(dd>0&&dd<=MAXD)){X.toast("اكتب عدد الأيام من نصف يوم حتى "+MAXD,"er");return}if(MP&&MP.busy()){X.toast("انتظر تجهيز الصور","er");return}
  if(!confirm(`إصدار قرار «${PT[ty]}${need?" · "+dayT(dd):""}» على ${en}؟\nيصل للفرع والموارد البشرية الآن، ولا يُعدَّل بعدها.`))return;
  const D=new Date(),z=n=>(n<10?"0":"")+n,no="PN-"+FD.br+"-"+String(D.getFullYear()).slice(2)+z(D.getMonth()+1)+z(D.getDate())+"-"+z(D.getHours())+z(D.getMinutes())+z(D.getSeconds());
