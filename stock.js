@@ -2578,12 +2578,20 @@ let KIDTI=0;function kidTick(){if(KIDTI)return;KIDTI=setInterval(()=>{const L=do
  L.forEach(el=>{const A=KIDA[el.dataset.kp],a=el.querySelector(".an");if(!A||!a)return;const t0=+(a.dataset.t0||0),f=Math.floor((now-t0)*A.fps/1000)%A.n;a.style.backgroundPosition=((f%A.c)*100/(A.c-1))+"% "+(Math.floor(f/A.c)*100/(A.r-1))+"%"})},1000/12)}
 const aiKid=(p,c)=>`<span class="stk-kid${c?" "+c:""}${kidAOk(p)?" anim":""}" data-kp="${p}" data-noico><i class="sh"></i><span class="fx"><img src="${kidSrc(p)}" alt="" draggable="false"><i class="an"${kidAH(p)}></i></span></span>`;
 function kidPose(el,p){if(!el||el.dataset.kp===p)return;el.dataset.kp=p;const im=el.querySelector("img");if(!im)return;im.classList.remove("in");void im.offsetWidth;im.src=kidSrc(p);im.classList.add("in");kidAnim(el)}
-let KIDT=0,KIDS=0;const kidHero=()=>ROOT&&ROOT.querySelector(".stk-ai-hero .stk-kid.big");
+let KIDT=0;const kidHero=()=>ROOT&&ROOT.querySelector(".stk-ai-hero .stk-kid.big");
 // وضعية مؤقتة ثم يرجع لوضعه (البحث لو الخانة فيها كلام، وإلا الوقوف)
 function kidFor(p,ms){const k=kidHero();if(!k)return;kidPose(k,p);clearTimeout(KIDT);KIDT=setTimeout(()=>{const k2=kidHero();if(k2)kidPose(k2,kidBase())},ms)}
 function kidBase(){const a=document.activeElement;return a&&a.id==="stk-ask"&&a.value.trim()?"search":a&&a.id==="stk-ask"?"think":"idle"}
-// لو محدش لمس الشاشة 50 ثانية والولد ظاهر: ينعس. أول حركة: يصحى ويسلّم
-function kidNap(){clearTimeout(KIDS);KIDS=setTimeout(()=>{const k=kidHero();if(k&&!document.hidden&&kidBase()==="idle"){kidPose(k,"sleep");aiSnd("zzz")}},50000)}
+// (v322) 😴 20 ثانية بلا أي ضغطة في الصفحة كلها: ذيب (المتجوّل والكبير) ينام مكانه. أول ضغطة: يصحى ويسلّم
+const KIDIDLE=20000;let KIDLP=Date.now(),KIDZ=false;
+const orbZ=()=>{const k=orbKid();return !!(k&&k.dataset.kp==="sleep")};
+function kidTouch(){KIDLP=Date.now();KIDZ=false;const h=kidHero();if(h&&h.dataset.kp==="sleep"){kidFor("wave",1800);aiSnd("hi")}
+ if(orbZ()){if(orbVis())orbTrick("wave");if(orbZ())kidPose(orbKid(),"idle")}}
+function kidIdle(){if(!X||document.hidden||UI.think||Date.now()-KIDLP<KIDIDLE)return;let z=false;
+ const h=kidHero();if(h&&h.dataset.kp!=="sleep"){clearTimeout(KIDT);kidPose(h,"sleep");z=true}
+ if(ORB&&orbVis()&&!orbZ()&&!ORB.classList.contains("mv")){clearTimeout(ORBN);clearTimeout(ORBB);ORB.classList.remove("say");ORB.style.opacity="";kidPose(orbKid(),"sleep");z=true}
+ if(z&&!KIDZ){KIDZ=true;aiSnd("zzz")}}
+let KIDW=false;function kidWatch(){if(KIDW)return;KIDW=true;KIDLP=Date.now();["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,kidTouch,{capture:true,passive:true}));setInterval(kidIdle,1000)}
 let ORB=null,ORBT=0,ORBB=0,ORBI=0,ORBP=0,ORBN=0;
 const orbOn=()=>{try{return localStorage.getItem("stk_orb")!=="0"}catch(e){return true}};
 const stkOpen=()=>!!(ROOT&&ROOT.isConnected&&ROOT.offsetParent!==null);
@@ -2605,7 +2613,7 @@ function orbGo(i){if(!ORB)return;const o=orbPts(),p=o.P[i]||o.P[0],x0=ORB._x==nu
 function orbSay(t,q){if(!ORB||!orbVis())return;const b=ORB.querySelector(".bb"),o=orbPts(),p=o.P[ORBP]||o.P[0];b.style.maxWidth=Math.max(150,Math.min(260,window.innerWidth-p[0]-o.s-30))+"px";
  b.innerHTML="<p>"+E(t)+"</p>"+(q?'<button type="button" class="go" data-ob="ask" data-q="'+E(q)+'" data-notr>'+E(q)+"</button>":"")+'<button type="button" class="x" data-ob="shut" aria-label="إغلاق">×</button>';
  ORB.classList.add("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),/أنا ذيب/.test(t)?"wave":"point");aiSnd(/أنا ذيب/.test(t)?"hi":"pop");clearTimeout(ORBB);ORBB=setTimeout(()=>{if(ORB){ORB.classList.remove("say");if(!ORB.classList.contains("mv"))kidPose(orbKid(),"idle")}},q?11000:7500)}
-function orbTalk(){if(!ORB||!orbVis()||ORB.classList.contains("say"))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
+function orbTalk(){if(!ORB||!orbVis()||orbZ()||ORB.classList.contains("say"))return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
  const en=document.documentElement.classList.contains("tz-en"),r=Math.random();let t="",q="";
  if(!LOADED)t=r<.5?"أنا هنا في أي قسم. اضغط عليّ واسألني عن المخزون.":"";
  else if(!DATA||!DATA.has)t=stkOpen()?ORB_TAB.up:"";
@@ -2613,16 +2621,16 @@ function orbTalk(){if(!ORB||!orbVis()||ORB.classList.contains("say"))return;cons
  else if(r<.72&&DATA&&DATA.has){let X0=[];try{X0=askEx(en)}catch(e){}if(X0.length){q=X0[Math.floor(Math.random()*X0.length)];t="جرّب أن تسألني:"}}
  if(!t)t=ORB_MSG[Math.floor(Math.random()*ORB_MSG.length)];orbSay(t,q)}
 function orbTick(){if(!ORB)return;const so=stkOpen();if(ORB._so!==so){ORB._so=so;if(ORB.classList.contains("on"))orbGo(0)}if(!orbVis()){ORB.classList.remove("on","say");return}ORB.classList.add("on");ORB.classList.toggle("th",!!UI.think);if(UI.think)kidPose(orbKid(),"search");else if(orbKid()&&orbKid().dataset.kp==="search")kidPose(orbKid(),"idle")}
-function orbRoam(){clearTimeout(ORBT);ORBT=setTimeout(orbRoam,24000+Math.random()*14000);if(!ORB||!orbVis()||document.hidden)return;if(aiCalm()){orbTalk();return}const n=orbPts().P.length;let i=Math.floor(Math.random()*n);if(i===ORBP)i=(i+1)%n;const w=Math.round((orbGo(i)||0)*1000)+350;if(Math.random()<.7){setTimeout(()=>orbTrick(),w);setTimeout(orbTalk,w+5600)}else setTimeout(orbTalk,w+1500)}
+function orbRoam(){clearTimeout(ORBT);ORBT=setTimeout(orbRoam,24000+Math.random()*14000);if(!ORB||!orbVis()||document.hidden||orbZ())return;if(aiCalm()){orbTalk();return}const n=orbPts().P.length;let i=Math.floor(Math.random()*n);if(i===ORBP)i=(i+1)%n;const w=Math.round((orbGo(i)||0)*1000)+350;if(Math.random()<.7){setTimeout(()=>orbTrick(),w);setTimeout(orbTalk,w+5600)}else setTimeout(orbTalk,w+1500)}
 // (v318) حركة بصوتها (المتجوّل)، وبعدها يرجع يقف. cb بعد ما تخلص
 const ORB_TR=["perfume","shoe","yay","point","found","wave","confused","shoe","perfume","yay"];
-function orbTrick(p,cb){if(!ORB||!orbVis()||document.hidden||ORB.classList.contains("mv")||ORB.classList.contains("say")){if(cb)cb();return}p=p||ORB_TR[Math.floor(Math.random()*ORB_TR.length)];kidPose(orbKid(),p);kidSnd(p);
+function orbTrick(p,cb){if(!p&&orbZ())return;if(!ORB||!orbVis()||document.hidden||ORB.classList.contains("mv")||ORB.classList.contains("say")){if(cb)cb();return}p=p||ORB_TR[Math.floor(Math.random()*ORB_TR.length)];kidPose(orbKid(),p);kidSnd(p);
  clearTimeout(ORBN);ORBN=setTimeout(()=>{const k=orbKid();if(k&&ORB&&!ORB.classList.contains("mv")&&k.dataset.kp===p)kidPose(k,UI.think?"search":"idle");if(cb)cb()},kidMs(p))}
 // أول ظهور في الجلسة: يمشي ← يرش البرفيوم ← يسلّم ويقول التحية
 function orbHello(){if(!ORB)return;const g=()=>{const h=new Date().getHours();orbSay((h<12?"صباح الخير":"مساء الخير")+"، أنا ذيب. اسألني ما تريد.")};
  if(!orbVis()||aiCalm()){g();return}const d=orbGo(1)||0;setTimeout(()=>orbTrick("perfume",()=>setTimeout(g,250)),Math.round(d*1000)+300)}
 function orbKill(){clearInterval(ORBI);clearTimeout(ORBT);clearTimeout(ORBB);clearTimeout(ORBN);if(ORB){ORB.remove();ORB=null}}
-function orbInit(){if(ORB||!orbOn()||!X)return;ORB=document.createElement("div");ORB.id="stk-orb";ORB.className="stk-orb";ORB.setAttribute("data-noico","");
+function orbInit(){if(ORB||!orbOn()||!X)return;KIDLP=Date.now();ORB=document.createElement("div");ORB.id="stk-orb";ORB.className="stk-orb";ORB.setAttribute("data-noico","");
  kidPre();ORB.innerHTML='<button type="button" class="ob" data-ob="open" aria-label="ذيب: اسألني ما تريد" title="ذيب: اسألني ما تريد">'+aiKid("idle","mini")+'</button><button type="button" class="hd" data-ob="hide" aria-label="إخفاء ذيب المتجوّل" title="إخفاء ذيب المتجوّل">×</button><div class="bb" role="status" aria-live="polite"></div>';
  document.body.appendChild(ORB);
  ORB.addEventListener("click",e=>{const t=e.target.closest("[data-ob]");if(!t||!ORB)return;const k=t.dataset.ob;
@@ -2658,12 +2666,12 @@ function aiSnd2(k){try{const AC=window.AudioContext||window.webkitAudioContext;i
  else if(k==="zzz"){note(392,0,.6,.09);note(329.63,.45,.7,.08);note(261.63,.9,.95,.07)}
  else if(k==="step"){const n=Math.floor(C.sampleRate*.05),b=C.createBuffer(1,n,C.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const x=C.createBufferSource(),lp=C.createBiquadFilter(),g=C.createGain();x.buffer=b;lp.type="lowpass";lp.frequency.value=650+Math.random()*350;g.gain.value=.55;x.connect(lp);lp.connect(g);g.connect(M);x.start(t);x.stop(t+.06)}
  else return false;return true}catch(e){return false}}
-(function(){const u=()=>{try{if(!aiSndOn())return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const b=AIAC.createBuffer(1,1,22050),x=AIAC.createBufferSource();x.buffer=b;x.connect(AIAC.destination);x.start(0)}catch(e){}};
+(function(){if(typeof document==="undefined")return;const u=()=>{try{if(!aiSndOn())return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;AIAC=AIAC||new AC();if(AIAC.state==="suspended")AIAC.resume();const b=AIAC.createBuffer(1,1,22050),x=AIAC.createBufferSource();x.buffer=b;x.connect(AIAC.destination);x.start(0)}catch(e){}};
  document.addEventListener("pointerdown",u,{once:true,capture:true});document.addEventListener("keydown",u,{once:true,capture:true})})();
 const aiOrbB=()=>`<button class="stk-ai-snd b2${orbOn()?" on":""}" type="button" data-sk="aiorb" data-noico title="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}" aria-label="${orbOn()?"إخفاء ذيب المتجوّل":"إظهار ذيب المتجوّل"}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>${orbOn()?"":`<path d="M4 4l16 16"/>`}</svg></button>`;
 const aiSndB=()=>`<button class="stk-ai-snd" type="button" data-sk="aisnd" data-noico title="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}" aria-label="${aiSndOn()?"إيقاف صوت الضغط":"تشغيل صوت الضغط"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/>${aiSndOn()?`<path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>`:`<path d="M17 9l5 6M22 9l-5 6"/>`}</svg></button>`;
 
-const kidHeroP=()=>{if(!UI.kp){UI.kp="wave";kidPre();setTimeout(()=>aiSnd("hi"),350);setTimeout(()=>{UI.kp="idle";const k=kidHero();if(k&&k.dataset.kp==="wave")kidPose(k,kidBase());kidNap()},3600)}return UI.kp==="wave"?"wave":kidBase()};
+const kidHeroP=()=>{if(!UI.kp){UI.kp="wave";kidPre();setTimeout(()=>aiSnd("hi"),350);setTimeout(()=>{UI.kp="idle";const k=kidHero();if(k&&k.dataset.kp==="wave")kidPose(k,kidBase())},3600)}return UI.kp==="wave"?"wave":kidBase()};
 const aiHero=()=>{setTimeout(()=>{if(document.querySelector(".stk-kid.anim,.stk-ai-av.anim"))kidTick()},0);return aiHero0()};
 const aiHero0=()=>`<div class="stk-ai-hero">${UI.a?aiAv("","",askFailK(UI.a)==="q"?"confused":"found"):aiKid(kidHeroP(),"big")}<div><h2>ذيب<small>مساعد مخزون تاسومة</small></h2><p>اسألني عن أي صنف أو فرع أو مورد، بالقطع أو بالريال، ومعها الفترة إن أردت. أحسب الجواب مباشرة من ملفاتك المرفوعة، بلا تخمين.</p></div>${aiSndB()}${aiOrbB()}</div>`;
 const aiBox=()=>`<div class="stk-ai-box${UI.think?" go":UI.rev?(UI.a&&askFailK(UI.a)==="q"?" no":" lit"):""}"><span class="stk-ai-bg"></span><svg class="stk-ai-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l1.9 5.6c.4 1.2 1.3 2.1 2.5 2.5L22 12l-5.6 1.9c-1.2.4-2.1 1.3-2.5 2.5L12 22l-1.9-5.6c-.4-1.2-1.3-2.1-2.5-2.5L2 12l5.6-1.9c1.2-.4 2.1-1.3 2.5-2.5z"/></svg><input type="search" id="stk-ask" value="${E(UI.aq)}" placeholder="اسأل ذيب: كود، فرع، مورد، أو فترة" autocomplete="off" enterkeyhint="search" maxlength="200" aria-label="اسأل ذيب"><button class="stk-ai-send" type="button" data-sk="ask" data-noico><span>اسأل</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
@@ -3331,11 +3339,10 @@ function wire(){
  // (v184) خانة الكود/البحث: الضغط عليها يحدّد ما فيها، فالكتابة تستبدله مباشرة (صنف آخر بلا مسح يدوي)
  let PF=0;ROOT.addEventListener("pointerdown",e=>{const t=e.target;PF=t&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")&&document.activeElement!==t?1:0});
  // (v307) ذيب الكبير في «اسأل»
- ROOT.addEventListener("focusin",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}kidNap()});
+ ROOT.addEventListener("focusin",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}});
  ROOT.addEventListener("focusout",e=>{if(e.target&&e.target.id==="stk-ask")setTimeout(()=>{const k=kidHero(),a=document.activeElement;if(k&&!(a&&a.id==="stk-ask")&&k.dataset.kp!=="wave")kidPose(k,"idle")},150)});
- ROOT.addEventListener("input",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase());kidNap()}});
- ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","found","wave","perfume","shoe","confused"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p=p==="yay"?"perfume":"yay";kidFor(p,kidMs(p));kidSnd(p);kidNap()});
- ["pointermove","keydown","touchstart"].forEach(ev=>ROOT.addEventListener(ev,()=>{const k=kidHero();if(!k)return;if(k.dataset.kp==="sleep"){kidFor("wave",1800);aiSnd("hi")}kidNap()},{passive:true}));
+ ROOT.addEventListener("input",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}});
+ ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","found","wave","perfume","shoe","confused"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p=p==="yay"?"perfume":"yay";kidFor(p,kidMs(p));kidSnd(p)});
  ROOT.addEventListener("focusin",e=>{const t=e.target;if(PF&&t&&t.select&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")){PF=0;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)}});
  ROOT.addEventListener("input",e=>{const t=e.target;if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
  // (v192) خانة التاريخ: أثناء كتابة السنة يمرّ المتصفح بتواريخ ناقصة (سنة 0002…) ويطلق change مع كل رقم، وإعادة الرسم كانت تقطع الكتابة («بيعلّق»).
@@ -3355,7 +3362,7 @@ function wire(){
  ROOT.addEventListener("dragleave",e=>{const d=e.target.closest&&e.target.closest("#stk-drop");if(d)d.classList.remove("ov")});
  ROOT.addEventListener("drop",e=>{const d=e.target.closest&&e.target.closest("#stk-drop");if(!d)return;e.preventDefault();d.classList.remove("ov");onFiles(e.dataTransfer&&e.dataTransfer.files)});
 }
-export function initStock(ctx){X=ctx;if(!g("stk-css")){const s=document.createElement("style");s.id="stk-css";s.textContent=CSS;document.head.appendChild(s)}setTimeout(()=>{if(X)orbInit()},3200)}
+export function initStock(ctx){X=ctx;kidWatch();if(!g("stk-css")){const s=document.createElement("style");s.id="stk-css";s.textContent=CSS;document.head.appendChild(s)}setTimeout(()=>{if(X)orbInit()},3200)}
 // اللوحة تعيد رسم المحتوى مع كل تحديث لحظي: عنصر المديول ثابت ويُعاد وضعه في مكانه (ما يكتبه المستخدم لا يضيع)
 export function stockMount(host){
  if(!X||!host)return;if(!ROOT){ROOT=document.createElement("div");ROOT.id="stk";wire();paint()}
