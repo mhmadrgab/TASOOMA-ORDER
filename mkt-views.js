@@ -343,7 +343,7 @@ function salesBox(A, c) {
   return `<section class="ms-bx"><h3>💰 مبيعات فترة الحملة <small>${E(dmy(sl.from))} ← ${E(dmy(sl.to))} · ${sl.n} يوماً</small></h3>
   <div class="ms-tl sm ms-t2"><div class="k"><small>مبيعات الفروع في الفترة</small><b>${money(sl.cur)}</b></div><div><small>نفس عدد الأيام قبلها</small><b>${sl.pok ? money(sl.prev) : "—"}</b></div><div class="${sl.up == null ? "" : sl.up >= 0 ? "k" : "r"}"><small>الفرق عن قبلها</small><b><bdi dir="ltr">${sl.up == null ? "—" : (sl.up >= 0 ? "+" : "") + sl.up + "%"}</bdi></b></div><div><small>مبيعات لكل ريال مصروف</small><b>${sp > 0 ? (sl.cur / sp).toFixed(1) : "—"}</b></div></div>
   ${rv ? `<div class="ms-bar ${tp >= 100 ? "k" : ""}"><i style="width:${Math.min(100, tp)}%"></i></div><small class="ms-mu">${tp}% من هدف المبيعات (${money(rv.t)} ريال)</small>` : ""}
-  <small class="ms-mu">من ملف قيمة المبيعات (كل الفروع، صافٍ بلا ضريبة) حتى ${E(dmy(sl.last))}${sl.part ? " · مبيعات آخر الأيام لم تُرفع بعد" : ""}. ليست كل هذه المبيعات بسبب الحملة: الحكم بالفرق عن الفترة التي قبلها.</small></section>`;
+  <small class="ms-mu">من ملف قيمة المبيعات (كل الفروع، كما رُفعت) حتى ${E(dmy(sl.last))}${sl.part ? " · مبيعات آخر الأيام لم تُرفع بعد" : ""}. ليست كل هذه المبيعات بسبب الحملة: الحكم بالفرق عن الفترة التي قبلها.</small></section>`;
 }
 function ovView(A, c) {
   const M = A.M, t = A.t, L = tasksOf(M, c.id), ts = tkStat(M, c.id, t), up = L.filter(x => x.st !== "done" && x.du).sort((a, b) => String(a.du).localeCompare(String(b.du))).slice(0, 6);

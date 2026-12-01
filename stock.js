@@ -367,13 +367,16 @@ export function salesOverview(D,o){
 /* (v277) 💰 قيمة مبيعات الفروع بالريال: تقرير Power BI بأعمدة (السنة، الشهر، اليوم، الفرع، Net Sales WoTax) بلا أكواد.
    مجموعة مستقلة stkv (لمن له صلاحية sv فقط): stkv/meta + stkv/y2026 (مضغوط). كل ملف يستبدل أيام فترته فقط */
 const VAMT=["net sales wotax","net sales w/o tax","net sales","net_sales","sales amount","sales_amount","net amount","amount","قيمة المبيعات","المبيعات بالريال","صافي المبيعات","القيمة"];
+// (v349، محمد: «هرفعه بعد كده بالضريبة») عمود شامل الضريبة يُقدَّم لو وُجد مع غيره. الأساس: 1 شامل · 0 بلا ضريبة · 9 غير واضح من الاسم
+const VTAX1=/\b(net|total|gross)?\s*sales\b.*\b(w|w\/|with|incl(uding|\.)?|inc\.?)\s*(tax|vat)|شامل.*ضريب/,VTAX0=/wo\s*tax|w\/o\s*tax|without\s*(tax|vat)|excl|بلا ضريب|بدون ضريب|غير شامل/;
+export const valTaxOf=h=>{const x=String(h||"").trim().toLowerCase();return VTAX0.test(x)?0:VTAX1.test(x)?1:9};
 export function ingestV(){
  let H=null,n=0,sum=0;const st=[],sti=new Map(),rows=[],days=new Set(),tot={},R={from:"",to:"",bad:0,nan:0,trunc:false};
- const head=row=>{const low=row.map(c=>String(c).trim().toLowerCase()),fi=a=>low.findIndex(c=>a.indexOf(c)>=0),h={st:fi(HMAP.store),am:fi(VAMT),dt:fi(HMAP.dt)};
+ const head=row=>{const low=row.map(c=>String(c).trim().toLowerCase()),fi=a=>low.findIndex(c=>a.indexOf(c)>=0),h={st:fi(HMAP.store),am:fi(VAMT),dt:fi(HMAP.dt)},tx=low.findIndex(c=>VTAX1.test(c)&&!VTAX0.test(c));if(tx>=0)h.am=tx;
   for(const p of [["yr","year"],["mo","month"],["dy","day"]]){let i=fi(HMAP[p[0]]);if(i<0)i=low.findIndex(c=>c.indexOf(" - ")>0&&c.split(" - ").pop().trim()===p[1]);h[p[0]]=i}
   return fi(HMAP.code)>=0||h.st<0||h.am<0||!((h.mo>=0&&h.dy>=0)||h.dt>=0)?null:h};
  function row(r){
-  if(!r.length)return;if(!H){H=head(r);return}
+  if(!r.length)return;if(!H){H=head(r);if(H)R.tx=valTaxOf(r[H.am]);return}
   for(const c of r){const s=String(c==null?"":c);if(s.length<20)continue;if(/exceeded the allowed volume/i.test(s))R.trunc=true;
    let m=/on or after (\d{1,2})\/(\d{1,2})\/(\d{4}) and is before (\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
    if(m){const us=+m[2]>12||+m[5]>12,dm=(a,b,y)=>y+"-"+p2(us?+a:+b)+"-"+p2(us?+b:+a);R.from=dm(m[1],m[2],m[3]);R.to=dm(m[4],m[5],m[6])}
@@ -393,6 +396,10 @@ export function valPack(year,rows){
  const st=[],sti=new Map(),m=new Map();for(const x of rows){if(x.d.slice(0,4)!==String(year))continue;let ti=sti.get(x.s);if(ti===undefined){ti=st.length;st.push(x.s);sti.set(x.s,ti)}const k=(+x.d.slice(5,7)*100+(+x.d.slice(8,10)))*1000+ti;m.set(k,(m.get(k)||0)+x.a)}
  const r=[];[...m.keys()].sort((a,b)=>a-b).forEach(k=>{r.push(Math.floor(k/1000),k%1000,r2(m.get(k)))});return JSON.stringify({y:+year,st,r})};
 export function valUnpack(o){const out=[];if(!o||!Array.isArray(o.r)||!Array.isArray(o.st))return out;for(let i=0;i+2<o.r.length;i+=3){const md=o.r[i];out.push({d:o.y+"-"+p2(Math.floor(md/100))+"-"+p2(md%100),s:String(o.st[o.r[i+1]]||""),a:N(o.r[i+2])})}return out}
+// (v349) أساس الضريبة لكل شهر بعد الرفع: {"11":0,"12":1}. شهر فيه أيام قديمة باقية على أساس مختلف = 2 (مختلط)، وما رُفع قبل v349 = بلا ضريبة
+export function valTxMap(prev,y,oldRows,newRows,from,to,tx){
+ const o=Object.assign({},prev),mm=new Set();for(const x of newRows||[])if(x.d.slice(0,4)===String(y))mm.add(x.d.slice(5,7));
+ mm.forEach(m=>{const k=y+"-"+m,rest=(oldRows||[]).some(x=>x.d.slice(0,7)===k&&(x.d<from||x.d>to)),was=o[m]==null?0:o[m];o[m]=!rest||was===tx?tx:2});return o}
 // يستبدل أيام الفترة [from,to] (شاملة) بصفوف الملف الجديد ويبقي ما عداها
 export const valMerge=(old,nw,from,to)=>(old||[]).filter(x=>x.d<from||x.d>to).concat((nw||[]).filter(x=>x.d>=from&&x.d<=to));
 // مدى تواريخ مغطّاة (نصوص YYYY-MM-DD): يضيف [a,b] ويدمج المتلاصق
@@ -2519,22 +2526,24 @@ async function saveV(R){
  for(const y of ys){const p=valPack(y,all),z=await gz(p);if(z.length>900000)throw new Error("valbig");const rows=valUnpack(JSON.parse(p));
   await fb.setDoc(fb.doc(X.db,"stkv","y"+y),{v:1,z,at:Date.now()});
   const a=y+"-01-01">from?y+"-01-01":from,b=y+"-12-31"<to?y+"-12-31":to,pm=meta.y[y]||{};let t=0;rows.forEach(x=>{t+=x.a;keep.push(x)});
-  meta.y[y]={n:rows.length,tot:r2(t),cv:cvDates(pm.cv,a,b,d=>addDays(d,1)),at:Date.now()}}
+  meta.y[y]={n:rows.length,tot:r2(t),cv:cvDates(pm.cv,a,b,d=>addDays(d,1)),tx:valTxMap(pm.tx,y,VALR,R.rows,from,to,R.tx==null?9:R.tx),at:Date.now()}}
  meta.at=Date.now();meta.by=by();await fb.setDoc(fb.doc(X.db,"stkv","meta"),meta);VALM=meta;VALR=keep;return {from,to}}
+// (v349) وصف أساس الضريبة لفترة معروضة
+const valTxT=(a,b)=>{const u=new Set();Object.keys(VALM&&VALM.y||{}).forEach(y=>{const t=VALM.y[y].tx||{};for(let m=1;m<=12;m++){const k=p2(m),ym=y+"-"+k;if(ym>=String(a||"").slice(0,7)&&ym<=String(b||"9999").slice(0,7))u.add(t[k]==null?0:t[k])}});return u.size===1?(u.has(0)?"بلا ضريبة":u.has(1)?"شامل الضريبة":"")||"(أساس الضريبة غير واضح من الملف)":"(بعض الشهور بلا ضريبة وبعضها شامل الضريبة)"};
 const valLast=()=>{let l="";for(const x of VALR)if(x.d>l)l=x.d;return l};
 function vVal(){
  const upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الملفات»</button>`,wait=`<div class="stk-busy">جاري تحميل مبيعات الفروع…</div>`;
  if(!X.sv){LASTX=null;return em("هذا القسم يحتاج صلاحية «مبيعات الفروع بالريال» من جدول الصلاحيات.")}
  if(VALS===0){valLoad();return wait}if(VALS===1)return wait;
  if(VALS===3){LASTX=null;return em(`تعذّرت قراءة مبيعات الفروع بالريال. تأكد من الإنترنت ومن لصق القواعد الجديدة. <button class="bt s" type="button" data-sk="vretry">أعد المحاولة</button>`)}
- if(!VALR.length){LASTX=null;return em(`لم يُرفع ملف قيمة المبيعات بعد.<br>ارفع من تبويب «الملفات» تقرير Power BI الذي أعمدته: السنة والشهر واليوم، الفرع، و<b data-notr dir="ltr">Net Sales WoTax</b>. ${X.ro?"":upB}`)}
+ if(!VALR.length){LASTX=null;return em(`لم يُرفع ملف قيمة المبيعات بعد.<br>ارفع من تبويب «الملفات» تقرير Power BI الذي أعمدته: السنة والشهر واليوم، الفرع، و<b data-notr dir="ltr">Net Sales WoTax</b> أو عمود المبيعات شامل الضريبة. ${X.ro?"":upB}`)}
  const last=valLast();if(!UI.vf)UI.vf=last.slice(0,7)+"-01";if(!UI.vt)UI.vt=last;
  const sts=[...new Set(VALR.map(x=>x.s))].sort(),st=sts.indexOf(UI.vs)>=0?UI.vs:"";
  const bar=`<div class="stk-bar"><label>الفرع<select data-sf="vs" id="stk-vs">${opt(sts,st,"كل الفروع")}</select></label><label>من يوم<input type="date" data-sf="vf" id="stk-vf" value="${E(UI.vf)}"></label><label>إلى يوم<input type="date" data-sf="vt" id="stk-vt" value="${E(UI.vt)}"></label><button class="bt s" type="button" data-sk="vq" data-v="m">هذا الشهر</button><button class="bt s" type="button" data-sk="vq" data-v="pm">الشهر الماضي</button><button class="bt s" type="button" data-sk="vq" data-v="y">من أول السنة</button><span class="sp"></span><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div>`;
  if(!(UI.vf<=UI.vt)){LASTX=null;return bar+em("تاريخ البداية بعد تاريخ النهاية.")}
  const S=valStats(VALR,{from:UI.vf,to:UI.vt,store:st}),len=Math.round((new Date(UI.vt+"T12:00:00")-new Date(UI.vf+"T12:00:00"))/864e5)+1,P=valStats(VALR,{from:addDays(UI.vf,-len),to:addDays(UI.vf,-1),store:st});
  const chg=P.total>0&&P.days.length>=S.days.length*0.8&&S.days.length?(S.total-P.total)/P.total:null,dl=d=>`<bdi data-notr dir="ltr">${E(d)}</bdi>`,nm=s=>`<bdi dir="ltr" data-notr>${E(s)}</bdi>`;
- const src=`<div class="stk-rep">صافي المبيعات بالريال بلا ضريبة وبعد المرتجع، من ملف قيمة المبيعات المرفوع. آخر يوم في البيانات: ${dl(last)}.${UI.vt>last?" الفترة المختارة تمتد بعد آخر يوم مرفوع.":""}</div>`;
+ const src=`<div class="stk-rep">المبيعات بالريال <span>${valTxT(UI.vf,UI.vt)}</span> وبعد المرتجع، من ملف قيمة المبيعات المرفوع. آخر يوم في البيانات: ${dl(last)}.${UI.vt>last?" الفترة المختارة تمتد بعد آخر يوم مرفوع.":""}</div>`;
  if(!S.n){LASTX=null;return bar+src+em("لا مبيعات مرفوعة في هذه الفترة.")}
  const T=[tile(fmt(S.total),"ريال · صافي المبيعات","k"),tile(fmt(S.avg),"ريال · متوسط اليوم"),tile(fmt(S.byDay[S.best]),"ريال · أعلى يوم ("+S.best+")"),tile(fmt(S.days.length),"يوم فيه مبيعات")];
  if(chg!=null)T.push(tile((chg>=0?"+":"")+(Math.round(chg*1000)/10)+"%","مقابل الـ"+fmt(len)+" يوماً السابقة",chg<0?"bad":""));if(!st&&S.stores.length)T.push(tile(S.stores[0].s,"الأعلى مبيعاً"));
@@ -3140,7 +3149,7 @@ function ansMoney(a,P){
  if(!VALR.length){LASTX=null;return em("لم يُرفع ملف قيمة المبيعات بعد.")}
  const R=monR(P),st=valSt(a.store);if(st===null){LASTX=null;return em("هذا الفرع غير موجود في ملف قيمة المبيعات.")}
  const A=valStats(VALR,{from:R.from,to:R.to}),S=st?valStats(VALR,{from:R.from,to:R.to,store:st}):A,dl=d=>`<bdi data-notr dir="ltr">${E(d)}</bdi>`,nm=s=>`<bdi dir="ltr" data-notr>${E(s)}</bdi>`,last=valLast(),rTo=R.to>last?last:R.to;
- const src=`<div class="stk-rep">صافي المبيعات بالريال بلا ضريبة وبعد المرتجع، من ملف قيمة المبيعات المرفوع، من ${dl(R.from)} إلى ${dl(rTo)}. قيمة المبيعات متاحة بالفرع واليوم فقط (بلا أكواد).</div>`;
+ const src=`<div class="stk-rep">المبيعات بالريال <span>${valTxT(R.from,rTo)}</span> وبعد المرتجع، من ملف قيمة المبيعات المرفوع، من ${dl(R.from)} إلى ${dl(rTo)}. قيمة المبيعات متاحة بالفرع واليوم فقط (بلا أكواد).</div>`;
  if(!S.n){LASTX=null;return src+em("لا مبيعات مرفوعة في هذه الفترة.")}
  const T=[tile(fmt(S.total),"ريال · صافي المبيعات","k"),tile(fmt(S.avg),"ريال · متوسط اليوم"),tile(fmt(S.days.length),"يوم فيه مبيعات")];
  let body="";
@@ -3387,7 +3396,7 @@ function rpBuild(a,P,K,RR){
  if(buyOn&&F.buyDays.length)sec("pu","المشتريات",[`صافي المشتريات ${rpQ(F.buy)} في ${rpCt(F.times,RPD)}${F.buyRet?`، منها ${rpB(fmt(F.buyRet))} مرتجع للمورد`:""}.`,!bG.ok?`ملف المشتريات لا يغطي: <b data-notr dir="ltr">${E(bG.miss.slice(0,4).join(" · "))}${bG.miss.length>4?" …":""}</b>، فالمشتريات المعروضة قد تكون ناقصة.`:""],"",[one?{id:"pu",head:[["تاريخ الاستلام"],["الكمية",1]],rows:F.buyDays.map(e=>[rpC(e.d,`<bdi data-notr dir="ltr">${E(e.d)}</bdi>`),rpN(e.q,1)]),tot:[rpC("الإجمالي"),rpN(F.buy,1)],max:12,pmax:40}:{id:"pu",head:[["الكود"],["وصف الصنف"],["الكمية",1],["مرات الشراء",1],["آخر شراء"],["المبيعات",1],["المباع من المشترى",1],["رصيد المستودع",1]],rows:F.buyC.map(c=>{const r=R.codes.find(x=>x.code===c.code),s=r?r.sold:0;return [rpC(c.code,codeL(c.code)),rpC(nmOf(c.code)||vnOf(c.vi),`<span data-notr>${E(nmOf(c.code)||vnOf(c.vi)||"—")}</span>`),rpN(c.q,1),rpN(c.times),rpC(c.last,`<bdi data-notr dir="ltr">${E(c.last||"—")}</bdi>`),rpN(s),c.q>0?rpP(s/c.q):rpC("","—"),rpZ(whC(c.code,a))]}),max:12,pmax:40}]);
  /* 14) بالريال: الفرع والشركة فقط (ملف القيمة بلا أكواد) */
  if((K==="s"||K==="g")&&X&&X.sv){if(VALS===0)setTimeout(()=>valLoad(),0);else if(VALS===2&&VALR.length){const V0=monR(P),st=K==="s"?valSt(a.store):"";if(st!==null){const V=valStats(VALR,Object.assign({from:V0.from,to:V0.to},st?{store:st}:{}));if(V.n){const all=st?valStats(VALR,{from:V0.from,to:V0.to}):V,ri=st?all.stores.findIndex(e=>e.s===st):-1,vl=valLast(),vTo=V0.to>vl?vl:V0.to,sameP=P?V.days[0]<=addDays(P.from,2)&&vl>=P.to:V.days[0]<=addDays(V0.from,5)&&Math.abs((new Date(vl)-new Date(qEnd()))/864e5)<=1;
-  sec("sar","المبيعات بالريال",[`صافي ${rpB(fmt(V.total))} ريال بلا ضريبة حتى ${rpB(vTo)}، بمتوسط ${rpB(fmt(V.avg))} ريال في اليوم${ri>=0?`، وترتيبه ${rpB(ri+1+" / "+all.stores.length)} بنصيب ${rpB(pct(all.total>0?V.total/all.total:null))}`:""}.`,sameP&&R.sold>0?`متوسط سعر القطعة ${rpB(fmt(V.total/R.sold))} ريال (تقريبي: الريال ÷ القطع لنفس المدة).`:"","القيمة متاحة بالفرع واليوم فقط، فلا تُحسب لكود بعينه."],"",[{id:"sar",head:[["الشهر"],["ريال",1],["النصيب",1]],rows:V.months.map(m=>[rpC(m,`<bdi data-notr dir="ltr">${m}</bdi>`),rpN(V.byM[m],1),rpP(V.total>0?V.byM[m]/V.total:null)]),tot:[rpC("الإجمالي"),rpN(V.total,1),rpC("","")],max:13}].concat(K==="g"?[{id:"sarb",cap:"كل فرع بالريال",head:[["الفرع"],["ريال",1],["النصيب",1],["متوسط اليوم",1]],rows:V.stores.map(e=>[rpC(e.s,`<bdi data-notr dir="ltr">${E(e.s)}</bdi>`),rpN(e.a,1),rpP(V.total>0?e.a/V.total:null),rpN(e.days?e.a/e.days:0)]),max:40,pmax:60}]:[]))}}}}
+  sec("sar","المبيعات بالريال",[`صافي ${rpB(fmt(V.total))} ريال ${valTxT(V0.from,vTo)} حتى ${rpB(vTo)}، بمتوسط ${rpB(fmt(V.avg))} ريال في اليوم${ri>=0?`، وترتيبه ${rpB(ri+1+" / "+all.stores.length)} بنصيب ${rpB(pct(all.total>0?V.total/all.total:null))}`:""}.`,sameP&&R.sold>0?`متوسط سعر القطعة ${rpB(fmt(V.total/R.sold))} ريال (تقريبي: الريال ÷ القطع لنفس المدة).`:"","القيمة متاحة بالفرع واليوم فقط، فلا تُحسب لكود بعينه."],"",[{id:"sar",head:[["الشهر"],["ريال",1],["النصيب",1]],rows:V.months.map(m=>[rpC(m,`<bdi data-notr dir="ltr">${m}</bdi>`),rpN(V.byM[m],1),rpP(V.total>0?V.byM[m]/V.total:null)]),tot:[rpC("الإجمالي"),rpN(V.total,1),rpC("","")],max:13}].concat(K==="g"?[{id:"sarb",cap:"كل فرع بالريال",head:[["الفرع"],["ريال",1],["النصيب",1],["متوسط اليوم",1]],rows:V.stores.map(e=>[rpC(e.s,`<bdi data-notr dir="ltr">${E(e.s)}</bdi>`),rpN(e.a,1),rpP(V.total>0?e.a/V.total:null),rpN(e.days?e.a/e.days:0)]),max:40,pmax:60}]:[]))}}}}
  /* 15) الملاحظات */
  const q=META&&META.q?META.q:{};M.notes.push(`الأرصدة من ملف الكميات المرفوع ${rpB(dts(q.at))} حتى نهاية يوم ${rpB(qEnd())}. المبيعات ${P?"من ملفات التاريخ":"من ملف الكميات"}، صافية بعد المرتجع.`);
  if(RR&&cov&&!cov.ok)M.notes.push(`ملفات التاريخ لا تغطي: <b data-notr dir="ltr">${E(cov.mon.concat(cov.days.map(r=>r[0]===r[1]?r[0]:r[0]+" ← "+r[1])).slice(0,5).join(" · "))}${cov.mon.length+cov.days.length>5?" …":""}</b>. ${P?"مبيعات الفترة ناقصة بقدرها.":"الاتجاه الشهري والمرتجع فقط يتأثران بذلك."}`);
