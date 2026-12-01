@@ -508,6 +508,7 @@ window.addEventListener("tz-news-go",e=>{const sb=e&&e.detail&&e.detail.sub;
  if(sb==="pm"&&ROLE.owner===true&&okTab("set")){tab="set";sub="pm";try{localStorage.setItem("st_sub","pm")}catch(x){}draw();return}// 👑 كارت الإدارة ← جدول الصلاحيات
  if(sb==="hr"&&okTab("hr")){tab="hr";draw();return}// 🧑‍💼 (v333) كارت خدمات الموظفين
  if(sb==="ev"&&okTab("ev")){tab="ev";draw();return}
+ if(sb==="bt"){if(okTab("bt")){tab="bt";draw()}return}// 🏦 (v344) كارت التحويلات البنكية
  if(sb==="dc"&&okTab("dc")){tab="dc";draw();return}// 🧾 (v242) كارت اليومية ← يومية الفروع
  if(ROLE.co&&okTab("set")){tab="set";draw()}});
 // أقسام الإعدادات: [المعرّف، الأيقونة، الاسم]. قسم جديد: أضفه هنا وفي سلسلة الشرط داخل setView (يظهر تلقائياً في القائمة الجانبية تحت «الإعدادات»)

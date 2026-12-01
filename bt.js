@@ -88,13 +88,16 @@ const css=()=>{hrCss();if(!g("bnk-css")){const s=document.createElement("style")
 export function initBt(ctx){
  stopBt();X=Object.assign({},ctx,{toast:hrToast(ctx.toast,"btm")});css();
  document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput);document.addEventListener("keydown",onKey,true);
- if(co()){LV="own";listen();return}
+ if(co()){LV="own";window.__tzBt="own";listen();return}
  try{const c=localStorage.getItem(KEY(X.me.e));if(c==="me"||c==="all")LV=c}catch(e){}
  UA=onSnapshot(doc(X.db,"btacc",X.me.e),s=>{const v=s.exists()?s.data().lv:"",n=v==="me"||v==="all"?v:"";setLv(n)},()=>setLv(""));
  if(LV)listen();
 }
 function setLv(n){
- if(!X)return;try{if(n)localStorage.setItem(KEY(X.me.e),n);else localStorage.removeItem(KEY(X.me.e))}catch(e){}
+ if(!X)return;
+ // 📣 (v344) كارت التحديث لمن تأكّد أن المديول مفتوح له فقط
+ if(n&&window.__tzBt!==n){window.__tzBt=n;try{window.dispatchEvent(new CustomEvent("tz-news-check"))}catch(e){}}else if(!n)window.__tzBt=null;
+try{if(n)localStorage.setItem(KEY(X.me.e),n);else localStorage.removeItem(KEY(X.me.e))}catch(e){}
  if(n===LV){if(n&&!UN.length)listen();return}
  LV=n;UN.forEach(f=>{try{f()}catch(e){}});UN=[];DM=new Map();RDY=false;
  if(n){listen();if(WANT&&X.go)X.go()}else{const m=g("btm");if(m&&m.classList.contains("on"))closeM();WANT=""}
@@ -107,6 +110,7 @@ function listen(){
   live()},()=>{RDY=true;paint()}));
 }
 export function stopBt(){
+ window.__tzBt=null;
  UN.forEach(f=>{try{f()}catch(e){}});UN=[];if(UA)try{UA()}catch(e){}UA=null;DM=new Map();LV="";RDY=false;UI=UI0();DET="";FD=null;BUSY=false;DIRTY=false;MP=null;ATT=new Map();WANT="";ACC=null;PPL=null;AQ="";ACT="";
  document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);document.removeEventListener("input",onInput);document.removeEventListener("keydown",onKey,true);
  const m=g("btm");if(m)m.remove();X=null}
@@ -142,10 +146,10 @@ async function loadAcc(){
 function accView(){
  const lv=e=>{const a=ACC&&ACC.get(e);return a?a.lv:""},on=(PPL||[]).filter(p=>lv(p.e)).length,L=(PPL||[]).filter(p=>!AQ||nrm(p.n+" "+p.e).indexOf(nrm(AQ))>=0).sort((a,b)=>(lv(b.e)?1:0)-(lv(a.e)?1:0));
  const B=(p,v,t)=>`<button type="button" class="${lv(p.e)===v?"on":""}${v?"":" z"}" data-bt="lv" data-e="${E(p.e)}" data-v="${v}" aria-pressed="${lv(p.e)===v}">${t}</button>`;
- return `<div class="bnk"><button type="button" class="bnk-b sm bnk-back" data-bt="accx">رجوع إلى التحويلات</button><section class="bnk-hero">${GUIL}<div><small>عدد من فُتح لهم المديول</small><div class="bnk-bal"><span data-notr>${ACC?on:"…"}</span></div><p>المديول مخفي عن الجميع، ومنهم الأدمن، حتى تفتحه لهم بنفسك. التعميد والرفض والتحويل لك وحدك دائماً.</p></div></section>
+ return `<div class="bnk"><button type="button" class="bnk-b sm bnk-back" data-bt="accx">رجوع إلى التحويلات</button><section class="bnk-hero">${GUIL}<div><small>عدد من فُتح لهم المديول</small><div class="bnk-bal"><span data-notr>${ACC?on:"…"}</span></div><p>المديول مخفي عن كل من أمامه «لا يظهر»، حتى الأدمن. افتحه أو أغلقه لأي شخص متى شئت. التعميد والرفض والتحويل لك وحدك دائماً.</p></div></section>
  <div class="bnk-note"><b>يرفع طلباته</b>: يرفع أمر تحويل ويتابع طلباته هو فقط. <b>يرى الكل</b>: يرفع ويرى كل الطلبات والآيبانات بلا تعميد.</div>
  <div class="bnk-f"><input id="bnk-aq" type="search" value="${E(AQ)}" placeholder="ابحث بالاسم" aria-label="بحث" autocomplete="off"></div>
- <div class="bnk-ls">${!PPL?`<div class="bnk-e">جارٍ التحميل…</div>`:L.length?L.map(p=>`<div class="bnk-ac"><div><b data-notr>${E(p.n)}</b><small><span>${p.t}</span> · <span data-notr>${E(p.e)}</span></small></div><div class="bnk-a3" role="group" aria-label="${E(p.n)}">${B(p,"","لا يظهر")}${B(p,"me","يرفع طلباته")}${B(p,"all","يرى الكل")}</div></div>`).join(""):`<div class="bnk-e"><b>لا نتائج</b></div>`}</div></div>`}
+ <div class="bnk-ls">${!PPL?`<div class="bnk-e">جارٍ التحميل…</div>`:L.length?L.map(p=>`<div class="bnk-ac"><div><b data-notr>${E(p.n)}</b><small><span>${p.t}</span> · <span data-notr>${E(p.e)}</span>${lv(p.e)&&ACC.get(p.e).by?` · <span>فتحه</span> <bdi data-notr>${E(ACC.get(p.e).by.n||"")}</bdi>`:""}</small></div><div class="bnk-a3" role="group" aria-label="${E(p.n)}">${B(p,"","لا يظهر")}${B(p,"me","يرفع طلباته")}${B(p,"all","يرى الكل")}</div></div>`).join(""):`<div class="bnk-e"><b>لا نتائج</b></div>`}</div></div>`}
 // ---------- النافذة ----------
 function modal(h){let m=g("btm");if(!m){m=document.createElement("div");m.id="btm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");document.body.appendChild(m)}m.className="hrs bnk hrs-mo on";m.innerHTML=`<div>${h}</div>`;m.scrollTop=0}
 function closeM(){const m=g("btm");if(m){m.className="hrs bnk hrs-mo";m.innerHTML=""}DET="";FD=null;MP=null;BUSY=false;DIRTY=false;ACT=""}
