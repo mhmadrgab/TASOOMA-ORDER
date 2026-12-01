@@ -7,13 +7,14 @@
 import {collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {multiPick,saveExtras,loadExtras,dropExtras,PO_FILE_MAX} from "./att.js";
 import {zoomGallery} from "./zoom.js";
+import {rqMount,rqSum,rqBox,rqClear} from "./porcv.js";
 import {catLoad,catNow,catCode,catColors,catSizes,catUpc,catColorKey,catCodes,catCheck,catUpcOf,catName} from "./cat.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const N=x=>Number.isFinite(+x)?+x:0;
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d));
 const DAY=864e5;
-// المراحل بالترتيب (الحاوية من أمر الشراء لحد المستودع). wh = الاستلام (للمالك و rcv بس)، x = ملغى
+// المراحل بالترتيب (الحاوية من أمر الشراء لحد المستودع). pre = استلام مبدئي ثم wh = تأكيد الاستلام (للمالك و rcv بس)، x = ملغى
 export const STG=[
  ["new","أمر شراء جديد","📋","#8a5a83","أُنشئ أمر الشراء"],
  ["sent","أُرسل للمورد","📤","#7d6b91","وصل الأمر إلى المورد"],
@@ -24,6 +25,7 @@ export const STG=[
  ["port","وصل ميناء الوصول","⚓","#0a8fa3","وصلت الحاوية إلى الميناء في السعودية"],
  ["cust","التخليص الجمركي","🧾","#7b4bb3","الحاوية لدى الجمارك"],
  ["out","متجه إلى المستودع","🚚","#2f7d62","خرجت من الميناء في الطريق إلى المستودع"],
+ ["pre","استلام مبدئي","📥","#b0653a","وصلت الحاوية المستودع وتنتظر المطابقة وتأكيد الاستلام"],// (v348) يكتبها من يستلم فقط، ومنها تأكيد الاستلام (wh) بالكميات
  ["wh","وصل المستودع","✅","#6f7d45","تم الاستلام في المستودع"]
 ];
 const SI={};STG.forEach((s,i)=>{SI[s[0]]=i});// (من غير Object.fromEntries: الموبايلات القديمة)
@@ -49,8 +51,10 @@ const dd=n=>n==null?"—":`${Math.round(n)} يوم`;
 
 // ---------- الحسابات ----------
 // تاريخ كل مرحلة (آخر مرة اتسجّلت فيها). البداية = تاريخ أمر الشراء، والوصول = تاريخ الاستلام
+// (v348) استلام مبدئي مسجّل وسارٍ (لو المالك رجّع المرحلة لا يُحسب). الأوامر المستلمة قبل v348 بلا pre
+const hasPre=r=>(r.st==="pre"||r.st==="wh")&&!!r.pre&&N(r.pre.at)>0;
 export function tl(r){const m={};(Array.isArray(r.h)?r.h:[]).forEach(x=>{if(x&&SI[x.s]!=null&&N(x.at))m[x.s]=N(x.at)});
- m.new=N(r.dt)||m.new||N(r.ts);if(r.rcv&&N(r.rcv.at))m.wh=N(r.rcv.at);else delete m.wh;return m}
+ m.new=N(r.dt)||m.new||N(r.ts);if(r.rcv&&N(r.rcv.at))m.wh=N(r.rcv.at);else delete m.wh;if(hasPre(r))m.pre=N(r.pre.at);else delete m.pre;return m}
 // المدد بالأيام: الإجمالي، والتجهيز عند المورد (للشحن)، والبحر، والميناء والجمارك، والطريق للمستودع
 export function segs(r){const m=tl(r),d=(a,b)=>m[a]&&m[b]&&m[b]>=m[a]?(m[b]-m[a])/DAY:null;
  return {total:d("new","wh"),prep:d("new","ship"),sea:d("ship","port"),port:m.out?d("port","out"):d("port","wh"),inland:m.out?d("out","wh"):null,
@@ -86,7 +90,7 @@ const CSS=`
 .pq-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .pq-acts{display:flex;gap:8px;flex-wrap:wrap}
 /* خط الرحلة: من المورد إلى المستودع، وكل محطة تصفية */
-.pq-rt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 6px 8px;margin-bottom:12px}
+.pq-rt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 6px 8px;margin-bottom:12px}
 .pq-rt button{position:relative;display:grid;justify-items:center;align-content:start;gap:2px;border:0;background:none;color:var(--ink);padding:2px 4px 8px;cursor:pointer;min-width:0;border-radius:14px}
 .pq-rt button::before{content:"";position:absolute;top:22px;inset-inline-start:calc(50% + 25px);width:calc(100% - 50px);height:3px;border-radius:9px;background:var(--line)}
 .pq-rt button:last-child::before{display:none}
@@ -299,17 +303,17 @@ export function initPo(ctx){
 export function stopPo(){un.forEach(f=>f());un=[];A=new Map();S=new Map();closeM();closeD();X=null}
 // الرقم على التبويب: للي بيستلم = الحاويات المتجهة للمستودع، ولمسؤول المشتريات = الأوامر المتأخرة عن المعتاد
 export const poCount=()=>{if(!X)return 0;const L=[...A.values()];
- if(canRcv())return L.filter(r=>r.st==="out").length;
- if(canEdit())return L.filter(r=>isOpen(r)&&(()=>{const e=expect(r);return e&&e.late})()).length;return 0};
+ if(canRcv())return L.filter(r=>r.st==="out"||r.st==="pre").length;
+ if(canEdit())return L.filter(r=>isLate(r)>0).length;return 0};
 
 // ---------- الصفحة (v330: إعادة هيكلة الواجهة، طلب محمد: «أبسط وأكثر احترافية ومريحة للعين») ----------
 // القائمة: خط الرحلة (مورد ← بحر ← ميناء ← طريق ← مستودع) أرقام وتصفية معاً، وكارت قصير لكل أمر بزر واحد هو الخطوة التالية.
 // باقي المعلومات والأزرار في «تفاصيل الأمر» (#pov). المراحل العشر STG كما هي، وPH تجميع للعرض فقط.
-const PH=[["psup","عند المورد","🏭","#8a5a83",["new","sent","conf","prod","ready"]],["sea","في البحر","🚢","#2f7391",["ship"]],["port","الميناء والجمارك","⚓","#a8702a",["port","cust"]],["out","متجهة للمستودع","🚚","#6f7d45",["out"]],["whm","وصلت هذا الشهر","✅","#4f7f57",["wh"]]];
+const PH=[["psup","عند المورد","🏭","#8a5a83",["new","sent","conf","prod","ready"]],["sea","في البحر","🚢","#2f7391",["ship"]],["port","الميناء والجمارك","⚓","#a8702a",["port","cust"]],["out","متجهة للمستودع","🚚","#6f7d45",["out"]],["pre","بانتظار التأكيد","📥","#b0653a",["pre"]],["whm","وصلت هذا الشهر","✅","#4f7f57",["wh"]]];
 const phCol=k=>{if(k==="x")return "#8d8189";const p=PH.find(x=>x[4].indexOf(k)>=0);return p?p[3]:"#8a5a83"};
 const dn=n=>{n=Math.abs(Math.round(n));const r=n%100;return n===1?"يوم واحد":n===2?"يومين":r>=3&&r<=10?n+" أيام":n+" يوماً"};
 const monStart=()=>{const m=new Date();m.setDate(1);m.setHours(0,0,0,0);return m.getTime()};
-const isLate=r=>{if(!isOpen(r))return 0;const e=expect(r);return e?e.late:0};
+const isLate=r=>{if(!isOpen(r)||r.st==="pre")return 0;const e=expect(r);return e?e.late:0};
 // التصفية الواحدة: «خط الرحلة» والحالة والمتأخرة كلها قيم لـ F.st
 function inSt(r,k){if(k==="all")return true;if(k==="open")return isOpen(r);if(k==="late")return isLate(r)>0;
  if(k==="whm")return r.st==="wh"&&!!r.rcv&&N(r.rcv.at)>=monStart();
@@ -339,6 +343,7 @@ function listHtml(L){const R=shown(L);if(R.length)return R.map(card).join("");
 // الموعد: ما يهم الآن (المتوقع، المتأخر، أو متى وصل)
 function eta(r){
  if(r.st==="wh"){const s=segs(r);return {k:r.rcv&&r.rcv.ok===false?"wn":"ok",l:"وصل المستودع",d:dstr(r.rcv&&r.rcv.at),s:(s.total!=null?"خلال "+dn(s.total):"")+(r.rcv&&r.rcv.ok===false?" · بملاحظات":"")}}
+ if(r.st==="pre")return {k:"wn",l:"وصلت المستودع",d:dstr(r.pre&&r.pre.at),s:"بانتظار تأكيد الاستلام"};
  if(r.st==="x")return {k:"go",l:"أُلغي",d:r.x?dstr(r.x.at):"",s:""};
  const e=expect(r);if(e){const left=days(e.t-Date.now());return e.late?{k:"bad",l:"الموعد المعتاد",d:dstr(e.t),s:"متأخر "+dn(e.late),n:e.n}:{k:"go",l:"الوصول المتوقع",d:dstr(e.t),s:left>0?"باقٍ "+dn(left):"موعده الآن",n:e.n}}
  if(r.eta)return {k:"go",l:"وصول الميناء المتوقع",d:r.eta,s:""};
@@ -350,14 +355,14 @@ const stTag=k=>{const s=stOf(k);return `<span class="pq-st" style="--c:${phCol(k
 const attTx=r=>N(r.ac)?`${N(r.ac)} ${N(r.ac)===1?"مرفق":"مرفقات"}`:r.att&&r.ac==null?"يوجد مرفقات":"";
 const qty=r=>Array.isArray(r.it)?r.it.reduce((s,x)=>s+N(x.q),0):0;
 // الخطوة التالية الواحدة لهذا الشخص على هذا الأمر
-const nextOf=r=>!isOpen(r)?"":r.st==="out"&&canRcv()?"rcv":r.st==="out"?"":canEdit()?"up":"";
+const nextOf=r=>!isOpen(r)?"":(r.st==="out"||r.st==="pre")&&canRcv()?"rcv":r.st==="out"||r.st==="pre"?"":canEdit()?"up":"";
 function card(r){
  const c=ctyOf(r.cty),e=eta(r),q=qty(r),n=nextOf(r),id=E(r.id),at=attTx(r);
  return `<article class="pq-c${r.st==="x"?" pq-dim":""}" style="--c:${phCol(r.st)}"><div class="pq-i"><div class="pq-n"><button type="button" class="pq-open" data-po="open" data-id="${id}"><bdi data-notr>${E(r.supn||"")}</bdi></button><span class="pq-cy">${E(c[1])}</span></div>
  <div class="pq-d" data-notr>${E(r.desc||"")}</div>
  <div class="pq-m"><span><bdi dir="ltr">${E(r.no||"")}</bdi></span><span>📦 ${Math.max(1,N(r.cn))} × <bdi dir="ltr">${E(r.ctype||"")}</bdi></span>${q?`<span>${q.toLocaleString("en-US")} قطعة</span>`:""}<span class="${at?"":"pq-no0"}">📎 <span>${at||"بلا مرفقات"}</span></span>${r.by&&r.by.n?`<span>👤 <span>أنشأه:</span> <bdi data-notr>${E(r.by.n)}</bdi></span>`:""}</div></div>
  <div class="pq-s">${stTag(r.st)}${track(r)}</div><div class="pq-e pq-k-${e.k}">${etaHtml(e)}</div>
- <div class="pq-a">${n==="rcv"?`<button class="pq-b pq-grn" data-po="rcv" data-id="${id}" type="button">تأكيد الاستلام</button>`:n==="up"?`<button class="pq-b pq-soft" data-po="up" data-id="${id}" type="button">تحديث المرحلة</button>`:r.st==="out"&&canEdit()?`<span class="pq-wait">بانتظار تأكيد المستودع</span>`:""}</div></article>`;
+ <div class="pq-a">${n==="rcv"?`<button class="pq-b pq-grn" data-po="rcv" data-id="${id}" type="button">${r.st==="pre"?"تأكيد الاستلام":"استلام مبدئي"}</button>`:n==="up"?`<button class="pq-b pq-soft" data-po="up" data-id="${id}" type="button">تحديث المرحلة</button>`:(r.st==="out"||r.st==="pre")&&canEdit()?`<span class="pq-wait">بانتظار تأكيد المستودع</span>`:""}</div></article>`;
 }
 
 // ---------- تفاصيل الأمر (نافذة واسعة #pov، وكل النماذج تفتح فوقها في #pom) ----------
@@ -376,15 +381,17 @@ function dHtml(r){
  const sup=S.get(r.sup),ph=sup&&sup.ph?String(sup.ph).replace(/[^\d+]/g,""):"";
  const bt=(k,l,cl)=>`<button type="button" class="pq-b ${cl||""}" data-po="${k}" data-id="${id}">${l}</button>`;
  // 1) الخطوة التالية
- let say="",btn="";
+ let say="",btn="";const rq=rqOf(r),SL=STG.filter(x=>x[0]!=="pre"||r.st!=="wh"||hasPre(r));// (v348) الأوامر المستلمة قبل الخطوتين: بلا مرحلة «استلام مبدئي»
  if(r.st==="x")say=`<p><b>أُلغي هذا الأمر</b></p>${r.x?`<p data-notr>${E(r.x.note||"")}</p>`:""}`;
- else if(r.st==="wh"){const g2=segs(r);say=`<p><b>اكتمل الأمر ووصل المستودع</b></p>${g2.total!=null?`<p>من الأمر حتى الاستلام: ${dn(g2.total)}${g2.prep!=null?` · عند المورد ${dn(g2.prep)}`:""}${g2.sea!=null?` · في البحر ${dn(g2.sea)}`:""}${g2.port!=null?` · الميناء والجمارك ${dn(g2.port)}`:""}${g2.inland!=null?` · الطريق للمستودع ${dn(g2.inland)}`:""}</p>`:""}${r.rcv&&r.rcv.ok===false?`<p>⚠️ <span>استُلم بملاحظات</span>${r.rcv.note?`: <span data-notr>${E(r.rcv.note)}</span>`:""}</p>`:""}`}
- else if(r.st==="out"){say=`<p>الخطوة التالية</p><p><b>${canRcv()?"استلام الحاوية وتأكيد وصولها":"بانتظار تأكيد المستودع"}</b></p>`;
-  if(canRcv())btn+=bt("rcv","✅ تأكيد الاستلام في المستودع","pq-grn");if(canEdit())btn+=bt("up","تحديث المرحلة")}
+ else if(r.st==="wh"){const g2=segs(r);say=`<p><b>اكتمل الأمر ووصل المستودع</b></p>${g2.total!=null?`<p>من الأمر حتى الاستلام: ${dn(g2.total)}${g2.prep!=null?` · عند المورد ${dn(g2.prep)}`:""}${g2.sea!=null?` · في البحر ${dn(g2.sea)}`:""}${g2.port!=null?` · الميناء والجمارك ${dn(g2.port)}`:""}${g2.inland!=null?` · الطريق للمستودع ${dn(g2.inland)}`:""}</p>`:""}${r.rcv&&r.rcv.ok===false?`<p>⚠️ <span>استُلم بملاحظات</span>${r.rcv.note?`: <span data-notr>${E(r.rcv.note)}</span>`:""}</p>`:""}${rq?rqBox(r.it,rq):""}`}
+ else if(r.st==="pre"){say=`${canRcv()?"<p>الخطوة التالية</p>":""}<p><b>${canRcv()?"مطابقة الكميات وتأكيد الاستلام":"بانتظار تأكيد المستودع"}</b></p>${preLine(r)}`;
+  if(canRcv())btn+=bt("rcv","✅ <span>تأكيد الاستلام</span>","pq-grn");if(X.owner)btn+=bt("up","تصحيح المرحلة")}
+ else if(r.st==="out"){say=`<p>الخطوة التالية</p><p><b>${canRcv()?"📥 استلام مبدئي":"بانتظار تأكيد المستودع"}</b></p>`;
+  if(canRcv())btn+=bt("rcv","📥 <span>استلام مبدئي</span>","pq-grn");if(canEdit())btn+=bt("up","تحديث المرحلة")}
  else{say=canEdit()&&nx?`<p>الخطوة التالية</p><p><b>${nx[2]} ${nx[1]}</b></p>`:`<p>${s[4]}</p>`;
-  if(canEdit())btn+=bt("up","⏭ تحديث المرحلة","pq-pri");if(canRcv())btn+=bt("rcv","تأكيد الاستلام في المستودع")}
+  if(canEdit())btn+=bt("up","⏭ تحديث المرحلة","pq-pri");if(canRcv())btn+=bt("rcv","📥 <span>استلام مبدئي</span>")}
  // 2) المراحل العشر
- const stages=r.st==="x"?"":`<section class="pq-sec"><h4>🧭 <span>المراحل</span> <small>${i+1} من ${STG.length}</small></h4><ol class="pq-tl">${STG.map((x,k)=>{const d=m[x[0]],done=k<i||r.st==="wh",cu=k===i&&!done;return `<li class="${done?"pq-dn":cu?"pq-cu":"pq-fu"}" style="--c:${phCol(x[0])}"><span class="pq-dt" data-noico aria-hidden="true">${done?"✓":""}</span><span><b>${x[1]}</b></span><small>${done||cu?(d?`<bdi dir="ltr">${dstr(d)}</bdi>`:"لم تُسجَّل"):""}</small></li>`}).join("")}</ol>${e.n?`<p class="pq-mt pq-av">الموعد حسب متوسط هذا المورد · عدد الأوامر السابقة: ${e.n}</p>`:""}</section>`;
+ const stages=r.st==="x"?"":`<section class="pq-sec"><h4>🧭 <span>المراحل</span> <small>${SL.findIndex(x=>x[0]===r.st)+1} من ${SL.length}</small></h4><ol class="pq-tl">${SL.map(x=>{const d=x[0]==="wh"&&hasPre(r)&&r.rcv?N(r.rcv.ts)||m.wh:m[x[0]],done=SI[x[0]]<i||r.st==="wh",cu=x[0]===r.st&&!done;return `<li class="${done?"pq-dn":cu?"pq-cu":"pq-fu"}" style="--c:${phCol(x[0])}"><span class="pq-dt" data-noico aria-hidden="true">${done?"✓":""}</span><span><b>${x[1]}</b></span><small>${done||cu?(d?`<bdi dir="ltr">${dstr(d)}</bdi>`:"لم تُسجَّل"):""}</small></li>`}).join("")}</ol>${e.n?`<p class="pq-mt pq-av">الموعد حسب متوسط هذا المورد · عدد الأوامر السابقة: ${e.n}</p>`:""}</section>`;
  // 3) البيانات
  const D=[],add=(l,v,ltr,w)=>{if(v)D.push(`<div${w?' class="pq-w"':""}><dt>${l}</dt><dd data-notr>${ltr?`<bdi dir="ltr">${E(v)}</bdi>`:E(v)}</dd></div>`)};
  add("البضاعة",r.desc,0,1);add("ملاحظة",r.note,0,1);add("الحاويات",Math.max(1,N(r.cn))+" × "+(r.ctype||""),1);add("تاريخ الأمر",dstr(r.dt||r.ts),1);add("أنشأه",r.by&&r.by.n);add("فاتورة المورد (PI)",r.ref,1);add("شرط التسليم",r.inc,1);add("ميناء التحميل",r.pol);add("ميناء الوصول",r.pod);add("شركة الشحن",r.line);add("اسم السفينة",r.ves);add("رقم البوليصة (B/L)",r.bl,1);add("أرقام الحاويات",r.cnos,1);add("تاريخ الإبحار (ETD)",r.etd,1);add("الوصول المتوقع للميناء (ETA)",r.eta,1);
@@ -396,9 +403,9 @@ function dHtml(r){
  const atts=`<section class="pq-sec"><h4>📎 <span>المرفقات</span></h4><p class="pq-mt">${at||"لا توجد مرفقات بعد."}</p><div class="pq-row">${bt("att",add9?at?"عرض أو إضافة":"➕ إضافة مرفقات":"عرض المرفقات")}</div></section>`;
  const H=(Array.isArray(r.h)?r.h:[]).slice().sort((a,b)=>N(a.at)-N(b.at)||N(a.ts)-N(b.ts));
  const li=(ic,l,t2,nm,nt)=>`<li><span>${ic}</span><div><b>${l}</b> · <bdi dir="ltr">${dstr(t2)}</bdi><br><small><bdi data-notr>${E(nm||"")}</bdi>${nt?` · <span data-notr>${E(nt)}</span>`:""}</small></div></li>`;
- const hist=H.map(x=>{const t=stOf(x.s);return li(t[2],t[1],x.at,x.n,x.note)}).join("")+(r.rcv?li("✅","استُلم في المستودع",r.rcv.at,r.rcv.n,r.rcv.note):"")+(r.st==="x"&&r.x?li("❌","ملغى",r.x.at,r.x.n,r.x.note):"");
- const log=hist?`<section class="pq-sec"><details data-po-h="${id}" ${openH.has(r.id)?"open":""}><summary>📜 سجل المراحل (${H.length+(r.rcv?1:0)+(r.st==="x"&&r.x?1:0)})</summary><ul class="pq-lg">${hist}</ul></details></section>`:"";
- const ed=(open&&canEdit()?bt("edit","✏️ تعديل")+bt("cx","إلغاء الأمر","pq-dng"):"")+(X.owner?bt("del","🗑 حذف","pq-dng"):"");
+ const hist=H.map(x=>{const t=stOf(x.s);return li(t[2],t[1],x.at,x.n,x.note)}).join("")+(hasPre(r)?li("📥","استلام مبدئي",r.pre.at,r.pre.n,r.pre.note):"")+(r.rcv?hasPre(r)?li("✅","تأكيد الاستلام",N(r.rcv.ts)||r.rcv.at,r.rcv.n,r.rcv.note):li("✅","استُلم في المستودع",r.rcv.at,r.rcv.n,r.rcv.note):"")+(r.st==="x"&&r.x?li("❌","ملغى",r.x.at,r.x.n,r.x.note):"");
+ const log=hist?`<section class="pq-sec"><details data-po-h="${id}" ${openH.has(r.id)?"open":""}><summary>📜 سجل المراحل (${H.length+(hasPre(r)?1:0)+(r.rcv?1:0)+(r.st==="x"&&r.x?1:0)})</summary><ul class="pq-lg">${hist}</ul></details></section>`:"";
+ const ed=(open&&canEdit()?bt("edit","✏️ تعديل")+(r.st==="pre"&&!X.owner?"":bt("cx","إلغاء الأمر","pq-dng")):"")+(X.owner?bt("del","🗑 حذف","pq-dng"):"");
  const dSec=`<section class="pq-sec"><h4>🚢 <span>البيانات والشحن</span></h4><dl class="pq-dl">${D.join("")}</dl></section>`;
  return `<div class="pq-dk" role="dialog" aria-modal="true" aria-label="تفاصيل أمر الشراء"><header class="pq-dh"><button type="button" class="pq-b pq-ico pq-cls" data-po="closeD" aria-label="إغلاق" title="إغلاق"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
  <div class="pq-tt"><h3><bdi data-notr>${E(r.supn||"")}</bdi></h3><small><bdi dir="ltr">${E(r.no||"")}</bdi> · <span>${E(c[1])}</span></small></div>${ph?`<a class="pq-b" href="tel:${E(ph)}" aria-label="اتصال بالمورد" title="اتصال بالمورد">📞<span class="pq-tx">المورد</span></a><a class="pq-b" href="https://wa.me/${E(ph.replace(/^\+/,""))}" target="_blank" rel="noopener" aria-label="واتساب" title="واتساب">💬<span class="pq-tx">واتساب</span></a>`:""}</header>
@@ -442,7 +449,7 @@ function csv(){
 // ---------- النوافذ ----------
 function box(){let m=g("pom");if(!m){m=document.createElement("div");m.id="pom";m.addEventListener("click",e=>{if(e.target===m)closeM()});document.body.appendChild(m)}return m}
 function openM(html,v){const m=box();m.innerHTML=`<div class="mk">${html}</div>`;m.dataset.v=v||"";m.className="on"}
-function closeM(){const m=g("pom");if(m){m.className="";m.innerHTML="";m.dataset.v=""}PK=null;busy=false;PDRAFT=null}
+function closeM(){const m=g("pom");if(m){m.className="";m.innerHTML="";m.dataset.v=""}PK=null;RQ=null;RQI="";busy=false;PDRAFT=null}
 let PDRAFT=null;// 🛟 (v238) رقم أمر الشراء الجديد ثابت طول ما النموذج مفتوح (الضغط تاني بعد رد متأخر مابيعملش أمر تاني)
 const err=async e=>{const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد أو تغيّرت الحالة":FAIL_MSG[w],"er")};
 const btnBusy=(sel,t)=>{const b=document.querySelector(sel);if(b){b.disabled=!!t;if(t){b.dataset.t=b.dataset.t||b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t}};
@@ -477,12 +484,12 @@ function form(id,step){
  <div><label for="po-ct">نوع الحاوية</label><select id="po-ct">${CTYPE.map(([k,l])=>`<option value="${k}" ${o.ctype===k?"selected":""}>${l}</option>`).join("")}</select></div></div>
  <div class="row"><div><label for="po-dt">تاريخ أمر الشراء *</label><input id="po-dt" type="date" value="${E(dstr(o.dt||o.ts))}" max="${today()}"></div>
  <div><label for="po-ref">رقم فاتورة المورد (PI)</label><input id="po-ref" maxlength="60" dir="ltr" value="${E(o.ref||"")}"></div></div></div>
- <div data-fs="2" hidden>
+ <div data-fs="2" hidden>${r&&r.st==="pre"&&Array.isArray(r.it)&&r.it.length?`<div class="warn">الحاوية في مرحلة الاستلام المبدئي: الأصناف لا تُعدَّل، وأي فرق في الكميات يُكتب عند تأكيد الاستلام.</div><fieldset disabled style="border:0;padding:0;margin:0;min-width:0">`:`<fieldset style="border:0;padding:0;margin:0;min-width:0">`}
  <div class="pq-wys"><button type="button" class="pq-hot" data-po="itfile">📥 من ملف إكسل</button><button type="button" data-po="itpaste">📋 لصق من إكسل</button><button type="button" data-po="itclr">مسح الأصناف</button></div><input type="file" id="po-itf" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" hidden>
  <div class="it-p" id="po-itpw" hidden><label for="po-itp">انسخ البيان من إكسل كما هو من صف العناوين (المقاسات أعمدة، أو سطر لكل مقاس فيه عمودا «المقاس» و«الكمية») والصقه هنا، أو سطراً لكل صنف: الكود، اللون، المقاس، الكمية، رقم الحاوية (اختياري)</label><textarea id="po-itp" placeholder="A1023&#9;أسود&#9;42&#9;120&#9;1"></textarea><button type="button" data-po="itparse">إضافة الأسطر</button></div>
  <div class="it"><small id="po-itt" style="color:var(--mut);font-size:14px"></small>
  <div class="it-bx" id="po-itbx"><div class="it-tw"><table class="it-tb"><thead><tr><th>#</th><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th class="it-kh">الحاوية</th><th>ملاحظات</th><th></th></tr></thead><tbody id="po-itb"></tbody></table><datalist id="po-dk"></datalist><datalist id="po-dc"></datalist><datalist id="po-dz"></datalist></div>
- <div class="it-h"><button type="button" data-po="itadd">＋ سطر</button></div></div></div></div>
+ <div class="it-h"><button type="button" data-po="itadd">＋ سطر</button></div></div></div></fieldset></div>
  <div data-fs="3" hidden><div class="pq-rv" id="po-rv"></div>
  <div class="row"><div><label for="po-val">قيمة الأمر (اختياري)</label><input id="po-val" inputmode="decimal" dir="ltr" value="${N(o.val)?E(o.val):""}"></div>
  <div><label for="po-cur">العملة</label><select id="po-cur">${CUR.map(c=>`<option ${o.cur===c?"selected":""}>${c}</option>`).join("")}</select></div></div>
@@ -525,7 +532,7 @@ async function save(id){
    try{const f=await withTimeout(getDoc(doc(X.db,"po",id)),10000);if(f.exists())r=Object.assign({id},f.data())}catch(x){}
    // التعديل: من غير ما نلمس المرحلة والسجل. الحقول اللي اتمسحت بتتشال
    const patch={upd:Date.now()};Object.keys(d).forEach(k=>{patch[k]=d[k]==null?null:d[k]});
-   const nx={...r,...patch};delete nx.id;Object.keys(nx).forEach(k=>{if(nx[k]==null)delete nx[k]});
+   const nx={...r,...patch};delete nx.id;if(r.st==="pre"&&Array.isArray(r.it)&&r.it.length)nx.it=r.it;Object.keys(nx).forEach(k=>{if(nx[k]==null)delete nx[k]});
    await withTimeout(setDoc(doc(X.db,"po",id),nx),15000);busy=false;X.toast("✅ حُفظ التعديل");closeM();return}
   const ts=Date.now(),t=new Date(ts),p=n=>String(n).padStart(2,"0");
   if(!PDRAFT)PDRAFT=doc(collection(X.db,"po")).id;
@@ -545,16 +552,16 @@ async function save(id){
 // تحديث المرحلة (مسؤول المشتريات): المرحلة + تاريخ حصولها الفعلي + ملاحظة، ولو "تم الشحن" بيانات الشحن
 let UPS="";
 function upForm(id){const r=A.get(id);if(!r)return;const cur=SI[r.st];
- const nx=STG.find((x,k)=>k>cur&&x[0]!=="wh");UPS=nx?nx[0]:"";
+ const nx=STG.find((x,k)=>k>cur&&x[0]!=="wh"&&x[0]!=="pre");UPS=nx?nx[0]:"";
  const m=tl(r),last=Math.max(...Object.values(m).filter(Boolean));
  openM(`<h3>⏭ <span>تحديث المرحلة</span></h3><p style="margin:0 0 10px;color:var(--mut)"><bdi data-notr>${E(r.supn)}</bdi> · <bdi dir="ltr">${E(r.no)}</bdi></p>
  <div class="pq-now"><span>الآن</span>${stTag(r.st)}<span>←</span><span id="po-to"></span></div>
  <p id="po-sd" style="margin:8px 0 0;color:var(--mut);font-size:14px"></p>
- <details class="pq-ot" ${nx?"":"open"}><summary>اختيار مرحلة أخرى</summary><div class="chs" id="po-stg">${STG.filter(x=>x[0]!=="wh"&&x[0]!==r.st).map(x=>`<button type="button" data-s="${x[0]}" class="${x[0]===UPS?"on":""} ${SI[x[0]]<cur?"pa":""}">${x[2]} ${x[1]}</button>`).join("")}</div></details>
+ <details class="pq-ot" ${nx?"":"open"}><summary>اختيار مرحلة أخرى</summary><div class="chs" id="po-stg">${STG.filter(x=>x[0]!=="wh"&&x[0]!=="pre"&&x[0]!==r.st).map(x=>`<button type="button" data-s="${x[0]}" class="${x[0]===UPS?"on":""} ${SI[x[0]]<cur?"pa":""}">${x[2]} ${x[1]}</button>`).join("")}</div></details>
  <div class="warn" id="po-bk" hidden>⚠️ اخترت مرحلة سابقة. استخدمها فقط لتصحيح خطأ.</div><div id="po-sh"></div>
  <label for="po-at">متى حدثت؟ *</label><input id="po-at" type="date" value="${today()}" max="${today()}">
  <label for="po-un">ملاحظة (اختياري)</label><input id="po-un" maxlength="200" placeholder="مثلاً: المورد أرسل صورة البوليصة على الواتساب">
- <p style="margin:12px 0 0;color:var(--mut);font-size:13px">آخر تاريخ مسجّل: <bdi dir="ltr">${dstr(last)}</bdi>. «وصل المستودع» يسجّله المسؤولون عن الاستلام فقط.</p>
+ <p style="margin:12px 0 0;color:var(--mut);font-size:13px">آخر تاريخ مسجّل: <bdi dir="ltr">${dstr(last)}</bdi>. «استلام مبدئي» و«تأكيد الاستلام» يسجّلهما المسؤولون عن الاستلام فقط.</p>
  <div class="pq-ft"><button class="pq-b" data-po="close" type="button">رجوع</button><span class="pq-sp"></span><button class="pq-b pq-pri" data-po="upsave" data-id="${E(id)}" type="button">حفظ المرحلة</button></div>`,"up");
  const paint=()=>{g("po-to").innerHTML=UPS?stTag(UPS):"—";g("po-stg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.s===UPS));g("po-bk").hidden=!(SI[UPS]<cur);g("po-sd").textContent=UPS?stOf(UPS)[4]||"":"";
   // بيانات الشحن بتظهر لما المرحلة "تم الشحن" ولسه مش مكتوبة
@@ -563,7 +570,7 @@ function upForm(id){const r=A.get(id);if(!r)return;const cur=SI[r.st];
  g("po-stg").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;UPS=b.dataset.s;paint()};paint();
 }
 async function upSave(id){const r=A.get(id);if(!r||busy)return;
- if(!UPS||UPS==="wh"||SI[UPS]==null){X.toast("اختر المرحلة");return}
+ if(!UPS||UPS==="wh"||UPS==="pre"||SI[UPS]==null){X.toast("اختر المرحلة");return}
  const at=dms(g("po-at").value);if(!at||at>Date.now()+DAY){X.toast("اختر التاريخ (لا يمكن أن يكون في المستقبل)");return}
  if(at<N(r.dt)){X.toast("التاريخ قبل تاريخ أمر الشراء");return}
  const note=g("po-un").value.trim().slice(0,200);
@@ -576,28 +583,43 @@ async function upSave(id){const r=A.get(id);if(!r||busy)return;
  try{await withTimeout(updateDoc(doc(X.db,"po",id),patch),15000);busy=false;if(X.ping)X.ping([id]);X.toast(`✅ ${stOf(UPS)[1]}`);closeM()}
  catch(x){busy=false;btnBusy('[data-po="upsave"]',"");err(x)}
 }
-// الاستلام في المستودع (المالك و rcv بس)
-let RCVOK=true;
-function rcvForm(id){const r=A.get(id);if(!r)return;RCVOK=true;
- openM(`<h3>✅ تأكيد الاستلام في المستودع</h3><p style="margin:0;color:var(--mut)"><bdi dir="ltr">${E(r.no)}</bdi> · 🏭 <bdi data-notr>${E(r.supn)}</bdi> · 📦 ${Math.max(1,N(r.cn))} × ${E(r.ctype||"")}${r.cnos?` · <bdi dir="ltr">${E(r.cnos)}</bdi>`:""}</p>
- <label>تاريخ الوصول للمستودع *</label><input id="po-ra" type="date" value="${today()}" max="${today()}">
- <label>حالة البضاعة</label><div class="chs" id="po-rk"><button type="button" data-k="1" class="on">✅ سليمة</button><button type="button" data-k="0">⚠️ بملاحظات</button></div>
- <label>ملاحظة</label><textarea id="po-rn" maxlength="500" placeholder="مثلاً: كرتونتان تالفتان، أو نقص في الكمية"></textarea>
+// الاستلام في المستودع (المالك و rcv بس) على خطوتين (v348): مبدئي (وصلت الحاوية) ثم تأكيد بالكميات المستلمة
+let RCVOK=true,RQ=null,RQI="";
+// الكميات المستلمة المسجّلة (مع التأكيد) لو مطابقة لعدد الأسطر
+function rqOf(r){const q=r&&r.st==="wh"&&r.rcv&&r.rcv.q;return Array.isArray(q)&&Array.isArray(r.it)&&q.length===r.it.length?q:null}
+const preLine=r=>r.pre?`<p style="margin:8px 0 0">📥 <span>استلام مبدئي</span>: <bdi dir="ltr">${dstr(r.pre.at)}</bdi>${r.pre.n?` · <span data-notr>${E(r.pre.n)}</span>`:""}${r.pre.note?` · <span data-notr>${E(r.pre.note)}</span>`:""}</p>`:"";
+function rcvForm(id){const r=A.get(id);if(!r||!isOpen(r))return;const fin=r.st==="pre",its=Array.isArray(r.it)?r.it:[];RCVOK=true;
+ openM(`<h3>${fin?"✅ <span>تأكيد الاستلام في المستودع</span>":"📥 <span>استلام مبدئي</span>"}</h3><p style="margin:0;color:var(--mut)"><bdi dir="ltr">${E(r.no)}</bdi> · 🏭 <bdi data-notr>${E(r.supn)}</bdi> · 📦 ${Math.max(1,N(r.cn))} × ${E(r.ctype||"")}${r.cnos?` · <bdi dir="ltr">${E(r.cnos)}</bdi>`:""}</p>
+ ${fin?`${preLine(r)}${its.length?`<div id="po-rq"></div>`:`<p class="warn">لم تُكتب أصناف في هذا الأمر، فيُؤكَّد بلا كميات.</p>`}
+ <label>حالة البضاعة</label><div class="chs" id="po-rk"><button type="button" data-k="1" class="on">✅ سليمة</button><button type="button" data-k="0">⚠️ بملاحظات</button></div>`
+ :`<p style="margin:8px 0 0;color:var(--mut);line-height:1.7">يُسجَّل وصول الحاوية الآن. بعد العدّ والمطابقة تُكتب الكميات ويُؤكَّد الاستلام.</p><label for="po-ra">تاريخ الوصول للمستودع *</label><input id="po-ra" type="date" value="${today()}" max="${today()}">`}
+ <label for="po-rn">ملاحظة</label><textarea id="po-rn" maxlength="500" placeholder="مثلاً: كرتونتان تالفتان، أو نقص في الكمية"></textarea>
  <label>صور الاستلام (اختياري)</label><div id="po-rp"></div>
- <div class="pq-ft"><button class="pq-b pq-grn" data-po="rcvsave" data-id="${E(id)}" type="button">تأكيد الاستلام</button><button class="pq-b" data-po="close" type="button">رجوع</button></div>`,"rcv");
+ <div class="pq-ft"><button class="pq-b pq-grn" data-po="rcvsave" data-id="${E(id)}" type="button">${fin?"تأكيد الاستلام":"حفظ الاستلام المبدئي"}</button><button class="pq-b" data-po="close" type="button">رجوع</button></div>`,"rcv");
+ RQ=null;RQI=fin?JSON.stringify(its):"";
  PK=multiPick(g("po-rp"),{w:1600,cap:280000,max:9,fmax:PO_FILE_MAX,toast:X.toast});
- g("po-rk").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;RCVOK=b.dataset.k==="1";g("po-rk").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};
+ if(fin&&its.length)RQ=rqMount(g("po-rq"),its,id,X.me.e,X.toast);
+ if(g("po-rk"))g("po-rk").onclick=e=>{const b=e.target.closest("[data-k]");if(!b)return;RCVOK=b.dataset.k==="1";g("po-rk").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b))};
 }
 async function rcvSave(id){const r=A.get(id);if(!r||busy)return;if(PK&&PK.busy()){X.toast("انتظر حتى تنتهي الصور");return}
- const at=dms(g("po-ra").value);if(!at||at>Date.now()+DAY){X.toast("اختر تاريخ الوصول");return}
- if(at<N(r.dt)){X.toast("التاريخ قبل تاريخ أمر الشراء");return}
- const note=g("po-rn").value.trim().slice(0,500);if(!RCVOK&&!note){X.toast("اكتب الملاحظات");g("po-rn").focus();return}
- const rcv={at,ok:RCVOK,ts:Date.now(),...who()};if(note)rcv.note=note;
- const ATT=PK?PK.imgs().concat(PK.files()):[];
+ const fin=RQI!=="";
+ if(!isOpen(r)||fin!==(r.st==="pre")){X.toast("تغيّرت حالة الأمر منذ فتح النافذة. أغلقها وافتحها من جديد","er");return}
+ if(fin&&JSON.stringify(Array.isArray(r.it)?r.it:[])!==RQI){X.toast("تغيّرت أصناف الأمر منذ فتح النافذة. أغلقها وافتحها من جديد","er");return}
+ const note=g("po-rn").value.trim().slice(0,500),now=Date.now();let patch,T;
+ if(fin){const q=RQ?RQ.read():null;if(RQ&&!q)return;const df=RQ?RQ.sum().n:0;
+  if(!RCVOK&&!note&&!df){X.toast("اكتب الملاحظات");g("po-rn").focus();return}
+  // تاريخ الوصول = تاريخ الاستلام المبدئي (فمدة الوصول لا تتأثر بوقت العدّ)، ووقت التأكيد = ts
+  const rcv={at:N(r.pre&&r.pre.at),ok:RCVOK&&!df,ts:now,...who()};if(note)rcv.note=note;if(q)rcv.q=q;patch={st:"wh",rcv,upd:now};
+  const s=segs({...r,st:"wh",rcv});T=`✅ تأكّد الاستلام في المستودع${s.total!=null?` · مدة الوصول: ${Math.round(s.total)} يوم`:""}`}
+ else{const at=dms(g("po-ra").value);if(!at||at>now+DAY){X.toast("اختر تاريخ الوصول");return}
+  if(at<N(r.dt)){X.toast("التاريخ قبل تاريخ أمر الشراء");return}
+  const pre={at,ts:now,...who()};if(note)pre.note=note;patch={st:"pre",pre,upd:now};T="📥 سُجّل الاستلام المبدئي"}
+ const ATT=PK?PK.imgs().concat(PK.files()):[];if(ATT.length)patch.att=1;
  busy=true;btnBusy('[data-po="rcvsave"]',"⏳ جاري الحفظ...");
- try{await withTimeout(updateDoc(doc(X.db,"po",id),{st:"wh",rcv,upd:Date.now(),...(ATT.length?{att:1}:{})}),15000);
+ try{await withTimeout(updateDoc(doc(X.db,"po",id),patch),15000);
+  if(fin)rqClear(id,X.me.e);
   if(ATT.length){const ex=await loadExtras(X.db,"poatt",id),st=ex.length?Math.max(...ex.map(x=>x.k))+1:2;const bad=await saveExtras(X.db,"poatt",id,ATT,st);await setAc(id,ex.length+ATT.length-bad);if(bad)X.toast(`سُجّل الاستلام، لكن تعذّر رفع ${bad} من الصور`,"er")}
-  busy=false;if(X.ping)X.ping([id]);const s=segs({...r,rcv});X.toast(`✅ استُلم في المستودع${s.total!=null?` · مدة الوصول: ${Math.round(s.total)} يوم`:""}`);closeM()}
+  busy=false;if(X.ping)X.ping([id]);X.toast(T);closeM()}
  catch(x){busy=false;btnBusy('[data-po="rcvsave"]',"");err(x)}
 }
 function cxForm(id){const r=A.get(id);if(!r)return;
@@ -823,22 +845,23 @@ async function poXlsx(id){
  const has=!!catNow();let miss=0;
  const items=r.it.map(x=>{const u=has?catUpcOf(x.c,x.cl,x.z):"";if(!u)miss++;return [u,String(x.c||""),String(x.cl||""),String(x.z||""),N(x.q),catName(x.c)||"",x.k?N(x.k):"",String(x.n||"")]});
  const tot=r.it.reduce((s,x)=>s+N(x.q),0);
- const rows=[["UPC","DESCRIPTION2","ATTRIBUTE","ITEM_SIZE","QTY","Description1","CONTAINER","NOTES"]].concat(items);
- const info=[["البيان","القيمة"],["رقم الأمر",String(r.no||"")],["المورد",String(r.supn||"")],["تاريخ الأمر",dstr(r.dt||r.ts)],["فاتورة المورد (PI)",String(r.ref||"")],["عدد الحاويات",N(r.cn)||1],["نوع الحاوية",String(r.ctype||"")],["ميناء الوصول",String(r.pod||"")],["وصف البضاعة",String(r.desc||"")],["عدد السطور",r.it.length],["إجمالي القطع",tot],["أنشأه",String(r.by&&r.by.n||"")],["سطور بلا UPC",miss],["تاريخ التصدير",today()]];
- const b=xlsxBlob([{name:"Items",rows,w:[17,16,14,11,9,30,11,24]},{name:"PO",rows:info,w:[22,46],rtl:true}]);
+ const rows=[["UPC","DESCRIPTION2","ATTRIBUTE","ITEM_SIZE","QTY","Description1","CONTAINER","NOTES"]].concat(items),Q=rqOf(r),QT=Q?rqSum(r.it,Q):null;
+ if(Q)rows.forEach((x,i)=>{if(!i)x.push("RECEIVED_QTY","DIFF");else x.push(N(Q[i-1]),N(Q[i-1])-N(r.it[i-1].q))});
+ const info=[["البيان","القيمة"],["رقم الأمر",String(r.no||"")],["المورد",String(r.supn||"")],["تاريخ الأمر",dstr(r.dt||r.ts)],["فاتورة المورد (PI)",String(r.ref||"")],["عدد الحاويات",N(r.cn)||1],["نوع الحاوية",String(r.ctype||"")],["ميناء الوصول",String(r.pod||"")],["وصف البضاعة",String(r.desc||"")],["عدد السطور",r.it.length],["إجمالي القطع",tot],...(QT?[["إجمالي المستلم",QT.r],["العجز",QT.s],["الزيادة",QT.x]]:[]),...(hasPre(r)?[["استلام مبدئي",dstr(r.pre.at)]]:[]),...(hasPre(r)&&r.rcv?[["تأكيد الاستلام",dstr(r.rcv.ts)]]:[]),["أنشأه",String(r.by&&r.by.n||"")],["سطور بلا UPC",miss],["تاريخ التصدير",today()]];
+ const b=xlsxBlob([{name:"Items",rows,w:[17,16,14,11,9,30,11,24,14,9]},{name:"PO",rows:info,w:[22,46],rtl:true}]);
  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`${String(r.no||"PO").replace(/[^\w\-]+/g,"_")}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
  X.toast(!has?`⚠️ نُزّل الملف لكن بلا UPC: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)`:miss?`📥 نُزّل الملف · ⚠️ ${miss} من ${r.it.length} سطر بلا UPC (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${r.it.length} سطر · ${tot.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,!has||miss?"er":undefined)}
 // 🔢 (v255) الإجمالي (محمد: «عايزين يظهر الإجمالي في أمر الشراء علشان نعرف العدد»): ملخّص فوق + إجمالي بعد كل كود + سطر الإجمالي آخر الجدول
 const fmt=n=>N(n).toLocaleString("en-US");
 function itSums(L){const by=new Map();L.forEach(x=>{const c=String(x.c||x.n||"—"),o=by.get(c)||{q:0,n:0,cl:new Set()};o.q+=N(x.q);o.n++;if(x.cl)o.cl.add(String(x.cl));by.set(c,o)});return {by,tot:L.reduce((s,x)=>s+N(x.q),0),cl:new Set(L.map(x=>String(x.c||"")+"\u0001"+String(x.cl||""))).size}}
-function showItems(id){const r=A.get(id);if(!r||!Array.isArray(r.it)||!r.it.length)return;const L=r.it,hk=L.some(x=>x.k),hn=L.some(x=>x.n),S=itSums(L),tot=S.tot,nc=4+(hk?1:0)+(hn?1:0);
- let body="";L.forEach((x,i)=>{body+=`<tr><td>${i+1}</td><td><bdi dir="ltr" data-notr>${E(x.c||"")}</bdi></td><td data-notr>${E(x.cl||"")}</td><td><bdi dir="ltr" data-notr>${E(x.z||"")}</bdi></td><td class="n">${fmt(x.q)}</td>${hk?`<td>${x.k?E(x.k):""}</td>`:""}${hn?`<td style="white-space:normal" data-notr>${E(x.n||"")}</td>`:""}</tr>`;
-  const c=String(x.c||x.n||"—"),nx=L[i+1],o=S.by.get(c);if(S.by.size>1&&o&&o.n>1&&(!nx||String(nx.c||nx.n||"—")!==c))body+=`<tr class="po-st"><td></td><td colspan="${nc-2}">إجمالي الكود <bdi dir="ltr" data-notr>${E(c)}</bdi>${o.cl.size>1?` · ${o.cl.size} لون`:""}</td><td class="n">${fmt(o.q)}</td>${hk||hn?`<td colspan="${(hk?1:0)+(hn?1:0)}"></td>`:""}</tr>`});
- body+=`<tr class="po-gt"><td></td><td colspan="${nc-2}">الإجمالي</td><td class="n">${fmt(tot)}</td>${hk||hn?`<td colspan="${(hk?1:0)+(hn?1:0)}"></td>`:""}</tr>`;
+function showItems(id){const r=A.get(id);if(!r||!Array.isArray(r.it)||!r.it.length)return;const L=r.it,hk=L.some(x=>x.k),hn=L.some(x=>x.n),S=itSums(L),tot=S.tot,Q=rqOf(r),QT=Q?rqSum(L,Q):null,df=d=>`<td class="n">${d?`<b class="${d<0?"po-acn":"po-acy"}"><bdi dir="ltr">${d>0?"+":""}${fmt(d)}</bdi></b>`:"0"}</td>`,nc=4+(hk?1:0)+(hn?1:0);
+ let body="";L.forEach((x,i)=>{body+=`<tr><td>${i+1}</td><td><bdi dir="ltr" data-notr>${E(x.c||"")}</bdi></td><td data-notr>${E(x.cl||"")}</td><td><bdi dir="ltr" data-notr>${E(x.z||"")}</bdi></td><td class="n">${fmt(x.q)}</td>${Q?`<td class="n">${fmt(Q[i])}</td>${df(N(Q[i])-N(x.q))}`:""}${hk?`<td>${x.k?E(x.k):""}</td>`:""}${hn?`<td style="white-space:normal" data-notr>${E(x.n||"")}</td>`:""}</tr>`;
+  const c=String(x.c||x.n||"—"),nx=L[i+1],o=S.by.get(c);if(S.by.size>1&&o&&o.n>1&&(!nx||String(nx.c||nx.n||"—")!==c))body+=`<tr class="po-st"><td></td><td colspan="${nc-2}">إجمالي الكود <bdi dir="ltr" data-notr>${E(c)}</bdi>${o.cl.size>1?` · ${o.cl.size} لون`:""}</td><td class="n">${fmt(o.q)}</td>${Q?(t=>`<td class="n">${fmt(t)}</td>${df(t-o.q)}`)(L.reduce((a,y,j)=>a+(String(y.c||y.n||"—")===c?N(Q[j]):0),0)):""}${hk||hn?`<td colspan="${(hk?1:0)+(hn?1:0)}"></td>`:""}</tr>`});
+ body+=`<tr class="po-gt"><td></td><td colspan="${nc-2}">الإجمالي</td><td class="n">${fmt(tot)}</td>${QT?`<td class="n">${fmt(QT.r)}</td>${df(QT.r-QT.o)}`:""}${hk||hn?`<td colspan="${(hk?1:0)+(hn?1:0)}"></td>`:""}</tr>`;
  openM(`<h3>📋 أصناف الأمر</h3><p style="margin:0 0 10px;color:var(--mut)"><bdi dir="ltr">${E(r.no)}</bdi> · 🏭 <bdi data-notr>${E(r.supn)}</bdi></p>
- <div class="po-sum"><div><b>${fmt(tot)}</b><small>إجمالي القطع</small></div><div><b>${S.by.size}</b><small>كود</small></div><div><b>${S.cl}</b><small>لون</small></div><div><b>${L.length}</b><small>سطر</small></div></div>
+ ${Q?rqBox(L,Q):""}<div class="po-sum"><div><b>${fmt(tot)}</b><small>إجمالي القطع</small></div><div><b>${S.by.size}</b><small>كود</small></div><div><b>${S.cl}</b><small>لون</small></div><div><b>${L.length}</b><small>سطر</small></div></div>
  ${S.by.size>1?`<div class="po-bycode">${[...S.by].map(([c,o])=>`<span><bdi dir="ltr" data-notr>${E(c)}</bdi> <b>${fmt(o.q)}</b></span>`).join("")}</div>`:""}
- <div class="po-tw"><table class="po-t" style="min-width:0"><thead><tr><th>#</th><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th>${hk?"<th>الحاوية</th>":""}${hn?"<th>ملاحظات</th>":""}</tr></thead><tbody>${body}</tbody></table></div>
+ <div class="po-tw"><table class="po-t" style="min-width:0"><thead><tr><th>#</th><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th>${Q?"<th>المستلمة</th><th>الفرق</th>":""}${hk?"<th>الحاوية</th>":""}${hn?"<th>ملاحظات</th>":""}</tr></thead><tbody>${body}</tbody></table></div>
  <div class="pq-ft"><button class="pq-b" data-po="xlsx" data-id="${E(r.id)}" type="button">📥 تصدير إكسل (مع UPC)</button><button class="pq-b" data-po="close" type="button">رجوع</button></div>`,"items")}
 document.addEventListener("input",e=>{if(!X)return;const t=e.target;if(!t||!t.closest)return;
  if(t.id==="po-cn"&&g("po-itb")){itRender();return}
