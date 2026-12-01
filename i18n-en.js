@@ -7642,4 +7642,6 @@ export default {
 "✅ طُبّقت على الكل":"✅ Applied to all",
 "طُبّقت على الكل":"Applied to all",
 "لم تُحدَّث القواعد بعد. الصق ملف القواعد الجديد ثم أعد المحاولة":"The rules are not updated yet. Paste the new rules file, then try again",
+"فروع تبيعه وتحتاجه":"Branches that sell it and need it",
+"لا يوجد فرع يبيع هذا الصنف ويحتاجه الآن.":"No branch sells this item and needs it now.",
 };
