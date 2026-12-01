@@ -1,0 +1,321 @@
+// 🏦 التحويلات البنكية (v343، 1 ديسمبر 2026، طلب محمد): مديول مالك النظام (المدير المالي) وحده. لا يراه أحد (ولا الأدمن) إلا من فتحه له مالك النظام بالاسم.
+// من فُتح له يرفع أمر تحويل (مستفيد، آيبان، مبلغ، غرض)، ومالك النظام يعمّد أو يرفض أو يسجّل التحويل. بعد الإرسال لا يتغيّر حرف في البيانات.
+// البيانات btr (الأوامر) وbtx (إيصالات التحويل) وbtacc (من فُتح له)، والقواعد في 002_rules.sql (قسم v343). المنطق الخالص في btcore.js
+import {collection,doc,setDoc,updateDoc,deleteDoc,deleteField,getDocs,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+import {zoomOpen} from "./zoom.js";
+import {printStmt} from "./cust.js";
+import {multiPick,saveExtras,loadAtts,dropExtras,openRef} from "./att.js";
+import {hrCss,hrToast} from "./hr.js";
+import {N,isDate,today,addD,dmy,nrm} from "./hrcore.js";
+import {ST,KIND,CUR,CURS,BANKS,ibanN,ibanF,ibanState,bankOf,num,digits,money,accOf,sums,tafqeet,flags,payees,STEP,undoTo,lastStep,urg} from "./btcore.js";
+const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const g=id=>document.getElementById(id);
+const V$=id=>{const e=g(id);return e?String(e.value||"").trim():""};
+const clean=(s,n)=>String(s||"").replace(/[<>\u0000-\u001f]/g," ").replace(/\s+/g," ").trim().slice(0,n);
+const dtm=t=>{const d=new Date(N(t));return d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"})+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
+const dN=n=>n===1?"منذ يوم":n===2?"منذ يومين":n<=10?"منذ "+n+" أيام":"منذ "+n+" يوماً";
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-N(t))/60000));return m<1?"الآن":m<60?"منذ "+m+" دقيقة":m<1440?"منذ "+Math.round(m/60)+" ساعة":dN(Math.round(m/1440))};
+const NT=v=>`<bdi data-notr>${E(v)}</bdi>`,LT=v=>`<bdi dir="ltr" data-notr>${E(v)}</bdi>`;
+const SV=(p,w)=>`<svg viewBox="0 0 24 24" width="${w||22}" height="${w||22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I_BANK=SV('<path d="M3.5 9.5 12 4l8.5 5.5z"/><path d="M6 12v5M10 12v5M14 12v5M18 12v5M3.5 20h17"/>'),I_GLOBE=SV('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.4 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.4-3.6-8.5s1-5.9 3.6-8.5z"/>'),I_COPY=SV('<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',18),I_CK=SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',20),I_X=SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',20),I_SEND=SV('<path d="M4 12h15M13 6l6 6-6 6"/>',20);
+// زخرفة الأوراق البنكية (خطوط متشابكة) مرسومة حسابياً، بلا صورة
+const GUIL=(()=>{let p="";for(let k=0;k<9;k++){let d="";for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=70+k*5+16*Math.sin(a*6+k*.35);d+=(i?"L":"M")+(120+r*Math.cos(a)).toFixed(1)+" "+(120+r*Math.sin(a)).toFixed(1)}p+=`<path d="${d}Z"/>`}return `<svg class="bnk-gu" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width=".7" aria-hidden="true">${p}</svg>`})();
+let X=null,UN=[],UA=null,DM=new Map(),LV="",RDY=false,UI=null,DET="",FD=null,BUSY=false,DIRTY=false,MP=null,ATT=new Map(),WANT="",ACC=null,PPL=null,AQ="",ACT="";
+const UI0=()=>({tab:"wait",q:"",by:"",n:40,acc:false});UI=UI0();
+const co=()=>!!(X&&X.co),all=()=>LV==="own"||LV==="all",L$=()=>[...DM.values()];
+const who=()=>({e:X.me.e,n:clean(X.me.n||X.me.e.split("@")[0],60)});
+const pg=id=>{try{if(X.ping)X.ping(id)}catch(e){}};
+const KEY=e=>"tz_bt_"+e;
+// هل يظهر القسم لهذا الحساب؟ (تلميح محفوظ حتى تصل القاعدة؛ الحماية في القواعد لا هنا)
+export const btOn=()=>!!X&&(co()||!!LV);
+export const btCount=()=>co()?L$().filter(d=>d.st==="wait").length:0;
+export const btPaid=()=>co()?L$().filter(d=>d.st==="ok").length:0;
+const CSS=`
+.bnk{--pt:#0f3f43;--pt2:#17585c;--bz:#cfa85a;--pi:#0f5357;--pis:#e2eeec;--gg:#3f7347;--ggs:#e3efdf;--aa:#9a6312;--aas:#fbeed6;--rr:#a93a2f;--rrs:#fbe2de}
+:where([data-theme=dark]) .bnk{--pt:#0e3235;--pt2:#154649;--pi:#86c8c1;--pis:#1b3233;--gg:#9cc394;--ggs:#22331f;--aa:#e2b163;--aas:#382a15;--rr:#ee8b7f;--rrs:#3b1f1c}
+.bnk *{box-sizing:border-box}
+.bnk-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--pt),var(--pt2));color:#f4efe4;border-radius:22px;padding:24px 26px;margin:0 0 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
+.bnk-hero::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:linear-gradient(90deg,transparent,var(--bz),transparent)}
+.bnk-gu{position:absolute;width:420px;height:420px;inset-inline-end:-90px;top:-130px;color:var(--bz);opacity:.26;pointer-events:none}
+.bnk-hero>div{position:relative;min-width:0}.bnk-hero small{display:block;font-size:14.5px;color:#cfe0db}.bnk-bal{font-size:40px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.5px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.bnk-bal i{font-style:normal;font-size:16px;font-weight:600;color:var(--bz);letter-spacing:0}
+.bnk-hero p{margin:6px 0 0;font-size:14.5px;color:#cfe0db}.bnk-hero p b{color:#fff;font-variant-numeric:tabular-nums}
+.bnk-b{font:inherit;font-weight:700;font-size:15.5px;border-radius:13px;min-height:48px;padding:10px 20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.bnk-b:hover{border-color:var(--pi)}.bnk-b:focus-visible,.bnk-row:focus-visible,.bnk-seg button:focus-visible,.bnk-cp:focus-visible{outline:3px solid var(--ring);outline-offset:1px}.bnk-b:disabled{opacity:.5;cursor:default}
+.bnk-b.p{background:var(--pt2);border-color:var(--pt2);color:#fff}.bnk-b.gd{background:var(--bz);border-color:var(--bz);color:#1e1a10}.bnk-b.ok{background:#2f6b3a;border-color:#2f6b3a;color:#fff}.bnk-b.no{color:var(--rr);border-color:color-mix(in srgb,var(--rr) 45%,transparent)}.bnk-b.sm{min-height:40px;font-size:14px;padding:6px 14px}.bnk-b.gw{flex:1;min-width:150px}
+.bnk-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:0 0 14px}
+.bnk-seg button{font:inherit;color:inherit;text-align:start;background:none;border:0;border-inline-end:1px solid var(--line);padding:13px 16px;cursor:pointer;position:relative;min-width:0}.bnk-seg button:last-child{border-inline-end:0}.bnk-seg button:hover{background:var(--soft)}
+.bnk-seg small{display:flex;gap:7px;align-items:center;font-size:14px;color:var(--mut)}.bnk-seg small::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}.bnk-seg b{display:block;font-size:24px;line-height:1.3;font-variant-numeric:tabular-nums}.bnk-seg em{display:block;font-style:normal;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;line-height:1.5}
+.bnk-seg .on{background:color-mix(in srgb,var(--c) 10%,transparent)}.bnk-seg .on::after{content:"";position:absolute;inset-inline:0;bottom:0;height:3px;background:var(--c)}.bnk-seg .on small{color:var(--ink);font-weight:700}
+.bnk-wait{--c:var(--aa);--cs:var(--aas)}.bnk-ok{--c:var(--pi);--cs:var(--pis)}.bnk-paid{--c:var(--gg);--cs:var(--ggs)}.bnk-no{--c:var(--rr);--cs:var(--rrs)}.bnk-x{--c:var(--mut);--cs:var(--soft)}
+.bnk-f{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}.bnk-f input{flex:1;min-width:200px}.bnk-f input,.bnk-f select,.bnk-fm input,.bnk-fm select,.bnk-fm textarea{font:inherit;color:var(--ink);background:var(--field);border:1.5px solid transparent;border-radius:12px;padding:10px 13px;min-height:46px;max-width:100%}.bnk-f input:focus,.bnk-f select:focus,.bnk-fm input:focus,.bnk-fm select:focus,.bnk-fm textarea:focus{outline:0;border-color:var(--pi);box-shadow:0 0 0 3px var(--ring)}
+.bnk-ls{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.bnk-row{font:inherit;color:inherit;text-align:start;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 18px;cursor:pointer;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 14px;align-items:center;position:relative}.bnk-row:last-child{border-bottom:0}.bnk-row:hover{background:var(--soft)}.bnk-row::before{content:"";position:absolute;inset-block:12px;inset-inline-start:0;width:3px;border-radius:3px;background:var(--c)}
+.bnk-row>i{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--cs);color:var(--c)}.bnk-row>div{min-width:0}.bnk-row .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bnk-row .h b{font-size:16.5px;overflow-wrap:anywhere}.bnk-row p{margin:1px 0 0;font-size:14px;color:var(--mut);line-height:1.65;overflow-wrap:anywhere}
+.bnk-am{text-align:end}.bnk-am b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap}.bnk-am b small{font-size:13px;font-weight:600;color:var(--mut)}
+.bnk-p{display:inline-flex;align-items:center;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--cs);color:var(--c)}.bnk-p.u{--c:var(--rr);--cs:var(--rrs)}
+.bnk-e{padding:44px 20px;text-align:center;color:var(--mut);line-height:1.9}.bnk-e i{display:inline-grid;place-items:center;width:62px;height:62px;border-radius:20px;background:var(--pis);color:var(--pi);margin-bottom:8px}.bnk-e b{display:block;color:var(--ink);font-size:17px}
+#btm.hrs-mo>div{width:min(720px,100%);overflow:clip}
+.bnk-mh{position:sticky;top:-20px;z-index:4;background:linear-gradient(120deg,var(--pt),var(--pt2));color:#f4efe4;padding:18px 22px;display:flex;gap:14px;align-items:center;border-radius:22px 22px 0 0;overflow:hidden;border-bottom:3px solid var(--bz)}.bnk-mh .bnk-gu{width:230px;height:230px;top:-70px;inset-inline-end:20px}.bnk-mh>div{flex:1;min-width:0;position:relative}.bnk-mh h3{margin:0;font-size:19px;line-height:1.4}.bnk-mh small{font-size:14px;color:#cfe0db}.bnk-cl{position:relative;flex:none;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:19px;cursor:pointer;line-height:1}.bnk-cl:focus-visible{outline:3px solid var(--bz)}
+.bnk-mb{padding:20px 22px 24px}
+.bnk-slip{position:relative;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+.bnk-top{padding:20px 20px 18px;position:relative;border-bottom:2px dashed var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px}.bnk-top::before,.bnk-top::after{content:"";position:absolute;bottom:-9px;width:16px;height:16px;border-radius:50%;background:var(--card);border:1px solid var(--line)}.bnk-top::before{inset-inline-start:-9px}.bnk-top::after{inset-inline-end:-9px}
+.bnk-top small{font-size:14px;color:var(--mut)}.bnk-top .a{font-size:34px;font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:-.4px}.bnk-top .a i{font-style:normal;font-size:16px;font-weight:600;color:var(--mut);letter-spacing:0}.bnk-top .w{grid-column:1/-1;font-size:15px;line-height:1.8;color:var(--mut)}
+.bnk-st{align-self:center;justify-self:end;border:3px solid var(--c);color:var(--c);border-radius:14px;padding:7px 16px;font-size:18px;font-weight:800;transform:rotate(-7deg);text-align:center;line-height:1.35;opacity:.92}.bnk-st small{display:block;font-size:12px;font-weight:600;color:var(--c)}.bnk-st.wt{transform:none;border-width:1.5px;border-style:dashed;font-size:15px}
+.bnk-to{padding:18px 20px;border-bottom:1px solid var(--line)}.bnk-to small{font-size:14px;color:var(--mut)}.bnk-to h4{margin:0;font-size:20px;line-height:1.5;overflow-wrap:anywhere}.bnk-ib{display:flex;gap:10px;align-items:center;margin-top:12px;background:var(--pis);border-radius:14px;padding:9px 14px}.bnk-ib>div{flex:1;min-width:0}.bnk-ib bdi{display:inline-block;max-width:100%;font-size:18.5px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.4px;overflow-wrap:anywhere;line-height:1.6;text-align:start}
+.bnk-cp{flex:none;font:inherit;font-size:14px;font-weight:700;border:0;background:var(--card);color:var(--pi);border-radius:11px;min-height:42px;padding:0 13px;cursor:pointer;display:inline-flex;gap:7px;align-items:center}
+.bnk-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));overflow:hidden}.bnk-dl>div{padding:11px 20px;min-width:0;box-shadow:0 0 0 .5px var(--line)}.bnk-dl small{display:block;font-size:13.5px;color:var(--mut)}.bnk-dl b{font-size:15.5px;overflow-wrap:anywhere;line-height:1.6}.bnk-dl .hw{grid-column:1/-1}.bnk-dl .hw b{font-weight:500;line-height:1.8}
+.bnk-fl{display:grid;gap:8px;margin:14px 0 0}.bnk-fl>div{display:flex;gap:10px;align-items:flex-start;border-radius:13px;padding:10px 14px;font-size:15px;line-height:1.7;background:var(--cs);color:var(--ink)}.bnk-fl svg{flex:none;margin-top:4px;color:var(--c)}.bnk-fl button{font:inherit;font-weight:700;color:var(--c);background:none;border:0;padding:0 4px;text-decoration:underline;cursor:pointer;min-height:28px}
+.bnk-h{font-size:16px;font-weight:800;margin:22px 0 10px}
+.bnk-tl{list-style:none;margin:0;padding:0}.bnk-tl li{display:flex;gap:12px;padding:0 0 14px;position:relative;font-size:15px;line-height:1.6}.bnk-tl li::before{content:"";position:absolute;inset-inline-start:6px;top:18px;bottom:-4px;width:2px;background:var(--line)}.bnk-tl li:last-child::before{content:none}.bnk-tl i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--c);margin-top:6px;position:relative}.bnk-tl small{display:block;font-size:13.5px;color:var(--mut)}.bnk-tl q{display:block;quotes:none;background:var(--soft);border-radius:10px;padding:6px 12px;margin-top:4px;overflow-wrap:anywhere}
+.bnk-bar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0}.bnk-ask{border:1.5px solid var(--c);border-radius:18px;padding:16px;margin:18px 0 0}.bnk-ask h4{margin:0 0 10px;font-size:17px}.bnk-ask p{margin:0 0 10px;font-size:15px;line-height:1.8}
+.bnk-fm label.hl{display:block;font-size:14.5px;color:var(--mut);margin:16px 0 6px}#bnk-s1>label.hl:first-child{margin-top:0}.bnk-ask label.hl{margin-top:8px}.bnk-fm input:not([type=radio]):not([type=checkbox]),.bnk-fm select,.bnk-fm textarea{width:100%}.bnk-fm textarea{min-height:74px;resize:vertical}.bnk-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}.bnk-ga{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:0 10px}
+.bnk-sg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.bnk-sg label{display:flex;gap:11px;align-items:center;border:1.5px solid var(--line);border-radius:15px;padding:11px 14px;cursor:pointer;min-height:58px}.bnk-sg svg{flex:none;color:var(--pi)}.bnk-sg b{display:block;font-size:15.5px;line-height:1.4}.bnk-sg small{font-size:13.5px;color:var(--mut);line-height:1.4;display:block}.bnk-sg input{position:absolute;opacity:0;width:1px;height:1px}.bnk-sg label:has(:checked){border-color:var(--pi);background:var(--pis)}.bnk-sg label:has(:focus-visible){box-shadow:0 0 0 3px var(--ring)}
+.bnk-ii{position:relative}.bnk-fm .bnk-ii input{direction:ltr;text-align:start;font-size:19px;font-weight:700;letter-spacing:.6px;font-variant-numeric:tabular-nums;padding-inline-start:13px;min-height:54px}.bnk-ii.ok input{border-color:var(--gg)!important}.bnk-ii.bad input{border-color:var(--rr)!important}.bnk-hint{font-size:14.5px;margin:6px 2px 0;min-height:24px;color:var(--mut);line-height:1.6}.bnk-hint.ok{color:var(--gg);font-weight:700}.bnk-hint.bad{color:var(--rr);font-weight:700}
+.bnk-fm select.cu{min-height:60px}.bnk-fm input.am{min-height:60px!important;font-size:24px!important;font-weight:800;direction:ltr;text-align:start;font-variant-numeric:tabular-nums}
+.bnk-pk{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px;scrollbar-width:none}.bnk-pk::-webkit-scrollbar{display:none}.bnk-pk button{flex:none;max-width:210px;font:inherit;text-align:start;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;padding:8px 13px;cursor:pointer;min-height:54px}.bnk-pk button:hover{border-color:var(--pi)}.bnk-pk b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bnk-pk small{font-size:13px;color:var(--mut)}
+.bnk-ur{display:flex;gap:10px;align-items:center;min-height:46px;cursor:pointer;font-size:15.5px}.bnk-ur input{width:21px;height:21px;min-height:0!important;accent-color:var(--rr)}
+.bnk-ac{display:flex;gap:12px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}.bnk-ac:last-child{border-bottom:0}.bnk-ac>div:first-child{flex:1;min-width:180px}.bnk-ac b{display:block;font-size:16px;line-height:1.5}.bnk-ac small{font-size:13.5px;color:var(--mut);overflow-wrap:anywhere}.bnk-a3{display:inline-grid;grid-auto-flow:column;border:1.5px solid var(--line);border-radius:13px;overflow:hidden}.bnk-a3 button{font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:var(--mut);padding:0 14px;min-height:44px;cursor:pointer;border-inline-end:1px solid var(--line)}.bnk-a3 button:last-child{border-inline-end:0}.bnk-a3 .on{background:var(--pis);color:var(--pi)}.bnk-a3 .on.z{background:var(--soft);color:var(--ink)}.bnk-a3 button:focus-visible{outline:3px solid var(--ring);outline-offset:-3px}
+.bnk-note{background:var(--pis);border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.8;margin:0 0 14px}
+.bnk-back{display:inline-flex;gap:8px;align-items:center;margin:0 0 12px}
+@media (prefers-reduced-motion:no-preference){.bnk-st.pop{animation:bnk-stamp .42s cubic-bezier(.2,1.5,.4,1) both}@keyframes bnk-stamp{from{opacity:0;transform:rotate(9deg) scale(2.1)}}}
+@media (max-width:720px){.bnk-hero{grid-template-columns:minmax(0,1fr);padding:20px}.bnk-hero .bnk-b{width:100%}.bnk-bal{font-size:32px}.bnk-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.bnk-seg button:nth-child(2){border-inline-end:0}.bnk-seg button:nth-child(-n+2){border-bottom:1px solid var(--line)}
+ .bnk-row{grid-template-columns:44px minmax(0,1fr);padding:14px 16px}.bnk-row>i{width:44px;height:44px;align-self:start}.bnk-am{grid-column:2;text-align:start;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bnk-am b{font-size:19px}.bnk-f select{flex:1 1 45%}
+ .bnk-mh{top:0;border-radius:0;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top,0px))}.bnk-mb{padding:16px 16px calc(28px + env(safe-area-inset-bottom,0px))}.bnk-g2{grid-template-columns:minmax(0,1fr)}.bnk-ga{grid-template-columns:minmax(0,1fr) 128px}.bnk-top{padding:18px 16px}.bnk-top .a{font-size:28px}.bnk-to{padding:16px}.bnk-dl>div{padding:10px 16px}.bnk-dl{grid-template-columns:repeat(2,minmax(0,1fr))}.bnk-ib{flex-wrap:wrap;padding:12px 14px}.bnk-ib>div{flex:1 0 100%}.bnk-ib bdi{font-size:16.5px;letter-spacing:0}.bnk-ib .bnk-cp{flex:1;justify-content:center}.bnk-pri{position:sticky;bottom:0;z-index:3;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-bottom:0;border-top:1px solid var(--line);flex-wrap:nowrap}.bnk-pri .bnk-b{min-width:0!important;padding:8px 10px;font-size:14.5px;gap:6px;white-space:nowrap;flex:1 1 auto}.bnk-bar .bnk-b{flex:1;min-width:130px}.bnk-a3{width:100%;grid-auto-columns:minmax(0,1fr)}.bnk-a3 button{padding:4px 6px}}
+@media (max-width:400px){.bnk-sg{grid-template-columns:minmax(0,1fr)}.bnk-st{font-size:15px;padding:5px 11px}}
+`;
+const css=()=>{hrCss();if(!g("bnk-css")){const s=document.createElement("style");s.id="bnk-css";s.textContent=CSS;document.head.appendChild(s)}};
+// ctx: {db,toast,co,me:{e,n},rootEmail,rootName,logo,ping,redraw,active,badge,go}
+export function initBt(ctx){
+ stopBt();X=Object.assign({},ctx,{toast:hrToast(ctx.toast,"btm")});css();
+ document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput);document.addEventListener("keydown",onKey,true);
+ if(co()){LV="own";listen();return}
+ try{const c=localStorage.getItem(KEY(X.me.e));if(c==="me"||c==="all")LV=c}catch(e){}
+ UA=onSnapshot(doc(X.db,"btacc",X.me.e),s=>{const v=s.exists()?s.data().lv:"",n=v==="me"||v==="all"?v:"";setLv(n)},()=>setLv(""));
+ if(LV)listen();
+}
+function setLv(n){
+ if(!X)return;try{if(n)localStorage.setItem(KEY(X.me.e),n);else localStorage.removeItem(KEY(X.me.e))}catch(e){}
+ if(n===LV){if(n&&!UN.length)listen();return}
+ LV=n;UN.forEach(f=>{try{f()}catch(e){}});UN=[];DM=new Map();RDY=false;
+ if(n){listen();if(WANT&&X.go)X.go()}else{const m=g("btm");if(m&&m.classList.contains("on"))closeM();WANT=""}
+ if(X.badge)X.badge();if(X.redraw)X.redraw()}
+function listen(){
+ const c=collection(X.db,"btr"),q=LV==="me"?query(c,where("by.e","==",X.me.e)):query(c,where("ts",">=",Date.now()-550*864e5));
+ UN.push(onSnapshot(q,s=>{const was=RDY,seen=DM;RDY=true;DM=new Map();s.docs.forEach(d=>DM.set(d.id,Object.assign({id:d.id},d.data())));
+  if(was&&co()){const nw=L$().filter(d=>d.st==="wait"&&!seen.has(d.id)&&d.by&&d.by.e!==X.me.e);if(nw.length)X.toast("🏦 طلب تحويل بنكي جديد بانتظار تعميدك")}
+  if(WANT&&DM.has(WANT)){const id=WANT;WANT="";openDet(id)}
+  live()},()=>{RDY=true;paint()}));
+}
+export function stopBt(){
+ UN.forEach(f=>{try{f()}catch(e){}});UN=[];if(UA)try{UA()}catch(e){}UA=null;DM=new Map();LV="";RDY=false;UI=UI0();DET="";FD=null;BUSY=false;DIRTY=false;MP=null;ATT=new Map();WANT="";ACC=null;PPL=null;AQ="";ACT="";
+ document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);document.removeEventListener("input",onInput);document.removeEventListener("keydown",onKey,true);
+ const m=g("btm");if(m)m.remove();X=null}
+function live(){paint();if(X&&X.badge)X.badge();if(DET&&!DIRTY&&!BUSY)paintDet()}
+function paint(){if(X&&X.redraw&&X.active&&X.active())X.redraw()}
+const stT=d=>ST[d.st]||"";
+const pill=d=>`<span class="bnk-p bnk-${E(d.st)}">${stT(d)}</span>`;
+const inTab=t=>L$().filter(d=>t==="no"?d.st==="no"||d.st==="x":d.st===t);
+const hit=d=>(!UI.by||(d.by&&d.by.e)===UI.by)&&(!UI.q||nrm([d.bn,d.bk,d.why,d.ref,d.no,d.by&&d.by.n,d.amt,money(d.amt),accOf(d),d.pd&&d.pd.ref].join(" ")).indexOf(nrm(digits(UI.q)))>=0||accOf(d).indexOf(ibanN(UI.q)||"\u0000")>=0);
+const rank=d=>d.due&&d.due<today()?0:d.pri===1?1:d.due===today()?2:3;
+const order=(L,t)=>L.sort(t==="wait"||t==="ok"?(a,b)=>rank(a)-rank(b)||N(a.ts)-N(b.ts):(a,b)=>N(b.upd)-N(a.upd));
+const rowH=d=>{const u=urg(d,today()),a=accOf(d);return `<button type="button" class="bnk-row bnk-${E(d.st)}" data-bt="open" data-i="${E(d.id)}"><i>${d.z==="i"?I_GLOBE:I_BANK}</i><div><div class="h"><b data-notr>${E(d.bn)}</b>${u?`<span class="bnk-p u">${u}</span>`:""}</div><p><bdi data-notr>${E(d.bk)}</bdi> · ${LT("•••• "+a.slice(-4))} · <bdi data-notr>${E(d.why)}</bdi></p><p>${all()?`<bdi data-notr>${E(d.by&&d.by.n||"")}</bdi> · `:""}<span>${ago(d.ts)}</span>${d.due?` · <span>مطلوب</span> ${LT(dmy(d.due))}`:""}</p></div><div class="bnk-am"><b>${LT(money(d.amt))} <small data-notr>${E(d.cur)}</small></b>${pill(d)}</div></button>`};
+const sumTxt=L=>sums(L).map(s=>LT(money(s[1])+" "+s[0])).join(" · ");
+export function btView(){
+ if(!btOn())return "";
+ if(UI.acc&&co())return accView();
+ const W=inTab("wait"),S=sums(W),m0=today().slice(0,7),TB=[["wait","بانتظار التعميد"],["ok","معمّد لم يُحوَّل"],["paid","تم التحويل"],["no","مرفوض ومسحوب"]];
+ const main=S[0]||["SAR",0],L=order(inTab(UI.tab).filter(hit),UI.tab),pm=inTab("paid").filter(d=>d.pd&&String(d.pd.dt).slice(0,7)===m0);
+ const bys=new Map();L$().forEach(d=>{if(d.by)bys.set(d.by.e,d.by.n)});
+ const et=UI.q||UI.by?["لا نتائج","غيّر البحث أو اختر شخصاً آخر."]:UI.tab==="wait"?["لا طلبات بانتظار التعميد",co()?"أي طلب جديد يظهر هنا ويصلك به إشعار.":"ارفع أمر تحويل، ويصل لمالك النظام فوراً."]:UI.tab==="ok"?["لا طلبات معمّدة بانتظار التحويل","الطلب المعمّد يبقى هنا حتى يُسجَّل تحويله."]:UI.tab==="paid"?["لا تحويلات مسجّلة بعد","كل تحويل منفّذ يظهر هنا بتاريخه وإيصاله."]:["لا طلبات مرفوضة","المرفوض والمسحوب يبقيان هنا بسببهما."];
+ return `<div class="bnk"><section class="bnk-hero">${GUIL}<div><small>${co()?"بانتظار تعميدك":all()?"بانتظار التعميد":"طلباتك بانتظار التعميد"}</small><div class="bnk-bal"><span data-notr>${money(main[1])}</span><i data-notr>${main[0]}</i></div>${S.length>1?`<p>${S.slice(1).map(s=>`<b>${LT(money(s[1])+" "+s[0])}</b>`).join(" · ")}</p>`:""}<p><span>عدد الطلبات</span> <b data-notr>${W.length}</b>${pm.length?` · <span>حُوِّل هذا الشهر</span> <b>${sumTxt(pm)}</b>`:""}</p></div><div><button type="button" class="bnk-b gd" data-bt="new">${I_SEND}<span>أمر تحويل جديد</span></button></div></section>
+ <div class="bnk-seg" role="tablist">${TB.map(t=>{const A=inTab(t[0]);return `<button type="button" role="tab" aria-selected="${UI.tab===t[0]}" class="bnk-${t[0]}${UI.tab===t[0]?" on":""}" data-bt="tab" data-v="${t[0]}"><small>${t[1]}</small><b data-notr>${A.length}</b><em>${t[0]==="no"?"":sumTxt(A)||"—"}</em></button>`}).join("")}</div>
+ <div class="bnk-f"><input id="bnk-q" type="search" value="${E(UI.q)}" placeholder="ابحث بالمستفيد أو الآيبان أو المبلغ أو الغرض" aria-label="بحث" autocomplete="off">${all()&&bys.size>1?`<select id="bnk-by" aria-label="مقدّم الطلب"><option value="">كل مقدّمي الطلبات</option>${[...bys].map(b=>`<option data-notr value="${E(b[0])}"${UI.by===b[0]?" selected":""}>${E(b[1])}</option>`).join("")}</select>`:""}<button type="button" class="bnk-b sm" data-bt="csv">⬇️ إكسل</button><button type="button" class="bnk-b sm" data-bt="plist">🖨 طباعة الكشف</button>${co()?`<button type="button" class="bnk-b sm" data-bt="acc">🔑 من يرى المديول</button>`:""}</div>
+ <div class="bnk-ls">${!RDY?`<div class="bnk-e">جارٍ التحميل…</div>`:L.length?L.slice(0,UI.n).map(rowH).join(""):`<div class="bnk-e"><i>${I_BANK}</i><b>${et[0]}</b>${et[1]}</div>`}</div>${L.length>UI.n?`<p style="text-align:center"><button type="button" class="bnk-b sm" data-bt="more">عرض المزيد</button></p>`:""}</div>`;
+}
+// ---------- من يرى المديول (مالك النظام فقط) ----------
+async function loadAcc(){
+ try{const [a,p]=await Promise.all([getDocs(collection(X.db,"btacc")),getDocs(collection(X.db,"staff"))]);ACC=new Map();a.docs.forEach(d=>ACC.set(d.id,d.data()));
+  PPL=p.docs.map(d=>Object.assign({e:d.id},d.data())).filter(s=>s.enabled===true&&s.co!==true&&!/@tasooma\.app$/.test(s.e)).map(s=>({e:s.e,n:s.name||s.e,t:s.admin===true?"مدير":s.v===true?"متابع":"موظف"}));
+  PPL.sort((x,y)=>String(x.n).localeCompare(String(y.n),"ar"));if(X.rootEmail&&X.rootEmail!==X.me.e)PPL.unshift({e:X.rootEmail,n:X.rootName||"الأدمن",t:"الأدمن"})}
+ catch(e){ACC=new Map();PPL=[];fail(e)}
+ paint()}
+function accView(){
+ const lv=e=>{const a=ACC&&ACC.get(e);return a?a.lv:""},on=(PPL||[]).filter(p=>lv(p.e)).length,L=(PPL||[]).filter(p=>!AQ||nrm(p.n+" "+p.e).indexOf(nrm(AQ))>=0).sort((a,b)=>(lv(b.e)?1:0)-(lv(a.e)?1:0));
+ const B=(p,v,t)=>`<button type="button" class="${lv(p.e)===v?"on":""}${v?"":" z"}" data-bt="lv" data-e="${E(p.e)}" data-v="${v}" aria-pressed="${lv(p.e)===v}">${t}</button>`;
+ return `<div class="bnk"><button type="button" class="bnk-b sm bnk-back" data-bt="accx">رجوع إلى التحويلات</button><section class="bnk-hero">${GUIL}<div><small>عدد من فُتح لهم المديول</small><div class="bnk-bal"><span data-notr>${ACC?on:"…"}</span></div><p>المديول مخفي عن الجميع، ومنهم الأدمن، حتى تفتحه لهم بنفسك. التعميد والرفض والتحويل لك وحدك دائماً.</p></div></section>
+ <div class="bnk-note"><b>يرفع طلباته</b>: يرفع أمر تحويل ويتابع طلباته هو فقط. <b>يرى الكل</b>: يرفع ويرى كل الطلبات والآيبانات بلا تعميد.</div>
+ <div class="bnk-f"><input id="bnk-aq" type="search" value="${E(AQ)}" placeholder="ابحث بالاسم" aria-label="بحث" autocomplete="off"></div>
+ <div class="bnk-ls">${!PPL?`<div class="bnk-e">جارٍ التحميل…</div>`:L.length?L.map(p=>`<div class="bnk-ac"><div><b data-notr>${E(p.n)}</b><small><span>${p.t}</span> · <span data-notr>${E(p.e)}</span></small></div><div class="bnk-a3" role="group" aria-label="${E(p.n)}">${B(p,"","لا يظهر")}${B(p,"me","يرفع طلباته")}${B(p,"all","يرى الكل")}</div></div>`).join(""):`<div class="bnk-e"><b>لا نتائج</b></div>`}</div></div>`}
+// ---------- النافذة ----------
+function modal(h){let m=g("btm");if(!m){m=document.createElement("div");m.id="btm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");document.body.appendChild(m)}m.className="hrs bnk hrs-mo on";m.innerHTML=`<div>${h}</div>`;m.scrollTop=0}
+function closeM(){const m=g("btm");if(m){m.className="hrs bnk hrs-mo";m.innerHTML=""}DET="";FD=null;MP=null;BUSY=false;DIRTY=false;ACT=""}
+const head=(t,s)=>`<div class="bnk-mh">${GUIL}<div><h3>${t}</h3><small>${s}</small></div><button type="button" class="bnk-cl" data-bt="mx" data-close aria-label="إغلاق">✕</button></div>`;
+function onKey(e){if(e.key!=="Escape"||!X)return;const m=g("btm"),z=g("zbx");if(z&&z.classList.contains("on"))return;if(m&&m.classList.contains("on")&&!DIRTY&&!FD)closeM()}
+async function fail(e){const w=await failReason(e);if(X)X.toast(w==="denied"?"غير مسموح. ربما تغيّرت حالة الطلب أو سُحب الإذن، أو لم تُحدَّث القواعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}
+async function run(t,fn,msg){if(BUSY)return false;BUSY=true;if(t)t.disabled=true;try{await fn();BUSY=false;if(msg)X.toast(msg);return true}catch(x){fail(x)}BUSY=false;if(t)t.disabled=false;return false}
+// ---------- تفاصيل الأمر ----------
+export function btOpen(id){WANT=id;if(X&&DM.has(id)){WANT="";openDet(id)}}
+function openDet(id){if(DIRTY&&FD&&!confirm("إغلاق؟ لن يُحفظ ما كتبته."))return;DET=id;DIRTY=false;FD=null;MP=null;ACT="";modal(`<div id="btm-t"></div>`);paintDet();
+ const ld=(c,k)=>{if(!ATT.has(k))loadAtts(X.db,c,id,"x").catch(()=>[]).then(L=>{ATT.set(k,L);if(DET===id&&!DIRTY)paintDet()})};ld("btr","a"+id);ld("btx","r"+id)}
+const attH=(k,t)=>{const L=ATT.get(k);return L&&L.length?`<div class="bnk-h">${t}</div><div class="hrs-at">${L.map((x,i)=>`<span><button type="button" class="v${x.file||x.pdf?" pf":""}" data-bt="att" data-k="${E(k)}" data-n="${i}">${x.file||x.pdf?`📄 <span data-notr>${E(x.nm||"ملف")}</span>`:`<img src="${E(x.src)}" alt="مرفق ${i+1}">`}</button></span>`).join("")}</div>`:""};
+const FLT={dup:x=>`<span>طلب مشابه لنفس الحساب وبنفس المبلغ خلال 30 يوماً:</span> <button type="button" data-bt="open" data-i="${E(x.x.id)}" data-notr>${E(x.x.no)}</button>`,name:x=>`<span>هذا الحساب مسجّل من قبل باسم آخر:</span> <b data-notr>${E(x.x.bn)}</b>`,acc:x=>`<span>هذا المستفيد كان له حساب مختلف:</span> ${LT("•••• "+accOf(x.x).slice(-4))} <button type="button" data-bt="open" data-i="${E(x.x.id)}" data-notr>${E(x.x.no)}</button>`,new:()=>`<span>أول تحويل لهذا الحساب. تأكد من الآيبان مع المستفيد.</span>`,known:x=>`<span>حساب معروف. عدد التحويلات السابقة إليه:</span> <b data-notr>${x.n}</b>`};
+const flH=(d,nw)=>`<div class="bnk-fl">${flags(d,L$()).filter(f=>!nw||f.lv>1).map(f=>`<div class="bnk-${f.lv===2?"no":f.lv===1?"wait":"paid"}">${f.lv?SV('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.4v.1"/>',18):SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',18)}<div>${FLT[f.k](f)}</div></div>`).join("")}</div>`;
+const cell=(t,v,w)=>v?`<div${w?' class="hw"':""}><small>${t}</small><b>${v}</b></div>`:"";
+const copyB=(v,l)=>`<button type="button" class="bnk-cp" data-bt="cp" data-c="${E(v)}" aria-label="${l}">${I_COPY}<span>نسخ</span></button>`;
+function stamp(d,pop){const s=d.st==="paid"?lastStep(d,"paid"):d.st==="ok"?lastStep(d,"ok"):d.st==="no"?lastStep(d,"no"):d.st==="x"?lastStep(d,"x"):null;
+ return `<div class="bnk-st bnk-${E(d.st)}${d.st==="wait"?" wt":""}${pop?" pop":""}">${stT(d)}${s?`<small data-notr>${E(dmy(new Date(N(s.at)).toLocaleDateString("en-CA")))}</small>`:""}</div>`}
+const slip=(d,pop,draft)=>`<div class="bnk-slip"><div class="bnk-top"><div><small>المبلغ</small><div class="a"><span data-notr>${money(d.amt)}</span> <i data-notr>${E(d.cur)}</i></div></div>${draft?"":stamp(d,pop)}<div class="w" data-notr>${E(tafqeet(d.amt,d.cur))}</div></div>
+ <div class="bnk-to"><small>إلى المستفيد</small><h4 data-notr>${E(d.bn)}</h4><div class="bnk-ib"><div><small><span data-notr>${E(d.bk)}</span>${d.cty?` · <span data-notr>${E(d.cty)}</span>`:""} · <span>${d.iban?"الآيبان":"رقم الحساب"}</span></small><div>${LT(d.iban?ibanF(d.iban):d.acc)}</div></div>${draft?"":copyB(accOf(d),"نسخ رقم الحساب")}</div></div>
+ <div class="bnk-dl">${cell("الغرض من التحويل",NT(d.why),1)}${cell("نوع الجهة",KIND[d.k]||"")}${cell("نوع التحويل",d.z==="i"?"دولي":"محلي")}${cell("سويفت",d.sw?LT(d.sw):"")}${cell("رقم الفاتورة أو المرجع",d.ref?NT(d.ref):"")}${cell("مطلوب قبل",d.due?LT(dmy(d.due)):"")}${draft?cell("الأولوية",d.pri===1?"عاجل":""):cell("مقدّم الطلب",`${NT(d.by&&d.by.n||"")}`)+cell("وقت الطلب",LT(dtm(d.ts)))}${d.pd?cell("تاريخ التحويل",LT(dmy(d.pd.dt)))+cell("مرجع البنك",d.pd.ref?LT(d.pd.ref):""):""}</div></div>`;
+const TLC={new:"wait",ok:"ok",paid:"paid",no:"no",x:"x",un:"x"};
+let POP="";
+function paintDet(){
+ const b=g("btm-t"),d=DM.get(DET);if(!b)return;if(!d){closeM();return}
+ const m=g("btm"),sc=m.scrollTop,mine=d.by&&d.by.e===X.me.e,nx=co()?order(inTab("wait").filter(x=>x.id!==d.id),"wait"):[],pop=POP===d.id;POP="";
+ const A=[],B=[];
+ if(co()&&d.st==="wait")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="ok">${I_CK}<span>تعميد</span></button>`,`<button type="button" class="bnk-b p gw" data-bt="a" data-v="paid">${I_SEND}<span>تم التحويل</span></button>`,`<button type="button" class="bnk-b no gw" data-bt="a" data-v="no">${I_X}<span>رفض</span></button>`);
+ if(co()&&d.st==="ok")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="paid">${I_SEND}<span>تم التحويل</span></button>`);
+ if(co()&&d.st!=="wait"&&nx.length)B.push(`<button type="button" class="bnk-b p gw" data-bt="open" data-i="${E(nx[0].id)}"><span>الطلب التالي</span> <b data-notr>${nx.length}</b></button>`);
+ if(mine&&d.st==="wait")A.push(`<button type="button" class="bnk-b no" data-bt="a" data-v="x">سحب الطلب</button>`);
+ if(btOn()&&(d.st==="no"||d.st==="x"||d.st==="paid"))A.push(`<button type="button" class="bnk-b" data-bt="again">طلب جديد بنفس البيانات</button>`);
+ if(co()&&d.st==="paid")A.push(`<button type="button" class="bnk-b" data-bt="a" data-v="rc">📎 إضافة إيصال</button>`);
+ if(co()&&undoTo(d.st))A.push(`<button type="button" class="bnk-b" data-bt="a" data-v="un">↩️ التراجع عن آخر خطوة</button>`);
+ A.push(`<button type="button" class="bnk-b" data-bt="print">🖨 طباعة الأمر</button>`);
+ if(co()&&(d.st==="no"||d.st==="x"))A.push(`<button type="button" class="bnk-b no" data-bt="del">حذف نهائي</button>`);
+ const u=urg(d,today()),rj=d.st==="no"?lastStep(d,"no"):null;
+ b.innerHTML=`${head("أمر تحويل بنكي",`${LT(d.no)}${u?` · <span>${u}</span>`:""}`)}<div class="bnk-mb">${rj&&rj.nt?`<div class="bnk-fl" style="margin:0 0 14px"><div class="bnk-no"><div><span>سبب الرفض:</span> <b data-notr>${E(rj.nt)}</b></div></div></div>`:""}${slip(d,pop)}${all()&&(d.st==="wait"||d.st==="ok")?flH(d):""}<div id="btm-x"></div>${B.length?`<div class="bnk-bar bnk-pri">${B.join("")}</div>`:""}<div class="bnk-bar" style="margin-top:10px">${A.join("")}</div>${attH("r"+d.id,"إيصال التحويل")}${attH("a"+d.id,"مرفقات الطلب")}<div class="bnk-h">سجل الطلب</div><ul class="bnk-tl">${d.h.slice().reverse().map(h=>`<li class="bnk-${TLC[h.s]||"x"}"><i></i><div><b data-notr>${E(h.n)}</b> <span>${STEP[h.s]||""}</span><small>${LT(dtm(h.at))}${all()?` · <span data-notr>${E(h.e)}</span>`:""}</small>${h.nt?`<q data-notr>${E(h.nt)}</q>`:""}</div></li>`).join("")}</ul></div>`;
+ m.scrollTop=sc;if(ACT)ask(ACT);
+}
+function ask(v){
+ const d=DM.get(DET),w=g("btm-x");if(!d||!w)return;ACT=v;MP=null;
+ const ml=`<b>${LT(money(d.amt))} <span data-notr>${E(d.cur)}</span></b> <span>إلى</span> <b data-notr>${E(d.bn)}</b>`,bt=(t,c)=>`<div class="bnk-bar hrs-btns" style="margin-top:14px"><button type="button" class="bnk-b ${c} gw" data-bt="go" data-v="${v}">${t}</button><button type="button" class="bnk-b" data-bt="ax">إلغاء</button></div>`,nt=(l,id)=>`<label class="hl" for="bnk-nt">${l}</label><textarea id="bnk-nt" maxlength="400"></textarea>`;
+ w.innerHTML=`<div class="bnk-ask bnk-fm bnk-${v==="ok"?"ok":v==="paid"||v==="rc"?"paid":v==="un"?"wait":"no"}">${v==="ok"?`<h4>تعميد أمر التحويل</h4><p>${ml}</p>${nt("ملاحظة (اختياري)")}${bt("تأكيد التعميد","ok")}`
+ :v==="no"?`<h4>رفض الطلب</h4><p>${ml}</p>${nt("سبب الرفض (يظهر لمقدّم الطلب)")}${bt("تأكيد الرفض","no")}`
+ :v==="paid"?`<h4>تسجيل التحويل</h4><p>${ml}</p>${d.st==="wait"?`<p>لم يُعمَّد بعد: التسجيل الآن يُعدّ تعميداً وتحويلاً معاً.</p>`:""}<div class="bnk-g2"><div><label class="hl" for="bnk-pd">تاريخ التحويل</label><input id="bnk-pd" type="date" max="${today()}" min="${addD(today(),-90)}" value="${today()}"></div><div><label class="hl" for="bnk-pr">مرجع البنك (اختياري)</label><input id="bnk-pr" maxlength="60" dir="ltr" autocomplete="off"></div></div><label class="hl">إيصال التحويل (اختياري، يراه مقدّم الطلب)</label><div id="bnk-rc"></div>${bt("تأكيد التحويل","ok")}`
+ :v==="rc"?`<h4>إضافة إيصال التحويل</h4><div id="bnk-rc"></div>${bt("حفظ الإيصال","ok")}`
+ :v==="un"?`<h4>التراجع عن آخر خطوة</h4><p><span>يعود الطلب إلى:</span> <b>${ST[undoTo(d.st)]||""}</b>${d.st==="paid"?`<br><span>التراجع يصحّح التسجيل هنا فقط، ولا يوقف تحويلاً نُفّذ في البنك.</span>`:""}</p>${nt("سبب التراجع (يظهر في السجل)")}${bt("تأكيد التراجع","no")}`
+ :`<h4>سحب الطلب</h4><p>يختفي من قائمة التعميد ويبقى في السجل.</p>${bt("تأكيد السحب","no")}`}</div>`;
+ const pb=document.querySelector("#btm .bnk-pri");if(pb)pb.style.display="none";
+ if(g("bnk-rc"))MP=multiPick(g("bnk-rc"),{max:4,toast:X.toast,w:1600,cap:330000});
+ try{w.scrollIntoView({block:"nearest",behavior:"smooth"})}catch(e){}
+}
+async function act(v,t){
+ const d=DM.get(DET);if(!d)return;const id=d.id,nt=clean(V$("bnk-nt"),400);
+ if((v==="no"||v==="un")&&nt.length<2){X.toast("اكتب السبب","er");const f=g("bnk-nt");if(f)f.focus();return}
+ if(MP&&MP.busy()){X.toast("انتظر تجهيز المرفقات","er");return}
+ const up=async()=>{if(!MP)return 0;const ex=MP.imgs().concat(MP.files());if(!ex.length)return 0;let st=2;try{(await loadAtts(X.db,"btx",id,"x")).forEach(x=>{if(x.k>=st)st=x.k+1})}catch(e){}const b=await saveExtras(X.db,"btx",id,ex,st);ATT.delete("r"+id);return b};
+ const done=(msg,er)=>{ACT="";DIRTY=false;MP=null;POP=id;X.toast(msg,er);if(DET===id){paintDet();const m=g("btm");if(m)m.scrollTop=0;if(!ATT.has("r"+id))loadAtts(X.db,"btx",id,"x").catch(()=>[]).then(L=>{ATT.set("r"+id,L);if(DET===id&&!DIRTY)paintDet()})}};
+ if(v==="rc"){if(!MP||!MP.imgs().length&&!MP.files().length){X.toast("اختر ملف الإيصال أولاً","er");return}let bad=0;if(await run(t,async()=>{bad=await up()},""))done(bad?"تعذّر رفع بعض الملفات":"✅ حُفظ الإيصال",bad?"er":"");return}
+ const to=v==="un"?undoTo(d.st):v,pt={st:to,upd:Date.now(),h:d.h.concat([Object.assign({s:v},who(),{at:Date.now()},nt?{nt}:{})])};
+ if(v==="paid"){const dt=V$("bnk-pd"),rf=clean(V$("bnk-pr"),60);if(!isDate(dt)||dt>today()){X.toast("اختر تاريخ التحويل (ليس في المستقبل)","er");return}pt.pd=Object.assign({dt},rf?{ref:rf}:{})}
+ if(v==="un"&&d.pd)pt.pd=deleteField();
+ let bad=0;
+ if(await run(t,async()=>{await withTimeout(updateDoc(doc(X.db,"btr",id),pt),20000);if(v==="paid")bad=await up()},"")){
+  const n=Object.assign({},d,pt);if(v==="un")delete n.pd;DM.set(id,n);pg(id);
+  done(bad?"سُجّل التحويل، وتعذّر رفع بعض الإيصال":v==="ok"?"✅ تم التعميد، وأُبلغ مقدّم الطلب":v==="no"?"تم الرفض، وأُبلغ مقدّم الطلب":v==="paid"?"✅ سُجّل التحويل، وأُبلغ مقدّم الطلب":v==="un"?"↩️ تم التراجع":"سُحب الطلب",bad?"er":"");if(X.badge)X.badge();paint()}
+}
+// ---------- أمر جديد: نموذج ← مراجعة ← إرسال ----------
+function form(src){
+ DET="";DIRTY=false;ACT="";const s=src||{},P=payees(L$()).slice(0,14);FD={z:s.z||"l",bkA:!s.bk};
+ const op=(o,v)=>Object.keys(o).map(k=>`<option value="${k}"${v===k?" selected":""}>${o[k]}</option>`).join("");
+ modal(`${head("أمر تحويل جديد","يصل لمالك النظام فور الإرسال، ولا يُعدَّل بعده")}<div class="bnk-mb bnk-fm"><div id="bnk-s1">${P.length?`<label class="hl">مستفيد سابق</label><div class="bnk-pk">${P.map(d=>`<button type="button" data-bt="pick" data-i="${E(d.id)}"><b data-notr>${E(d.bn)}</b><small><span data-notr>${E(d.bk)}</span> ${LT("•••• "+accOf(d).slice(-4))}</small></button>`).join("")}</div>`:""}
+ <div class="bnk-sg" role="radiogroup" aria-label="نوع التحويل"><label><input type="radio" name="bnk-z" value="l"${FD.z==="l"?" checked":""}>${I_BANK}<span><b>تحويل محلي</b><small>آيبان سعودي</small></span></label><label><input type="radio" name="bnk-z" value="i"${FD.z==="i"?" checked":""}>${I_GLOBE}<span><b>تحويل دولي</b><small>آيبان أو رقم حساب وسويفت</small></span></label></div>
+ <label class="hl" for="bnk-bn">اسم المستفيد كما في البنك</label><input id="bnk-bn" maxlength="80" autocomplete="off" value="${E(s.bn||"")}">
+ <label class="hl" for="bnk-ib" id="bnk-ibl"></label><div class="bnk-ii" id="bnk-ibw"><input id="bnk-ib" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="48" value="${E(s.iban?ibanF(s.iban):s.acc||"")}"></div><div class="bnk-hint" id="bnk-ibh" aria-live="polite"></div>
+ <div class="bnk-g2"><div><label class="hl" for="bnk-bk">البنك</label><input id="bnk-bk" maxlength="60" list="bnk-bks" autocomplete="off" value="${E(s.bk||"")}"><datalist id="bnk-bks">${BANKS.map(b=>`<option data-notr value="${E(b)}">`).join("")}</datalist></div><div><label class="hl" for="bnk-k">نوع الجهة</label><select id="bnk-k">${op(KIND,s.k||"sup")}</select></div></div>
+ <div class="bnk-g2" id="bnk-int"><div><label class="hl" for="bnk-sw">سويفت (SWIFT)</label><input id="bnk-sw" maxlength="11" dir="ltr" autocapitalize="characters" autocomplete="off" value="${E(s.sw||"")}"></div><div><label class="hl" for="bnk-ct">دولة البنك</label><input id="bnk-ct" maxlength="40" autocomplete="off" value="${E(s.cty||"")}"></div></div>
+ <div class="bnk-ga"><div><label class="hl" for="bnk-am">المبلغ</label><input id="bnk-am" class="am" inputmode="decimal" autocomplete="off" value="${s.amt?E(money(s.amt)):""}"></div><div><label class="hl" for="bnk-cu">العملة</label><select id="bnk-cu" class="cu">${CURS.map(c=>`<option value="${c}"${(s.cur||"SAR")===c?" selected":""}>${CUR[c][0]}</option>`).join("")}</select></div></div><div class="bnk-hint" id="bnk-wd" data-notr></div>
+ <label class="hl" for="bnk-why">الغرض من التحويل</label><textarea id="bnk-why" maxlength="300" placeholder="مثال: الدفعة الثانية من فاتورة رقم 1052">${E(s.why||"")}</textarea>
+ <div class="bnk-g2"><div><label class="hl" for="bnk-rf">رقم الفاتورة أو المرجع (اختياري)</label><input id="bnk-rf" maxlength="60" autocomplete="off" value="${E(s.ref||"")}"></div><div><label class="hl" for="bnk-du">مطلوب قبل (اختياري)</label><input id="bnk-du" type="date" min="${today()}"></div></div>
+ <label class="bnk-ur" style="margin-top:10px"><input id="bnk-ur" type="checkbox"><span>طلب عاجل</span></label>
+ <label class="hl">الفاتورة والمستندات (اختياري)</label><div id="bnk-at"></div>
+ <div class="bnk-bar hrs-btns"><button type="button" class="bnk-b p gw" data-bt="rev">مراجعة الطلب</button></div></div><div id="bnk-s2" hidden></div></div>`);
+ MP=multiPick(g("bnk-at"),{max:8,toast:X.toast,w:1600,cap:330000});zSync();words();
+}
+function zSync(){if(!FD)return;const l=FD.z==="l";g("bnk-ibl").textContent=l?"آيبان المستفيد":"الآيبان أو رقم الحساب";g("bnk-ib").placeholder=l?"SA00 0000 0000 0000 0000 0000":"";g("bnk-int").hidden=l;g("bnk-int").style.display=l?"none":"";ibSync()}
+function ibSync(fmt){
+ const i=g("bnk-ib"),w=g("bnk-ibw"),h=g("bnk-ibh");if(!i||!FD)return;const raw=i.value,l=FD.z==="l",t=ibanN(raw);
+ if(fmt&&(l||/^[A-Za-z]{2}\d{2}/.test(t))&&i.selectionStart===raw.length){const f=ibanF(raw);if(f!==raw){i.value=f;try{i.setSelectionRange(f.length,f.length)}catch(e){}}}
+ let s=ibanState(raw,l);
+ // الدولي: لو ما كُتب لا يشبه الآيبان فهو رقم حساب (الصين وأمريكا بلا آيبان)
+ if(!l&&t&&!/^[A-Z]{2}\d{2}[0-9A-Z]{4,}/.test(t))s=t.length>=4?"acc":"part";
+ w.className="bnk-ii"+(s==="ok"?" ok":s==="bad"?" bad":"");
+ const bk=bankOf(t);h.className="bnk-hint"+(s==="ok"?" ok":s==="bad"?" bad":"");
+ h.innerHTML=s==="ok"?`<span>✔ آيبان صحيح</span>${bk?` · <span data-notr>${E(bk)}</span>`:""}`:s==="bad"?(l?(t.length&&"SA".indexOf(t.slice(0,2))!==0?"الآيبان السعودي يبدأ بـ SA":t.length>24?"الآيبان أطول من 24 خانة":t.length===24?"الآيبان غير صحيح، راجع الأرقام":"الآيبان غير صحيح"):"الآيبان غير صحيح، راجع الأرقام"):s==="part"&&l?`<span>الخانات</span> <span data-notr>${t.length} / 24</span>`:s==="acc"?"سيُحفظ كرقم حساب بلا تحقق آلي":"";
+ const b=g("bnk-bk");if(b&&FD.bkA&&bk&&l)b.value=bk;
+ return s}
+function words(){const e=g("bnk-wd");if(e){const v=num(V$("bnk-am"));e.textContent=v>0?tafqeet(v,V$("bnk-cu")):""}}
+// يقرأ النموذج ويتحقق؛ يرجّع الأمر أو null
+function readForm(){
+ const bad=(m,id)=>{X.toast(m,"er");const f=g(id);if(f)f.focus();return null},l=FD.z==="l",s=ibSync(),t=ibanN(V$("bnk-ib")),bn=clean(V$("bnk-bn"),80),bk=clean(V$("bnk-bk"),60),amt=num(V$("bnk-am")),why=clean(V$("bnk-why"),300),rf=clean(V$("bnk-rf"),60),du=V$("bnk-du"),sw=ibanN(V$("bnk-sw")),ct=clean(V$("bnk-ct"),40);
+ if(bn.length<3)return bad("اكتب اسم المستفيد كاملاً","bnk-bn");
+ if(s!=="ok"&&!(s==="acc"&&!l))return bad(!s?(l?"اكتب الآيبان":"اكتب الآيبان أو رقم الحساب"):s==="part"?"الآيبان ناقص":"الآيبان غير صحيح، راجع الأرقام","bnk-ib");
+ if(bk.length<2)return bad("اكتب اسم البنك","bnk-bk");
+ const acc=s==="acc"?digits(V$("bnk-ib")).toUpperCase().replace(/[^0-9A-Z -]/g,"").trim().slice(0,40):"";if(s==="acc"&&acc.length<4)return bad("رقم الحساب قصير","bnk-ib");
+ if(!l){if(!/^[A-Z]{6}[0-9A-Z]{2}([0-9A-Z]{3})?$/.test(sw))return bad("السويفت 8 أو 11 خانة، مثال: BKCHCNBJ","bnk-sw");if(ct.length<2)return bad("اكتب دولة البنك","bnk-ct")}
+ if(!(amt>0))return bad("اكتب المبلغ بالأرقام، وبحد أقصى خانتان بعد الفاصلة","bnk-am");if(amt>1e8)return bad("المبلغ أكبر من الحد المسموح","bnk-am");
+ if(why.length<3)return bad("اكتب الغرض من التحويل","bnk-why");
+ if(du&&!isDate(du))return bad("اختر تاريخاً صحيحاً","bnk-du");if(MP&&MP.busy())return bad("انتظر تجهيز المرفقات","");
+ return Object.assign({k:V$("bnk-k"),z:FD.z,bn},s==="ok"?{iban:t}:{acc},l?{}:{sw,cty:ct},{bk,amt,cur:V$("bnk-cu"),why},du?{due:du}:{},g("bnk-ur").checked?{pri:1}:{},rf?{ref:rf}:{})}
+function review(){
+ const d=readForm();if(!d)return;FD.d=d;const n=MP?MP.imgs().length+MP.files().length:0;
+ g("bnk-s1").hidden=true;const w=g("bnk-s2");w.hidden=false;w.innerHTML=`${slip(d,false,true)}${flH(Object.assign({ts:Date.now()},d),true)}<p class="bnk-hint"><span>المرفقات</span> <span data-notr>${n}</span></p><div class="bnk-note" style="margin:6px 0 0">راجع الآيبان والمبلغ. لا يمكن تعديل الطلب بعد الإرسال، بل سحبه قبل التعميد ورفع غيره.</div><div class="bnk-bar hrs-btns"><button type="button" class="bnk-b ok gw" data-bt="send">${I_SEND}<span>إرسال لمالك النظام</span></button><button type="button" class="bnk-b" data-bt="edit">تعديل</button></div>`;const m=g("btm");if(m)m.scrollTop=0}
+async function send(t){
+ if(!FD||!FD.d)return;const D=new Date(),z=n=>(n<10?"0":"")+n,now=Date.now(),me=who();
+ const no="BT-"+String(D.getFullYear()).slice(2)+z(D.getMonth()+1)+z(D.getDate())+"-"+z(D.getHours())+z(D.getMinutes())+z(D.getSeconds());
+ const d=Object.assign({no},FD.d,{by:me,ts:now,upd:now,st:"wait",h:[Object.assign({s:"new"},me,{at:now})]});
+ // نفس المستند لو أُعيدت المحاولة بعد انقطاع: لا يتكرر الطلب
+ if(!FD.ref)FD.ref=doc(collection(X.db,"btr"));const ref=FD.ref,ex=MP?MP.imgs().concat(MP.files()):[];let bad=0;
+ if(await run(t,async()=>{if(!FD.saved){if(!DM.has(ref.id))await withTimeout(setDoc(ref,d),20000);FD.saved=true}if(ex.length)bad=await saveExtras(X.db,"btr",ref.id,ex,2)},"")){closeM();UI.tab="wait";X.toast(bad?"أُرسل الطلب، وتعذّر رفع بعض المرفقات":co()?"✅ سُجّل الطلب بانتظار تعميدك":"✅ وصل الطلب لمالك النظام",bad?"er":"");pg(ref.id);paint()}
+}
+// ---------- طباعة وإكسل ----------
+const TD="border:1px solid #9aa5a4;padding:2.4mm 3mm",TR=(t,v)=>v?`<tr><td style="${TD};width:32%;color:#444">${t}</td><td style="${TD}"><b>${v}</b></td></tr>`:"";
+function printSlip(d){
+ const ok=lastStep(d,"ok"),pd=lastStep(d,"paid"),ap=ok||pd,sg=(t,n,at)=>`<td style="${TD};height:30mm;vertical-align:top;text-align:center"><span style="color:#444">${t}</span><br><b data-notr>${E(n||"")}</b>${at?`<br><small dir="ltr" data-notr>${E(dtm(at))}</small>`:""}</td>`;
+ printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>أمر تحويل بنكي</h2><div dir="ltr">${E(d.no)}</div></div><div style="border:2px solid #0f3f43;border-radius:3mm;padding:4mm 5mm;margin-bottom:4mm;display:flex;justify-content:space-between;align-items:center;gap:6mm"><div><div style="color:#444">المبلغ</div><div style="font-size:20pt;font-weight:800" dir="ltr" data-notr>${money(d.amt)} ${E(d.cur)}</div><div data-notr>${E(tafqeet(d.amt,d.cur))}</div></div><div style="border:2px solid #0f3f43;border-radius:2mm;padding:2mm 5mm;font-weight:800;font-size:14pt">${stT(d)}</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5pt;margin-bottom:5mm">${TR("المستفيد",NT(d.bn))}${TR(d.iban?"الآيبان":"رقم الحساب",LT(d.iban?ibanF(d.iban):d.acc))}${TR("البنك",NT(d.bk+(d.cty?" · "+d.cty:"")))}${TR("سويفت",d.sw?LT(d.sw):"")}${TR("الغرض من التحويل",NT(d.why))}${TR("نوع الجهة",KIND[d.k]||"")}${TR("رقم الفاتورة أو المرجع",d.ref?NT(d.ref):"")}${TR("مطلوب قبل",d.due?LT(dmy(d.due)):"")}${TR("وقت الطلب",LT(dtm(d.ts)))}${d.pd?TR("تاريخ التحويل",LT(dmy(d.pd.dt)))+TR("مرجع البنك",d.pd.ref?LT(d.pd.ref):""):""}${d.st==="no"?TR("سبب الرفض",NT((lastStep(d,"no")||{}).nt||"")):""}</table><table style="width:100%;border-collapse:collapse;font-size:10.5pt;table-layout:fixed"><tr>${sg("مقدّم الطلب",d.by&&d.by.n,d.ts)}${sg("التعميد",ap&&(d.st==="ok"||d.st==="paid")?ap.n:"",ap&&(d.st==="ok"||d.st==="paid")?ap.at:0)}${sg("التحويل",d.st==="paid"&&pd?pd.n:"",d.st==="paid"&&pd?pd.at:0)}</tr></table></div>`)}
+const curL=()=>order(inTab(UI.tab).filter(hit),UI.tab),tabN=()=>UI.tab==="no"?"مرفوض ومسحوب":UI.tab==="ok"?"معمّد لم يُحوَّل":ST[UI.tab];
+function printList(){const L=curL();if(!L.length){X.toast("لا طلبات في هذه القائمة","er");return}
+ const th=t=>`<th style="${TD};background:#eef3f2;text-align:start">${t}</th>`,td=v=>`<td style="${TD}">${v}</td>`;
+ printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>كشف التحويلات البنكية</h2><div>${tabN()} · <span dir="ltr">${E(dmy(today()))}</span></div></div><table style="width:100%;border-collapse:collapse;font-size:9.5pt"><thead><tr>${["الرقم","المستفيد","البنك","الحساب","المبلغ","الغرض من التحويل","مقدّم الطلب"].map(th).join("")}</tr></thead><tbody>${L.map(d=>`<tr>${td(LT(d.no))}${td(NT(d.bn))}${td(NT(d.bk))}${td(LT(d.iban?ibanF(d.iban):d.acc))}${td(LT(money(d.amt)+" "+d.cur))}${td(NT(d.why))}${td(NT(d.by&&d.by.n||""))}</tr>`).join("")}</tbody></table><p style="margin-top:4mm;font-weight:800">الإجمالي: ${sums(L).map(s=>LT(money(s[1])+" "+s[0])).join(" · ")}</p></div>`)}
+function csv(){const L=curL();if(!L.length){X.toast("لا طلبات في هذه القائمة","er");return}
+ const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'},sn=(d,k)=>{const s=lastStep(d,k);return s?dtm(s.at):""};
+ const R=[["الرقم","الحالة","المستفيد","نوع الجهة","البنك","الآيبان أو الحساب","سويفت","الدولة","المبلغ","العملة","الغرض","المرجع","مطلوب قبل","مقدّم الطلب","وقت الطلب","وقت التعميد","تاريخ التحويل","مرجع البنك","سبب الرفض"]].concat(L.map(d=>[d.no,stT(d),d.bn,KIND[d.k],d.bk,d.iban?ibanF(d.iban):d.acc+" ",d.sw||"",d.cty||"",d.amt,d.cur,d.why,d.ref||"",d.due?dmy(d.due):"",d.by&&d.by.n||"",dtm(d.ts),sn(d,"ok"),d.pd?dmy(d.pd.dt):"",d.pd&&d.pd.ref||"",d.st==="no"?(lastStep(d,"no")||{}).nt||"":""]));
+ const u=URL.createObjectURL(new Blob(["﻿"+R.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="tasooma-transfers-"+UI.tab+"-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function copy(v){try{await navigator.clipboard.writeText(v);X.toast("✅ نُسخ رقم الحساب")}catch(e){const t=document.createElement("textarea");t.value=v;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();let k=false;try{k=document.execCommand("copy")}catch(x){}t.remove();X.toast(k?"✅ نُسخ رقم الحساب":"تعذّر النسخ، انسخه يدوياً",k?"":"er")}}
+// ---------- الأحداث ----------
+async function onClick(e){
+ const t=e.target.closest&&e.target.closest("[data-bt]");if(!t||!X)return;const a=t.dataset.bt,id=t.dataset.i,d=DET?DM.get(DET):null;
+ if(a==="mx"){if((DIRTY||FD&&FD.d)&&e.isTrusted!==false&&!confirm("إغلاق؟ لن يُحفظ ما كتبته."))return;closeM();return}
+ if(a==="tab"){UI.tab=t.dataset.v;UI.n=40;paint();return}
+ if(a==="more"){UI.n+=60;paint();return}
+ if(a==="open"&&DM.has(id)){openDet(id);return}
+ if(a==="new"&&btOn()){form();return}
+ if(a==="again"&&d){form(d);return}
+ if(a==="pick"&&FD&&DM.has(id)){const s=DM.get(id);FD.z=s.z;FD.bkA=false;DIRTY=true;const r=document.querySelector(`#btm input[name="bnk-z"][value="${s.z==="i"?"i":"l"}"]`);if(r)r.checked=true;const S=(k,v)=>{const f=g(k);if(f)f.value=v||""};S("bnk-bn",s.bn);S("bnk-ib",s.iban?ibanF(s.iban):s.acc);S("bnk-bk",s.bk);S("bnk-k",s.k);S("bnk-sw",s.sw);S("bnk-ct",s.cty);S("bnk-cu",s.cur);zSync();words();const f=g("bnk-am");if(f)f.focus();return}
+ if(a==="rev"&&FD){review();return}
+ if(a==="edit"&&FD){if(FD.saved)return;FD.d=null;g("bnk-s2").hidden=true;g("bnk-s1").hidden=false;return}
+ if(a==="csv"){csv();return}
+ if(a==="plist"){printList();return}
+ if(a==="print"&&d){printSlip(d);return}
+ if(a==="cp"){copy(t.dataset.c);return}
+ if(a==="att"){const L=ATT.get(t.dataset.k),x=L&&L[+t.dataset.n];if(x){if(x.file)openRef(X.db,x.src,x.nm,"open",X.toast);else zoomOpen(x.src,"")}return}
+ if(a==="acc"&&co()){UI.acc=true;AQ="";paint();loadAcc();return}
+ if(a==="accx"){UI.acc=false;paint();return}
+ if(a==="a"&&d){DIRTY=false;ask(t.dataset.v);return}
+ if(a==="ax"){ACT="";DIRTY=false;MP=null;const w=g("btm-x");if(w)w.innerHTML="";const pb=document.querySelector("#btm .bnk-pri");if(pb)pb.style.display="";return}
+ if(BUSY)return;
+ if(a==="go"&&d){act(t.dataset.v,t);return}
+ if(a==="send"&&FD){send(t);return}
+ if(a==="del"&&d&&co()){if(!confirm("حذف هذا الطلب نهائياً مع مرفقاته؟"))return;if(await run(t,async()=>{await dropExtras(X.db,"btr",d.id);await dropExtras(X.db,"btx",d.id);await withTimeout(deleteDoc(doc(X.db,"btr",d.id)),15000)},"حُذف الطلب"))closeM();return}
+ if(a==="lv"&&co()&&ACC){const em=t.dataset.e,v=t.dataset.v,o=ACC.get(em);if((o?o.lv:"")===v)return;const n=(PPL.find(p=>p.e===em)||{}).n||"";
+  if(v==="all"&&!confirm("سيرى كل الطلبات والآيبانات والمبالغ. متابعة؟"))return;
+  const D={lv:v,by:who(),at:Date.now()};if(await run(t,()=>withTimeout(v?setDoc(doc(X.db,"btacc",em),D):deleteDoc(doc(X.db,"btacc",em)),15000),v?"✅ فُتح المديول لـ "+n:"أُغلق المديول عن "+n)){if(v)ACC.set(em,D);else ACC.delete(em);paint()}return}
+}
+function onChange(e){const t=e.target;if(!X||!t)return;
+ if(t.id==="bnk-by"){UI.by=t.value;paint();return}
+ if(t.closest&&t.closest("#btm")){DIRTY=true;if(t.name==="bnk-z"&&FD){FD.z=t.value;zSync()}if(t.id==="bnk-cu")words()}}
+let TM=0;
+function onInput(e){const t=e.target;if(!X||!t)return;
+ if(t.closest&&t.closest("#btm")){DIRTY=true;if(t.id==="bnk-ib")ibSync(true);else if(t.id==="bnk-am")words();else if(t.id==="bnk-bk"&&FD)FD.bkA=!t.value;return}
+ if(t.id==="bnk-q"||t.id==="bnk-aq"){if(t.id==="bnk-q")UI.q=t.value;else AQ=t.value;clearTimeout(TM);TM=setTimeout(()=>{const id=t.id,p=t.selectionStart;paint();setTimeout(()=>{const n=g(id);if(n&&document.activeElement!==n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},40)},250)}
+}
