@@ -5,7 +5,7 @@ import {collection,query,orderBy,limit,onSnapshot} from "./fb.js";
 import {E} from "./cust.js";
 import {avatar} from "./prof.js";
 const PAGE=150;
-const CN={requests:"طلب",ledger:"حركة عهدة",settlements:"إقفال عهدة",staff:"موظف",secrets:"كلمة مرور",branches:"فرع",drivers:"سائق",cars:"سيارة",trips:"رحلة",fuel:"تعبئة بنزين",workers:"عامل",wrate:"تقييم العمال",hrq:"طلب موظف",hrx:"تصفية موظف",hremp:"موظف فرع",hrfile:"ملف موظف",brv:"تقييم فرع",pnl:"قرار جزاء",tgt:"تارجت الفروع"};
+const CN={requests:"طلب",ledger:"حركة عهدة",settlements:"إقفال عهدة",staff:"موظف",secrets:"كلمة مرور",branches:"فرع",drivers:"سائق",cars:"سيارة",trips:"رحلة",fuel:"تعبئة بنزين",workers:"عامل",wrate:"تقييم العمال",hrq:"طلب موظف",hrx:"تصفية موظف",hremp:"موظف فرع",hrfile:"ملف موظف",brv:"تقييم فرع",pnl:"قرار جزاء",tgt:"تارجت الفروع",kzc:"إعداد كنز الذيب"};
 const STN={new:"جديد",prep:"قيد التجهيز",go:"في الطريق",done:"تم التسليم",recv:"تم الاستلام"};
 const STYLE=`.lgw .fl{margin-bottom:12px}.lgr{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
 .lgr:last-child{border-bottom:0}.lgr .tx{flex:1;min-width:0;font-size:15px;line-height:1.7}.lgr .tx b{font-weight:800}
