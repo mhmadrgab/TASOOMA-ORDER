@@ -9,6 +9,22 @@
 //   مش في النسخة: الدردشة الخاصة والمجموعات (خصوصية)، وحسابات الدخول وكلمات المرور (دي من نسخ Supabase اليومية بس).
 //   الاسترجاع: supabase\restore.mjs (check / missing / overwrite). لو القواعد لسه قديمة: الطريقة القديمة (run1) زي ما هي.
 import {collection,doc,getDoc,getDocs,setDoc,query,where,withTimeout} from "./fb.js";
+import {xlsxBlob} from "./po.js";
+// 📊 (v355) نسخة «الجداول»: ورقة إكسل لكل قسم (المسار الأول، والمجموعات الفرعية «قسم/فرع»)، عمود لكل حقل، صف لكل سجل.
+//   للقراءة والمراجعة فقط؛ الاسترجاع من ملف JSON. الصور والملفات المرفقة لا تدخل الخلايا (حد الخلية 32767 حرفاً) بل تبقى في ملف الاسترجاع.
+const BIG="[مرفق: في ملف الاسترجاع]",TK=/^(ts|at|upd|start|end|t0|t1|done|paidAt|exp)$/;
+const cellOf=(k,v)=>{if(v==null)return "";if(typeof v==="number")return TK.test(k)&&v>1e12&&v<4e12?new Date(v).toISOString().slice(0,16).replace("T"," "):v;
+ if(typeof v==="boolean")return v?"نعم":"لا";let s=typeof v==="string"?v:JSON.stringify(v);
+ if(/^data:/.test(s)||(s.length>2000&&/^[A-Za-z0-9+/=\s]+$/.test(s.slice(0,2000)))||(typeof v==="object"&&s.indexOf("data:")>=0&&s.length>2000))return BIG;return s.length>32000?s.slice(0,32000)+"…":s};
+function tabAdd(T,path,d){const p=String(path).split("/"),key=p.filter((x,i)=>i%2===0).join("/"),id=p.filter((x,i)=>i%2===1).join("/");
+ let t=T.get(key);if(!t){t={cols:[],ix:new Map(),rows:[]};T.set(key,t)}
+ const r=[id];if(d&&typeof d==="object"&&!Array.isArray(d))Object.keys(d).forEach(k=>{let j=t.ix.get(k);if(j===undefined){if(t.cols.length>=250)return;j=t.cols.length;t.cols.push(k);t.ix.set(k,j)}r[j+1]=cellOf(k,d[k])});
+ else r[1]=cellOf("v",d);t.rows.push(r)}
+function tabBlob(T,at,n){const used=new Set(),nm=k=>{let s=k.replace(/[\\/?*\[\]:]/g,"_").slice(0,28)||"_",b=s,i=2;while(used.has(s.toLowerCase()))s=b.slice(0,25)+"_"+i++;used.add(s.toLowerCase());return s};
+ const keys=[...T.keys()].sort(),names=new Map();used.add("الفهرس");keys.forEach(k=>names.set(k,nm(k)));
+ const idx=[["القسم","عدد السجلات","الورقة"]].concat(keys.map(k=>[k,T.get(k).rows.length,names.get(k)]),[["",""],["تاريخ النسخة",new Date(at).toISOString().slice(0,16).replace("T"," ")+" UTC"],["كل السجلات",n],["ملاحظة","الصور والملفات المرفقة في ملف الاسترجاع (JSON) وليست في الخلايا. الاسترجاع من ملف JSON فقط."]]);
+ return xlsxBlob([{name:"الفهرس",rows:idx,w:[28,14,30],rtl:true}].concat(keys.map(k=>{const t=T.get(k);return {name:names.get(k),rows:[["المعرّف"].concat(t.cols)].concat(t.rows),w:[24].concat(t.cols.map(()=>18))}})))}
+
 // (الدردشة القديم "chats" اتمسح. الدردشة الخاص dm مش في النسخة: القواعد مش بتسمح إلى يقرا محادثات غيره، ولا حتى المالك)
 const ALL=["branches","staff","ledger","settlements","drivers","workers","wrate","geo","cars","whdir"];
 const BYTIME=[["requests","ts"],["trips","start"],["fuel","ts"],["pods","at"],["log","ts"]];
@@ -30,7 +46,7 @@ export function initBackup(ctx){
 }
 export function stopBackup(){X=null;META=null}
 // زرار في شريط اللوحة (عليه نقطة حمرا لو النسخة متأخرة)
-export const backupBtn=()=>X&&X.owner?`<button id="bkp" type="button" title="نسخة احتياطية">📥 نسخة${late()?'<i class="bkd"></i>':""}</button>`:"";
+export const backupBtn=()=>X&&X.owner?`<button id="bkp" type="button" title="نسخة احتياطية كاملة: جداول إكسل + ملف الاسترجاع">📥 نسخة${late()?'<i class="bkd"></i>':""}</button>`:"";
 // تنبيه فوق الصفحة لو عدّى أسبوع من غير نسخة
 export const backupNag=()=>late()?`<div class="bkn"><span>💾 ${N(META.at)?`آخر نسخة احتياطية من ${Math.floor((Date.now()-N(META.at))/864e5)} يوم`:"لم تأخذ أي نسخة احتياطية من بيانات المنصة بعد"}</span><button data-bkp type="button">📥 خذ نسخة الآن</button></div>`:"";
 
@@ -42,13 +58,13 @@ async function runAll(ctx){
   // أي خطأ تاني (نت، مهلة) = رسالة فشل، مش نسخة ناقصة تتسجّل كأنها كاملة وتخفي التنبيه
   if(first.error){const m=String(first.error.code||"")+" "+String(first.error.message||"");if(/PGRST202|Could not find the function|does not exist/i.test(m))return false;throw first.error}
   if(!first.data||!Array.isArray(first.data.rows))return false;
-  if(!confirm("ستأخذ نسخة كاملة من كل بيانات المنصة (كل الأقسام والصور)، وستُحمَّل كملف على هذا الجهاز. قد تستغرق دقيقة أو أكثر.\n\nلا تشمل الدردشة الخاصة ولا كلمات المرور.\n\nهل تريد المتابعة؟"))return true;
+  if(!confirm("ستأخذ نسخة كاملة من كل بيانات المنصة (كل الأقسام والصور)، وستُحمَّل في ملفين على هذا الجهاز: جداول إكسل (ورقة لكل قسم) للمراجعة، وملف الاسترجاع للطوارئ. قد تستغرق دقيقة أو أكثر.\n\nلا تشمل الدردشة الخاصة ولا كلمات المرور.\n\nهل تريد المتابعة؟"))return true;
   busy=true;ctx.toast("⏳ جارٍ تجهيز النسخة الاحتياطية...");
   try{
-    const at=Date.now(),parts=[`{"app":"tasooma","v":2,"at":${at},"full":true,"docs":{`];let n=0,r=first,sep="";
+    const at=Date.now(),parts=[`{"app":"tasooma","v":2,"at":${at},"full":true,"docs":{`],T=new Map();let n=0,r=first,sep="";
     for(let i=0;i<20000;i++){
       const rows=r.data.rows;
-      if(rows.length){parts.push(sep+rows.map(x=>JSON.stringify(String(x[0]))+":"+JSON.stringify(x[1])).join(","));sep=",";n+=rows.length}
+      if(rows.length){parts.push(sep+rows.map(x=>JSON.stringify(String(x[0]))+":"+JSON.stringify(x[1])).join(","));sep=",";n+=rows.length;rows.forEach(x=>tabAdd(T,x[0],x[1]))}
       if(!r.data.next)break;
       if(n%2000<rows.length)ctx.toast(`⏳ جارٍ النسخ... ${n} سجل`);
       r=await withTimeout(c.rpc("backup_page",{p_after:r.data.next,p_max:4000000}),120000);
@@ -56,10 +72,12 @@ async function runAll(ctx){
     }
     parts.push(`},"n":${n}}`);
     const blob=new Blob(parts,{type:"application/json"});
-    save(blob,`tasooma-backup-${new Date(at).toLocaleDateString("en-CA")}-full.json`);
+    const day=new Date(at).toLocaleDateString("en-CA");save(blob,`tasooma-backup-${day}-full.json`);
+    // الجداول بعد ملف الاسترجاع (لو تعذّرت لأي سبب يبقى ملف الاسترجاع سليماً). قد يسأل المتصفح «السماح بتنزيل عدة ملفات»
+    let tb=0;try{ctx.toast("⏳ جارٍ تجهيز جداول الإكسل...");await new Promise(o=>setTimeout(o,1200));save(tabBlob(T,at,n),`tasooma-backup-${day}-tables.xlsx`);tb=1}catch(e){}
     await withTimeout(setDoc(doc(ctx.db,"meta","backup"),{at,n}),15000).catch(()=>{});
     if(X===ctx){META={at,n};ctx.redraw()}
-    ctx.toast(`✅ تم تحميل النسخة الكاملة (${n} سجل · ${blob.size<1048576?Math.max(1,Math.round(blob.size/1024))+" كيلو":(blob.size/1048576).toFixed(1)+" ميجا"}). احفظ الملف في Google Drive أو ذاكرة فلاش`);
+    ctx.toast(`✅ تم تحميل النسخة الكاملة: ${tb?"جداول الإكسل وملف الاسترجاع":"ملف الاسترجاع (تعذّرت جداول الإكسل)"} (${n} سجل · ${blob.size<1048576?Math.max(1,Math.round(blob.size/1024))+" كيلو":(blob.size/1048576).toFixed(1)+" ميجا"}). احفظ الملفين معاً في Google Drive أو ذاكرة فلاش`);
   }catch(e){ctx.toast("تعذر أخذ النسخة. تأكد من الإنترنت وحاول مجدداً")}
   finally{busy=false}
   return true;

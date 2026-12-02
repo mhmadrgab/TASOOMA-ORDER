@@ -7981,4 +7981,14 @@ export default {
 "رقم الإقامة أو الهوية":"Iqama or ID number",
 "رقم الإقامة أو الهوية 10 أرقام يبدأ بـ 1 أو 2":"The iqama or ID number is 10 digits starting with 1 or 2",
 "المالية لسداد رسوم التأشيرة":"finance to pay the visa fees",
+/* v355 */
+"نسخة احتياطية كاملة: جداول إكسل + ملف الاسترجاع":"Full backup: Excel tables + restore file",
+"جارٍ تجهيز جداول الإكسل...":"Preparing the Excel tables...",
+"الفهرس":"Index",
+"عدد السجلات":"Records",
+"تاريخ النسخة":"Backup date",
+"كل السجلات":"All records",
+"المعرّف":"ID",
+"[مرفق: في ملف الاسترجاع]":"[Attachment: in the restore file]",
+"الصور والملفات المرفقة في ملف الاسترجاع (JSON) وليست في الخلايا. الاسترجاع من ملف JSON فقط.":"Images and attached files are in the restore file (JSON), not in the cells. Restore from the JSON file only.",
 };
