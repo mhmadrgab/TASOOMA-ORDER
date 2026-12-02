@@ -211,6 +211,8 @@ function wire(el){
     if(e.target.id==="bcin"&&e.key==="Escape"&&CUR&&(EDT||RPL[CUR])){e.preventDefault();e.stopPropagation();if(EDT)cancelEdit();else{delete RPL[CUR];paintBar()}}
     if(e.target.id==="bcin"&&e.key==="ArrowUp"&&!e.target.value&&!isMob()&&CUR){const m=[...MSGS].reverse().find(x=>mine(CUR,x.by)&&!x.x);if(m&&canEdit(m)){e.preventDefault();setEdit(m)}}
   });
+  // 📋 (v357) لصق صورة أو سكرين شوت أو ملف (Ctrl+V): نافذة معاينة ثم إرسال. لو في الحافظة نص، اللصق العادي للنص
+  el.addEventListener("paste",onPaste);
   el.addEventListener("change",e=>{if(e.target.id==="bcfile"&&e.target.files&&e.target.files.length)sendFiles([...e.target.files])});
   el.addEventListener("focusin",e=>{if(EP&&e.target.id==="bcin"&&isMob())emoOpen(null)});
   el.addEventListener("input",e=>{if(e.target.id==="bcin"){grow();if(CUR&&!EDT){DRAFT[CUR]=e.target.value;typingSend(!!e.target.value.trim())}}if(e.target.id==="bcsq")searchInput(e.target.value);if(e.target.id==="bcqs"){Q=e.target.value.trim().toLowerCase();paintList()}});
@@ -310,7 +312,7 @@ const escH=s=>{s=String(s==null?"":s);const q=SRCH.on?SRCH.q:"";if(!q)return E(s
 // 🔗 (v356) النص مع الروابط: كل جزء نصي يمر بـ escH، والرابط href مُسلسل من URL ثم E()، والنص الظاهر escH. الفتح بنافذة تأكيد فقط
 const linkH=s=>{s=String(s==null?"":s);const P=scanLinks(s);if(P.length===1&&P[0].t!=null)return escH(s);let o="";
   for(const x of P){if(x.t!=null){o+=escH(x.t);continue}const u=x.u;
-    o+=`<a class="bclk${u.w.length?" bclkw":""}" href="${E(u.href)}" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer" draggable="false" dir="ltr" data-bclk="${E(u.raw)}">${u.w.length?"⚠️ ":""}${escH(shortLink(u.raw))}</a>`}
+    o+=`<a class="bclk${u.w.length?" bclkw":""}" href="${E(u.href)}" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer" draggable="false" dir="ltr" data-bclk="${E(u.raw)}">${escH(shortLink(u.raw))}</a>`}
   return o};
 const hitOf=m=>{const q=SRCH.q.toLowerCase();if(!q||!m||m.x)return false;return [m.t,m.fn].some(v=>typeof v==="string"&&v.toLowerCase().indexOf(q)>=0)};
 // مقتطف الرسالة (للرد وللملخّص)
@@ -468,6 +470,7 @@ function openMenu(id,at){
   const me=mine(CUR,m.by),rd=readByOther(m),grp=isG(CUR);
   const it=[];
   if(!m.x)it.push(`<button type="button" data-am="reply">${IM.reply}<span>ردّ</span></button>`);
+  if(!m.x&&typeof m.t==="string"&&m.t&&!m.v&&touchUI())it.push(`<button type="button" data-am="sel">${IM.copy}<span>تحديد النص</span></button>`);
   if(!m.x&&(m.t||m.f))it.push(`<button type="button" data-am="copy">${IM.copy}<span>${m.f?"نسخ اسم الملف":"نسخ النص"}</span></button>`);
   if(!m.x&&!(m.v&&m.gone))it.push(`<button type="button" data-am="fwd">${IM.fwd}<span>تحويل لمحادثة أخرى</span></button>`);
   if(!m.x){const pd=SUMS[CUR]&&SUMS[CUR].pin&&SUMS[CUR].pin.id===m.id;it.push(`<button type="button" data-am="${pd?"unpin":"pin"}">${pd?IM.unpin:IM.pin}<span>${pd?"إلغاء التثبيت":"تثبيت الرسالة"}</span></button>`)}
@@ -487,7 +490,7 @@ function openMenu(id,at){
   if(navigator.vibrate&&at&&at.touch)try{navigator.vibrate(8)}catch(e){}
   p.addEventListener("click",e=>{const b=e.target.closest("[data-am]");if(!b)return;const a=b.dataset.am;
     if(a==="del"&&!b.classList.contains("cf")){b.classList.add("cf");b.querySelector("span").textContent="تأكيد الحذف";return}
-    closeMenu();if(a==="reply")setReply(m);else if(a==="fwd")fwdOpen(m);else if(a==="pin")pinMsg(m,true);else if(a==="unpin")pinMsg(m,false);else if(a==="copy")copyMsg(m);else if(a==="edit")setEdit(m);else if(a==="del")delMsg(m)});
+    closeMenu();if(a==="reply")setReply(m);else if(a==="fwd")fwdOpen(m);else if(a==="pin")pinMsg(m,true);else if(a==="unpin")pinMsg(m,false);else if(a==="copy")copyMsg(m);else if(a==="sel")selOpen(m);else if(a==="edit")setEdit(m);else if(a==="del")delMsg(m)});
   const f=p.querySelector("button");if(f&&!(at&&at.touch))f.focus({preventScroll:true});
   p.addEventListener("keydown",e=>{const bs=[...p.querySelectorAll("button")],i=bs.indexOf(document.activeElement);
     if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const j=(i+(e.key==="ArrowDown"?1:-1)+bs.length)%bs.length;bs[j].focus()}
@@ -549,7 +552,9 @@ function touchWire(box){
     const d=Math.max(0,Math.min(80,dx*.65));S.el.style.transform=`translateX(${d*S.dir}px)`;const go=d>=52,ic=S.el.querySelector(".bcsw");
     if(ic)ic.className="bcsw on"+(go?" go":"");if(go&&!S.go&&navigator.vibrate)try{navigator.vibrate(6)}catch(x){}S.go=go},{passive:true});
   ["pointerup","pointercancel","pointerleave"].forEach(t=>box.addEventListener(t,end,{passive:true}));
-  box.addEventListener("contextmenu",e=>{const el=e.target.closest(".bcg[data-mid]");if(!el)return;e.preventDefault();if(S){clearTimeout(S.lp);S=null}openMenu(el.dataset.mid,{x:e.clientX,touch:e.pointerType==="touch"})});
+  // (v357) كليك يمين على كلام كان محدداً قبل الضغط = قائمة المتصفح (نسخ). التحديد يُقرأ عند ضغط الزر لأن المتصفح قد يحدد الكلمة تحت الماوس قبل القائمة
+  box.addEventListener("mousedown",e=>{RSEL=e.button===2&&selIn(box)},true);
+  box.addEventListener("contextmenu",e=>{const el=e.target.closest(".bcg[data-mid]");if(!el)return;if(RSEL){RSEL=false;return}e.preventDefault();if(S){clearTimeout(S.lp);S=null}openMenu(el.dataset.mid,{x:e.clientX,touch:e.pointerType==="touch"})});
   // التمرير الفعلي يقفل القائمة (اللوحة بترجّع مكان التمرير بعد كل رسم، وده مش تمرير من المستخدم)
   box.addEventListener("scroll",()=>{if(MENU&&Math.abs(box.scrollTop-MENU.st)>40)closeMenu()},{passive:true});
 }
@@ -1024,7 +1029,39 @@ function linkAsk(raw){const r=checkLink(raw);if(!r)return;linkClose();
     if(t===cp){const done=()=>{cp.textContent="✓ نُسخ"};try{navigator.clipboard.writeText(r.href).then(done,()=>{})}catch(x){}}});
   v.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();linkClose()}});
   document.body.appendChild(v);try{(warn?no:go).focus()}catch(x){}}
-window.__tzBackBcIn=()=>{if(!X)return false;if(linkClose())return true;if(EP){emoOpen(null);return true}if(SRCH.on){searchOpen(false);return true}if(MENU){closeMenu();return true}return false};
+// 📋 (v357) النسخ واللصق
+let RSEL=false;
+const touchUI=()=>{try{return matchMedia("(hover:none)").matches}catch(e){return isMob()}};
+// كلام محدد بالماوس داخل الرسائل؟ (كليك يمين يفتح قائمة المتصفح فيها «نسخ» بدل قائمة الرسالة)
+function selIn(box){try{const s=getSelection();if(!s||s.isCollapsed||!String(s).trim())return false;const r=s.getRangeAt(0);return box.contains(r.commonAncestorContainer)}catch(e){return false}}
+function onPaste(e){if(!CUR||REC)return;const t=e.target;if(t&&t.id!=="bcin"&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+  const d=e.clipboardData;if(!d)return;let txt="";try{txt=d.getData("text/plain")||""}catch(x){}
+  if(txt.trim())return;// نص (حتى لو معه صورة مثل خلايا إكسل): اللصق العادي
+  const fs=[];try{for(const it of [].slice.call(d.items||[]))if(it.kind==="file"){const f=it.getAsFile();if(f)fs.push(f)}}catch(x){}
+  if(!fs.length)try{for(const f of [].slice.call(d.files||[]))fs.push(f)}catch(x){}
+  if(!fs.length)return;e.preventDefault();pasteAsk(fs)}
+function pasteClose(){const v=g("bcpst");if(!v)return false;[].forEach.call(v.querySelectorAll("img"),i=>{try{URL.revokeObjectURL(i.src)}catch(x){}});v.remove();return true}
+function pasteAsk(fs){pasteClose();const cid=CUR,img=fs.filter(isImgF),oth=fs.filter(f=>!isImgF(f));fs=img.slice(0,10).concat(oth.slice(0,5));
+  const mk=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+  const v=mk("div");v.id="bcpst";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");const b=mk("div","bcpsb");
+  b.appendChild(mk("b","bcpst",fs.length>1?"إرسال ما لصقته؟":isImgF(fs[0])?"إرسال الصورة؟":"إرسال الملف؟"));
+  const gr=mk("div","bcpsg");fs.forEach(f=>{if(isImgF(f)){const im=mk("img");im.alt="";try{im.src=URL.createObjectURL(f)}catch(x){}gr.appendChild(im)}else{const p=mk("div","bcpsf");p.appendChild(mk("span","","📄"));const n=mk("span","",String(f.name||"ملف"));n.setAttribute("data-notr","");p.appendChild(n);gr.appendChild(p)}});b.appendChild(gr);
+  const i=g("bcin");if(img.length&&i&&i.value.trim())b.appendChild(mk("small","bcpsn","النص المكتوب سيُرسل تعليقاً على الصورة."));
+  const row=mk("div","bcpsr"),go=mk("button","bcpsgo","إرسال"),no=mk("button","bcpsno","إلغاء");[go,no].forEach(x=>{x.type="button";row.appendChild(x)});b.appendChild(row);v.appendChild(b);
+  v.addEventListener("click",e=>{const t=e.target;if(t===v||t===no){pasteClose();focusIn();return}if(t===go){pasteClose();if(CUR===cid)sendFiles(fs);focusIn()}});
+  v.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();pasteClose();focusIn()}});
+  document.body.appendChild(v);try{go.focus()}catch(x){}}
+// تحديد جزء من الرسالة على الموبايل (الضغطة الطويلة للقائمة، فالنص يُعرض هنا قابلاً للتحديد)
+function selClose(){const v=g("bcsel");if(v){v.remove();return true}return false}
+function selOpen(m){selClose();const mk=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+  const v=mk("div");v.id="bcsel";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");const b=mk("div","bcslb");
+  b.appendChild(mk("b","bcslt","حدّد ما تريد نسخه"));const tx=mk("div","bcslx",String(m.t||""));tx.dir="auto";tx.setAttribute("data-notr","");b.appendChild(tx);
+  const row=mk("div","bcpsr"),cp=mk("button","bcpsgo","نسخ الكل"),no=mk("button","bcpsno","إغلاق");[cp,no].forEach(x=>{x.type="button";row.appendChild(x)});b.appendChild(row);v.appendChild(b);
+  v.addEventListener("click",e=>{const t=e.target;if(t===v||t===no)return void selClose();if(t===cp){copyMsg(m);selClose()}});
+  v.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();selClose()}});
+  document.body.appendChild(v);
+  try{const r=document.createRange();r.selectNodeContents(tx);const s=getSelection();s.removeAllRanges();s.addRange(r)}catch(x){}}
+window.__tzBackBcIn=()=>{if(!X)return false;if(linkClose()||pasteClose()||selClose())return true;if(EP){emoOpen(null);return true}if(SRCH.on){searchOpen(false);return true}if(MENU){closeMenu();return true}return false};
 window.__tzBackBc=()=>{const m=g("bcm");if(!m||!m.classList.contains("on"))return false;if(window.__tzBackBcIn())return true;const l=ROOT&&ROOT.querySelector(".bcl");
   if(ROOT&&ROOT.classList.contains("open")&&l&&!l.getBoundingClientRect().width){ROOT.classList.remove("open");setCode(null);paintList();return true}
   closeBr();return true};

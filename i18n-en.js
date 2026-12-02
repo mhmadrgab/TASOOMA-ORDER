@@ -1,5 +1,13 @@
 /* i18n-en.js — قاموس الترجمة الإنجليزية (مفتاح: النص العربي الفصيح كما يظهر في المنصة). يُحمَّل فقط عند اختيار English. */
 export default {
+/* (v357) النسخ واللصق في الدردشة */
+"تحديد النص":"Select text",
+"إرسال ما لصقته؟":"Send what you pasted?",
+"إرسال الصورة؟":"Send the image?",
+"إرسال الملف؟":"Send the file?",
+"النص المكتوب سيُرسل تعليقاً على الصورة.":"The typed text will be sent as a caption on the image.",
+"حدّد ما تريد نسخه":"Select what you want to copy",
+"نسخ الكل":"Copy all",
 /* (v356) روابط الدردشة */
 "⚠️ رابط يحتاج انتباهاً":"⚠️ This link needs attention",
 "🔗 فتح رابط خارج المنصة؟":"🔗 Open a link outside the platform?",

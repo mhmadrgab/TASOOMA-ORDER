@@ -321,4 +321,17 @@ html.bc-kb .bcep{max-height:38vh}
 #bclkc .bclkr .bclkgo{background:#8a5a83;color:#fff}
 #bclkc .bclkr .bclkgo.bclkgw{background:#b5432f}
 :where([data-theme=dark]) #bclkc .bclkwl{color:#f0a08f}
+.bcx a.bclk.bclkw::before{content:"⚠️ ";text-decoration:none;display:inline-block}
+/* 📋 (v357) لصق صورة/ملف + تحديد النص على الموبايل */
+#bcpst,#bcsel{position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:ui-fade .15s ease both}
+#bcpst .bcpsb,#bcsel .bcslb{width:100%;max-width:440px;max-height:90vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#1f1a10);border-radius:20px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.4);line-height:1.7}
+#bcpst .bcpst,#bcsel .bcslt{display:block;font-size:18px;margin-bottom:10px}
+#bcpst .bcpsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+#bcpst .bcpsg img{width:100%;height:120px;object-fit:cover;border-radius:12px;background:var(--field,#f2e9dd)}
+#bcpst .bcpsf{display:flex;align-items:center;gap:6px;min-width:0;padding:10px;border-radius:12px;background:var(--field,#f2e9dd);font-size:13px;word-break:break-all}
+#bcpst .bcpsn{display:block;margin-top:8px;font-size:13px;opacity:.75}
+#bcpst .bcpsr,#bcsel .bcpsr{display:flex;gap:8px;margin-top:14px}
+#bcpst .bcpsr button,#bcsel .bcpsr button{flex:1 1 0;min-height:44px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;padding:8px 12px;background:var(--field,#f2e9dd);color:var(--ink,#1f1a10)}
+#bcpst .bcpsr .bcpsgo,#bcsel .bcpsr .bcpsgo{background:#8a5a83;color:#fff}
+#bcsel .bcslx{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;white-space:pre-wrap;word-break:break-word;background:var(--field,#f2e9dd);border-radius:12px;padding:12px;max-height:55vh;overflow:auto;font-size:16px}
 `;
