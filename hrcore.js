@@ -1,15 +1,15 @@
 // 🧑‍💼 (v332) منطق خدمات الموظفين (إجازات وسلف) بلا واجهة ولا قاعدة: يختبره dev-tools/pg/test-hrcore.mjs
-// المسار: sup مشرف الفروع (p.hs) ← hr الموارد البشرية (p.hr) ← visa التأشيرات (p.hv) ← fin المالية (p.hf) ← ok
+// المسار: sup مشرف الفروع (p.hs) ← hr الموارد البشرية (p.hr) ← vf سداد رسوم الخروج والعودة (p.hf، v354) ← visa التأشيرات (p.hv) ← fin المالية (p.hf) ← ok
 export const N=v=>Number.isFinite(+v)?+v:0;
 export const LT={yr:"سنوية",em:"اضطرارية",sk:"مرضية",un:"بدون راتب",mr:"زواج",de:"وفاة قريب",nb:"مولود جديد",hj:"حج",ex:"اختبارات",ot:"أخرى"};
 // مدد إرشادية تظهر للمدقق فقط (القرار للموارد البشرية)
 export const LHINT={mr:5,de:5,nb:3,hj:15};
 // المستند المطلوب عادةً مع كل نوع
 export const LDOC={sk:"التقرير الطبي",mr:"عقد الزواج",de:"شهادة الوفاة",nb:"شهادة الميلاد",hj:"تصريح الحج",ex:"جدول الاختبارات"};
-export const STG=["sup","hr","visa","fin"];
-export const SN={sup:"مشرف الفروع",hr:"الموارد البشرية",visa:"التأشيرات",fin:"المالية",ok:"تم"};
-export const SK={sup:"hs",hr:"hr",visa:"hv",fin:"hf"};
-export const STL={sup:"عند مشرف الفروع",hr:"عند الموارد البشرية",visa:"عند مسؤول التأشيرات",fin:"عند المالية",ok:"مكتمل",fix:"مُعاد للفرع للاستكمال",no:"مرفوض",x:"ملغي",back:"عاد إلى العمل",end:"سُدِّدت بالكامل"};
+export const STG=["sup","hr","vf","visa","fin"];
+export const SN={sup:"مشرف الفروع",hr:"الموارد البشرية",vf:"رسوم التأشيرة",visa:"التأشيرات",fin:"المالية",ok:"تم"};
+export const SK={sup:"hs",hr:"hr",vf:"hf",visa:"hv",fin:"hf"};
+export const STL={sup:"عند مشرف الفروع",hr:"عند الموارد البشرية",vf:"عند المالية لسداد رسوم التأشيرة",visa:"عند مسؤول التأشيرات",fin:"عند المالية",ok:"مكتمل",fix:"مُعاد للفرع للاستكمال",no:"مرفوض",x:"ملغي",back:"عاد إلى العمل",end:"سُدِّدت بالكامل"};
 const Z=n=>(n<10?"0":"")+n;
 export const isDate=s=>/^20\d{2}-\d{2}-\d{2}$/.test(String(s||""));
 const U=s=>{const a=String(s).split("-");return Date.UTC(+a[0],a[1]-1,+a[2])};
@@ -23,7 +23,8 @@ export const r2=v=>Math.round(N(v)*100)/100;
 export function nextOf(d,nv,nf){
  const v=nv===undefined?d.nv:nv,f=nf===undefined?d.nf:nf;
  if(d.st==="sup")return "hr";
- if(d.st==="hr")return d.k==="adv"?"fin":v?"visa":f?"fin":"ok";
+ if(d.st==="hr")return d.k==="adv"?"fin":v?"vf":f?"fin":"ok";
+ if(d.st==="vf")return "visa";
  if(d.st==="visa")return f?"fin":"ok";
  if(d.st==="fin")return "ok";
  return "";
@@ -31,7 +32,7 @@ export function nextOf(d,nv,nf){
 // محطات الطلب: [{k, s: done|now|wait|fix|no, at?, n?}]
 export function track(d){
  const L=["sup","hr"];
- if(d.k==="lv"&&(d.nv===true||(d.nv===undefined&&d.dst==="out")))L.push("visa");
+ if(d.k==="lv"&&(d.nv===true||(d.nv===undefined&&d.dst==="out"))){if(d.vp||["visa","fin","ok","back"].indexOf(d.st)<0||(Array.isArray(d.h)&&d.h.some(x=>x.f==="vf")))L.push("vf");L.push("visa")}
  if(d.k==="adv"||d.nf!==false)L.push("fin");
  L.push("ok");
  const h=Array.isArray(d.h)?d.h:[],fin=d.st==="ok"||d.st==="back"||d.st==="end",cur=d.st==="fix"?d.fx:(d.st==="no"||d.st==="x")?((eff(h).pop()||{}).f||"sup"):fin?"":d.st;
@@ -43,7 +44,7 @@ export function track(d){
 export function eff(h){const o=[];(Array.isArray(h)?h:[]).forEach(x=>{if(x.s==="un")o.pop();else o.push(x)});return o}
 // آخر خطوة يمكن التراجع عنها: {s, f: ترجع إليها, n, del: حقول تُحذف, fx?} أو null
 export function undoOf(d){const L=eff(d.h),t=L[L.length-1];if(!t||["ok","no","fix","x","back","end"].indexOf(t.s)<0||t.to!==d.st||!t.f)return null;
- const del=["fx"];if(t.s==="ok"&&t.f==="hr")del.push("nv","nf","hrc","ap");if(t.s==="ok"&&t.f==="visa")del.push("vs");if(t.s==="ok"&&t.f==="fin")del.push("fn");if(t.s==="back")del.push("rt");
+ const del=["fx"];if(t.s==="ok"&&t.f==="hr")del.push("nv","nf","hrc","ap");if(t.s==="ok"&&t.f==="visa")del.push("vs");if(t.s==="ok"&&t.f==="vf")del.push("vp");if(t.s==="ok"&&t.f==="fin")del.push("fn");if(t.s==="back")del.push("rt");
  const r={s:t.s,f:t.f,n:t.n,del};if(t.f==="fix"){const p=L.slice(0,-1).filter(x=>x.s==="fix").pop();if(!p)return null;r.fx=p.f;r.del=[]}return r}
 export const lastAt=d=>{const h=Array.isArray(d.h)?d.h:[];return h.length?N(h[h.length-1].at):N(d.ts)};
 // أيام الإجازة الفعلية (بعد تأكيد العودة) أو المطلوبة
@@ -52,12 +53,12 @@ export const realDays=d=>d.rt&&isDate(d.rt.dt)&&d.rt.dt>d.from?diffD(d.from,d.rt
 export function leaveBal(f,L,asOf,skip){
  if(!f)return null;const base=isDate(f.opd)?f.opd:"";if(!base||!isDate(asOf))return null;
  const ent=f.ent===undefined?21:N(f.ent),op=N(f.op),acc=Math.max(0,ent*diffD(base,asOf)/365);
- const used=(L||[]).filter(d=>d&&d.id!==skip&&d.k==="lv"&&d.t==="yr"&&["visa","fin","ok","back"].indexOf(d.st)>=0&&d.from>=base).reduce((a,d)=>a+realDays(d),0);
+ const used=(L||[]).filter(d=>d&&d.id!==skip&&d.k==="lv"&&d.t==="yr"&&["vf","visa","fin","ok","back"].indexOf(d.st)>=0&&d.from>=base).reduce((a,d)=>a+realDays(d),0);
  return {base,ent,op,acc:r2(acc),used,bal:Math.floor((op+acc-used)*10)/10};
 }
 export const svcYears=(hd,asOf)=>isDate(hd)&&isDate(asOf)&&asOf>hd?Math.floor(diffD(hd,asOf)/365.25*10)/10:0;
 // زملاء الفرع الذين تتقاطع إجازاتهم
-export const overlaps=(d,L)=>(L||[]).filter(x=>x&&x.id!==d.id&&x.k==="lv"&&x.br===d.br&&["sup","hr","visa","fin","ok"].indexOf(x.st)>=0&&x.from<=d.to&&x.to>=d.from);
+export const overlaps=(d,L)=>(L||[]).filter(x=>x&&x.id!==d.id&&x.k==="lv"&&x.br===d.br&&["sup","hr","vf","visa","fin","ok"].indexOf(x.st)>=0&&x.from<=d.to&&x.to>=d.from);
 export const sameEmp=(a,b)=>!!(a&&b&&a.br===b.br&&(a.emp&&b.emp?a.emp===b.emp:nrm(a.en)===nrm(b.en)));
 export const nrm=s=>String(s||"").toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim();
 export const plan=d=>{const p=d.ap||d,amt=r2(p.amt),ins=Math.max(1,Math.round(N(p.ins))),m=Math.floor(amt/ins*100)/100;return {amt,ins,fm:p.fm,m,last:r2(amt-m*(ins-1)),to:ymAdd(p.fm,ins-1)}};
