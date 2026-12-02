@@ -2,6 +2,14 @@
 export default {
 /* (v349) تارجت الفروع */
 /* (v350) كنز الذيب */
+/* (v352) كنز الذيب للأدمن وحده */
+"قريباً":"Coming soon",
+"كنز الذيب قريباً.":"The Wolf's Treasure is coming soon.",
+"لعبة جديدة للإدارة: كل ليلة باب، وألغاز ومكافآت ولوحة أبطال. تُفتح قريباً.":"A new game for management: a door every night, with riddles, rewards and a leaderboard. Opening soon.",
+"اللعبة تعمل (الأبواب تُفتح في مواعيدها)":"The game is running (doors open on schedule)",
+"مفتوحة لكل الإدارة":"Open to all management",
+"الكل يرى اللعبة ويلعب.":"Everyone sees the game and can play.",
+"مقفولة: لا يراها أحد غيرك، ويظهر للباقين «قريباً» (ومنهم مالك النظام).":"Locked: no one but you sees it; everyone else, including the system owner, sees “coming soon”.",
 "كنز الذيب":"The Wolf's Treasure",
 "الباب الأول: همس الحجر":"Door One: Whisper of the Stone",
 "ادخل":"Enter",
@@ -130,6 +138,9 @@ export default {
 "مشاهدة التارجت":"View targets",
 "تحديد تارجت الفروع":"Set branch targets",
 "مشاهدة تارجت الفروع":"View branch targets",
+"الدردشة والتعميمات":"Chat and announcements",
+"إرسال التعميمات":"Send announcements",
+"يرسل تعميماً لكل الفروع والموظفين والسائقين، ويحذف تعميماته فقط":"Sends announcements to all branches, staff and drivers, and deletes only their own",
 "يحدّد هدف مبيعات كل فرع شهرياً، ويرى المبيعات بالريال ونسب التحقيق":"Sets each branch's monthly sales target, and sees sales in SAR and achievement",
 "يرى تارجت الفروع ومبيعاتها بالريال ونسب التحقيق بلا تعديل":"Sees branch targets, sales in SAR and achievement, without editing",
 "حقّق التارجت":"Target achieved",

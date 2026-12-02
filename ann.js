@@ -215,8 +215,9 @@ async function dismissPop(){
   const a=Q.shift();if(!a||!X)return showPop();addDis(a.id);showPop();
   try{await setDoc(doc(X.db,"ann",a.id,"rd",me()),{ts:Date.now(),n:String(X.name()||me()).slice(0,60)})}catch(e){}
 }
+const canDel=a=>!!(X&&X.canPost&&a&&(X.canDelAll||String(a.by||"").toLowerCase()===String(X.email||"").toLowerCase()));// 📢 (v351)
 async function delAnn(id){
-  if(!X||!X.canPost)return;
+  if(!X||!canDel(A.find(x=>x.id===id)))return;
   if(!confirm("حذف هذا التعميم نهائياً؟ سيختفي من عند الجميع."))return;
   const a=A.find(x=>x.id===id);
   try{if(a&&a.img){const ks=["f","t"];for(let k=2;k<=icOf(a);k++)ks.push("f"+k,"t"+k);await Promise.all(ks.map(k=>deleteDoc(doc(X.db,"ann",id,"img",k)).catch(()=>{})))}
@@ -240,7 +241,7 @@ function paint(){
    <input id="annf" type="file" accept="image/*" multiple hidden>
    <div class="row">${PICS.length+PBUSY<PMAX?`<button type="button" class="pic" data-annpic ${PBUSY?"disabled":""}>📷 ${PICS.length?"إضافة صورة أخرى":"إضافة صور"}</button>`:""}<button type="button" class="pic${REC?" rec":""}" data-annrec>${REC?`⏹ إيقاف التسجيل <small>${fmtS((Date.now()-REC.t0)/1000)} / ${fmtS(MAXS)}</small>`:`🎤 ${VO?"إعادة التسجيل":"تسجيل صوت"}`}</button><small>سيصل إشعار فوري لكل الفروع والمستودع</small><button type="button" data-anns ${REC?"disabled":""}>📢 إرسال للجميع</button></div></div>`:""}
   <div class="annl">${A.length?A.map(a=>`<div class="anni${N(a.ts)>s&&a.by!==X.email?" nw":""}"><div class="hd2"><b>${E(a.n||"الإدارة")}${VF(a.by)}</b><span>· ${when(a.ts)}</span></div>${bodyOf(a)}
-   ${X.canPost?`<div class="rdrow"><span class="rd" data-annr="${E(a.id)}">👁 ${CNT[a.id]!=null?`قرأه ${CNT[a.id].n}`:"من قرأه؟"}</span><button type="button" class="anndel" data-anndel="${E(a.id)}">🗑 حذف</button></div>${CNT[a.id]&&CNT[a.id].open?`<div class="annrd">${CNT[a.id].names.map(E).join(" · ")||"لا أحد بعد"}</div>`:""}`:""}</div>`).join(""):`<div class="anne">📭<br>لا توجد تعميمات بعد</div>`}</div></div>`;
+   ${X.canPost?`<div class="rdrow"><span class="rd" data-annr="${E(a.id)}">👁 ${CNT[a.id]!=null?`قرأه ${CNT[a.id].n}`:"من قرأه؟"}</span>${canDel(a)?`<button type="button" class="anndel" data-anndel="${E(a.id)}">🗑 حذف</button>`:""}</div>${CNT[a.id]&&CNT[a.id].open?`<div class="annrd">${CNT[a.id].names.map(E).join(" · ")||"لا أحد بعد"}</div>`:""}`:""}</div>`).join(""):`<div class="anne">📭<br>لا توجد تعميمات بعد</div>`}</div></div>`;
   const t=g("annt");if(t&&keep)t.value=keep;fitBg();if(t&&foc){t.focus();try{t.setSelectionRange(t.value.length,t.value.length)}catch(e){}}
   A.forEach(a=>{if(a.img){fillImg(a.id,"t");if(icOf(a)>1)fillMore(a)}});// المصغّرة بس في القايمة (الأصلية لما يضغط)
 }

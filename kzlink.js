@@ -17,6 +17,7 @@ onAuthStateChanged(auth,async u=>{
   await sync();
   const [sd,cd]=await Promise.all([withTimeout(getDoc(doc(db,"staff",e)),9000).catch(()=>null),withTimeout(getDoc(doc(db,"kzc","main")),9000)]);
   const sf=sd&&sd.exists()?sd.data():null;if(e!==ADMIN_EMAIL&&(!sf||sf.enabled===false)){done({block:"حسابك غير مفعّل في المنصة."});return}
+  if(e!==ADMIN_EMAIL&&!(cd.exists()&&cd.data().pub===true)){done({block:"كنز الذيب قريباً."});return}// (v352) للأدمن وحده حتى يفتحها
   const nm=String(e===ADMIN_EMAIL?(sf&&sf.name)||"المالك":(sf&&sf.name)||e.split("@")[0]).slice(0,60),C=cd.exists()?cd.data():null,t=now();
   const d=1,o=C&&C.on===true&&d<=Math.min(+C.n||0,DOORS)?kzOpen(C.d0,d):0,open=o&&t>=o&&t<o+864e5,id=d+"_"+e,mine=await withTimeout(getDoc(doc(db,"kzr",id)),9000),M=mine.exists()?mine.data():null;
   const nx=kzNext(C,t),api={door:d,back:"./admin.html?tab=kz",nextTxt:nx};
