@@ -10,6 +10,11 @@ setTimeout(()=>done({mode:"play",line:"تعذّر الاتصال بالمنصة:
 let off=0;// فرق ساعة الجهاز عن ساعة القاعدة
 async function sync(){try{const c=db&&db.c;if(!c||!c.rpc)return;const t=Date.now(),r=await withTimeout(c.rpc("tnow"),6000);if(r&&r.data){const s=new Date(r.data).getTime(),rt=Date.now()-t;if(s)off=s+rt/2-Date.now()}}catch(e){}}
 const now=()=>Date.now()+off;
+function kzNet(code){const c=db&&db.c;if(!c||!c.channel||!/^[A-Z0-9]{5}$/.test(code))return null;let fn=null,ok=false;const q=[];
+ const ch=c.channel("tz-kz:"+code,{config:{private:true,broadcast:{self:false}}});
+ const tx=m=>{try{ch.send({type:"broadcast",event:"m",payload:m})}catch(e){}};
+ ch.on("broadcast",{event:"m"},x=>{if(fn&&x&&x.payload)fn(x.payload)}).subscribe(st=>{if(st==="SUBSCRIBED"){ok=true;while(q.length)tx(q.shift())}});
+ return {send:m=>{if(ok)tx(m);else if(q.length<50)q.push(m)},on:f=>{fn=f},close:()=>{try{c.removeChannel(ch)}catch(e){}}}}
 onAuthStateChanged(auth,async u=>{
  if(!u||!u.email){done({block:"سجّل الدخول من لوحة المستودع أولاً، ثم افتح كنز الذيب من القائمة."});return}
  const e=String(u.email).toLowerCase();if(/@tasooma\.app$/.test(e)){done({block:"كنز الذيب لحسابات الإدارة فقط."});return}
@@ -25,6 +30,8 @@ onAuthStateChanged(auth,async u=>{
   else if(open&&(!M||t-M.t0<3*36e5)){api.mode="rec";api.line=M?"أكمل محاولتك: الوقت محسوب من بدايتها الأولى":"محاولتك هذه محسوبة في لوحة الأبطال"}
   else api.line=C&&C.on===false?"اللعبة متوقفة الآن: محاولة تدريب لا تُحسب":open?"انتهى وقت محاولتك: تدريب لا يُحسب":"الباب ليس مفتوحاً الآن: محاولة تدريب لا تُحسب";
   api.mode=api.mode||"play";let T0=M?M.t0:0;
+  // 🤝 (v358) اللعب مع فريق: قناة بث خاصة tz-kz:{الرمز} (القواعد: kz_player فقط). المعرّف عشوائي لكل جلسة، لا البريد
+  api.nm=nm;api.me="p"+Math.random().toString(36).slice(2,10);api.net=name=>kzNet(String(name).replace(/^kz-room-/,""));
   api.start=async()=>{if(M){return true}T0=Math.round(now());try{await withTimeout(setDoc(doc(db,"kzr",id),{d,e,nm,t0:T0,st:"go"}),9000);return true}catch(x){api.mode="play";return false}};
   api.finish=async r=>{if(api.mode!=="rec"||!T0)return null;await sync();const fin=Math.round(now()),sec=Math.max(40,Math.round((fin-T0)/1000)),err=Math.max(0,Math.min(99,r.err|0)),hint=Math.max(0,Math.min(99,r.hint|0)),o={d,e,nm,t0:T0,st:"ok",sec,err,hint,xp:kzXp(sec,err,hint),stars:kzStars(sec,err,hint),fin};
    if(M){if(M.nm===undefined)delete o.nm;else o.nm=M.nm}
