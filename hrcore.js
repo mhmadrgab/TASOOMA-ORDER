@@ -89,3 +89,32 @@ export function checks(d,f,L,advs){
 }
 export const dmy=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||""));return m?m[3]+"/"+m[2]+"/"+m[1]:""};
 export const mName=ym=>{const a=String(ym||"").split("-"),M=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];return a.length>1?M[a[1]-1]+" "+a[0]:""};
+// ---------- 📥 (v360) استيراد الموظفين من ملف إكسل (محمد: «عايز أضيف الموظفين دول لملف الموظفين بدل ما أضيف موظف موظف») ----------
+// رقم الجوال: أرقام فقط و+ في أوله. الإكسل يحفظ 0565… رقماً فيضيع الصفر (565119751 أو 5.65119751E8) فيُرجَع، وتُشال علامات الاتجاه والمسافات
+export function telOf(v){let s=String(v==null?"":v).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,"").trim();if(!s)return "";
+ s=s.replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));
+ if(/^\d+(\.\d+)?e\+?\d+$/i.test(s)){const n=Number(s);if(isFinite(n))s=String(Math.round(n))}else if(/^\d+\.0+$/.test(s))s=s.replace(/\.0+$/,"");
+ const p=s.charAt(0)==="+";s=s.replace(/\D/g,"");if(!s)return "";if(!p&&/^5\d{8}$/.test(s))s="0"+s;return (p?"+":"")+s}
+export const telOk=t=>!t||/^\+?\d{5,15}$/.test(t);
+// lines = أسطر الورقة بأعمدة مفصولة بتاب. الرأس = أول صف فيه «الفرع» وعمود فيه «مدير» أو «الاسم/الموظف».
+// كل صف يعطي موظفاً لمدير الفرع وآخر للبديل لو موجود. صف فيه اسم الفرع وحده (الرياض، خارج الرياض) = عنوان منطقة يُترك. أي عمود خارج الجدول (مثل «جرد») يُترك.
+export function staffRows(lines){
+ const R=(lines||[]).map(l=>String(l).split("\t").map(c=>c.replace(/\s+/g," ").trim()));let h=-1,H=null;
+ for(let i=0;i<R.length&&i<60;i++){const r=R[i],b=r.findIndex(c=>/^(اسم )?الفرع$/.test(c)),m=r.findIndex(c=>/مدير|^الاسم$|^اسم الموظف$|^الموظف$/.test(c));if(b>=0&&m>=0){h=i;H={b,m};break}}
+ if(!H)return null;const r=R[h],tel=[];r.forEach((c,i)=>{if(/رقم|جوال|هاتف|تواصل|موبايل/.test(c)&&!/وظيفي|اقامة|إقامة|هوية/.test(c))tel.push(i)});
+ const s=r.findIndex(c=>/بديل/.test(c)),w=r.findIndex(c=>/ساعات|الدوام/.test(c)),jb=r.findIndex(c=>/^الوظيفة$|^المسمى/.test(c));
+ const mp=tel.find(i=>i>H.m&&(s<0||i<s)),sp=s>=0?tel.find(i=>i>s):undefined,at=(x,i)=>i!==undefined&&i>=0?(x[i]||""):"",out=[];
+ for(let i=h+1;i<R.length;i++){const x=R[i],b=at(x,H.b);if(!b)continue;const hrs=at(x,w),nt=hrs?"ساعات العمل: "+hrs:"";
+  if(at(x,H.m))out.push({n:at(x,H.m).slice(0,60),bn:b,job:(at(x,jb)||(r[H.m].indexOf("مدير")>=0?"مدير فرع":"")).slice(0,40),mob:telOf(at(x,mp)),raw:at(x,mp),nt});
+  if(s>=0&&at(x,s))out.push({n:at(x,s).slice(0,60),bn:b,job:"موظف بديل",mob:telOf(at(x,sp)),raw:at(x,sp),nt})}
+ return out.slice(0,400);
+}
+// اسم الفرع بالعربي ← رقمه، من قاموس «اسأل» (stock.js ALIAS) ونفس تطبيعه. الأطول تطابقاً يغلب (جدة - الأجاويد ← الأجاويد لا جدة)،
+// والتطابق كلمات كاملة (رافالا ≠ رافال). تعادل بين فرعين = لا اختيار (يختار المستخدم). codes = الفروع الموجودة فعلاً في المنصة
+const nAr=s=>String(s==null?"":s).toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي");
+const bareW=w=>w.length>=5?w.replace(/^لل/,"").replace(/^[وفبلك]?ال/,""):w;
+const words=s=>nAr(s).split(/[\s\-_.,،]+/).filter(Boolean).map(bareW);
+export function brMatch(name,alias,codes){const W=words(name),has=c=>!codes||codes.indexOf(c)>=0;let best=0,hit=[];
+ Object.keys(alias||{}).forEach(c=>{if(!has(c))return;(alias[c]||[]).forEach(a=>{const A=words(a);if(!A.length)return;
+  for(let i=0;i+A.length<=W.length;i++){if(A.every((x,j)=>W[i+j]===x)){const L=A.join(" ").length;if(L>best){best=L;hit=[c]}else if(L===best&&hit.indexOf(c)<0)hit.push(c);break}}})});
+ return hit.length===1?hit[0]:""}

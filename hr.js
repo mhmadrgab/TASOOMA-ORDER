@@ -7,7 +7,7 @@ import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,quer
 import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
-import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,nrm,plan,paid,nextIns,checks,dmy,mName} from "./hrcore.js";
+import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch} from "./hrcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const V=id=>{const e=g(id);return e?String(e.value||"").trim():""};
@@ -218,13 +218,13 @@ async function setPerm(k,e,on){const s=ST.find(x=>x.id===e);if(!s||!own())return
 // ---------- ملفات الموظفين ----------
 export function hrEmpView(){
  if(!X||isBr())return "";const ed=own()||P("hr"),td=today();
- const L=[...EM.values()].filter(e=>(UI.eoff||e.on===true)&&(!UI.ebr||e.br===UI.ebr)&&(!UI.eq||nrm([e.n,e.no,e.job].join(" ")).indexOf(nrm(UI.eq))>=0)).sort((a,b)=>a.br.localeCompare(b.br)||String(a.n).localeCompare(String(b.n),"ar"));
+ const L=[...EM.values()].filter(e=>(UI.eoff||e.on===true)&&(!UI.ebr||e.br===UI.ebr)&&(!UI.eq||nrm([e.n,e.no,e.job,(FL.get(e.id)||{}).mob].join(" ")).indexOf(nrm(UI.eq))>=0)).sort((a,b)=>a.br.localeCompare(b.br)||String(a.n).localeCompare(String(b.n),"ar"));
  needFiles();const soon=L.map(e=>({e,f:FL.get(e.id)})).filter(x=>x.f&&[x.f.iq,x.f.ps].some(v=>isDate(v)&&diffD(td,v)<60));
  const exp=v=>!isDate(v)?"—":`<span data-notr dir="ltr"${diffD(td,v)<0?' class="hrs-p s-no"':diffD(td,v)<60?' class="hrs-p s-fix"':""}>${E(dmy(v))}</span>`;
- return `<div class="hrs"><div class="hrs-top"><div><h2>ملفات الموظفين</h2><p>تُستعمل لحساب رصيد الإجازات والتأكد من الجواز والإقامة عند كل طلب.</p></div>${ed?`<button type="button" class="hrs-b p" data-hr="emnew">➕ موظف جديد</button>`:""}</div>
+ return `<div class="hrs"><div class="hrs-top"><div><h2>ملفات الموظفين</h2><p>تُستعمل لحساب رصيد الإجازات والتأكد من الجواز والإقامة عند كل طلب.</p></div>${ed?`<div class="hrs-btns" style="margin:0"><button type="button" class="hrs-b p" data-hr="emnew">➕ موظف جديد</button>${X.sheets?`<button type="button" class="hrs-b" data-hr="emimp">📥 استيراد من إكسل</button><input type="file" id="hre-f" accept=".xlsx,.csv" hidden>`:""}</div>`:""}</div>
  ${soon.length?`<div class="hrs-warn">جواز أو إقامة تنتهي خلال 60 يوماً أو انتهت: <b data-notr>${E(soon.map(x=>x.e.n).slice(0,8).join("، "))}</b>${soon.length>8?` +${soon.length-8}`:""}</div>`:""}
- <div class="hrs-f"><input id="hre-s" type="search" data-hrf="eq" value="${E(UI.eq)}" placeholder="ابحث بالاسم أو الرقم الوظيفي" aria-label="بحث" autocomplete="off"><select data-hrf="ebr" aria-label="الفرع أو القسم"><option value="">كل الفروع والأقسام</option>${plOpts(UI.ebr)}</select><button type="button" class="hrs-chip${UI.eoff?" on":""}" data-hr="eoff" aria-pressed="${UI.eoff}">مع غير النشطين</button></div>
- ${L.length?`<div class="hrs-tw"><table class="hrs-tb r"><thead><tr><th>الموظف</th><th>الفرع أو القسم</th><th>التعيين</th><th>رصيد السنوية اليوم</th><th>الإقامة</th><th>الجواز</th><th></th></tr></thead><tbody>${L.slice(0,400).map(e=>{const f=FL.get(e.id),b=f&&ed?leaveBal(f,all().concat(ARC||[]).filter(x=>x.emp===e.id),td):null;return `<tr><td><b data-notr>${E(e.n)}</b>${e.on?"":' <span class="hrs-p s-x">غير نشط</span>'}<div style="color:var(--mut);font-size:13.5px" data-notr>${E([e.job,e.no].filter(Boolean).join(" · "))}</div></td>${depN(e.br)?`<td data-l="القسم">${depN(e.br)}</td>`:`<td data-l="الفرع" data-notr>‎${E(brName(e.br))}</td>`}<td data-l="التعيين">${f&&isDate(f.hd)?`<span data-notr dir="ltr">${E(dmy(f.hd))}</span>`:"—"}</td><td data-l="الرصيد">${b?`<b data-notr>${b.bal}</b> يوم`:"—"}</td><td data-l="الإقامة">${e.sa?"سعودي":exp(f&&f.iq)}</td><td data-l="الجواز">${exp(f&&f.ps)}</td><td><button type="button" class="hrs-b sm" data-hr="emopen" data-i="${E(e.id)}">${ed?"تعديل":"عرض"}</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="hrs-e"><b>لا ملفات بعد</b>${ed?"أضف الموظفين من هنا، أو من داخل أي طلب بزر «إنشاء ملف من الطلب».":""}</div>`}</div>`;
+ <div class="hrs-f"><input id="hre-s" type="search" data-hrf="eq" value="${E(UI.eq)}" placeholder="ابحث بالاسم أو الرقم الوظيفي أو الجوال" aria-label="بحث" autocomplete="off"><select data-hrf="ebr" aria-label="الفرع أو القسم"><option value="">كل الفروع والأقسام</option>${plOpts(UI.ebr)}</select><button type="button" class="hrs-chip${UI.eoff?" on":""}" data-hr="eoff" aria-pressed="${UI.eoff}">مع غير النشطين</button></div>
+ ${L.length?`<div class="hrs-tw"><table class="hrs-tb r"><thead><tr><th>الموظف</th><th>الفرع أو القسم</th><th>التعيين</th><th>رصيد السنوية اليوم</th><th>الإقامة</th><th>الجواز</th><th></th></tr></thead><tbody>${L.slice(0,400).map(e=>{const f=FL.get(e.id),b=f&&ed?leaveBal(f,all().concat(ARC||[]).filter(x=>x.emp===e.id),td):null;return `<tr><td><b data-notr>${E(e.n)}</b>${e.on?"":' <span class="hrs-p s-x">غير نشط</span>'}<div style="color:var(--mut);font-size:13.5px" data-notr>${E([e.job,e.no,f&&f.mob].filter(Boolean).join(" · "))}</div></td>${depN(e.br)?`<td data-l="القسم">${depN(e.br)}</td>`:`<td data-l="الفرع" data-notr>‎${E(brName(e.br))}</td>`}<td data-l="التعيين">${f&&isDate(f.hd)?`<span data-notr dir="ltr">${E(dmy(f.hd))}</span>`:"—"}</td><td data-l="الرصيد">${b?`<b data-notr>${b.bal}</b> يوم`:"—"}</td><td data-l="الإقامة">${e.sa?"سعودي":exp(f&&f.iq)}</td><td data-l="الجواز">${exp(f&&f.ps)}</td><td><button type="button" class="hrs-b sm" data-hr="emopen" data-i="${E(e.id)}">${ed?"تعديل":"عرض"}</button></td></tr>`}).join("")}</tbody></table></div>`:`<div class="hrs-e"><b>لا ملفات بعد</b>${ed?"أضف الموظفين من هنا، أو من داخل أي طلب بزر «إنشاء ملف من الطلب».":""}</div>`}</div>`;
 }
 let FLQ=0;function needFiles(){if(FLQ===2||!fileSee())return;if(FLQ===1)return;FLQ=1;const x=X;Promise.all([getDocs(collection(x.db,"hrfile")),getDocs(query(collection(x.db,"hrq"),where("o","==",0)))]).then(r=>{if(X!==x)return;r[0].docs.forEach(d=>FL.set(d.id,d.data()));if(!ARC)ARC=r[1].docs.map(d=>Object.assign({id:d.id},d.data()));FLQ=2;paint()}).catch(()=>{FLQ=0})}
 async function emForm(e,from){
@@ -237,7 +237,7 @@ async function emForm(e,from){
  <div><label class="hl" for="em-job">الوظيفة</label><input id="em-job" maxlength="40" value="${E(s.job||"")}"${d}></div><div><label class="hl" for="em-no">الرقم الوظيفي</label><input id="em-no" maxlength="20" dir="ltr" value="${E(s.no||"")}"${d}></div>
  <div><label class="hl" for="em-hd">تاريخ التعيين</label><input id="em-hd" type="date" value="${E(f.hd||"")}"${d}></div><div><label class="hl" for="em-ent">أيام السنوية في السنة</label><input id="em-ent" type="number" min="0" max="90" inputmode="numeric" value="${f.ent===undefined?21:N(f.ent)}"${d}></div>
  <div><label class="hl" for="em-op">رصيد الإجازات الحالي (يوم)</label><input id="em-op" inputmode="decimal" dir="ltr" value="${f.op===undefined?"":N(f.op)}"${d}></div><div><label class="hl" for="em-opd">الرصيد حتى تاريخ</label><input id="em-opd" type="date" value="${E(f.opd||(e?"":today()))}"${d}></div>
- <div><label class="hl" for="em-iqn">رقم الإقامة أو الهوية</label><input id="em-iqn" maxlength="10" inputmode="numeric" dir="ltr" value="${E(f.iqn||"")}"${d}></div><div></div>
+ <div><label class="hl" for="em-iqn">رقم الإقامة أو الهوية</label><input id="em-iqn" maxlength="10" inputmode="numeric" dir="ltr" value="${E(f.iqn||"")}"${d}></div><div><label class="hl" for="em-mob">رقم الجوال</label><input id="em-mob" maxlength="20" inputmode="tel" dir="ltr" value="${E(f.mob||"")}"${d}></div>
  <div><label class="hl" for="em-iq">انتهاء الإقامة</label><input id="em-iq" type="date" value="${E(f.iq||"")}"${d}></div><div><label class="hl" for="em-ps">انتهاء الجواز</label><input id="em-ps" type="date" value="${E(f.ps||"")}"${d}></div></div>
  <label class="hrs-ck" style="margin-top:14px"><input type="checkbox" id="em-sa"${s.sa?" checked":""}${d}><div><b>سعودي الجنسية</b><small>لا يحتاج تأشيرة خروج وعودة</small></div></label><label class="hrs-ck"><input type="checkbox" id="em-on"${!e||s.on?" checked":""}${d}><div><b>على رأس العمل</b><small id="em-onh"${depN(s.br||(e?"":UI.ebr))?" style=display:none":""}>يظهر للفرع عند تقديم الطلب</small></div></label>
  <label class="hl" for="em-nt">ملاحظات القسم</label><textarea id="em-nt" maxlength="400"${d}>${E(f.nt||"")}</textarea>
@@ -249,10 +249,30 @@ async function emSave(t){
  if(opv!==null&&(isNaN(opv)||!isDate(V("em-opd")))){X.toast("اكتب الرصيد رقماً ومعه تاريخه","er");return}
  const id=FM.id||doc(collection(X.db,"hremp")).id,w=who(),now=Date.now();
  const a=Object.assign({n,br,on:g("em-on").checked,sa:g("em-sa").checked,by:w,ts:FM.ts||now,upd:now},V("em-job")?{job:clean(V("em-job"),40)}:{},V("em-no")?{no:clean(V("em-no"),20)}:{});
- const f={by:w,ts:now};if(isDate(V("em-hd")))f.hd=V("em-hd");if(ent>=0&&ent<=90)f.ent=ent;if(opv!==null){f.op=opv;f.opd=V("em-opd")}const iqn=V("em-iqn").replace(/\s/g,"");if(iqn&&!/^[12]\d{9}$/.test(iqn)){X.toast("رقم الإقامة أو الهوية 10 أرقام يبدأ بـ 1 أو 2","er");return}if(iqn)f.iqn=iqn;if(isDate(V("em-iq")))f.iq=V("em-iq");if(isDate(V("em-ps")))f.ps=V("em-ps");if(V("em-nt"))f.nt=clean(V("em-nt"),400);
+ const f={by:w,ts:now};if(isDate(V("em-hd")))f.hd=V("em-hd");if(ent>=0&&ent<=90)f.ent=ent;if(opv!==null){f.op=opv;f.opd=V("em-opd")}const iqn=V("em-iqn").replace(/\s/g,"");if(iqn&&!/^[12]\d{9}$/.test(iqn)){X.toast("رقم الإقامة أو الهوية 10 أرقام يبدأ بـ 1 أو 2","er");return}if(iqn)f.iqn=iqn;const mob=telOf(V("em-mob"));if(!telOk(mob)){X.toast("رقم الجوال أرقام فقط (من 5 إلى 15 رقماً)","er");return}if(mob)f.mob=mob;if(isDate(V("em-iq")))f.iq=V("em-iq");if(isDate(V("em-ps")))f.ps=V("em-ps");if(V("em-nt"))f.nt=clean(V("em-nt"),400);
  BUSY=true;t.disabled=true;try{const b=writeBatch(X.db);b.set(doc(X.db,"hremp",id),a);b.set(doc(X.db,"hrfile",id),f);await withTimeout(b.commit(),15000);FL.set(id,f);EM.set(id,Object.assign({id},a));X.toast("✅ حُفظ الملف");
   const rq=FM.rq;BUSY=false;if(rq){LINK.set(rq,id);openDet(rq)}else{closeM();paint()}}catch(x){BUSY=false;t.disabled=false;fail(x)}
 }
+// ---------- 📥 (v360) استيراد الموظفين من ملف إكسل (محمد: «عايز أضيف الموظفين دول لملف الموظفين بدل ما أضيف موظف موظف») ----------
+// الملف يُقرأ على الجهاز (X.sheets = stock.js sheetTexts من لوحة المستودع)، وstaffRows/brMatch في hrcore.js. الفرع يُختار من قاموس «اسأل» (X.alias)
+// ويُعدَّل من القائمة أمام كل موظف. الموجود بنفس الاسم والفرع لا يُعلَّم. الرقم الوظيفي والإقامة والتواريخ تُضاف بعدها من «تعديل».
+async function impPick(file){if(!file||!X||!X.sheets)return;if(file.size>8e6){X.toast("الملف أكبر من 8 ميجا","er");return}
+ let L=null;try{const T=await X.sheets(file);for(const t of T){const p=staffRows(String(t).split("\n"));if(p&&p.length){L=p;break}}}catch(e){L=null}
+ if(!L){X.toast("لا يوجد في الملف جدول فيه عمودا «الفرع» و«مدير الفرع» أو «الاسم»","er");return}
+ const codes=(X.branches?X.branches():[]).map(b=>String(b).split("-")[0]),al=X.alias?X.alias():{},E0=[...EM.values()];
+ L.forEach(r=>{r.br=brMatch(r.bn,al,codes);r.bad=clean(r.n,60).length<3;r.dup=!!(r.br&&E0.some(e=>e.br===r.br&&nrm(e.n)===nrm(r.n)));r.on=!r.dup&&!r.bad;if(!telOk(r.mob))r.mob=""});
+ FM={k:"imp",L,t:1};DET="";
+ modal(`<div class="hrs-mh"><i>${ICE}</i><div><h3>استيراد الموظفين من إكسل</h3><small><span>وُجد في الملف</span> <span data-notr>${L.length}</span> <span>موظفاً</span></small></div><button type="button" class="hrs-x" data-hr="mx" data-close aria-label="إغلاق">✕</button></div><div class="hrs-mb hrs-fm">
+ <p style="margin:0 0 12px;color:var(--mut);font-size:14.5px;line-height:1.8">تأكد من الفرع أمام كل موظف. الرقم الوظيفي ورقم الإقامة والتواريخ تُضاف بعد ذلك من «تعديل».</p>
+ ${L.some(r=>r.dup)?`<div class="hrs-warn">من عليهم «موجود» لهم ملف بنفس الاسم والفرع، ولن يُضافوا إلا لو علّمتهم.</div>`:""}
+ <div class="hrs-tw"><table class="hrs-tb r"><thead><tr><th></th><th>الموظف</th><th>الفرع في الملف</th><th>الفرع في المنصة</th><th>الجوال</th></tr></thead><tbody>${L.map((r,i)=>`<tr><td><input type="checkbox" data-hrimp="${i}"${r.on?" checked":""}${r.bad?" disabled":""} aria-label="إضافة هذا الموظف"></td><td><b data-notr>${E(r.n)}</b>${r.job?`<div style="color:var(--mut);font-size:13px">${E(r.job)}</div>`:""}${r.bad?'<div style="color:var(--hr);font-size:13px">الاسم أقصر من 3 أحرف</div>':""}</td><td data-l="الفرع في الملف" data-notr>${E(r.bn)}</td><td data-l="الفرع في المنصة" style="min-width:170px"><select data-hrimb="${i}" aria-label="الفرع في المنصة"><option value="">اختر الفرع</option>${plOpts(r.br)}</select>${r.dup?' <span class="hrs-p s-x">موجود</span>':""}</td><td class="n" data-l="الجوال" data-notr>${E(r.mob||"—")}</td></tr>`).join("")}</tbody></table></div>
+ <div id="hq-impf"></div></div>`);impFoot()}
+function impFoot(){const e=g("hq-impf");if(!e||!FM||FM.k!=="imp")return;const L=FM.L,n=L.filter(r=>r.on).length,miss=L.filter(r=>r.on&&!r.br).length;
+ e.innerHTML=`${miss?`<div class="hrs-err" style="margin-top:14px"><span>اختر الفرع لـ</span> <span data-notr>${miss}</span> <span>من الموظفين المعلَّمين</span></div>`:""}<div class="hrs-btns"><button type="button" class="hrs-b p gw" data-hr="impok"><span>إضافة</span> <span data-notr>${n}</span> <span>موظفاً</span></button><button type="button" class="hrs-b" data-hr="mx">رجوع</button></div>`}
+async function impSave(t){if(BUSY||!FM||FM.k!=="imp")return;const L=FM.L.filter(r=>r.on);if(!L.length){X.toast("علّم موظفاً واحداً على الأقل","er");return}if(L.some(r=>!r.br)){X.toast("اختر الفرع لكل موظف معلَّم","er");return}
+ BUSY=true;t.disabled=true;try{const w=who(),now=Date.now(),b=writeBatch(X.db),add=[];
+  L.forEach((r,k)=>{const id=doc(collection(X.db,"hremp")).id,a=Object.assign({n:clean(r.n,60),br:r.br,on:true,sa:false,by:w,ts:now+k,upd:now+k},r.job?{job:clean(r.job,40)}:{}),f={by:w,ts:now};if(r.mob)f.mob=r.mob;if(r.nt)f.nt=clean(r.nt,400);b.set(doc(X.db,"hremp",id),a);b.set(doc(X.db,"hrfile",id),f);add.push([id,a,f])});
+  await withTimeout(b.commit(),30000);add.forEach(x=>{EM.set(x[0],Object.assign({id:x[0]},x[1]));FL.set(x[0],x[2])});X.toast("✅ أُضيف الموظفون إلى الملفات");BUSY=false;closeM();paint()}catch(x){BUSY=false;t.disabled=false;fail(x)}}
 // ---------- نافذة ----------
 function modal(h){let m=g("hrm");if(!m){m=document.createElement("div");m.id="hrm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");document.body.appendChild(m)}m.className="hrs hrs-mo on";m.innerHTML=`<div>${h}</div>`;m.scrollTop=0}
 function closeM(){const m=g("hrm");if(m){m.className="hrs hrs-mo";m.innerHTML=""}DET="";ACT="";BUSY=false;MP=null;FM=null}
@@ -448,6 +468,8 @@ async function onClick(e){
  if(a==="set"){setPerm(t.dataset.k,t.dataset.e,true);return}
  if(a==="unset"){setPerm(t.dataset.k,t.dataset.e,false);return}
  if(a==="emnew"){emForm(null);return}
+ if(a==="emimp"){const f=g("hre-f");if(f){f.value="";f.click()}return}
+ if(a==="impok"){impSave(t);return}
  if(a==="emopen"&&EM.get(id)){emForm(EM.get(id));return}
  if(a==="emfrom"&&d){emForm(null,{n:d.en,br:d.br,job:d.job||"",no:d.eno||"",rq:d.id});return}
  if(a==="print"&&d){printForm(d);return}
@@ -483,7 +505,9 @@ async function onClick(e){
 }
 function onChange(e){
  const t=e.target;if(!X||!t)return;
+ if(t.id==="hre-f"){if(t.files&&t.files[0])impPick(t.files[0]);return}
  if(t.closest&&t.closest("#hrm")){if(FM)FM.t=1;
+  if(FM&&FM.k==="imp"){const i=t.dataset.hrimp!==undefined?+t.dataset.hrimp:t.dataset.hrimb!==undefined?+t.dataset.hrimb:-1,r=FM.L[i];if(r){if(t.dataset.hrimp!==undefined)r.on=t.checked;else{r.br=t.value;if(t.value)r.on=true;const c=g("hrm").querySelector('[data-hrimp="'+i+'"]');if(c)c.checked=r.on}impFoot()}return}
   if(t.id==="em-br"&&g("em-onh"))g("em-onh").style.display=depN(t.value)?"none":"";
   if(t.id==="hq-e"){const w=g("hq-ow");if(w)w.hidden=t.value!=="_"}
   if(t.dataset.hrlink){const id=t.dataset.hrlink;if(t.value)LINK.set(id,t.value);else LINK.delete(id);FM.t=0;const d=find(id);if(d){ensure(d);paintDet(true)}return}
