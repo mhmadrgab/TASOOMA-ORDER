@@ -31,12 +31,12 @@ export function nextOf(d,nv,nf){
 }
 // محطات الطلب: [{k, s: done|now|wait|fix|no, at?, n?}]
 export function track(d){
- const L=["sup","hr"];
+ const L=d.self?["hr"]:["sup","hr"];// 🙋 (v361) طلب «لنفسي» يبدأ عند الموارد البشرية
  if(d.k==="lv"&&(d.nv===true||(d.nv===undefined&&d.dst==="out"))){if(d.vp||["visa","fin","ok","back"].indexOf(d.st)<0||(Array.isArray(d.h)&&d.h.some(x=>x.f==="vf")))L.push("vf");L.push("visa")}
  if(d.k==="adv"||d.nf!==false)L.push("fin");
  L.push("ok");
- const h=Array.isArray(d.h)?d.h:[],fin=d.st==="ok"||d.st==="back"||d.st==="end",cur=d.st==="fix"?d.fx:(d.st==="no"||d.st==="x")?((eff(h).pop()||{}).f||"sup"):fin?"":d.st;
- const at=cur==="fix"?"sup":cur,ci=at?L.indexOf(at):L.length;
+ const h=Array.isArray(d.h)?d.h:[],fin=d.st==="ok"||d.st==="back"||d.st==="end",cur=d.st==="fix"?d.fx:(d.st==="no"||d.st==="x")?((eff(h).pop()||{}).f||L[0]):fin?"":d.st;
+ const at=cur==="fix"?L[0]:cur,ci=at?L.indexOf(at):L.length;
  const hs=eff(h);return L.map((k,i)=>{const done=fin||i<ci,e=done?hs.filter(x=>x.s==="ok"&&x.f===k).pop():null;
   return {k,s:done?"done":i===ci?(d.st==="fix"?"fix":(d.st==="no"||d.st==="x")?"no":"now"):"wait",at:e?N(e.at):0,n:e?e.n:""}});
 }

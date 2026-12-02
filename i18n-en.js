@@ -1,5 +1,13 @@
 /* i18n-en.js — قاموس الترجمة الإنجليزية (مفتاح: النص العربي الفصيح كما يظهر في المنصة). يُحمَّل فقط عند اختيار English. */
 export default {
+/* (v361) طلباتي */
+"طلباتي":"My requests",
+"قدّم طلب إجازة أو سلفة لنفسك وتابع مراحله حتى الصرف.":"Submit a leave or advance request for yourself and follow its stages until payment.",
+"المسار: الموارد البشرية، ثم التأشيرات عند السفر، ثم المالية للتصفية والصرف. لا يعتمد أحد طلبه بنفسه.":"The path: Human Resources, then visas when travelling, then finance for settlement and payment. No one approves their own request.",
+"يصل مباشرة إلى الموارد البشرية":"Goes straight to Human Resources",
+"باسم:":"In the name of:",
+"اسمك في الحساب أقصر من 3 أحرف. اطلب من الأدمن تعديله":"Your account name is shorter than 3 letters. Ask the admin to correct it",
+"اختر القسم":"Choose the department",
 /* (v360) استيراد الموظفين من إكسل + الجوال */
 "📥 استيراد من إكسل":"📥 Import from Excel",
 "استيراد من إكسل":"Import from Excel",
