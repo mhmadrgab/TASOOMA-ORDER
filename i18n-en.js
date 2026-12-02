@@ -1,5 +1,23 @@
 /* i18n-en.js — قاموس الترجمة الإنجليزية (مفتاح: النص العربي الفصيح كما يظهر في المنصة). يُحمَّل فقط عند اختيار English. */
 export default {
+/* (v356) روابط الدردشة */
+"⚠️ رابط يحتاج انتباهاً":"⚠️ This link needs attention",
+"🔗 فتح رابط خارج المنصة؟":"🔗 Open a link outside the platform?",
+"سيُفتح الرابط خارج المنصة. لا تُدخل كلمة مرور أو بيانات إلا في موقع تثق به.":"The link will open outside the platform. Do not enter a password or any data unless you trust the site.",
+"الموقع الحقيقي:":"Actual site:",
+"الرابط كاملاً:":"Full link:",
+"فتح رغم التحذير":"Open anyway",
+"فتح الرابط":"Open link",
+"نسخ الرابط":"Copy link",
+"✓ نُسخ":"✓ Copied",
+"رابط يحتاج انتباهاً":"This link needs attention",
+"فتح رابط خارج المنصة؟":"Open a link outside the platform?",
+"في الرابط علامة @: كل ما قبلها تمويه، والموقع الحقيقي هو ما بعدها.":"The link contains @: everything before it is a disguise; the actual site is what comes after it.",
+"اسم الموقع مكتوب بحروف من لغة أخرى قد تشبه الحروف الإنجليزية.":"The site name uses letters from another language that may look like English letters.",
+"الرابط رقم IP لا اسم موقع.":"The link is an IP address, not a site name.",
+"الرابط يستخدم منفذاً غير معتاد.":"The link uses an unusual port.",
+"الرابط غير مشفّر (http)؛ لا تُدخل فيه أي بيانات.":"The link is not encrypted (http); do not enter any data on it.",
+"الموقع الحقيقي يختلف عن المكتوب في الرسالة.":"The actual site differs from what is written in the message.",
 /* (v349) تارجت الفروع */
 /* (v350) كنز الذيب */
 /* (v352) كنز الذيب للأدمن وحده */

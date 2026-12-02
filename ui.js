@@ -659,7 +659,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
 (()=>{
  if(window.top!==window||!history.pushState)return;
  const H=document.documentElement;
- const OV="#mkm,#msd,#hrm,#evm,#tgxm,#btm,#tkm,#tzset,#pws,#prm,#mtm,#pov,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#bcpf,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
+ const OV="#mkm,#msd,#hrm,#evm,#tgxm,#btm,#tkm,#tzset,#pws,#prm,#mtm,#pov,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#bcpf,#bclkc,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
  const DRW=["bnv-open","tzn-open","tzn-more"];
  const STUCK=new WeakSet(),DIRTY=new WeakSet();
  let depth=0,skip=0,tm=0;

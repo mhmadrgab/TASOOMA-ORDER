@@ -305,4 +305,20 @@ html.lite #bcpf .bpfc{animation:none}
 .bcg.emo{background:transparent!important;box-shadow:none!important;padding:0 2px!important}.bcg.emo::before,.bcg.emo::after{display:none!important}.bcg.emo .bcx{font-size:46px;line-height:1.15;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 @supports not (color:color-mix(in srgb,red,blue)){.bcsk{background:var(--sk,#8a5a83)}}
 html.bc-kb .bcep{max-height:38vh}
+/* 🔗 (v356) روابط الدردشة + نافذة التأكيد */
+.bcx a.bclk{color:inherit;text-decoration:underline;text-underline-offset:2px;word-break:break-all;unicode-bidi:isolate;font-weight:600;-webkit-touch-callout:none}
+.bcx a.bclk.bclkw{background:rgba(201,138,27,.18);border-radius:4px;padding:0 3px;text-decoration-style:dashed}
+#bclkc{position:fixed;inset:0;z-index:97;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px;animation:ui-fade .15s ease both}
+#bclkc .bclkb{width:100%;max-width:420px;max-height:90vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#1f1a10);border-radius:20px;padding:20px;box-shadow:0 24px 70px rgba(0,0,0,.4);line-height:1.7}
+#bclkc .bclkt{display:block;font-size:18px;margin-bottom:6px}
+#bclkc .bclkp{margin:0 0 10px;font-size:14px;opacity:.85}
+#bclkc .bclkl{display:block;font-size:12px;opacity:.7;margin-top:6px}
+#bclkc .bclkh{font-size:20px;font-weight:800;word-break:break-all;text-align:left;unicode-bidi:isolate}
+#bclkc .bclku{font-size:12px;word-break:break-all;text-align:left;background:var(--field,#f2e9dd);border-radius:10px;padding:8px 10px;max-height:120px;overflow:auto;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace}
+#bclkc .bclkwl{margin:8px 0;padding:8px 26px 8px 10px;background:rgba(181,67,47,.12);color:#b5432f;border-radius:10px;font-size:13px;font-weight:700}
+#bclkc .bclkr{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#bclkc .bclkr button{flex:1 1 auto;min-height:44px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;padding:8px 12px;background:var(--field,#f2e9dd);color:var(--ink,#1f1a10)}
+#bclkc .bclkr .bclkgo{background:#8a5a83;color:#fff}
+#bclkc .bclkr .bclkgo.bclkgw{background:#b5432f}
+:where([data-theme=dark]) #bclkc .bclkwl{color:#f0a08f}
 `;

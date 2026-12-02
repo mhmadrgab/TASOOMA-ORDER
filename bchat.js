@@ -12,6 +12,7 @@
 import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,writeBatch,increment,deleteField,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {initPres,stopPres,presOf,presTxt} from "./pres.js";
 import {STYLE} from "./bchat-css.js";
+import {scanLinks,checkLink,shortLink,WARN} from "./bclink.js";// 🔗 (v356) الروابط الآمنة
 import {openPdf,readFile,fileErr,putParts,getParts,openBytes,fileLabel,extOf,fileSrc,attMs,FILE_RAM,FILE_ACCEPT} from "./att.js";// 📎 (v175) أي ملف مسموح حتى 3 ميجا، مقسوم على أجزاء// 🟢 متصل الآن / آخر ظهور
 const LEN=1000,MAXS=60,MAXB=470000,PAGE=40,SEP="__";// نفس الحدود اللي في firestore.rules
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -151,8 +152,11 @@ function buildRoot(){
   return r;
 }
 function wire(el){
+  // 🔗 (v356) الرابط لا يُفتح مباشرة أبداً (ولا بالزر الأوسط أو Ctrl): نافذة تأكيد فيها الموقع الحقيقي
+  el.addEventListener("auxclick",e=>{const a=e.target.closest&&e.target.closest("a.bclk");if(a){e.preventDefault();linkAsk(a.dataset.bclk)}});
   el.addEventListener("click",e=>{
     const t=e.target;
+    {const a=t.closest("a.bclk");if(a){e.preventDefault();e.stopPropagation();return void linkAsk(a.dataset.bclk)}}
     if(t.closest("[data-bcq]")){const i=g("bcin"),q=t.closest("[data-bcq]").dataset.bcq;i.value=i.value?i.value+" "+q:q;i.focus();grow();return}
     if(t.closest("[data-epx]"))return void emoOpen(null);
     if(t.closest("#bcemo"))return void emoOpen(EP?null:"e");
@@ -303,6 +307,11 @@ function patch(box,items,cache){
 // 🔍 (v179) إبراز كلمة البحث: النص يُقسَّم على الكلمة (بلا فرق حروف كبيرة/صغيرة) وكل جزء يمر بـ E()، فلا HTML من النص أبداً
 const escH=s=>{s=String(s==null?"":s);const q=SRCH.on?SRCH.q:"";if(!q)return E(s);const L=s.toLowerCase(),ql=q.toLowerCase();let o="",i=0,j;
   while((j=L.indexOf(ql,i))>=0){o+=E(s.slice(i,j))+"<mark>"+E(s.slice(j,j+q.length))+"</mark>";i=j+q.length}return o+E(s.slice(i))};
+// 🔗 (v356) النص مع الروابط: كل جزء نصي يمر بـ escH، والرابط href مُسلسل من URL ثم E()، والنص الظاهر escH. الفتح بنافذة تأكيد فقط
+const linkH=s=>{s=String(s==null?"":s);const P=scanLinks(s);if(P.length===1&&P[0].t!=null)return escH(s);let o="";
+  for(const x of P){if(x.t!=null){o+=escH(x.t);continue}const u=x.u;
+    o+=`<a class="bclk${u.w.length?" bclkw":""}" href="${E(u.href)}" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer" draggable="false" dir="ltr" data-bclk="${E(u.raw)}">${u.w.length?"⚠️ ":""}${escH(shortLink(u.raw))}</a>`}
+  return o};
 const hitOf=m=>{const q=SRCH.q.toLowerCase();if(!q||!m||m.x)return false;return [m.t,m.fn].some(v=>typeof v==="string"&&v.toLowerCase().indexOf(q)>=0)};
 // مقتطف الرسالة (للرد وللملخّص)
 // 🎨 (v304) ملصقات المنصة (تصميمها خاص بتاسومة): الرسالة {sk: رقم الملصق}. القواعد تقبل أي رقم [a-z0-9]{1,16} والعرض من هذه القائمة فقط
@@ -361,8 +370,8 @@ function paintMsgs(){
     const body=m.sk?skHtml(m.sk):m.v&&m.gone?`<div class="bcgone">🎤 رسالة صوتية (${mmss(m.d)}) · حُذفت تلقائياً بعد 30 يوماً</div>`:m.v?`<div class="bcvo"><button data-play="${E(m.id)}" type="button" aria-label="تشغيل">${PLAY.id===m.id?"⏸":"▶"}</button><span class="bar"><b id="bcpb-${E(m.id)}"></b></span><span class="du">${mmss(m.d)}</span></div>`
       // صورة: المصغّرة جوه الرسالة، والأصلية بجودة عالية بتتحمّل لما يدوس عليها
       :m.f?`<button class="bcfile" data-file="${E(m.id)}" type="button" aria-label="فتح الملف"><i>📄</i><span><b data-notr>${escH(m.fn||"ملف.pdf")}</b><small data-notr>${E(m.fp?fileLabel(m.fn):"PDF")} · ${kbs(m.fs)}</small></span></button>`
-      :m.img?`<button class="bcimg" data-img="${E(m.id)}" type="button" aria-label="فتح الصورة" style="aspect-ratio:${N(m.w)||4}/${N(m.h)||3}">${/^data:image\/jpeg;base64,/.test(m.th||"")?`<img src="${m.th}" alt="">`:"📷"}</button>${m.t?`<span class="bcx" data-notr>${escH(m.t)}</span>`:""}`
-      :QALL.has(m.t)?`<span class="bcx">${escH(m.t)}</span>`:`<span class="bcx" data-notr>${escH(m.t||"")}</span>`;
+      :m.img?`<button class="bcimg" data-img="${E(m.id)}" type="button" aria-label="فتح الصورة" style="aspect-ratio:${N(m.w)||4}/${N(m.h)||3}">${/^data:image\/jpeg;base64,/.test(m.th||"")?`<img src="${m.th}" alt="">`:"📷"}</button>${m.t?`<span class="bcx" data-notr>${linkH(m.t)}</span>`:""}`
+      :QALL.has(m.t)?`<span class="bcx">${escH(m.t)}</span>`:`<span class="bcx" data-notr>${linkH(m.t||"")}</span>`;
     const rq=m.rq&&m.rq.no?`<span class="rqt">📦 بخصوص طلب <bdi dir="ltr">${E(m.rq.no)}</bdi></span>`:"";
     // اسم اللي كتب (للطرف التاني بس، وأول المجموعة) + الوقت + علامة القراءة لرسايلي (والوقت بالظبط لما تقف عليها)
     const who=!me&&!cont?`<i>${whoHtml(byParty(CUR,m.by),m)}</i>`:"";
@@ -993,7 +1002,29 @@ export function openBr(peer,rq){
   if(CUR&&!isMob())setTimeout(()=>{const i=g("bcin");if(i)i.focus()},60);
 }
 // (v286) زرار الرجوع: ui.js (tzBack) بيسجّل أي نافذة مفتوحة كخطوة في السجل وبينادي دي الأول: من المحادثة للقائمة، وإلا تتقفل النافذة
-window.__tzBackBcIn=()=>{if(!X)return false;if(EP){emoOpen(null);return true}if(SRCH.on){searchOpen(false);return true}if(MENU){closeMenu();return true}return false};
+// 🔗 (v356) نافذة تأكيد فتح الرابط: تُبنى بعناصر DOM و textContent فقط (لا innerHTML من نص المستخدم)، ولا طلب للرابط قبل «فتح»
+function linkClose(){const v=g("bclkc");if(v){v.remove();return true}return false}
+function linkAsk(raw){const r=checkLink(raw);if(!r)return;linkClose();
+  const mk=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+  const v=mk("div");v.id="bclkc";v.setAttribute("role","dialog");v.setAttribute("aria-modal","true");
+  const b=mk("div","bclkb"),warn=r.w.length>0;
+  {const t=mk("b","bclkt");t.appendChild(mk("span","",warn?"⚠️":"🔗"));t.appendChild(document.createTextNode(" "));t.appendChild(mk("span","",warn?"رابط يحتاج انتباهاً":"فتح رابط خارج المنصة؟"));b.appendChild(t)}
+  b.appendChild(mk("p","bclkp","سيُفتح الرابط خارج المنصة. لا تُدخل كلمة مرور أو بيانات إلا في موقع تثق به."));
+  b.appendChild(mk("small","bclkl","الموقع الحقيقي:"));
+  const h=mk("div","bclkh",r.host);h.dir="ltr";h.setAttribute("data-notr","");b.appendChild(h);
+  if(warn){const ul=mk("ul","bclkwl");r.w.forEach(k=>{if(WARN[k])ul.appendChild(mk("li","",WARN[k]))});b.appendChild(ul)}
+  b.appendChild(mk("small","bclkl","الرابط كاملاً:"));
+  const u=mk("div","bclku",r.href);u.dir="ltr";u.setAttribute("data-notr","");b.appendChild(u);
+  const row=mk("div","bclkr"),go=mk("button",warn?"bclkgo bclkgw":"bclkgo",warn?"فتح رغم التحذير":"فتح الرابط"),cp=mk("button","bclkcp","نسخ الرابط"),no=mk("button","bclkno","إلغاء");
+  [go,cp,no].forEach(x=>{x.type="button";row.appendChild(x)});b.appendChild(row);v.appendChild(b);
+  v.addEventListener("click",e=>{const t=e.target;
+    if(t===v||t===no)return void linkClose();
+    if(t===go){const a=document.createElement("a");a.href=r.href;a.target="_blank";a.rel="noopener noreferrer nofollow";a.referrerPolicy="no-referrer";a.style.display="none";
+      document.body.appendChild(a);try{a.click()}finally{a.remove()}return void linkClose()}
+    if(t===cp){const done=()=>{cp.textContent="✓ نُسخ"};try{navigator.clipboard.writeText(r.href).then(done,()=>{})}catch(x){}}});
+  v.addEventListener("keydown",e=>{if(e.key==="Escape"){e.stopPropagation();linkClose()}});
+  document.body.appendChild(v);try{(warn?no:go).focus()}catch(x){}}
+window.__tzBackBcIn=()=>{if(!X)return false;if(linkClose())return true;if(EP){emoOpen(null);return true}if(SRCH.on){searchOpen(false);return true}if(MENU){closeMenu();return true}return false};
 window.__tzBackBc=()=>{const m=g("bcm");if(!m||!m.classList.contains("on"))return false;if(window.__tzBackBcIn())return true;const l=ROOT&&ROOT.querySelector(".bcl");
   if(ROOT&&ROOT.classList.contains("open")&&l&&!l.getBoundingClientRect().width){ROOT.classList.remove("open");setCode(null);paintList();return true}
   closeBr();return true};
