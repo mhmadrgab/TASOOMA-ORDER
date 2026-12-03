@@ -40,35 +40,121 @@ const camps = A => vals(A.M.C);
 const sortC = L => L.slice().sort((a, b) => ({live: 0, plan: 1, done: 2, x: 3})[a.st] - ({live: 0, plan: 1, done: 2, x: 3})[b.st] || String(a.from).localeCompare(String(b.from)));
 
 // ---------- الشريط العلوي ----------
+// 🧭 (v362) أقسام أقل وأوضح: «اليوم» يجمع كل ما ينتظر قرارك (الاعتمادات صارت فيه)، و«المؤثرون» يجمع المؤثرين والتحويلات.
+// عضو الفريق يرى قسمين فقط: «مهامي» و«حملاتي».
+export const pgOf = (A, pg) => pg === "c" ? "camps" : pg === "appr" ? "home" : pg === "pay" ? "inf" : pg;
 export function topHtml(A) {
-  const S = A.S, q = queue(A.M, A.role, A.me, A.t), nAp = q.filter(x => x.k === "rev" || x.k === "deal" || x.k === "pay").length;
-  const tabs = [["home", "مساحتي", q.length], ["camps", "الحملات", 0]];
-  if (A.role.all) tabs.push(["team", "الفريق", 0]);
-  if (A.role.mgr || A.role.fin) tabs.push(["appr", "الاعتمادات", nAp]);
-  if (A.role.all) tabs.push(["inf", "المؤثرون", 0]);
-  if (A.role.all) tabs.push(["pay", "التحويلات", A.role.fin ? q.filter(x => x.k === "pay").length : 0]);
-  const cur = S.pg === "c" ? "camps" : S.pg;
-  return `<div class="ms-hd"><h2 class="ms-ttl">استوديو التسويق</h2>
-  <nav class="ms-nav" aria-label="أقسام استوديو التسويق">${tabs.map(x => `<button type="button" class="${cur === x[0] ? "on" : ""}" data-mkq="pg" data-mkv="${x[0]}"${cur === x[0] ? ' aria-current="page"' : ""}>${x[1]}${x[2] ? `<b class="ms-n">${x[2]}</b>` : ""}</button>`).join("")}</nav>
-  <span class="ms-sp"></span>${A.role.mgr ? btn("new", "＋ حملة جديدة", {c: "p"}) : ""}</div>`;
+  const S = A.S, q = queue(A.M, A.role, A.me, A.t), nPay = q.filter(x => x.k === "pay").length;
+  const tabs = A.role.all ? [["home", "اليوم", q.length, "☀️"], ["camps", "الحملات", 0, "📣"], ["inf", A.role.fin && !A.role.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات", nPay, "🤝"], ["team", "الفريق", 0, "👥"]]
+    : [["home", "مهامي", q.length, "✅"], ["camps", "حملاتي", 0, "📣"]];
+  const cur = pgOf(A, S.pg);
+  return `<div class="ms-hd msx-hd"><div class="msx-tt"><h2 class="ms-ttl">استوديو التسويق</h2><small>${A.role.mgr ? "أدر الحملات والفريق والمؤثرين من مكان واحد" : A.role.fin ? "التحويلات المطلوبة للمؤثرين ومصروفات الحملات" : A.role.all ? "متابعة الحملات (عرض فقط)" : "مهامك في الحملات وما ينتظرك اليوم"}</small></div>
+  <nav class="ms-nav msx-nav" aria-label="أقسام استوديو التسويق">${tabs.map(x => `<button type="button" class="${cur === x[0] ? "on" : ""}" data-mkq="pg" data-mkv="${x[0]}"${cur === x[0] ? ' aria-current="page"' : ""}><span class="msx-ni" aria-hidden="true">${x[3]}</span>${x[1]}${x[2] ? `<b class="ms-n">${x[2]}</b>` : ""}</button>`).join("")}</nav>
+  <span class="ms-sp"></span>${btn("help", "❔ كيف يعمل", {c: "msx-hb", t: "شرح مختصر لطريقة العمل"})}${A.role.mgr && !A.role.ro ? btn("new", "＋ حملة جديدة", {c: "p"}) : ""}</div>`;
 }
 
 // ---------- الصفحات ----------
 export function bodyHtml(A) {
   if (!A.loaded) return `<div class="ms-sk"><i></i><i></i><i></i></div>`;
-  const S = A.S;
+  const S = A.S, pg = pgOf(A, S.pg);
   if (S.pg === "c") { const c = A.M.C.get(S.c); return c ? campPage(A, c) : empty("هذه الحملة غير متاحة", "ربما حُذفت أو لم تعد ضمن فريقها.", btn("pg", "عرض الحملات", {v: "camps"})) }
-  return S.pg === "camps" ? campsPage(A) : S.pg === "team" && A.role.all ? teamPage(A) : S.pg === "appr" && (A.role.mgr || A.role.fin) ? apprPage(A) : S.pg === "pay" && A.role.all ? payPage(A) : S.pg === "inf" && A.role.all ? infPage(A) : homePage(A);
+  return pg === "camps" ? campsPage(A) : pg === "team" && A.role.all ? teamPage(A) : pg === "inf" && A.role.all ? infHub(A) : A.role.all ? todayPage(A) : myPage(A);
+}
+
+// ---------- (v362) أدوات العرض الجديدة ----------
+const hello = A => { const h = new Date(A.now).getHours(), n = String(nameOf(A, A.me) || "").split(" ")[0]; return `${h < 12 ? "صباح الخير" : "مساء الخير"}${n ? `، <span data-notr>${E(n)}</span>` : ""}` };
+const plural = (n, one, two, many) => n === 1 ? one : n === 2 ? two : n + " " + many;
+// الخطوة التالية لصاحب المهمة (زر واحد واضح) أو للمدير
+export function nextStep(A, x) {
+  const can = taskCan(x, A.role, A.me);
+  if (A.role.ro) return null;
+  if (can.approve) return {q: "tgo", s: "approve", l: "✓ اعتماد", c: "ok", why: "العمل وصلك للمراجعة: افتحه وشاهد المرفقات ثم اعتمده أو أعده بملاحظة."};
+  if (x.pid && !dealOfTask(A, x.id) && (can.mine || can.edit) && x.st !== "done") return {q: "tdeal", l: "🤝 سجّل الاتفاق", c: "p", why: "بعد الاتفاق مع المؤثر سجّل المبلغ والآيبان، فيصل لمدير التسويق للاعتماد ثم للمالية."};
+  if (x.pid) return null;
+  if (can.start) return {q: "tgo", s: "start", l: "▶ ابدأ", c: "p", why: "اضغط «ابدأ» عندما تبدأ العمل على المهمة."};
+  if (x.r === "ad" && x.st === "doing" && (can.mine || A.role.mgr || A.role.team) && !adOf(A.M, x.id).some(e => e.dt === A.t)) return {q: "adnew", l: "📢 سجّل صرف اليوم", c: "p", why: "كل يوم سجّل ما صرفته كل منصة، فيُخصم من ميزانية الحملة."};
+  if (can.submit && x.st === "doing") return {q: "tgo", s: "submit", l: "📤 أرسل للاعتماد", c: "p", why: "ارفع الصور أو الملفات أو الرابط في المهمة، ثم أرسلها لمدير التسويق ليعتمدها."};
+  if (can.finish && x.st === "doing" && can.mine) return {q: "tgo", s: "finish", l: "✓ أنجزتها", c: "ok", why: "عند الانتهاء اضغط «أنجزتها»."};
+  return null;
+}
+const stepBtn = (A, x, sm) => { const n = nextStep(A, x); return n ? btn(n.q, n.l, {c: n.c + (sm ? " sm" : ""), i: x.id, s: n.s}) : "" };
+const camState = (A, c) => { const h = health(A.M, c, A.t, !A.role.all); return h.k === "ok" ? ["ok", "🟢 تسير جيداً"] : h.k === "warn" ? ["warn", "🟠 تحتاج انتباهك"] : h.k === "bad" ? ["bad", "🔴 متعثرة"] : c.st === "plan" ? ["idle", "🗓 لم تبدأ بعد"] : c.st === "done" ? ["idle", "🏁 منتهية"] : c.st === "x" ? ["idle", "⛔ ملغاة"] : ["idle", "—"] };
+// ترحيب أول مرة لكل دور (يُخفى بزر، ويُحفظ على الجهاز)
+function welcome(A) {
+  if (A.wel) return ""; const r = A.role;
+  const L = r.mgr ? [["📣", "أنشئ الحملة", "الاسم والمدة والميزانية والفريق في 3 خطوات."], ["✅", "وزّع المهام", "اختر نوع المهمة والمسؤول والموعد، أو أضف المهام المعتادة بضغطة."], ["📥", "اعتمد من «اليوم»", "كل عمل أو اتفاق ينتظرك يظهر هنا بزر اعتماد مباشر."], ["📈", "تابع النتائج", "المصروف والأهداف والمبيعات في صفحة الحملة."]]
+    : r.fin ? [["🤝", "اتفاق معتمد", "يعتمد مدير التسويق الاتفاق مع المؤثر."], ["💸", "حوّل المبلغ", "يظهر لك في «اليوم» وفي «التحويلات» بالآيبان."], ["🧾", "سجّل التحويل", "اكتب رقم المرجع وأرفق الإيصال."]]
+    : r.all ? [["👀", "عرض فقط", "ترى الحملات ومهامها ومصروفاتها ونتائجها دون تعديل."]]
+    : [["✅", "مهامك هنا", "كل مهمة أُسندت لك تظهر في «مهامي» مرتبة بالموعد."], ["▶", "ابدأ واعمل", "اضغط «ابدأ»، وارفع الصور والملفات داخل المهمة."], ["📤", "أرسل للاعتماد", "يراجع مدير التسويق العمل ويعتمده أو يعيده بملاحظة."]];
+  return `<section class="msx-wel"><div class="h"><b>👋 أهلاً بك في استوديو التسويق</b><span class="ms-sp"></span>${btn("help", "الشرح الكامل", {c: "sm"})}<button type="button" class="ms-ib" data-mkq="welx" aria-label="إخفاء الترحيب" title="إخفاء">✕</button></div><ol>${L.map((s, i) => `<li><i>${s[0]}</i><b>${i + 1}. ${s[1]}</b><small>${s[2]}</small></li>`).join("")}</ol></section>`;
+}
+// ❔ الشرح الكامل (نافذة): للمدير ولفريق العمل وللمالية
+export function helpHtml(A) {
+  const r = A.role, sec = (t, L) => `<h4>${t}</h4><ol class="msx-hl">${L.map(x => `<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join("")}</ol>`;
+  const mgr = sec("📣 الحملة", [["أنشئ الحملة", "«＋ حملة جديدة»: الاسم والمدة، ثم الميزانية والأهداف، ثم الفريق. بعدها تقترح عليك المنصة المهام المعتادة لتضيفها بضغطة."], ["ابدأ الحملة", "الحملة الجديدة «مخطط لها»، وعند يوم البداية اضغط «بدء الحملة»، وفي آخرها «إنهاء الحملة»."], ["حالة الحملة", "🟢 تسير جيداً · 🟠 تحتاج انتباهك (مهمة متأخرة أو عمل ينتظرك) · 🔴 متعثرة (تجاوزت الميزانية أو تأخر كثير)."]])
+    + sec("✅ المهام", [["أضف مهمة", "اختر نوعها أولاً (تصوير، محتوى، مؤثر، إعلان ممول…) ثم المسؤول والموعد. التفاصيل الأخرى اختيارية."], ["الاعتماد", "مهام التصوير والمحتوى والإعلانات تمر عليك قبل أن تنتهي: يرسلها المسؤول فتظهر لك في «اليوم»، فتعتمدها أو تعيدها بملاحظة."], ["العروض", "المهام قائمة مرتبة بالحالة، ويمكنك تحويلها إلى لوحة أعمدة (اسحب البطاقة لتغيير حالتها) أو تقويم."]])
+    + sec("🤝 المؤثرون والفلوس", [["مهمة مؤثر", "أسند مهمة من نوع «المؤثرون» واختر المؤثر. المسؤول يسجّل الاتفاق والآيبان من المهمة."], ["الاعتماد ثم التحويل", "تعتمد الاتفاق ← يصل للمالية لتحوّل وتسجّل المرجع ← يُخصم من ميزانية الحملة تلقائياً."], ["الإعلانات الممولة", "مهمة «إعلان ممول» بمنصة أو أكثر، والمسؤول يسجّل كل يوم ما صرفته كل منصة (والمشاهدات والنقرات)."]]);
+  const team = sec("✅ مهامك", [["أين أجد مهامي؟", "في «مهامي»: المتأخرة أولاً ثم اليوم ثم هذا الأسبوع. كل مهمة عليها زر واحد للخطوة التالية."], ["ابدأ", "اضغط «ابدأ» عندما تبدأ العمل."], ["سلّم العمل", "افتح المهمة وارفع الصور أو الملفات أو اكتب الرابط، ثم «أرسل للاعتماد». إن أعاده المدير ستجد ملاحظته في أعلى «مهامي»."], ["تعليقات", "اكتب أي سؤال للمدير داخل المهمة نفسها، ويصله إشعار."]])
+    + sec("🤝 مهمة مؤثر أو إعلان", [["مؤثر", "بعد الاتفاق اضغط «سجّل الاتفاق»: المبلغ والآيبان والمطلوب منه وتاريخ النشر."], ["إعلان ممول", "كل يوم اضغط «سجّل صرف اليوم» واكتب مبلغ كل منصة. يصلك تذكير الساعة 8 مساءً لو نسيت."]]);
+  const fin = sec("💸 التحويلات", [["ما يصلك", "كل اتفاق اعتمده مدير التسويق يظهر في «اليوم» وفي «التحويلات» بإطار كهرماني."], ["التحويل", "اضغط «سدّد الآن» لترى الآيبان واسم صاحب الحساب، وبعد التحويل اكتب رقم المرجع (اختياري) وأرفق الإيصال."], ["البحث", "ابحث باسم المشهور أو الشركة أو المبلغ أو رقم المرجع، أو اعرض «حسب الجهة» لترى كم حُوّل لكل واحد والباقي له."]]);
+  return `<h3>❔ كيف يعمل استوديو التسويق</h3><p class="sub">${r.mgr ? "دليلك كمدير تسويق، ثم ما يراه فريقك." : r.fin ? "دليلك كمالية." : "دليلك كعضو في فريق الحملة."}</p><div class="msx-hlp">${r.mgr ? mgr + `<details><summary>ماذا يرى فريق العمل؟</summary>${team}</details><details><summary>ماذا ترى المالية؟</summary>${fin}</details>` : r.fin ? fin + `<details><summary>كيف يعمل مدير التسويق؟</summary>${mgr}</details>` : r.all ? mgr : team}</div>`;
+}
+
+// ☀️ اليوم: لمن يرى الكل (مدير التسويق، المالية، المتابع، الأدمن)
+function todayPage(A) {
+  const M = A.M, t = A.t, me = A.me, q = queue(M, A.role, me, t), ap = q.filter(x => x.k === "rev" || x.k === "deal" || x.k === "pay"), mine = q.filter(x => x.k !== "rev" && x.k !== "deal" && x.k !== "pay");
+  const live = sortC(camps(A).filter(c => c.st === "live" || c.st === "plan")), allT = vals(M.T), late = allT.filter(x => isLate(x, t) && M.C.has(x.c) && (M.C.get(x.c).st === "live" || M.C.get(x.c).st === "plan"));
+  const nPay = ap.filter(x => x.k === "pay").length, nRev = ap.length - nPay;
+  const sum = [nRev ? plural(nRev, "أمر واحد ينتظر اعتمادك", "أمران ينتظران اعتمادك", "أمور تنتظر اعتمادك") : "", nPay ? plural(nPay, "تحويل واحد مطلوب", "تحويلان مطلوبان", "تحويلات مطلوبة") : "", late.length ? plural(late.length, "مهمة متأخرة في الفريق", "مهمتان متأخرتان في الفريق", "مهام متأخرة في الفريق") : ""].filter(Boolean);
+  const hero = `<section class="msx-hero"><div><h3>${hello(A)} 👋</h3><p>${sum.length ? sum.join(" · ") : "لا شيء معلّق الآن. كل شيء على المسار."}</p></div>
+  ${A.role.mgr && !A.role.ro ? `<div class="msx-qa">${[["new", "📣", "حملة جديدة"], ["qtask", "✅", "مهمة جديدة"], ["qdeal", "🤝", "اتفاق مع مؤثر"], ["padd", "⭐", "إضافة مؤثر"]].map(x => `<button type="button" class="msx-qb" data-mkq="${x[0]}"><i aria-hidden="true">${x[1]}</i><span>${x[2]}</span></button>`).join("")}</div>` : ""}</section>`;
+  const inbox = `<section class="ms-bx msx-inb"><h3>📥 ${A.role.fin && !A.role.mgr ? "مطلوب منك" : "بانتظار قرارك"} <small>${ap.length}</small></h3>${ap.length ? `<div class="ms-ql">${ap.slice(0, 10).map(it => qItem(A, it)).join("")}</div>${ap.length > 10 ? `<p class="ms-mu">+${ap.length - 10} أمور أخرى.</p>` : ""}` : `<div class="ms-ok0">✓ لا شيء بانتظارك الآن</div>`}</section>`;
+  const my = mine.length ? `<section class="ms-bx"><h3>🗂 مهامي أنا <small>${mine.length}</small></h3><div class="ms-ql">${mine.slice(0, 6).map(it => qItem(A, it)).join("")}</div></section>` : "";
+  const cs = `<section class="ms-bx"><h3>📣 الحملات الآن <small>${live.length}</small><span class="ms-sp"></span>${btn("pg", "كل الحملات", {c: "sm", v: "camps"})}</h3>${live.length ? `<div class="msx-cl">${live.slice(0, 6).map(c => campLine(A, c)).join("")}</div>` : empty("لا حملات جارية", A.role.mgr ? "ابدأ بإنشاء أول حملة." : "", A.role.mgr && !A.role.ro ? btn("new", "＋ حملة جديدة", {c: "p"}) : "")}</section>`;
+  const W = workload(M, live.map(c => c.id), t).filter(p => p.od || p.rev).slice(0, 5);
+  const tm = W.length ? `<section class="ms-bx"><h3>👥 من يحتاج متابعة <span class="ms-sp"></span>${btn("pg", "الفريق", {c: "sm", v: "team"})}</h3>${W.map(p => `<div class="msx-pr">${av(A, p.e)}<b data-notr>${E(nameOf(A, p.e))}</b><span class="ms-sp"></span>${p.od ? `<span class="ms-ch r">⏰ ${p.od} متأخرة</span>` : ""}${p.rev ? `<span class="ms-ch wn">📥 ${p.rev} للاعتماد</span>` : ""}</div>`).join("")}</section>` : "";
+  const fd = `<details class="ms-bx msx-dt"><summary><h3>🕒 آخر النشاط</h3></summary>${feedList(A, null, 12)}</details>`;
+  return `${welcome(A)}${hero}<div class="ms-2"><div>${inbox}${my}</div><div>${cs}${tm}${fd}</div></div>`;
+}
+// سطر حملة مختصر: الاسم، حالتها بكلمات، 3 أشرطة، وأهم ملاحظة
+function campLine(A, c) {
+  const M = A.M, t = A.t, ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all), st = camState(A, c), s = A.role.all ? spend(M, c.id) : null, bud = N(c.bud), tp = timeP(c, t);
+  const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
+  return `<article class="msx-cr ${st[0]}" style="--cc:${ccol(c)}" data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button"><div class="r1"><b data-notr>${E(c.n)}</b><span class="msx-st ${st[0]}">${st[1]}</span></div>
+  <small>${left}${h.why.length ? ` · <em>${E(h.why[0])}</em>` : ""}</small>
+  <div class="r2">${meter("المهام", ts.p, "k", ts.done + "/" + ts.n)}${s && bud ? meter("الميزانية", pct(s.tot, bud), barC(pct(s.tot, bud)), pct(s.tot, bud) + "%") : ""}${c.st === "live" ? meter("الوقت", tp, "t", tp + "%") : ""}</div></article>`;
+}
+// ✅ مهامي: عضو فريق الحملة
+function myPage(A) {
+  const M = A.M, t = A.t, me = A.me, q = queue(M, A.role, me, t), mine = vals(M.T).filter(x => x.as === me), open = mine.filter(x => x.st !== "done"), B = buckets(mine, t), late = open.filter(x => isLate(x, t)).length, ret = q.filter(x => x.k === "ret" || x.k === "dno");
+  const today0 = open.filter(x => x.du === t).length, wk = A.now - 7 * 864e5, doneW = mine.filter(x => x.st === "done" && N(x.dn && x.dn.at) >= wk).length;
+  const sum = [late ? plural(late, "مهمة متأخرة", "مهمتان متأخرتان", "مهام متأخرة") : "", today0 ? plural(today0, "مهمة موعدها اليوم", "مهمتان موعدهما اليوم", "مهام موعدها اليوم") : "", ret.length ? plural(ret.length, "عمل أُعيد إليك", "عملان أُعيدا إليك", "أعمال أُعيدت إليك") : ""].filter(Boolean);
+  const hero = `<section class="msx-hero"><div><h3>${hello(A)} 👋</h3><p>${open.length ? `لديك ${plural(open.length, "مهمة مفتوحة", "مهمتان مفتوحتان", "مهام مفتوحة")}${sum.length ? ": " + sum.join(" · ") : "."}` : mine.length ? "أنجزت كل ما أُسند إليك. 👏" : "لا مهام لديك بعد. عند إسناد مهمة لك ستظهر هنا ويصلك إشعار."}</p></div>
+  <div class="msx-mini"><div class="${late ? "r" : ""}"><b>${open.length}</b><small>مفتوحة</small></div><div class="${late ? "r" : "k"}"><b>${late}</b><small>متأخرة</small></div><div class="k"><b>${doneW}</b><small>أنجزتُ هذا الأسبوع</small></div></div></section>`;
+  const rt = ret.length ? `<section class="ms-bx msx-ret"><h3>↩️ أُعيد إليك للتعديل <small>${ret.length}</small></h3><div class="ms-ql">${ret.map(it => qItem(A, it)).join("")}</div></section>` : "";
+  const L = B.filter(g => g.k !== "rev"), R = B.filter(g => g.k === "rev")[0];
+  const tasks = `<section class="ms-bx"><h3>✅ مهامي <small>${open.length}</small></h3>${L.length ? L.map(g => `<div class="ms-gp ${g.k}"><h4>${g.l} <small>${g.L.length}</small></h4><div class="msx-tl">${g.L.map(x => myCard(A, x)).join("")}</div></div>`).join("") : empty(mine.length ? "لا مهام مفتوحة" : "لا مهام بعد", mine.length ? "كل مهامك أُنجزت أو أُرسلت للاعتماد." : "")}
+  ${R ? `<details class="msx-dt2"><summary>📤 أرسلتُها وتنتظر الاعتماد <small>${R.L.length}</small></summary><div class="msx-tl">${R.L.map(x => myCard(A, x)).join("")}</div></details>` : ""}</section>`;
+  const live = sortC(camps(A).filter(c => c.st === "live" || c.st === "plan"));
+  const cs = live.length ? `<section class="ms-bx"><h3>📣 حملاتي <small>${live.length}</small></h3><div class="msx-cl">${live.map(c => campLine(A, c)).join("")}</div></section>` : "";
+  return `${welcome(A)}${hero}${rt}<div class="ms-2"><div>${tasks}</div><div>${cs}</div></div>`;
+}
+// بطاقة مهمة كبيرة بزر الخطوة التالية
+function myCard(A, x) {
+  const r = rl(x.r), late = isLate(x, A.t), n = nextStep(A, x), cs = clStat(x), deal = x.pid ? dealOfTask(A, x.id) : null;
+  const sub = x.st === "rev" ? "📥 بانتظار اعتماد مدير التسويق" : deal ? `🤝 الاتفاق: ${E(DST[deal.st] || "")}` : x.r === "ad" && adSum(A.M, x.id) ? `صُرف ${money(adSum(A.M, x.id))} ريال` : TST[x.st] || "";
+  return `<article class="msx-tk${late ? " late" : ""}" style="--wc:${r[3]}" data-mkq="topen" data-mki="${E(x.id)}" tabindex="0" role="button"><span class="ic" aria-hidden="true">${r[1]}</span>
+  <div class="tx"><b data-notr>${E(x.t)}</b><small><span data-notr>${E(cname(A, x.c))}</span> · ${E(r[2])} · ${sub}</small>${cs.n ? `<div class="ms-bar k xs"><i style="width:${pct(cs.k, cs.n)}%"></i></div>` : ""}</div>
+  <div class="mt">${dueChip(x, A.t)}${counters(A, x)}</div><div class="msx-go">${n ? btn(n.q, n.l, {c: n.c + " sm", i: x.id, s: n.s}) : `<span class="ms-mu">افتح</span>`}</div></article>`;
 }
 
 // صف مهمة (في مساحتي، الفريق، القائمة)
 function tRow(A, x, o) {
-  o = o || {}; const r = rl(x.r), can = taskCan(x, A.role, A.me), late = isLate(x, A.t);
-  const quick = o.quick === false || A.role.ro ? "" : can.approve ? btn("tgo", "✓ اعتماد", {c: "ok sm", i: x.id, s: "approve"}) : can.submit ? btn("tgo", x.st === "todo" ? "ابدأ" : "أرسل للاعتماد", {c: "sm", i: x.id, s: x.st === "todo" ? "start" : "submit"})
-    : can.start ? btn("tgo", "ابدأ", {c: "sm", i: x.id, s: "start"}) : can.finish && can.mine ? btn("tgo", "✓ أنجزتها", {c: "ok sm", i: x.id, s: "finish"}) : "";
+  o = o || {}; const r = rl(x.r), late = isLate(x, A.t);
+  const quick = o.quick === false || A.role.ro ? "" : stepBtn(A, x, true);// (v362) زر واحد للخطوة التالية
   return `<div class="ms-tr${x.st === "done" ? " dn" : ""}${late ? " late" : ""}" data-mkq="topen" data-mki="${E(x.id)}" tabindex="0" role="button" style="--wc:${r[3]}">
-  <i class="dot" title="${E(r[2])}"></i><div class="ti"><b data-notr>${E(x.t)}</b><small>${o.camp === false ? E(r[2]) : `<span data-notr>${E(cname(A, x.c))}</span> · ${E(r[2])}`}</small></div>
-  <div class="mt">${counters(A, x)}${dueChip(x, A.t)}${N(x.pr) ? `<span class="ms-pr p${N(x.pr)}">${PRI[N(x.pr)]}</span>` : ""}${pill(x.st, TST[x.st] || "")}${o.who === false ? "" : av(A, x.as)}</div>${quick ? `<div class="qa">${quick}</div>` : ""}</div>`;
+  <i class="dot msx-ic" title="${E(r[2])}" aria-hidden="true">${r[1]}</i><div class="ti"><b data-notr>${E(x.t)}</b><small>${o.camp === false ? E(r[2]) : `<span data-notr>${E(cname(A, x.c))}</span> · ${E(r[2])}`}${x.pid ? ` · 🤝 <span data-notr>${E(partyOf(A, x.pid).n)}</span>` : ""}</small></div>
+  <div class="mt">${counters(A, x)}${dueChip(x, A.t)}${N(x.pr) ? `<span class="ms-pr p${N(x.pr)}">${PRI[N(x.pr)]}</span>` : ""}${o.st === false ? "" : pill(x.st, TST[x.st] || "")}${o.who === false ? "" : av(A, x.as)}</div>${quick ? `<div class="qa">${quick}</div>` : ""}</div>`;
 }
 
 // عنصر في «يحتاج قرارك»
@@ -92,22 +178,6 @@ function feedList(A, cids, lim, ref) {
   let L = feed(A.M, cids, ref ? 400 : lim); if (ref) L = L.filter(e => e.ref === ref).slice(0, lim);
   const ic = {new: "🚀", task: "📌", sub: "📤", ret: "↩️", ok: "✅", done: "✅", deal: "🤝", pay: "💸", exp: "🧾"};
   return L.length ? `<ul class="ms-fd">${L.map(e => `<li${e.ref && !ref ? ` data-mkq="${e.ref[0] === "t" ? "topen" : "dopen"}" data-mki="${E(e.ref.slice(2))}" tabindex="0" role="button"` : ""}><span class="i">${ic[e.k] || "•"}</span><div><b data-notr>${E(e.who)}</b> ${E(e.verb)} <span data-notr>«${E(e.obj)}»</span><small>${ref || (cids && cids.length === 1) ? "" : `<span data-notr>${E(cname(A, e.c))}</span> · `}${ago(e.at, A.now)}</small></div></li>`).join("")}</ul>` : `<p class="ms-mu">لا نشاط بعد.</p>`;
-}
-
-// 🏠 مساحتي
-function homePage(A) {
-  const M = A.M, t = A.t, me = A.me, q = queue(M, A.role, me, t), mine = vals(M.T).filter(x => x.as === me), open = mine.filter(x => x.st !== "done"), late = open.filter(x => isLate(x, t)).length;
-  const live = sortC(camps(A).filter(c => c.st === "live" || c.st === "plan")), wk = A.now - 7 * 864e5, doneW = mine.filter(x => x.st === "done" && N(x.dn && x.dn.at) >= wk).length, B = buckets(mine, t);
-  const tiles = `<div class="ms-tl"><div class="${q.length ? "wn" : "k"}"><small>يحتاج قرارك</small><b>${q.length}</b><em>${q.length ? "ابدأ بها" : "لا شيء معلّق"}</em></div>
-  <div class="${late ? "r" : ""}"><small>مهامي المفتوحة</small><b>${open.length}</b><em>${late ? late + " متأخرة" : "لا تأخير"}</em></div>
-  <div><small>أنجزتُ خلال 7 أيام</small><b>${doneW}</b><em>مهمة</em></div>
-  <button type="button" data-mkq="pg" data-mkv="camps"><small>حملات نشطة</small><b>${live.length}</b><em>${live.filter(c => c.st === "live").length} جارية</em></button></div>`;
-  const qh = q.length ? `<section class="ms-bx"><h3>📥 يحتاج قرارك <small>${q.length}</small></h3><div class="ms-ql">${q.slice(0, 12).map(it => qItem(A, it)).join("")}</div>${q.length > 12 ? `<p class="ms-mu">و${q.length - 12} أخرى في صفحة الاعتمادات.</p>` : ""}</section>` : "";
-  const mh = `<section class="ms-bx"><h3>🗂 مهامي <small>${open.length}</small></h3>${B.length ? B.map(g => `<div class="ms-gp ${g.k}"><h4>${g.l} <small>${g.L.length}</small></h4>${g.L.map(x => tRow(A, x, {who: false})).join("")}</div>`).join("") : empty("لا مهام مفتوحة لديك", mine.length ? "أنجزت كل ما أُسند إليك." : "عند إسناد مهمة لك ستظهر هنا.")}</section>`;
-  const ch = live.length ? `<section class="ms-bx"><h3>📣 الحملات النشطة</h3><div class="ms-ml">${live.slice(0, 6).map(c => { const ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all);
-    return `<div class="ms-mc" style="--cc:${ccol(c)}" data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button"><div class="r"><b data-notr>${E(c.name || c.n)}</b>${hpill(h)}</div>${meter("المهام", ts.p, "k", ts.done + "/" + ts.n)}</div>` }).join("")}</div></section>` : "";
-  const fh = `<section class="ms-bx"><h3>🕒 آخر النشاط</h3>${feedList(A, null, 10)}</section>`;
-  return `${tiles}<div class="ms-2"><div>${qh}${mh}</div><div>${ch}${fh}</div></div>`;
 }
 
 // 📣 الحملات
@@ -155,12 +225,6 @@ function teamPage(A) {
     <span class="wb" style="width:${Math.max(18, Math.round(p.n / mx * 100))}%">${seg("todo")}${seg("doing")}${seg("rev")}${seg("done")}</span>
     <span class="ht" aria-hidden="true">${p.week.map((n, i) => `<i class="h${Math.min(3, n)}" title="${E(dm(dl[i]))}: ${n}"></i>`).join("")}</span><b class="pc">${pct(p.done, p.n)}%</b></button>
     ${on ? `<div class="bd">${p.L.filter(x => x.st !== "done").sort((a, b) => String(a.du || "9").localeCompare(String(b.du || "9"))).map(x => tRow(A, x, {who: false})).join("") || `<p class="ms-mu">لا مهام مفتوحة.</p>`}</div>` : ""}</div>` }).join("")}</section>`;
-}
-
-// ✅ الاعتمادات
-function apprPage(A) {
-  const q = queue(A.M, A.role, A.me, A.t), lane = (k, t, sub) => { const L = q.filter(x => x.k === k); return `<section class="ms-bx ms-ln"><h3>${t} <small>${L.length}</small></h3><p class="ms-mu">${sub}</p>${L.length ? `<div class="ms-ql">${L.map(it => qItem(A, it)).join("")}</div>` : `<div class="ms-ok0">✓ لا شيء بانتظارك</div>`}</section>` };
-  return `<div class="ms-3">${A.role.mgr ? lane("rev", "📥 محتوى وأعمال للاعتماد", "افتح العمل لترى المرفقات، ثم اعتمده أو أعده بملاحظة.") + lane("deal", "🤝 اتفاقات مؤثرين", "بعد اعتمادك يصل الاتفاق للمالية للتحويل.") : ""}${A.role.fin ? lane("pay", "💸 تحويلات مطلوبة", "اتفاقات معتمدة تنتظر التحويل وتسجيل المرجع.") : ""}</div>`;
 }
 
 // ---------- 🤝 (v272) الجهات والتحويلات ----------
@@ -225,6 +289,14 @@ function infPage(A) {
     <footer>${camps.length ? camps.slice(0, 3).map(c => `<span class="ms-ch" data-notr>${E(c)}</span>`).join("") + (camps.length > 3 ? `<span class="ms-ch">+${camps.length - 3}</span>` : "") : `<span class="ms-mu">لم يشارك في حملة بعد</span>`}<span class="ms-sp"></span>${st && st.L.length ? btn("pone", "عرض تحويلاته", {c: "sm", v: p.n}) : ""}</footer></article>` }).join("")}</div>` : empty("لا نتائج", "جرّب كلمة أخرى أو فلتراً آخر."));
 }
 
+// 🤝 (v362) صفحة واحدة: المؤثرون + التحويلات (للمالية تفتح على التحويلات)
+function infHub(A) {
+  const S = A.S, nW = vals(A.M.D).filter(d => d.st === "ok").length, nP = vals(A.M.D).filter(d => d.st === "pend").length, iv = S.iv === "pay" || S.iv === "inf" ? S.iv : (A.role.fin && !A.role.mgr ? "pay" : "inf");
+  const tabs = `<div class="msx-sw"><div class="ms-seg">${[["inf", "⭐ المؤثرون وشركات الدعاية", 0], ["pay", "💸 التحويلات", nW]].map(x => `<button type="button" class="${iv === x[0] ? "on" : ""}" data-mkq="iv" data-mkv="${x[0]}">${x[1]}${x[2] ? ` <i class="hot">${x[2]}</i>` : ""}</button>`).join("")}</div>
+  <p class="ms-mu">${iv === "pay" ? "كل اتفاق يعتمده مدير التسويق يصل هنا للمالية: تحوّل المبلغ للآيبان ثم تسجّل المرجع والإيصال." : "سجّل المشاهير وشركات الدعاية مرة واحدة، ثم اخترهم في مهام الحملات."}${nP && A.role.mgr ? ` <b>${plural(nP, "اتفاق واحد ينتظر اعتمادك", "اتفاقان ينتظران اعتمادك", "اتفاقات تنتظر اعتمادك")} في «اليوم».</b>` : ""}</p></div>`;
+  return tabs + (iv === "pay" ? payPage(A) : infPage(A));
+}
+
 // ---------- 📢 (v275) صرف الإعلان الممول يوماً بيوم ----------
 function adBox(A, x, can) {
   const G = adGrid(A.M, x), multi = G.cols.length > 1, tot = G.tot, ab = N(x.ab), nd = G.days.length, up = ab ? pct(tot, ab) : 0, td = (G.days.filter(d => d.dt === A.t)[0] || {tot: 0}).tot,
@@ -246,25 +318,44 @@ function adPlat(A, c) {
 }
 
 // ---------- مساحة الحملة ----------
-export function viewsOf(A) { return A.role.all ? [["ov", "الملخّص"], ["board", "اللوحة"], ["list", "قائمة المهام"], ["cal", "التقويم"], ["inf", "المؤثرون"], ["bud", "الميزانية"], ["res", "النتائج"]] : [["board", "اللوحة"], ["list", "قائمة المهام"], ["cal", "التقويم"], ["inf", "المؤثرون"]] }
+// 🧭 (v362) 5 تبويبات بدل 7: اللوحة والقائمة والتقويم صارت ثلاثة أشكال لتبويب «المهام» واحد
+export function viewsOf(A) { return A.role.all ? [["ov", "📋 نظرة عامة"], ["tasks", "✅ المهام"], ["inf", "🤝 المؤثرون"], ["bud", "💰 الميزانية والمصروف"], ["res", "📈 النتائج"]] : [["tasks", "✅ مهامي في الحملة"], ["inf", "🤝 الاتفاقات"]] }
+export const TLAY = [["list", "☰ قائمة"], ["board", "▦ لوحة"], ["cal", "🗓 تقويم"]];
 function campPage(A, c) {
-  const S = A.S, M = A.M, t = A.t, V = viewsOf(A), v = V.some(x => x[0] === S.v) ? S.v : V[0][0], ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all), s = A.role.all ? spend(M, c.id) : null, kp = kpP(c), tp = timeP(c, t), mg = A.role.mgr;
-  const nD = dealsOf(M, c.id).length, cnt = {board: ts.n - ts.done, list: ts.n, inf: nD};
+  const S = A.S, M = A.M, t = A.t, V = viewsOf(A), v = V.some(x => x[0] === S.v) ? S.v : V[0][0], ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all), s = A.role.all ? spend(M, c.id) : null, kp = kpP(c), tp = timeP(c, t), mg = A.role.mgr && !A.role.ro, st = camState(A, c);
+  const nD = dealsOf(M, c.id).length, cnt = {tasks: ts.n - ts.done, inf: nD};
   const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
-  const acts = mg ? `${c.st === "plan" ? btn("cst", "▶ بدء الحملة", {c: "ok", s: "live"}) : ""}${c.st === "live" ? btn("cst", "🏁 إنهاء الحملة", {s: "done"}) : ""}${c.st === "done" || c.st === "x" ? btn("cst", "↩ إعادة تفعيل", {s: "live"}) : ""}${btn("cedit", "✏️ تعديل")}${c.st === "plan" || c.st === "live" ? btn("cst", "إلغاء", {s: "x"}) : ""}${btn("cdel", "🗑", {t: "حذف الحملة"})}` : "";
-  const head = `<div class="ms-ch0" style="--cc:${ccol(c)}"><div class="r1"><button type="button" class="ms-bk" data-mkq="pg" data-mkv="camps" aria-label="رجوع للحملات">›</button><h2 data-notr>${E(c.n)}</h2>${pill(c.st, CST[c.st] || "")}${hpill(h)}<span class="ms-sp"></span>${A.role.all ? btn("prn", "🖨 التقرير") : ""}${acts}</div>
-  <div class="r2"><span><bdi dir="ltr">${E(dmy(c.from))} ← ${E(dmy(c.to))}</bdi>${left ? " · " + left : ""}</span>${(c.ch || []).length ? `<span class="chs">${(c.ch || []).map(x => `<i>${E(lab(CH, x))}</i>`).join("")}</span>` : ""}<span class="ms-sp"></span>${avs(A, Array.isArray(c.tm) ? c.tm : [], 8)}</div>
-  ${c.gl ? `<p data-notr>${E(c.gl)}</p>` : ""}${h.why.length ? `<div class="why ${h.k}">${h.why.map(E).join(" · ")}</div>` : ""}
-  <div class="ms-k4">${meter("المهام", ts.p, "k", ts.done + " / " + ts.n)}${meter("الوقت", tp, "t", tp + "%")}${s ? meter("الميزانية", pct(s.tot, N(c.bud)), barC(pct(s.tot, N(c.bud))), money(s.tot) + " / " + money(c.bud)) : ""}${kp == null ? "" : meter("الأهداف", kp, "k", kp + "%")}</div></div>
-  <nav class="ms-vt" aria-label="عروض الحملة">${V.map(x => `<button type="button" class="${v === x[0] ? "on" : ""}" data-mkq="v" data-mkv="${x[0]}">${x[1]}${cnt[x[0]] ? `<i>${cnt[x[0]]}</i>` : ""}</button>`).join("")}</nav>`;
-  const body = v === "ov" ? ovView(A, c) : v === "list" ? listView(A, c) : v === "cal" ? calView(A, c) : v === "inf" ? infView(A, c) : v === "bud" ? budView(A, c) : v === "res" ? resView(A, c) : boardView(A, c);
-  return head + `<div class="ms-vw" data-v="${v}">${body}</div>`;
+  const main = mg ? (c.st === "plan" ? btn("cst", "▶ بدء الحملة", {c: "ok", s: "live"}) : c.st === "live" ? btn("cst", "🏁 إنهاء الحملة", {s: "done"}) : btn("cst", "↩ إعادة تفعيل", {s: "live"})) : "";
+  const more = A.role.all ? `<details class="msx-more"><summary class="ms-b" aria-label="خيارات الحملة">⋯ خيارات</summary><div>${btn("prn", "🖨 تقرير الحملة")}${btn("csv", "⬇️ المصروفات إكسل")}${mg ? btn("cedit", "✏️ تعديل الحملة") + (c.st === "plan" || c.st === "live" ? btn("cst", "⛔ إلغاء الحملة", {s: "x"}) : "") + btn("cdel", "🗑 حذف الحملة", {c: "dng"}) : ""}</div></details>` : "";
+  const head = `<div class="ms-ch0 msx-ch" style="--cc:${ccol(c)}"><div class="r1"><button type="button" class="ms-bk" data-mkq="pg" data-mkv="camps" aria-label="رجوع للحملات">›</button><div class="nm"><h2 data-notr>${E(c.n)}</h2><small><bdi dir="ltr">${E(dmy(c.from))} ← ${E(dmy(c.to))}</bdi>${left ? " · " + left : ""}</small></div><span class="msx-st big ${st[0]}">${st[1]}</span><span class="ms-sp"></span>${main}${more}</div>
+  ${h.why.length && v !== "ov" ? `<div class="why ${h.k}">${h.why.map(E).join(" · ")}</div>` : ""}
+  <div class="ms-k4">${meter("المهام", ts.p, "k", ts.done + " / " + ts.n)}${meter("الوقت", tp, "t", tp + "%")}${s ? meter("الميزانية", pct(s.tot, N(c.bud)), barC(pct(s.tot, N(c.bud))), money(s.tot) + " / " + money(c.bud)) : ""}${kp == null || !A.role.all ? "" : meter("الأهداف", kp, "k", kp + "%")}</div></div>
+  <nav class="ms-vt msx-vt" aria-label="أقسام الحملة">${V.map(x => `<button type="button" class="${v === x[0] ? "on" : ""}" data-mkq="v" data-mkv="${x[0]}">${x[1]}${cnt[x[0]] ? `<i>${cnt[x[0]]}</i>` : ""}</button>`).join("")}</nav>`;
+  const tl = TLAY.some(x => x[0] === S.tl) ? S.tl : "list";
+  const body = v === "ov" ? ovView(A, c) : v === "inf" ? infView(A, c) : v === "bud" ? budView(A, c) : v === "res" ? resView(A, c) : tl === "cal" ? calView(A, c) : tl === "board" ? boardView(A, c) : listView(A, c);
+  return head + `<div class="ms-vw" data-v="${v === "tasks" ? tl : v}">${body}</div>`;
+}
+// شكل عرض المهام (قائمة / لوحة / تقويم)
+const layBar = A => `<div class="ms-seg sm msx-lay" role="group" aria-label="شكل عرض المهام">${TLAY.map(x => `<button type="button" class="${(A.S.tl || "list") === x[0] ? "on" : ""}" data-mkq="tl" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div>`;
+// 🧭 الخطوات التالية للحملة (للمدير): ما الذي ينقصها الآن؟
+function nextOfCamp(A, c) {
+  const M = A.M, t = A.t, L = tasksOf(M, c.id), ts = tkStat(M, c.id, t), out = [], mg = A.role.mgr && !A.role.ro, D = dealsOf(M, c.id);
+  if (!L.length) out.push(["warn", "الحملة بلا مهام بعد.", mg ? btn("tpl", "⚡ أضف المهام المعتادة", {c: "p sm"}) + btn("tnew", "＋ مهمة", {c: "sm"}) : ""]);
+  if (c.st === "plan" && c.from <= t) out.push(["warn", "وصل يوم بداية الحملة وما زالت «مخطط لها».", mg ? btn("cst", "▶ بدء الحملة", {c: "ok sm", s: "live"}) : ""]);
+  if (c.st === "live" && c.to < t) out.push(["bad", "انتهت مدة الحملة ولم تُقفل.", mg ? btn("cst", "🏁 إنهاء الحملة", {c: "sm", s: "done"}) : ""]);
+  if (ts.rev) out.push(["warn", plural(ts.rev, "عمل واحد ينتظر اعتمادك.", "عملان ينتظران اعتمادك.", "أعمال تنتظر اعتمادك."), btn("v", "افتح المهام", {c: "sm", v: "tasks"})]);
+  const pe = D.filter(d => d.st === "pend").length; if (pe) out.push(["warn", plural(pe, "اتفاق مع مؤثر ينتظر اعتمادك.", "اتفاقان مع مؤثرين ينتظران اعتمادك.", "اتفاقات مع مؤثرين تنتظر اعتمادك."), btn("v", "افتح المؤثرين", {c: "sm", v: "inf"})]);
+  if (ts.od) out.push(["bad", plural(ts.od, "مهمة متأخرة عن موعدها.", "مهمتان متأخرتان عن موعدهما.", "مهام متأخرة عن موعدها."), btn("v", "اعرضها", {c: "sm", v: "tasks"})]);
+  const nd = L.filter(x => x.st !== "done" && !x.du).length; if (nd) out.push(["info", plural(nd, "مهمة بلا موعد نهائي.", "مهمتان بلا موعد نهائي.", "مهام بلا موعد نهائي."), ""]);
+  if (!N(c.bud) && mg) out.push(["info", "لم تُحدَّد ميزانية للحملة، فلا يمكن متابعة الصرف.", btn("cedit", "حدّد الميزانية", {c: "sm"})]);
+  if (c.st === "live" && kpOf(c).length && !kpOf(c).some(k => N(k.v) > 0) && timeP(c, t) >= 30) out.push(["info", "لم تُكتب أي نتائج فعلية للأهداف بعد.", btn("kpe", "📈 تحديث النتائج", {c: "sm"})]);
+  return out;
 }
 function taskFilter(A, c) {
   const S = A.S, L = tasksOf(A.M, c.id), who = Array.from(new Set(L.map(x => x.as))), F = L.filter(x => (!S.who || x.as === S.who) && (!S.wr || x.r === S.wr));
   const bar = `<div class="ms-fb">${who.length > 1 ? `<div class="ms-who" role="group" aria-label="فلتر بالمسؤول"><button type="button" class="${S.who ? "" : "on"}" data-mkq="who" data-mki="">الكل</button>${who.map(e => `<button type="button" class="${S.who === e ? "on" : ""}" data-mkq="who" data-mki="${E(e)}" title="${E(nameOf(A, e))}">${av(A, e)}<span data-notr>${E(nameOf(A, e).split(" ")[0])}</span></button>`).join("")}</div>` : ""}
-  <select class="ms-in" data-mkc="wr" aria-label="فلتر بمسار العمل"><option value="">كل المسارات</option>${RL.map(r => `<option value="${r[0]}"${S.wr === r[0] ? " selected" : ""}>${r[2]}</option>`).join("")}</select><span class="ms-sp"></span>
-  ${A.role.mgr && c.st !== "x" ? btn("tpl", "⚡ المهام المعتادة") + btn("tnew", "＋ مهمة", {c: "p"}) : ""}</div>`;
+  <select class="ms-in" data-mkc="wr" aria-label="فلتر بنوع المهمة"><option value="">كل الأنواع</option>${RL.map(r => `<option value="${r[0]}"${S.wr === r[0] ? " selected" : ""}>${r[1]} ${r[2]}</option>`).join("")}</select>${layBar(A)}<span class="ms-sp"></span>
+  ${A.role.mgr && !A.role.ro && c.st !== "x" ? btn("tpl", "⚡ المهام المعتادة") + btn("tnew", "＋ مهمة", {c: "p"}) : ""}</div>`;
   return {L: F, all: L, bar};
 }
 // 🧱 اللوحة (سحب وإفلات)
@@ -286,15 +377,19 @@ function boardView(A, c) {
 // 📋 القائمة
 function listView(A, c) {
   const f = taskFilter(A, c); if (!f.all.length) return boardView(A, c);
-  return f.bar + RL.map(r => { const L = f.L.filter(x => x.r === r[0]).sort((a, b) => TCOL.indexOf(a.st) - TCOL.indexOf(b.st) || String(a.du || "9").localeCompare(String(b.du || "9"))); if (!L.length) return "";
-    const dn = L.filter(x => x.st === "done").length; return `<section class="ms-bx ms-lv" style="--wc:${r[3]}"><h3>${r[1]} ${r[2]} <small>${dn}/${L.length}</small><span class="ms-sp"></span><div class="ms-bar k xs" style="width:120px"><i style="width:${pct(dn, L.length)}%"></i></div></h3>${L.map(x => tRow(A, x, {camp: false})).join("")}</section>` }).join("") || empty("لا مهام بهذا الفلتر", "");
+  // (v362) القائمة مرتبة بالحالة: ما ينتظر الاعتماد أولاً للمدير، ثم الجاري، ثم ما لم يبدأ، والمنتهي مطوي
+  const G = [["rev", "📥 بانتظار الاعتماد", "تنتظر قرار مدير التسويق"], ["doing", "🔨 قيد التنفيذ", ""], ["todo", "⏳ لم تبدأ", ""], ["done", "✅ منتهية", ""]], ord = A.role.mgr ? G : [G[1], G[2], G[0], G[3]];
+  const srt = L => L.sort((a, b) => (isLate(b, A.t) ? 1 : 0) - (isLate(a, A.t) ? 1 : 0) || String(a.du || "9").localeCompare(String(b.du || "9")) || N(b.pr) - N(a.pr));
+  return f.bar + (ord.map(g => { const L = srt(f.L.filter(x => x.st === g[0])); if (!L.length) return "";
+    const rows = L.map(x => tRow(A, x, {camp: false, st: false})).join("");
+    return g[0] === "done" ? `<details class="ms-bx ms-lv msx-lg done"><summary><h3>${g[1]} <small>${L.length}</small></h3></summary>${rows}</details>` : `<section class="ms-bx ms-lv msx-lg ${g[0]}"><h3>${g[1]} <small>${L.length}</small>${g[2] ? `<span class="ms-mu">${g[2]}</span>` : ""}</h3>${rows}</section>` }).join("") || empty("لا مهام بهذا الفلتر", ""));
 }
 // 🗓 التقويم
 function calView(A, c) {
   const S = A.S, t = A.t, ym = /^\d{4}-\d{2}$/.test(S.cm || "") ? S.cm : (t >= c.from && t <= c.to ? t : c.from).slice(0, 7), W = monthGrid(ym), L = tasksOf(A.M, c.id), DL = dealsOf(A.M, c.id).filter(d => d.dt && d.st !== "x" && d.st !== "no"), mg = A.role.mgr && c.st !== "x";
   const byDay = {}; L.forEach(x => { if (x.du) (byDay[x.du] = byDay[x.du] || []).push(x) }); const dByDay = {}; DL.forEach(d => { (dByDay[d.dt] = dByDay[d.dt] || []).push(d) });
   const noDate = L.filter(x => !x.du && x.st !== "done").length;
-  return `<div class="ms-fb"><div class="ms-cn"><button type="button" class="ms-ib" data-mkq="cal" data-mkv="-1" aria-label="الشهر السابق">›</button><b>${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}</b><button type="button" class="ms-ib" data-mkq="cal" data-mkv="1" aria-label="الشهر التالي">‹</button>${btn("cal", "اليوم", {c: "sm", v: "0"})}</div><span class="ms-sp"></span>${noDate ? `<span class="ms-mu">${noDate} مهمة بلا موعد (تظهر في اللوحة)</span>` : ""}${mg ? btn("tnew", "＋ مهمة", {c: "p"}) : ""}</div>
+  return `<div class="ms-fb"><div class="ms-cn"><button type="button" class="ms-ib" data-mkq="cal" data-mkv="-1" aria-label="الشهر السابق">›</button><b>${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}</b><button type="button" class="ms-ib" data-mkq="cal" data-mkv="1" aria-label="الشهر التالي">‹</button>${btn("cal", "اليوم", {c: "sm", v: "0"})}</div>${layBar(A)}<span class="ms-sp"></span>${noDate ? `<span class="ms-mu">${noDate} مهمة بلا موعد (تظهر في القائمة)</span>` : ""}${mg ? btn("tnew", "＋ مهمة", {c: "p"}) : ""}</div>
   <div class="ms-cal"><div class="wd">${WDAYS.map(d => `<span>${d}</span>`).join("")}</div>${W.map(w => `<div class="wk">${w.map(d => { const inC = d.d >= c.from && d.d <= c.to, items = (byDay[d.d] || []), ds = (dByDay[d.d] || []);
     return `<div class="dy${d.in ? "" : " out"}${d.d === t ? " now" : ""}${inC ? " in" : ""}"${mg ? ` data-mkq="tnew" data-mkv="${d.d}"` : ""}><span class="n">${+d.d.slice(8)}${d.d === c.from ? `<em>▶ البداية</em>` : d.d === c.to ? `<em>🏁 النهاية</em>` : ""}</span>
     ${items.slice(0, 4).map(x => `<button type="button" class="ev${x.st === "done" ? " dn" : ""}${isLate(x, t) ? " late" : ""}" style="--wc:${rl(x.r)[3]}" data-mkq="topen" data-mki="${E(x.id)}" title="${E(x.t)} · ${E(nameOf(A, x.as))}"><span data-notr>${E(x.t)}</span></button>`).join("")}${items.length > 4 ? `<small>+${items.length - 4}</small>` : ""}
@@ -350,8 +445,10 @@ function ovView(A, c) {
   const seg = k => ts[k] ? `<i class="${k}" style="flex:${ts[k]}" title="${TST[k]}: ${ts[k]}"></i>` : "";
   const streams = RL.map(r => { const Lr = L.filter(x => x.r === r[0]); if (!Lr.length) return ""; const dn = Lr.filter(x => x.st === "done").length, od = Lr.filter(x => isLate(x, t)).length, who = Array.from(new Set(Lr.map(x => x.as)));
     return `<div class="ms-st" style="--wc:${r[3]}"><span class="nm">${r[1]} ${r[2]}</span>${avs(A, who, 3)}<div class="ms-bar k"><i style="width:${pct(dn, Lr.length)}%"></i></div><b>${dn}/${Lr.length}</b>${od ? `<span class="ms-ch r">${od} متأخرة</span>` : ""}</div>` }).join("");
-  return `<div class="ms-2"><div>
-  <section class="ms-bx"><h3>سير العمل <small>${ts.n} مهمة</small></h3>${ts.n ? `<div class="ms-sbar">${seg("todo")}${seg("doing")}${seg("rev")}${seg("done")}</div><div class="ms-lg2"><span><i class="todo"></i>لم تبدأ ${ts.todo}</span><span><i class="doing"></i>قيد التنفيذ ${ts.doing}</span><span><i class="rev"></i>بانتظار الاعتماد ${ts.rev}</span><span><i class="done"></i>منتهية ${ts.done}</span></div><div class="ms-sts">${streams}</div>` : `<p class="ms-mu">لا مهام بعد. افتح «اللوحة» لإضافتها.</p>`}</section>
+  const nx = nextOfCamp(A, c);
+  const nxt = `<section class="ms-bx msx-nx"><h3>🧭 ${nx.length ? "المطلوب الآن" : "وضع الحملة"}</h3>${nx.length ? `<ul>${nx.map(x => `<li class="${x[0]}"><span>${x[1]}</span>${x[2] ? `<div>${x[2]}</div>` : ""}</li>`).join("")}</ul>` : `<div class="ms-ok0">✓ لا شيء ينقص الحملة الآن. تابع النتائج أولاً بأول.</div>`}${c.gl ? `<p class="msx-gl"><b>هدف الحملة:</b> <span data-notr>${E(c.gl)}</span></p>` : ""}${(c.ch || []).length ? `<div class="msx-chs">${(c.ch || []).map(x => `<i>${E(lab(CH, x))}</i>`).join("")}</div>` : ""}<div class="msx-tm"><small>فريق الحملة</small>${avs(A, Array.isArray(c.tm) ? c.tm : [], 10)}</div></section>`;
+  return `${nxt}<div class="ms-2"><div>
+  <section class="ms-bx"><h3>سير العمل <small>${ts.n} مهمة</small></h3>${ts.n ? `<div class="ms-sbar">${seg("todo")}${seg("doing")}${seg("rev")}${seg("done")}</div><div class="ms-lg2"><span><i class="todo"></i>لم تبدأ ${ts.todo}</span><span><i class="doing"></i>قيد التنفيذ ${ts.doing}</span><span><i class="rev"></i>بانتظار الاعتماد ${ts.rev}</span><span><i class="done"></i>منتهية ${ts.done}</span></div><div class="ms-sts">${streams}</div>` : `<p class="ms-mu">لا مهام بعد. افتح «المهام» لإضافتها.</p>`}</section>
   <section class="ms-bx"><h3>🗓 المواعيد القادمة</h3>${up.length ? up.map(x => tRow(A, x, {camp: false, quick: false})).join("") : `<p class="ms-mu">لا مواعيد قادمة.</p>`}</section>
   <section class="ms-bx"><h3>الأهداف مقابل المتحقق</h3>${kpList(A, c)}</section></div><div>
   ${salesBox(A, c)}<section class="ms-bx"><h3>💡 قراءة ذكية</h3>${insBox(A, c, 6)}</section>
@@ -385,7 +482,9 @@ function taskDrawer(A, x) {
   const note = x.st === "rev" ? `<div class="ms-nt rev"><b>📥 بانتظار اعتماد مدير التسويق</b>${stamp(A, x.sb, "أرسله")}${N(x.rn) ? `<small>الجولة ${N(x.rn) + 1}</small>` : ""}</div>`
     : x.st === "done" && x.ok ? `<div class="ms-nt ok"><b>✅ اعتُمد العمل</b>${stamp(A, x.ok, "اعتمده")}</div>` : x.st === "done" ? `<div class="ms-nt ok"><b>✅ أُنجزت</b>${stamp(A, x.dn, "أنهاها")}</div>`
     : x.rt && x.st !== "done" && N(x.rt.at) >= N(x.sb && x.sb.at) - 1 ? `<div class="ms-nt ret"><b>↩️ أُعيد للتعديل${N(x.rn) ? " (الجولة " + N(x.rn) + ")" : ""}</b><p data-notr>${E(x.rt.note || "")}</p>${stamp(A, x.rt, "أعاده")}</div>` : "";
-  const main = `${acts ? `<div class="msd-ac">${acts}</div>` : ""}${note}${x.pid ? taskParty(A, x, deal) : ""}${x.r === "ad" ? adBox(A, x, can) : ""}
+  const nx = nextStep(A, x), mineNow = can.mine && x.st !== "done" && x.st !== "rev";
+  const guide = nx ? `<div class="msx-gd"><b>👉 ${can.approve ? "مطلوب منك" : mineNow ? "خطوتك التالية" : "الخطوة التالية"}</b><span>${E(nx.why)}</span></div>` : x.st === "rev" && can.mine ? `<div class="msx-gd wait"><b>⏳ أرسلتَ العمل</b><span>ينتظر اعتماد مدير التسويق. يصلك إشعار عند اعتماده أو إعادته بملاحظة.</span></div>` : "";
+  const main = `${guide}${acts ? `<div class="msd-ac">${acts}</div>` : ""}${note}${x.pid ? taskParty(A, x, deal) : ""}${x.r === "ad" ? adBox(A, x, can) : ""}
   <dl class="ms-meta"><div><dt>المسؤول عن المهمة</dt><dd>${av(A, x.as)}<span data-notr>${E(nameOf(A, x.as))}</span></dd></div><div><dt>الموعد</dt><dd class="${late ? "r" : ""}">${x.du ? E(dmy(x.du)) : "—"}${late ? " · متأخرة" : ""}</dd></div>
   <div><dt>البداية</dt><dd>${x.sd ? E(dmy(x.sd)) : "—"}</dd></div><div><dt>الأولوية</dt><dd><span class="ms-pr p${N(x.pr)}">${PRI[N(x.pr)]}</span></dd></div>
   <div><dt>الاعتماد</dt><dd>${x.rq ? "يحتاج اعتماد مدير التسويق" : "لا يحتاج اعتماداً"}</dd></div><div><dt>أسندها</dt><dd data-notr>${E(x.by && x.by.n || "")}</dd></div></dl>

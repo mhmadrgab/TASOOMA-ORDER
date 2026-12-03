@@ -10,7 +10,7 @@ import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBat
 import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, attMs, FILE_ACCEPT} from "./att.js";
 import {E, N, money, today, dmy, addD, nid, num, CH, PF, KP, RL, XK, DST, PRI, CLR, TPL, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName,
   spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey} from "./mkt-core.js";
-import {topHtml, bodyHtml, drawerHtml, reportHtml, viewsOf, nameOf as nameOfA, av as avA} from "./mkt-views.js";
+import {topHtml, bodyHtml, drawerHtml, reportHtml, viewsOf, helpHtml, nameOf as nameOfA, av as avA} from "./mkt-views.js";
 import {CSS} from "./mkt-css.js";
 export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 
@@ -18,20 +18,24 @@ export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
 const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map()}, IBC = new Map();
-const S = {pg: "home", c: "", v: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
+const S = {pg: "home", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
 const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
-const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me();
+const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
+let WEL = null;// (v362) ترحيب أول مرة مخفي؟ (يُحفظ على الجهاز لكل حساب)
+const welHid = () => { if (WEL == null) { try { WEL = localStorage.getItem(WELK()) === "1" } catch (e) { WEL = false } } return WEL };
 const me = () => X && X.me ? String(X.me.e || "").toLowerCase() : "";
 const myN = () => X && X.me ? String(X.me.n || "").slice(0, 60) : "";
 const role = () => ({mgr: !!(X && X.mgr), team: !!(X && X.team), fin: !!(X && X.fin), all: !!(X && X.all), ro: !!(X && X.ro)});
-const app = () => ({M, S, DR, WD, IBC, role: role(), me: me(), t: today(), now: Date.now(), loaded: LOADED, seen: id => N(SEEN[id])});
+const app = () => ({M, S, DR, WD, IBC, role: role(), me: me(), t: today(), now: Date.now(), loaded: LOADED, seen: id => N(SEEN[id]), wel: welHid()});
 const nameOf = e => nameOfA({WD}, e), av = e => avA({WD}, e);
 const stampMe = x => Object.assign({e: me(), n: myN(), at: Date.now()}, x || {});
 const toast = (t, k) => { if (X) X.toast(t, k) };
 const pg = list => { try { if (X && X.ping && list && list.length) X.ping(list) } catch (e) {} };
 const errTxt = e => { const m = String(e && (e.code || e.message) || ""); return /permission|denied|42501/.test(m) ? "غير مسموح. ربما لم تُحدَّث قواعد المنصة بعد، أو ليس لديك الصلاحية" : /timeout/.test(m) ? "الاتصال بطيء، حاول مرة أخرى" : /exhausted/.test(m) ? "الخدمة متوقفة مؤقتاً، حاول لاحقاً" : "تعذّر الحفظ، تحقّق من الاتصال وحاول مرة أخرى" };
-const saveUi = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({pg: S.pg, c: S.c, v: S.v, f: S.f, lay: S.lay})) } catch (e) {} };
-const loadUi = () => { try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "{}"); ["pg", "c", "v", "f", "lay"].forEach(k => { if (typeof o[k] === "string") S[k] = o[k] }) } catch (e) {} };
+const saveUi = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({pg: S.pg, c: S.c, v: S.v, tl: S.tl, iv: S.iv, f: S.f, lay: S.lay})) } catch (e) {} };
+const loadUi = () => { try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "{}"); ["pg", "c", "v", "tl", "iv", "f", "lay"].forEach(k => { if (typeof o[k] === "string") S[k] = o[k] }) } catch (e) {} oldView() };
+// (v362) العروض القديمة (اللوحة/القائمة/التقويم) صارت أشكالاً لتبويب «المهام»
+const oldView = () => { if (S.v === "board" || S.v === "list" || S.v === "cal") { S.tl = S.v; S.v = "tasks" } if (S.pg === "appr") S.pg = "home"; if (S.pg === "pay") { S.pg = "inf"; S.iv = "pay" } };
 const loadSeen = () => { try { const o = JSON.parse(localStorage.getItem(SEENK()) || "{}"); SEEN = o && typeof o === "object" ? o : {} } catch (e) { SEEN = {} } };
 const saveSeen = () => { try { const k = Object.keys(SEEN); if (k.length > 400) k.slice(0, k.length - 400).forEach(x => delete SEEN[x]); localStorage.setItem(SEENK(), JSON.stringify(SEEN)) } catch (e) {} };
 
@@ -88,11 +92,11 @@ function start() {
 function syncTasks() { M.T.clear(); const all = !!(X && X.all), m = me(); RAW.forEach((x, id) => { if (all || x.as === m || (x.by && x.by.e === m)) M.T.set(id, x) }) }
 function changed() {
   if (!X) return; syncTasks();
-  if (PEND && LOADED && M.C.has(PEND.c)) { const p = PEND; PEND = null; S.pg = "c"; S.c = p.c; fixView(); if (X.show) X.show(); if (p.it) setTimeout(() => openItem(p.it), 60) }
+  if (PEND && LOADED && M.C.has(PEND.c)) { const p = PEND; PEND = null; S.pg = "c"; S.c = p.c; if (p.v) S.v = p.v; fixView(); if (X.show) X.show(); if (p.it) setTimeout(() => openItem(p.it), 60); if (p.tpl) setTimeout(() => { const c = M.C.get(p.c); if (c && !g("mkm") || c && !g("mkm").classList.contains("on")) tplForm(c, true) }, 120) }
   if (X.redraw) X.redraw(); schedule();
 }
 const schedule = () => { clearTimeout(RT); RT = setTimeout(render, 16) };
-const fixView = () => { const V = viewsOf(app()); if (!V.some(x => x[0] === S.v)) S.v = role().mgr ? "ov" : "board" };
+const fixView = () => { oldView(); const V = viewsOf(app()); if (!V.some(x => x[0] === S.v)) S.v = role().all ? "ov" : "tasks" };
 
 // ---------- الرسم (عنصر ثابت، والمناطق تُستبدل فقط لو تغيّر محتواها) ----------
 export function mkView() { return `<div id="mkhost"></div>` }
@@ -246,20 +250,54 @@ const focusL = id => setTimeout(() => { const f = g(id); if (f) f.focus() }, 60)
 const people = () => Array.from(WD.entries()).filter(x => x[1] && x[1].n).map(x => ({e: x[0], n: x[1].n})).sort((a, b) => String(a.n).localeCompare(String(b.n), "ar"));
 const foot = (save, lbl, extra) => `<div class="err" id="mk-err" aria-live="polite"></div><div class="row">${extra || ""}<button type="button" class="ms-b" data-mkq="mx">إلغاء</button><button type="button" class="ms-b p" data-mkq="${save[0]}"${save[1] != null ? ` data-mki="${E(save[1])}"` : ""}${save[2] != null ? ` data-mkk="${E(save[2])}"` : ""}>${lbl}</button></div>`;
 const kpRow = k => `<div class="kr" data-kr><select data-kk aria-label="نوع الهدف">${KP.map(x => `<option value="${x[0]}"${k.k === x[0] ? " selected" : ""}>${x[1]}</option>`).join("")}</select><input data-kt inputmode="decimal" dir="ltr" value="${k.t === "" ? "" : E(k.t)}" placeholder="المستهدف" aria-label="المستهدف"><button type="button" class="ms-b" data-mkq="krm" aria-label="حذف الهدف">×</button><input data-kl maxlength="40" value="${E(k.l || "")}" placeholder="اسم الهدف" style="grid-column:1/-1;${k.k === "oth" ? "" : "display:none"}" aria-label="اسم الهدف"></div>`;
+// 📣 (v362) الحملة على 3 خطوات: الأساسيات ← الميزانية والأهداف ← الفريق. نفس الخانات ونفس الحفظ (campSave)، والتعديل يفتح الخطوات كلها بزر حفظ ظاهر.
+const CSTEPS = [["1", "الأساسيات"], ["2", "الميزانية والأهداف"], ["3", "الفريق"]];
 function campForm(c) {
   const k0 = c ? kpOf(c) : [{k: "reach", t: ""}, {k: "rev", t: ""}], tm = c && Array.isArray(c.tm) ? c.tm : [], t = today();
-  modal(`<h3>${c ? "تعديل الحملة" : "حملة جديدة"}</h3><p class="sub">الهدف والمدة والميزانية والقنوات والأهداف بالأرقام وفريق العمل.</p>
+  modal(`<h3>${c ? "تعديل الحملة" : "📣 حملة جديدة"}</h3><ol class="msx-wz" aria-label="خطوات الحملة">${CSTEPS.map(s => `<li data-wz="${s[0]}"><button type="button" data-mkq="cgo" data-mkv="${s[0]}"><i>${s[0]}</i>${s[1]}</button></li>`).join("")}</ol>
+  <div class="msx-step" data-st="1"><p class="sub">اسم الحملة ومدتها. يمكنك تعديل كل شيء لاحقاً.</p>
   <label class="lb" for="mk-n">اسم الحملة</label><input id="mk-n" maxlength="80" value="${c ? E(c.n) : ""}" placeholder="مثال: حملة الشتاء للأحذية">
-  <label class="lb" for="mk-gl">الهدف من الحملة (اختياري)</label><textarea id="mk-gl" rows="2" maxlength="400">${c ? E(c.gl || "") : ""}</textarea>
-  <div class="g3"><div><label class="lb" for="mk-f">من</label><input id="mk-f" type="date" value="${E(c ? c.from : t)}"></div><div><label class="lb" for="mk-t">إلى</label><input id="mk-t" type="date" value="${E(c ? c.to : addD(t, 30))}"></div>
-  <div><label class="lb" for="mk-b">الميزانية (ريال)</label><input id="mk-b" inputmode="decimal" dir="ltr" value="${c ? E(c.bud) : ""}" placeholder="0"></div></div>
+  <label class="lb" for="mk-gl">ماذا نريد من الحملة؟ (اختياري)</label><textarea id="mk-gl" rows="2" maxlength="400" placeholder="مثال: رفع مبيعات الأحذية الشتوية في الفروع والمتجر">${c ? E(c.gl || "") : ""}</textarea>
+  <div class="g2"><div><label class="lb" for="mk-f">تبدأ في</label><input id="mk-f" type="date" value="${E(c ? c.from : t)}"></div><div><label class="lb" for="mk-t">تنتهي في</label><input id="mk-t" type="date" value="${E(c ? c.to : addD(t, 30))}"></div></div>
+  <div class="msx-dur" id="mk-dur" aria-live="polite"></div>
+  <span class="lb">لون الحملة</span><div class="chs">${CLR.map((x, i) => `<label><input type="radio" name="mk-cl" value="${i}"${N(c && c.cl) === i ? " checked" : ""}><i class="sw" style="background:${x}"></i></label>`).join("")}</div></div>
+  <div class="msx-step" data-st="2"><p class="sub">كم سنصرف، وأين سنعلن، وما الأرقام التي نريد تحقيقها. كلها اختيارية لكنها تساعدك على متابعة الحملة.</p>
+  <label class="lb" for="mk-b">الميزانية (ريال)</label><input id="mk-b" inputmode="decimal" dir="ltr" value="${c ? E(c.bud) : ""}" placeholder="0">
   <span class="lb">القنوات</span><div class="chs">${CH.map(x => `<label><input type="checkbox" data-mkch="${x[0]}"${c && (c.ch || []).indexOf(x[0]) >= 0 ? " checked" : ""}>${x[1]}</label>`).join("")}</div>
-  <span class="lb">الأهداف بالأرقام (المستهدف)</span><div id="mk-kps">${k0.map(kpRow).join("")}</div><button type="button" class="ms-b sm" data-mkq="kadd">＋ هدف</button>
-  <label class="lb" for="mk-pq">فريق الحملة (من يعمل فيها)</label><input id="mk-pq" placeholder="بحث بالاسم"><div class="ppl" id="mk-ppl">${people().map(p => `<label data-pn="${E(p.n)}"><input type="checkbox" data-mktm="${E(p.e)}"${tm.indexOf(p.e) >= 0 ? " checked" : ""}>${av(p.e)}<span data-notr>${E(p.n)}</span></label>`).join("") || `<span class="ms-mu">لا أسماء في دليل المستودع</span>`}</div>
-  <span class="lb">اللون</span><div class="chs">${CLR.map((x, i) => `<label><input type="radio" name="mk-cl" value="${i}"${N(c && c.cl) === i ? " checked" : ""}><i class="sw" style="background:${x}"></i></label>`).join("")}</div>
+  <span class="lb">الأهداف بالأرقام (المستهدف)</span><div id="mk-kps">${k0.map(kpRow).join("")}</div><button type="button" class="ms-b sm" data-mkq="kadd">＋ هدف</button></div>
+  <div class="msx-step" data-st="3"><p class="sub">من سيعمل في الحملة؟ من تُسند له مهمة يُضاف تلقائياً، فيمكنك تخطي هذه الخطوة.</p>
+  <label class="lb" for="mk-pq">فريق الحملة</label><input id="mk-pq" placeholder="بحث بالاسم"><div class="ppl" id="mk-ppl">${people().map(p => `<label data-pn="${E(p.n)}"><input type="checkbox" data-mktm="${E(p.e)}"${tm.indexOf(p.e) >= 0 ? " checked" : ""}>${av(p.e)}<span data-notr>${E(p.n)}</span></label>`).join("") || `<span class="ms-mu">لا أسماء في دليل المستودع</span>`}</div>
   <label class="lb" for="mk-nt">ملاحظات (اختياري)</label><textarea id="mk-nt" rows="2" maxlength="1000">${c ? E(c.nt || "") : ""}</textarea>
-  ${foot(["csave"], c ? "حفظ" : "إنشاء الحملة")}`, "camp", c ? c.id : ""); focusL("mk-n");
+  ${c ? "" : `<p class="msx-tip">💡 بعد الإنشاء تقترح عليك المنصة المهام المعتادة لأي حملة (تصوير، محتوى، تصريح، إعلانات…) لتضيفها بضغطة.</p>`}</div>
+  <div class="err" id="mk-err" aria-live="polite"></div><div class="row"><button type="button" class="ms-b" data-mkq="mx">إلغاء</button><span class="ms-sp"></span>
+  <button type="button" class="ms-b" data-mkq="cprev" id="mk-cpv">→ السابق</button>${c ? `<button type="button" class="ms-b p" data-mkq="csave">حفظ</button>` : `<button type="button" class="ms-b p" data-mkq="cnext" id="mk-cnx">التالي ←</button><button type="button" class="ms-b p" data-mkq="csave" id="mk-csv">🚀 إنشاء الحملة</button>`}</div>`, "camp", c ? c.id : "");
+  campStep(0, 1); focusL("mk-n");
 }
+// التنقّل بين خطوات نموذج الحملة. d = +1/-1، أو to = رقم الخطوة مباشرة
+function campStep(d, to) {
+  const m = g("mkm"); if (!m || m.dataset.mkv !== "camp") return; const cur = +(m.dataset.cst || 1), edit = !!m.dataset.mki;
+  let nx = to || cur + d; nx = Math.max(1, Math.min(3, nx));
+  if (nx > cur && !edit) { const er = campCheck(cur); if (er) return errM(er) }
+  m.dataset.cst = nx; errM("");
+  [].forEach.call(m.querySelectorAll(".msx-step"), el => { el.style.display = +el.dataset.st === nx ? "" : "none" });
+  [].forEach.call(m.querySelectorAll("[data-wz]"), el => { const k = +el.dataset.wz; el.className = k < nx ? "dn" : k === nx ? "on" : "" });
+  const pv = g("mk-cpv"), cn = g("mk-cnx"), cs = g("mk-csv"); if (pv) pv.style.visibility = nx > 1 ? "" : "hidden"; if (cn) cn.style.display = nx < 3 ? "" : "none"; if (cs) cs.style.display = nx === 3 ? "" : "none";
+  durHint(); if (d || to) { const f = m.querySelector('.msx-step[data-st="' + nx + '"] input:not([type=checkbox]):not([type=radio]),.msx-step[data-st="' + nx + '"] textarea'); if (f) setTimeout(() => f.focus(), 40) }
+}
+function campCheck(st) {
+  if (st === 1) { const n = String(g("mk-n").value || "").trim(), f = g("mk-f").value, t = g("mk-t").value; if (n.length < 2) return "اكتب اسم الحملة"; if (!f || !t || t < f) return "تاريخ النهاية يجب أن يكون بعد البداية" }
+  if (st === 2) { const b = num(g("mk-b").value); if (isNaN(b) || b < 0) return "الميزانية رقم غير صحيح" }
+  return "";
+}
+function durHint() { const h = g("mk-dur"), f = g("mk-f"), t = g("mk-t"); if (!h || !f || !t) return; const a = f.value, b = t.value; if (!a || !b) { h.textContent = ""; return } if (b < a) { h.className = "msx-dur bad"; h.textContent = "تاريخ النهاية قبل البداية"; return } const k = Math.round((new Date(b) - new Date(a)) / 864e5) + 1; h.className = "msx-dur"; h.textContent = "مدة الحملة: " + k + " يوماً" }
+// اختيار الحملة قبل «مهمة جديدة» أو «اتفاق مع مؤثر» من صفحة «اليوم»
+function campPick(kind) {
+  const L = Array.from(M.C.values()).filter(c => c.st === "live" || c.st === "plan").sort((a, b) => (a.st === "live" ? 0 : 1) - (b.st === "live" ? 0 : 1) || String(a.from).localeCompare(String(b.from)));
+  if (L.length === 1) return kind === "qdeal" ? dealForm(L[0], null) : taskForm(L[0], null, {});
+  modal(`<h3>${kind === "qdeal" ? "🤝 اتفاق مع مؤثر" : "✅ مهمة جديدة"}</h3><p class="sub">في أي حملة؟</p>${L.length ? `<div class="msx-pk">${L.map(c => `<button type="button" class="msx-pkb" data-mkq="cpick" data-mki="${E(c.id)}" data-mks="${kind}" style="--cc:${CLR[N(c.cl) % CLR.length]}"><b data-notr>${E(c.n)}</b><small>${c.st === "live" ? "جارية" : "مخطط لها"} · <bdi dir="ltr">${E(dmy(c.from))} ← ${E(dmy(c.to))}</bdi></small></button>`).join("")}</div>` : `<p class="ms-mu">لا حملات جارية أو مخطط لها. أنشئ حملة أولاً.</p>`}
+  <div class="row"><button type="button" class="ms-b" data-mkq="mx">إلغاء</button>${L.length ? "" : `<button type="button" class="ms-b p" data-mkq="new">＋ حملة جديدة</button>`}</div>`, "pick", "");
+}
+function helpForm() { modal(`${helpHtml(app())}<div class="row"><button type="button" class="ms-b p" data-mkq="mx" data-close>فهمت</button></div>`, "help", "") }
 async function campSave() {
   if (BUSY) return; const id = g("mkm").dataset.mki, old = id ? M.C.get(id) : null, n = String(g("mk-n").value || "").trim(), from = g("mk-f").value, to = g("mk-t").value, bud = num(g("mk-b").value);
   if (n.length < 2) return errM("اكتب اسم الحملة"); if (!from || !to || to < from) return errM("تاريخ النهاية يجب أن يكون بعد البداية"); if (isNaN(bud) || bud < 0) return errM("الميزانية رقم غير صحيح");
@@ -271,29 +309,47 @@ async function campSave() {
   const clv = document.querySelector('#mkm input[name="mk-cl"]:checked'), d = {n: n.slice(0, 80), ch, from, to, bud, kp, tm, st: old ? old.st : "plan", by: old ? old.by : {e: me(), n: myN()}, ts: old ? old.ts : Date.now()};
   const gl = String(g("mk-gl").value || "").trim().slice(0, 400), nt = String(g("mk-nt").value || "").trim().slice(0, 1000); if (gl) d.gl = gl; if (nt) d.nt = nt; if (clv) d.cl = +clv.value; if (old && old.cd) d.cd = old.cd; if (old) d.upd = Date.now();
   BUSY = true; const cid = id || nid();
-  try { await withTimeout(setDoc(doc(X.db, "mkc", cid), d)); closeM(); toast(old ? "✅ حُفظت الحملة" : "✅ أُنشئت الحملة. أضف المهام الآن"); if (!old) { S.v = "board"; PEND = {c: cid, it: ""}; changed() } /* تُفتح الحملة الجديدة فور وصولها من القاعدة */ } catch (e) { BUSY = false; errM(errTxt(e)) }
+  try { await withTimeout(setDoc(doc(X.db, "mkc", cid), d)); closeM(); toast(old ? "✅ حُفظت الحملة" : "✅ أُنشئت الحملة. اختر المهام الآن"); if (!old) { PEND = {c: cid, it: "", v: "ov", tpl: true}; changed() } /* تُفتح الحملة الجديدة فور وصولها من القاعدة */ } catch (e) { BUSY = false; errM(errTxt(e)) }
 }
 const asOpts = (c, sel) => { const tm = Array.isArray(c.tm) ? c.tm : [], P = people(); return `<option value="">— اختر —</option><optgroup label="فريق الحملة">${tm.map(e => `<option value="${E(e)}"${sel === e ? " selected" : ""}>${E(nameOf(e))}</option>`).join("")}</optgroup><optgroup label="موظفون آخرون (يُضافون لفريق الحملة)">${P.filter(p => tm.indexOf(p.e) < 0).map(p => `<option value="${E(p.e)}">${E(p.n)}</option>`).join("")}</optgroup>` };
 function taskForm(c, x, pre) {
   pre = pre || {}; const t = today(), r0 = x ? x.r : "ct", rq = x ? x.rq === true : rl(r0)[4];
-  modal(`<h3>${x ? "تعديل مهمة" : "مهمة جديدة"}</h3><p class="sub">حملة «<bdi data-notr>${E(c.n)}</bdi>»</p>
+  // (v362) مهمة جديدة: اختر النوع أولاً ببطاقات كبيرة، ثم نموذج قصير لهذا النوع والتفاصيل الإضافية مطوية
+  modal(`<h3>${x ? "تعديل مهمة" : "✅ مهمة جديدة"}</h3><p class="sub">حملة «<bdi data-notr>${E(c.n)}</bdi>»</p>
+  <div class="msx-tstep" data-ts="1"><span class="lb">ما نوع المهمة؟</span><div class="msx-ty">${RL.map(r => `<button type="button" class="msx-tyb" data-mkq="ttype" data-mkv="${r[0]}" style="--wc:${r[3]}"><i aria-hidden="true">${r[1]}</i><b>${r[2]}</b><small>${TYD[r[0]] || ""}</small></button>`).join("")}</div><div class="row"><button type="button" class="ms-b" data-mkq="mx">إلغاء</button></div></div>
+  <div class="msx-tstep" data-ts="2"><div class="msx-tyc" id="mk-tyc"></div>
   <label class="lb" for="mk-tt">المهمة</label><input id="mk-tt" maxlength="140" value="${x ? E(x.t) : ""}" placeholder="مثال: تصوير مجموعة الشتاء">
-  <div class="g2"><div><label class="lb" for="mk-tr">مسار العمل</label><select id="mk-tr">${RL.map(r => `<option value="${r[0]}"${r0 === r[0] ? " selected" : ""}>${r[2]}</option>`).join("")}</select></div>
-  <div><label class="lb" for="mk-ta">المسؤول</label><select id="mk-ta">${asOpts(c, x ? x.as : (S.who || ""))}</select></div></div>
+  <div class="g2"><div style="display:none"><label class="lb" for="mk-tr">نوع المهمة</label><select id="mk-tr">${RL.map(r => `<option value="${r[0]}"${r0 === r[0] ? " selected" : ""}>${r[2]}</option>`).join("")}</select></div>
+  <div><label class="lb" for="mk-ta">المسؤول</label><select id="mk-ta">${asOpts(c, x ? x.as : (S.who || ""))}</select></div><div><label class="lb" for="mk-td">الموعد النهائي</label><input id="mk-td" type="date" value="${E(x ? x.du || "" : pre.du || addD(t, 3))}"></div></div>
   <div id="mk-tpw"${r0 === "inf" ? "" : ' style="display:none"'}><label class="lb" for="mk-tpid">المؤثر (مشهور أو شركة دعاية)</label><select id="mk-tpid"${x && dealOfTask(x.id) ? " disabled" : ""}><option value="">— بدون تحديد الآن —</option>${partyList().map(p => `<option value="${E(p.id)}"${x && x.pid === p.id ? " selected" : ""}>${E(p.n)} · ${PTY[p.ty] || ""}</option>`).join("")}<option value="+">＋ إضافة مؤثر جديد</option></select>
   <div class="g2" id="mk-tpnw" style="display:none"><div><label class="lb" for="mk-tpn">اسم المؤثر الجديد</label><input id="mk-tpn" maxlength="60"></div><div><label class="lb" for="mk-tpt">النوع</label><select id="mk-tpt"><option value="p">مشهور (شخص)</option><option value="c">شركة دعاية</option></select></div></div>
   <div class="ibh" id="mk-tph" aria-live="polite">${x && dealOfTask(x.id) ? "سُجّل اتفاق لهذه المهمة، فلا يتغيّر المؤثر." : "عند اختيار المؤثر: المسؤول يسجّل الاتفاق والآيبان من المهمة نفسها، وبعد اعتمادك يُخصم المبلغ من ميزانية الحملة."}</div></div>
   <div id="mk-taw"${r0 === "ad" ? "" : ' style="display:none"'}><label class="lb">منصات الإعلان (اختر منصة أو أكثر)</label>
   <div class="ms-apk">${ADP.map(a => { const on = x ? adPf(x).indexOf(a[0]) >= 0 : false, b = x ? adBud(x, a[0]) : 0; return `<label class="apk"><input type="checkbox" data-mkap="${a[0]}"${on ? " checked" : ""}><span>${a[1]}</span><input class="apb" data-mkab="${a[0]}" inputmode="decimal" dir="ltr" value="${b ? E(b) : ""}" placeholder="ميزانيتها (اختياري)" aria-label="ميزانية ${a[1]} بالريال"></label>` }).join("")}</div>
   <div class="ibh" id="mk-tah" aria-live="polite">المسؤول يسجّل من المهمة كل يوم ما صرفته كل منصة، فيُخصم من ميزانية الحملة مباشرة.</div></div>
-  <div class="g3"><div><label class="lb" for="mk-ts">البداية (اختياري)</label><input id="mk-ts" type="date" value="${E(x ? x.sd || "" : "")}"></div><div><label class="lb" for="mk-td">الموعد النهائي</label><input id="mk-td" type="date" value="${E(x ? x.du || "" : pre.du || addD(t, 3))}"></div>
+  <label class="ck"><input type="checkbox" id="mk-rq"${rq ? " checked" : ""}${x && x.st === "rev" ? " disabled" : ""}><span><b>أراجعها قبل أن تنتهي (اعتماد)</b><small>المسؤول يرسل العمل ومرفقاته لك، فتعتمده أو تعيده بملاحظة.</small></span></label>
+  <label class="lb" for="mk-tn">المطلوب بالتفصيل (اختياري)</label><textarea id="mk-tn" rows="2" maxlength="2000">${x ? E(x.nt || "") : ""}</textarea>
+  <details class="msx-adv"${x && (x.sd || N(x.pr) || (Array.isArray(x.cl) && x.cl.length)) ? " open" : ""}><summary>تفاصيل إضافية (اختياري): البداية، الأولوية، قائمة فرعية</summary>
+  <div class="g2"><div><label class="lb" for="mk-ts">تبدأ في</label><input id="mk-ts" type="date" value="${E(x ? x.sd || "" : "")}"></div>
   <div><label class="lb" for="mk-tp">الأولوية</label><select id="mk-tp">${PRI.map((p, i) => `<option value="${i}"${N(x && x.pr) === i ? " selected" : ""}>${p}</option>`).join("")}</select></div></div>
-  <label class="ck"><input type="checkbox" id="mk-rq"${rq ? " checked" : ""}${x && x.st === "rev" ? " disabled" : ""}><span><b>يحتاج اعتمادك قبل الإنهاء</b><small>المسؤول يرسل العمل ومرفقاته للمراجعة، وأنت تعتمده أو تعيده بملاحظة.</small></span></label>
-  <label class="lb" for="mk-tn">الوصف والمطلوب بالتفصيل (اختياري)</label><textarea id="mk-tn" rows="3" maxlength="2000">${x ? E(x.nt || "") : ""}</textarea>
-  <label class="lb" for="mk-tc">قائمة فرعية (اختياري): بند في كل سطر</label><textarea id="mk-tc" rows="3" placeholder="مثال:&#10;الأحذية&#10;الشنط&#10;العطور">${x && Array.isArray(x.cl) ? E(x.cl.map(k => k.t).join("\n")) : ""}</textarea>
-  ${foot(["tsave", x ? x.id : ""], x ? "حفظ" : "إسناد المهمة", x ? `<button type="button" class="ms-b dng" data-mkq="tdel" data-mki="${E(x.id)}">🗑 حذف</button><span class="ms-sp"></span>` : "")}`, "task", c.id);
-  g("mkm").dataset.mkst = pre.st || ""; g("mkm").dataset.rqt = x ? "1" : ""; apSync(); focusL("mk-tt");
+  <label class="lb" for="mk-tc">قائمة فرعية: بند في كل سطر</label><textarea id="mk-tc" rows="3" placeholder="مثال:&#10;الأحذية&#10;الشنط&#10;العطور">${x && Array.isArray(x.cl) ? E(x.cl.map(k => k.t).join("\n")) : ""}</textarea></details></div>
+  ${foot(["tsave", x ? x.id : ""], x ? "حفظ" : "إسناد المهمة", x ? `<button type="button" class="ms-b dng" data-mkq="tdel" data-mki="${E(x.id)}">🗑 حذف</button><span class="ms-sp"></span>` : `<button type="button" class="ms-b" data-mkq="ttback" id="mk-tbk">→ تغيير النوع</button><span class="ms-sp"></span>`)}`, "task", c.id);
+  g("mkm").dataset.mkst = pre.st || ""; g("mkm").dataset.rqt = x ? "1" : ""; apSync();
+  if (x) { taskStep(2); focusL("mk-tt") } else taskStep(1);
 }
+// وصف قصير لكل نوع مهمة (بطاقات الاختيار)
+const TYD = {ph: "تصوير المنتجات أو الفيديو", ct: "نصوص، تصاميم، بوسترات", inf: "اتفاق مع مشهور أو شركة دعاية", prm: "تصريح إعلان من البلدية أو غيرها", prc: "تحديث الأسعار في النظام أو الموقع", ad: "إعلان ممول على سناب أو تيك توك…", oth: "أي مهمة أخرى"};
+const TYP = {ph: "مثال: تصوير مجموعة الشتاء", ct: "مثال: تصميم بوستر العرض للفروع", inf: "يُكتب تلقائياً: التعاقد مع (اسم المؤثر)", prm: "مثال: استخراج تصريح الإعلان من البلدية", prc: "مثال: تحديث أسعار العرض في الموقع", ad: "يُكتب تلقائياً: إعلان ممول على (المنصات)", oth: "اكتب المهمة"};
+function taskStep(n) {
+  const m = g("mkm"); if (!m || m.dataset.mkv !== "task") return; m.dataset.ts = n; const edit = !!m.dataset.rqt;
+  [].forEach.call(m.querySelectorAll(".msx-tstep"), el => { el.style.display = +el.dataset.ts === n ? "" : "none" });
+  const ft = m.querySelector(".msx-tstep[data-ts=\"2\"] ~ .row"), er = g("mk-err"); if (ft) ft.style.display = n === 1 ? "none" : ""; if (er) er.textContent = "";
+  if (n === 1) { const f = m.querySelector(".msx-tyb"); if (f) setTimeout(() => f.focus(), 40); return }
+  const r = rl(g("mk-tr").value), c = g("mk-tyc"), tt = g("mk-tt"); if (tt) tt.placeholder = TYP[r[0]] || "";
+  if (c) c.innerHTML = `<span class="ms-ws" style="--wc:${r[3]}">${r[1]} ${E(r[2])}</span>${edit ? `<select class="ms-in sm" id="mk-tr2" aria-label="تغيير نوع المهمة">${RL.map(q => `<option value="${q[0]}"${q[0] === r[0] ? " selected" : ""}>${q[1]} ${q[2]}</option>`).join("")}</select>` : ""}`;
+}
+// اختيار النوع من البطاقات: نفس منطق تغيير «مسار العمل» القديم (الاعتماد الافتراضي + خانات المؤثر/المنصات)
+function taskType(k) { const s = g("mk-tr"); if (!s || !RL.some(r => r[0] === k)) return; s.value = k; if (!g("mkm").dataset.rqt) { const q = g("mk-rq"); if (q) q.checked = !!rl(k)[4] } tpSync(); taskStep(2); focusL(k === "inf" ? "mk-tpid" : k === "ad" ? "mk-ta" : "mk-tt") }
 async function taskSave(tid) {
   if (BUSY) return; const mm = g("mkm"), c = M.C.get(mm.dataset.mki); if (!c) return; const old = tid ? M.T.get(tid) : null;
   const r = g("mk-tr").value, du = g("mk-td").value, sd = g("mk-ts").value, as = g("mk-ta").value, nt = String(g("mk-tn").value || "").trim().slice(0, 2000), pr = +g("mk-tp").value || 0, rq = g("mk-rq").checked;
@@ -316,11 +372,12 @@ async function taskSave(tid) {
   try { const b = writeBatch(X.db); if (tm.indexOf(as) < 0) { tm.push(as); b.update(doc(X.db, "mkc", c.id), {tm, upd: Date.now()}) } if (pnew) b.set(doc(X.db, "mkp", pid), pnew); b.set(tRef(id), d); await withTimeout(b.commit());
     closeM(); toast(old ? "✅ حُفظت المهمة" : "✅ أُسندت المهمة ووصل إشعار للمسؤول"); pg(["t:" + id]) } catch (e) { BUSY = false; errM(errTxt(e)) }
 }
-function tplForm(c) {
+function tplForm(c, fresh) {
   const have = tasksOf(M, c.id).map(x => x.t);
-  modal(`<h3>⚡ المهام المعتادة لحملة</h3><p class="sub">اختر المهام والمسؤول عن كل واحدة. المواعيد محسوبة من بداية الحملة (${E(dmy(c.from))}) ويمكن تغييرها. مهام التصوير والمحتوى والإعلانات تُضاف وهي «تحتاج اعتمادك».</p>
+  modal(`${fresh ? `<div class="msx-done">✅ أُنشئت حملة «<bdi data-notr>${E(c.n)}</bdi>»</div><h3>الخطوة التالية: المهام</h3>` : "<h3>⚡ المهام المعتادة لحملة</h3>"}<p class="sub">اختر المهام والمسؤول عن كل واحدة. المواعيد محسوبة من بداية الحملة (${E(dmy(c.from))}) ويمكن تغييرها. مهام التصوير والمحتوى والإعلانات تُضاف وهي «تحتاج اعتمادك».</p>
+  <div class="msx-tpa"><label class="lb" for="mk-tpall">مسؤول واحد لكل المهام؟ (اختياري)</label><select id="mk-tpall">${asOpts(c, "")}</select></div>
   ${TPL.map((x, i) => { const prev = tasksOf(M, c.id).find(t => t.r === x[0]), d0 = addD(c.from, x[2]); return `<div class="tpl" data-tp="${i}"><input type="checkbox" data-tpk${have.indexOf(x[1]) < 0 ? " checked" : ""} aria-label="${E(x[1])}"><span>${rl(x[0])[1]} ${E(x[1])}${have.indexOf(x[1]) >= 0 ? ' <small class="ms-mu">(موجودة)</small>' : ""}</span><select data-tpa aria-label="المسؤول">${asOpts(c, prev ? prev.as : "")}</select><input type="date" data-tpd value="${E(d0 < today() ? today() : d0)}" aria-label="الموعد"></div>` }).join("")}
-  ${foot(["tplsave"], "إضافة المهام المختارة")}`, "tpl", c.id);
+  ${foot(["tplsave"], "إضافة المهام المختارة", fresh ? `<button type="button" class="ms-b" data-mkq="tplskip">لاحقاً</button><span class="ms-sp"></span>` : "")}`, "tpl", c.id);
 }
 async function tplSave() {
   if (BUSY) return; const c = M.C.get(g("mkm").dataset.mki); if (!c) return; const tm = Array.isArray(c.tm) ? c.tm.slice() : [], L = []; let miss = false;
@@ -500,11 +557,15 @@ const inMk = el => el && el.closest && el.closest("#mkp,#mkm,#msd");
 function onClick(e) {
   if (!X) return; const ck = e.target.closest && e.target.closest("[data-mkq]"); if (!ck || !inMk(ck)) return;
   const a = ck.dataset.mkq, i = ck.dataset.mki, v = ck.dataset.mkv, c = M.C.get(S.c), ro = role().ro;
+  const mn = ck.closest("details.msx-more"); if (mn) mn.removeAttribute("open");// (v362) قائمة «خيارات» تُقفل بعد الاختيار
   // تنقّل
   if (a === "pg") { closeDrawer(true); return go({pg: v, c: v === "camps" ? "" : S.c, q: v === "camps" ? S.q : ""}) }
   if (a === "open") { const ok = M.C.has(i); if (ok) { S.who = ""; S.wr = ""; S.cm = ""; go({pg: "c", c: i, v: ck.dataset.mks || S.v}) } return }
   if (a === "v") return go({v}); if (a === "f") return go({f: ck.dataset.mkf}); if (a === "lay") return go({lay: v});
-  if (a === "pf") return go({pf: ck.dataset.mkf}); if (a === "pvw") return go({pv: v}); if (a === "pone") return go({pg: "pay", pq: v, pv: "deals", pf: "all"}); if (a === "iff") return go({if: ck.dataset.mkf});
+  if (a === "pf") return go({pf: ck.dataset.mkf}); if (a === "pvw") return go({pv: v}); if (a === "pone") return go({pg: "inf", iv: "pay", pq: v, pv: "deals", pf: "all"});
+  if (a === "tl") return go({tl: v}); if (a === "iv") return go({iv: v}); if (a === "help") return helpForm();
+  if (a === "welx") { WEL = true; try { localStorage.setItem(WELK(), "1") } catch (er) {} return render() }
+  if (a === "cnext" || a === "cprev") return campStep(a === "cnext" ? 1 : -1); if (a === "iff") return go({if: ck.dataset.mkf});
   if (a === "who") return go({who: i || ""}); if (a === "tm") return go({tm: S.tm === i ? "" : i});
   if (a === "cal") { const cur = /^\d{4}-\d{2}$/.test(S.cm) ? S.cm : today().slice(0, 7); return go({cm: v === "0" ? today().slice(0, 7) : ymAdd(cur, +v)}) }
   if (a === "topen") return openDrawer("t", i); if (a === "dopen") return openDrawer("d", i); if (a === "dx") return closeDrawer(); if (a === "dtab") { DR.tab = v; return drawerPaint() }
@@ -513,10 +574,14 @@ function onClick(e) {
   if (a === "ibv") return ibView(i); if (a === "prn" && c) return printRep(c); if (a === "csv" && c) return csv(c);
   if (ro) return;// المتابع: عرض فقط
   if (a === "cmsend") return cmSend(); if (a === "cmdel") return cmDel(i); if (a === "atdel") return atDel(i);
-  if (a === "new") return campForm(null); if (a === "csave") return campSave(); if (a === "cedit" && c) return campForm(c); if (a === "cst") return campSt(ck.dataset.mks); if (a === "cdel") return campDel();
+  if (a === "new") return campForm(null); if (a === "cgo") return campStep(0, +v);
+  if (a === "csave") { const m0 = g("mkm"); if (m0 && !m0.dataset.mki) { for (let k = 1; k <= 2; k++) { const er = campCheck(k); if (er) { campStep(0, k); return errM(er) } } } return campSave() } if (a === "cedit" && c) return campForm(c); if (a === "cst") return campSt(ck.dataset.mks); if (a === "cdel") return campDel();
   if (a === "kadd") { const k = g("mk-kps"); if (k && k.children.length < 8) k.insertAdjacentHTML("beforeend", kpRow({k: "views", t: ""})); return } if (a === "krm") { const r = ck.closest("[data-kr]"); if (r) r.remove(); return }
-  if (a === "tnew" && c) return taskForm(c, null, {st: ck.dataset.mks || "", du: v || ""}); if (a === "tedit") { const x = M.T.get(i); if (x && M.C.get(x.c)) taskForm(M.C.get(x.c), x); return }
-  if (a === "tsave") return taskSave(i); if (a === "tdel") return taskDel(i); if (a === "tpl" && c) return tplForm(c); if (a === "tplsave") return tplSave();
+  if (a === "tnew" && c) return taskForm(c, null, {st: ck.dataset.mks || "", du: v || ""});
+  if (a === "ttype") return taskType(v); if (a === "ttback") return taskStep(1);
+  if (a === "qtask" || a === "qdeal") return campPick(a); if (a === "cpick") { const c1 = M.C.get(i); if (!c1) return; closeM(); return ck.dataset.mks === "qdeal" ? dealForm(c1, null) : taskForm(c1, null, {}) } if (a === "tedit") { const x = M.T.get(i); if (x && M.C.get(x.c)) taskForm(M.C.get(x.c), x); return }
+  if (a === "tsave") return taskSave(i); if (a === "tdel") return taskDel(i); if (a === "tpl" && c) return tplForm(c);
+  if (a === "tplskip") { closeM(); return } if (a === "tplsave") return tplSave();
   if (a === "tgo") return tgo(i, ck.dataset.mks); if (a === "retsave") return returnSave(i); if (a === "trs") { const x = M.T.get(i); if (x) resForm(x); return } if (a === "trsave") return resSave(i);
   if (a === "adnew") { const x = M.T.get(i); if (x) adForm(x, null); return } if (a === "adday") { const x = M.T.get(i); if (x) adForm(x, v); return } if (a === "adedit") { const e1 = M.X.get(i), x = e1 && M.T.get(e1.tk); if (x) adForm(x, e1.dt); return } if (a === "adsave") return adSave();
   if (a === "padd") return partyForm(null); if (a === "pedit") { const p = M.P.get(i); if (p) partyForm(p, i); return } if (a === "psave") return partySave(i);
@@ -535,6 +600,9 @@ function onChange(e) {
   if (t.id === "msd-file") { const L = Array.from(t.files || []); t.value = ""; if (!role().ro) addFiles(L); return }
   if (t.matches("#mkm [data-kk]")) { const r = t.closest("[data-kr]"), l = r && r.querySelector("[data-kl]"); if (l) l.style.display = t.value === "oth" ? "" : "none"; return }
   if (t.id === "mk-tr") { if (!g("mkm").dataset.rqt) { const q = g("mk-rq"); if (q) q.checked = !!rl(t.value)[4] } return tpSync() }
+  if (t.id === "mk-f" || t.id === "mk-t") return durHint();
+  if (t.id === "mk-tpall") { if (t.value) [].forEach.call(g("mkm").querySelectorAll("[data-tpa]"), s => { s.value = t.value }); return }
+  if (t.id === "mk-tr2") { g("mk-tr").value = t.value; tpSync(); return taskStep(2) }
   if (t.id === "mk-tpid") return tpSync(); if (t.id === "mk-ad") return adDay(); if (t.dataset && t.dataset.mkap) return apSync();// مهمة جديدة: الاعتماد حسب مسار العمل
   if (t.id === "mk-rq") g("mkm").dataset.rqt = "1";
   if (t.id === "mk-dpid") return partyPick();

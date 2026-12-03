@@ -211,4 +211,89 @@ body.mkpr>*:not(#mkpr){display:none!important}#mkpr{display:none}body.mkpr #mkpr
 @media (max-width:560px){#mkm .ms-adf .rw{grid-template-columns:1fr 1fr 1fr}#mkm .ms-adf .rw label,#mkm .ms-adf .rw>span{grid-column:1/-1}#mkm .ms-apk{grid-template-columns:1fr}.ms-adp.sm>div{grid-template-columns:1fr auto}}
 @media print{#mkpr{font-size:12.5px;color:#111}#mkpr h1{font-size:20px;margin:0 0 4px}#mkpr h2{font-size:15px;margin:16px 0 6px;border-bottom:2px solid #8a5a83;padding-bottom:3px}#mkpr table{width:100%;border-collapse:collapse}#mkpr th,#mkpr td{border:1px solid #ccc;padding:5px 6px;text-align:start}#mkpr th{background:#f3ecf2}
  #mkpr .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mkpr .kv div{border:1px solid #ccc;border-radius:8px;padding:6px 8px}#mkpr .kv small{display:block;color:#555}#mkpr .kv b{font-size:15px}#mkpr p{margin:4px 0}}
+/* ===== (v362) إعادة هيكلة: أقسام أقل، «اليوم»، الخطوة التالية، نماذج بخطوات ===== */
+.msx-hd{align-items:flex-start}.msx-tt{display:grid;gap:2px;min-width:0}.msx-tt small{color:var(--mut);font-size:13px}
+.msx-nav button{padding:9px 14px}.msx-ni{font-size:15px;line-height:1}
+.ms-b.msx-hb{background:transparent;border-style:dashed}
+.ms-seg i.hot{background:var(--w);color:#fff}
+/* الترحيب */
+.msx-wel{background:linear-gradient(135deg,var(--soft2),var(--soft));border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px;margin:0 0 14px}
+.msx-wel .h{display:flex;align-items:center;gap:8px;margin:0 0 10px}.msx-wel .h b{font-size:16px}
+.msx-wel ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
+.msx-wel li{background:var(--card);border-radius:13px;padding:10px 12px;display:grid;gap:3px;align-content:start}.msx-wel li i{font-style:normal;font-size:22px}.msx-wel li b{font-size:14px}.msx-wel li small{color:var(--mut);font-size:12.5px;line-height:1.6}
+/* رأس «اليوم» */
+.msx-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px 18px;margin:0 0 14px}
+.msx-hero>div:first-child{flex:1 1 260px;min-width:0}.msx-hero h3{margin:0 0 4px;font-size:20px}.msx-hero p{margin:0;color:var(--mut);font-size:14.5px;line-height:1.8}
+.msx-qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 420px}
+.msx-qb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:14px;background:var(--soft);border:1px solid transparent;text-align:center;font-size:13.5px;font-weight:700;color:var(--ink);transition:background .15s,transform .1s,border-color .15s}
+.msx-qb i{font-style:normal;font-size:22px;line-height:1}.msx-qb:hover{background:var(--soft2);border-color:var(--acc,#8a5a83)}.msx-qb:active{transform:scale(.97)}.msx-qb:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
+.msx-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:0 1 360px}.msx-mini div{background:var(--soft);border-radius:13px;padding:10px;text-align:center;display:grid}.msx-mini b{font-size:22px}.msx-mini small{color:var(--mut);font-size:12px}.msx-mini .r b{color:var(--r)}.msx-mini .k b{color:var(--ok)}
+.msx-inb{border-color:var(--acc,#8a5a83);box-shadow:0 0 0 3px var(--soft)}
+.msx-ret{border-color:var(--w);box-shadow:0 0 0 3px rgba(208,138,44,.12)}
+/* الحملات (سطر مختصر) */
+.msx-cl{display:grid;gap:8px}
+.msx-cr{position:relative;cursor:pointer;border:1px solid var(--line);border-radius:14px;padding:10px 12px;border-inline-start:5px solid var(--cc,#8a5a83);display:grid;gap:6px;background:var(--card);transition:border-color .15s,box-shadow .15s}
+.msx-cr:hover{box-shadow:0 4px 14px rgba(42,29,44,.1)}.msx-cr:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
+.msx-cr .r1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.msx-cr .r1 b{flex:1 1 auto;min-width:0;font-size:15px}.msx-cr>small{color:var(--mut);font-size:12.5px}.msx-cr>small em{font-style:normal;color:var(--w)}
+.msx-cr .r2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px 12px}
+.msx-st{font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);white-space:nowrap}.msx-st.ok{background:rgba(111,125,69,.14);color:var(--ok)}.msx-st.warn{background:rgba(208,138,44,.15);color:var(--w)}.msx-st.bad{background:rgba(176,58,46,.12);color:var(--r)}.msx-st.big{font-size:13px;padding:5px 12px}
+.msx-pr{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}.msx-pr:last-child{border-bottom:0}
+details.msx-dt>summary,details.msx-dt2>summary{cursor:pointer;list-style:none}details.msx-dt>summary::-webkit-details-marker,details.msx-dt2>summary::-webkit-details-marker,details.msx-lg>summary::-webkit-details-marker,details.msx-adv>summary::-webkit-details-marker{display:none}
+details.msx-dt>summary{display:flex;align-items:center}details.msx-dt>summary h3{margin:0;flex:1}details.msx-dt>summary::after{content:"▾";color:var(--mut)}details.msx-dt[open]>summary::after{content:"▴"}details.msx-dt[open]>summary{margin-bottom:8px}
+details.msx-dt2{margin-top:10px}details.msx-dt2>summary{font-weight:700;font-size:14px;color:var(--mut);padding:6px 0}
+/* بطاقة مهمة بزر الخطوة التالية */
+.msx-tl{display:grid;gap:8px}
+.msx-tk{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;cursor:pointer;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);border-inline-start:4px solid var(--wc,#8a5a83);transition:box-shadow .15s}
+.msx-tk:hover{box-shadow:0 4px 14px rgba(42,29,44,.1)}.msx-tk:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}.msx-tk.late{background:rgba(176,58,46,.05)}
+.msx-tk .ic{width:38px;height:38px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:19px;background:var(--soft)}
+.msx-tk .tx{display:grid;gap:3px;min-width:0}.msx-tk .tx b{font-size:15px;overflow:hidden;text-overflow:ellipsis}.msx-tk .tx small{color:var(--mut);font-size:12.5px;line-height:1.6}
+.msx-tk .mt{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.msx-tk .msx-go{display:flex;justify-content:flex-end}
+.ms-tr i.msx-ic{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;background:var(--soft);flex:0 0 26px}
+/* المؤثرون والتحويلات */
+.msx-sw{display:grid;gap:6px;margin:0 0 12px}.msx-sw .ms-mu{margin:0}
+/* رأس الحملة */
+.msx-ch .r1 .nm{display:grid;gap:2px;min-width:0;flex:0 1 auto}.msx-ch .r1 .nm small{color:var(--mut);font-size:13px}
+.ms-ch0.msx-ch{overflow:visible}
+details.msx-more{position:relative}details.msx-more>summary{list-style:none}details.msx-more>summary::-webkit-details-marker{display:none}
+details.msx-more>div{position:absolute;inset-inline-end:0;top:calc(100% + 6px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;display:grid;gap:4px;min-width:210px;box-shadow:0 12px 30px rgba(0,0,0,.16)}
+details.msx-more>div .ms-b{justify-content:flex-start;border-color:transparent}details.msx-more>div .ms-b:hover{background:var(--soft)}
+.msx-vt button{font-size:14.5px}
+.msx-lay{margin-inline-start:4px}
+/* المطلوب الآن */
+.msx-nx ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.msx-nx li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;border-radius:12px;background:var(--soft);font-size:14px;border-inline-start:4px solid var(--mut)}
+.msx-nx li>span{flex:1 1 220px}.msx-nx li>div{display:flex;gap:6px;flex-wrap:wrap}
+.msx-nx li.warn{border-inline-start-color:var(--w)}.msx-nx li.bad{border-inline-start-color:var(--r)}.msx-nx li.info{border-inline-start-color:#3d7cc9}
+.msx-gl{margin:10px 0 0;font-size:14px;line-height:1.8}.msx-chs{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}.msx-chs i{font-style:normal;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.msx-tm{display:flex;align-items:center;gap:8px;margin-top:10px}.msx-tm small{color:var(--mut);font-size:12.5px}
+/* قائمة المهام بالحالة */
+.msx-lg.rev{border-color:var(--c-rev)}.msx-lg h3 .ms-mu{margin:0;font-weight:400;font-size:12.5px}
+details.msx-lg>summary{cursor:pointer;list-style:none}details.msx-lg>summary h3{margin:0}details.msx-lg[open]>summary h3{margin:0 0 10px}
+/* إرشاد الدرج */
+.msx-gd{display:grid;gap:3px;padding:10px 12px;border-radius:12px;background:rgba(61,124,201,.1);border:1px solid rgba(61,124,201,.28);margin:0 0 10px;font-size:13.5px;line-height:1.7}.msx-gd b{font-size:14px}.msx-gd.wait{background:var(--soft);border-color:var(--line)}
+/* نموذج الحملة بخطوات */
+.msx-wz{list-style:none;margin:10px 0 14px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.msx-wz button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:flex;align-items:center;gap:7px;padding:8px 10px;border-radius:12px;background:var(--soft);font-size:13px;font-weight:700;color:var(--mut)}
+.msx-wz i{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--card);font-size:12px;flex:0 0 22px}
+.msx-wz li.on button{background:var(--acc,#8a5a83);color:#fff}.msx-wz li.on i{color:var(--acc,#8a5a83)}.msx-wz li.dn i{background:var(--olive,#6f7d45);color:#fff;font-size:0}.msx-wz li.dn i::after{content:"✓";font-size:12px}
+.msx-wz button:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
+.msx-dur{font-size:13px;color:var(--mut);margin-top:6px}.msx-dur.bad{color:var(--r)}
+.msx-tip{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:13px;line-height:1.7}
+.msx-done{padding:10px 12px;border-radius:12px;background:rgba(111,125,69,.14);color:var(--ok);font-weight:700;margin:0 0 12px}
+/* اختيار الحملة */
+.msx-pk{display:grid;gap:8px;margin:10px 0}.msx-pkb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:3px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);border-inline-start:5px solid var(--cc,#8a5a83)}.msx-pkb:hover{background:var(--soft)}.msx-pkb small{color:var(--mut);font-size:12.5px}.msx-pkb:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
+/* نوع المهمة */
+.msx-ty{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px;margin-top:6px}
+.msx-tyb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:3px;padding:12px;border-radius:14px;border:1px solid var(--line);border-top:4px solid var(--wc,#8a5a83);transition:background .15s,transform .1s}
+.msx-tyb i{font-style:normal;font-size:24px;line-height:1.1}.msx-tyb b{font-size:14.5px}.msx-tyb small{color:var(--mut);font-size:12px;line-height:1.5}
+.msx-tyb:hover{background:var(--soft)}.msx-tyb:active{transform:scale(.98)}.msx-tyb:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
+.msx-tyc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 4px}.msx-tyc .ms-in.sm{min-height:30px;font-size:13px}
+details.msx-adv{margin-top:12px;border:1px dashed var(--line);border-radius:12px;padding:8px 12px}details.msx-adv>summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--mut);list-style:none}details.msx-adv>summary::before{content:"＋ "}details.msx-adv[open]>summary::before{content:"－ "}
+.msx-tpa{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:var(--soft)}.msx-tpa select{width:100%}
+/* الشرح */
+.msx-hlp h4{margin:16px 0 6px;font-size:15px}.msx-hlp details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.msx-hlp summary{cursor:pointer;font-weight:700;color:var(--acc,#8a5a83)}
+.msx-hl{margin:0;padding:0 18px 0 0;display:grid;gap:6px}html.tz-en .msx-hl{padding:0 0 0 18px}.msx-hl li{line-height:1.75;font-size:14px}.msx-hl li b{display:block}.msx-hl li span{color:var(--mut)}
+@media (max-width:760px){.msx-wel ol{gap:6px;grid-template-columns:minmax(0,1fr)}.msx-wel li{grid-template-columns:auto minmax(0,1fr);column-gap:10px;padding:8px 10px}.msx-wel li i{grid-row:1/3;font-size:20px;align-self:center}.msx-wel .h b{font-size:14.5px}}
+@media (max-width:760px){.msx-qa{grid-template-columns:repeat(2,minmax(0,1fr))}.msx-tk{grid-template-columns:auto minmax(0,1fr)}.msx-tk .mt{grid-column:2;justify-content:flex-start}.msx-tk .msx-go{grid-column:1/-1}.msx-tk .msx-go .ms-b{width:100%}.msx-hd .ms-nav{order:3;width:100%}.msx-wz button{font-size:12px;padding:7px}}
+@media (prefers-reduced-motion:reduce){.msx-qb,.msx-tyb{transition:none}}
 `;
