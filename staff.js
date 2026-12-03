@@ -53,6 +53,11 @@ let DV={},testing="";
 let X=null,S=[],SL=false,WD=null,PW=()=>({}),un=[],f={e:"",n:"",p:"",r:"acc",t:"",tp:{}},busy=false;
 // قايمة أسماء المستودع للشات (whdir): المالك + كل موظف مفعّل (مش المتابع)، باسمه وكنيته. الفروع بتشوف منها owner/admin/req بس.
 // المالك بس بيكتبها، وبتتظبط لوحدها كل ما الموظفين يتغيّروا (تفعيل/تعطيل/صلاحية/حذف/اسم/كنية)
+// 🗂 (v365) قسم الشخص في الدردشة: hr الموارد البشرية، mk التسويق، وإلا لا شيء (الإدارة). المدير ومالك النظام والمتابع دائماً في الإدارة.
+//   بالصلاحية (hr/hv، gm/mk) أو بالمنصب/الكنية (نفس كلمات T_KW: «موارد بشرية»، «معقب تأشيرات»، «مصمم»، «مصوّر»...)
+const DEPT_HR=/موارد|بشري|تاشير|جوازات|معقب/,DEPT_MK=/تسويق|مصمم|تصوير|مصور|محتوي|سوشيال|مؤثر/;
+function deptOf(s){if(!s||s.admin===true||s.v===true)return "";const p=s.p||{};if(p.hr===true||p.hv===true)return "hr";if(p.gm===true||p.mk===true)return "mk";
+ const x=tN(String(s.t||"")+" "+String(s.k||""));return DEPT_HR.test(x)?"hr":DEPT_MK.test(x)?"mk":""}
 export function syncDir(){
  if(!X||!X.owner||!SL||!WD||!X.me||(X.root&&!meReady()))return;
  // (18 نوفمبر 2026) مالك النظام كمان بيظبط الدليل (كان الأدمن بس، فالصلاحية اللي مالك النظام يدّيها ماكانتش بتظهر للفروع لحد ما الأدمن يفتح اللوحة). سطر الأدمن نفسه للأدمن بس.
@@ -61,8 +66,8 @@ export function syncDir(){
  // كل الموظفين المفعّلين (ما عدا المتابع): r = admin/req بيكلّموا الفروع، و staff بيكلّموا السائقين والموظفين بس (نوفمبر 2026)
  // نوفمبر 2026 (طلب محمد): مدير التسويق (gm) وصاحب الشركة (v) بقوا في الشات، في قسم "الإدارة" مع المديرين، وظاهرين لكل الفروع
  // w = يظهر للفروع في قسم "المستودع" بالشات (المالك بيختاره من تبويب الموظفين، staff.cw). المالك ظاهر دايماً
- S.forEach(s=>{const id=String(s.id).toLowerCase();if((X.root?id!==X.me:id!==RT)&&s.enabled&&!(s.p&&s.p.nc===true&&s.co!==true)){want[id]={n:String(s.name||id.split("@")[0]).slice(0,60),k:String(s.k||"").slice(0,40),r:s.v===true?"v":s.admin===true?"admin":(s.p&&s.p.gm)?"gm":(s.p&&s.p.req)?"req":"staff"};if(s.cw===true)want[id].w=true;/* ✅ (v299) مالك النظام حساب موثّق */if(s.co===true&&s.admin===true&&s.v!==true)want[id].vf=true}});
- Object.entries(want).forEach(([id,v])=>{const o=WD[id];if(!o||o.n!==v.n||(o.k||"")!==v.k||o.r!==v.r||!!o.w!==!!v.w||!!o.vf!==!!v.vf)setDoc(doc(X.db,"whdir",id),v).catch(()=>{/* قواعد قديمة ترفض vf: نكتب السطر بدونه حتى لا يتعطل الدليل */if(v.vf){const u={...v};delete u.vf;if(!o||o.n!==u.n||(o.k||"")!==u.k||o.r!==u.r||!!o.w!==!!u.w)setDoc(doc(X.db,"whdir",id),u).catch(()=>{})}})});
+ S.forEach(s=>{const id=String(s.id).toLowerCase();if((X.root?id!==X.me:id!==RT)&&s.enabled&&!(s.p&&s.p.nc===true&&s.co!==true)){want[id]={n:String(s.name||id.split("@")[0]).slice(0,60),k:String(s.k||"").slice(0,40),r:s.v===true?"v":s.admin===true?"admin":(s.p&&s.p.gm)?"gm":(s.p&&s.p.req)?"req":"staff"};if(s.cw===true)want[id].w=true;/* 🗂 (v365) قسم الدردشة: d = hr الموارد البشرية (p.hr/p.hv) أو mk التسويق (مدير التسويق gm أو فريقه p.mk). المدير ومالك النظام والمتابع في «الإدارة» */{const dd=deptOf(s);if(dd)want[id].d=dd}/* ✅ (v299) مالك النظام حساب موثّق */if(s.co===true&&s.admin===true&&s.v!==true)want[id].vf=true}});
+ Object.entries(want).forEach(([id,v])=>{const o=WD[id];if(!o||o.n!==v.n||(o.k||"")!==v.k||o.r!==v.r||!!o.w!==!!v.w||!!o.vf!==!!v.vf||(o.d||"")!==(v.d||""))setDoc(doc(X.db,"whdir",id),v).catch(()=>{/* قواعد قديمة ترفض d (v365) أو vf (v299): نكتب السطر بدون d ثم بدون vf حتى لا يتعطل الدليل */const u={...v};delete u.d;const noVf=()=>{const x={...u};delete x.vf;return setDoc(doc(X.db,"whdir",id),x).catch(()=>{})};if(v.d)setDoc(doc(X.db,"whdir",id),u).catch(()=>{if(u.vf)noVf()});else if(v.vf)noVf()})});
  Object.keys(WD).forEach(id=>{if(!want[id]&&(X.root||String(id).toLowerCase()!==RT))deleteDoc(doc(X.db,"whdir",id)).catch(()=>{})});
 }
 export const staffName=id=>{const s=S.find(x=>x.id===id);return s?s.name||id:id};
