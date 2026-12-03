@@ -25,14 +25,18 @@ const QUICK={b:["نحتاج بضاعة بشكل عاجل 🙏","أين طلبن�
 //   l0/l1 آخر رسالة من الطرف 0/1، r0/r1 قرا إلى إمتى، n0/n1 لا يزال ماقراش كام}، والرسائل by = الطرف. ddir/{drv1} = {n} أسماء السائقين
 const QALL=new Set([].concat(...Object.values(QUICK)));// الردود السريعة تُترجم، أما ما يكتبه الناس فلا (data-notr)
 const ROLE_O={v:0,admin:1,gm:1,owner:2,req:3};// ترتيب القايمة (مش بيظهر)
-// 🏛 قسم "الإدارة" (نوفمبر 2026، طلب محمد): المديرين + مدير التسويق + صاحب الشركة، ظاهرين لكل الفروع. فلتر "m" = w- اللي دوره إدارة
+// 🏛 (v363، محمد: «الأقسام في الدردشة ملخبطة… أي حساب غير المستودع والفروع والسواقين تحت الإدارة. المستودع أنا ومعايا أحمد سعيد محاسب»)
+//   الأقسام: 🏭 المستودع = ثابت: المالك الأصلي (whdir.r=owner) + أحمد سعيد فقط · الفروع · السائقون · 🏛 الإدارة = أي حساب آخر (كان قسم «الموظفين» s اتشال).
+//   البريد لا يُكتب نصاً في ملف منشور: بصمة 53 بت (whH) والمقارنة بها. لتغيير أعضاء المستودع: بصمة بريده في WHF.
 const MGMT=["admin","gm","v"];
-// w = المالك اختاره يظهر في "المستودع" (حتى لو مدير): بيتشال من الإدارة
-const isM=p=>{if(p[0]!=="w")return false;const d=DIR[pv(p)]||{};return MGMT.includes(d.r)&&d.w!==true};
-// عند الفرع والسواق: "المستودع" = المالك + اللي المالك اختارهم بس (طلب محمد)
-const inWh=d=>d&&(d.r==="owner"||d.w===true);
-// كل شخص في قسم واحد بس: w = 🏭 المستودع (المالك + المختارين، عند الكل)، m = الإدارة، s = باقي الموظفين
-const kindOf=p=>{if(p[0]==="p")return "b";if(p[0]!=="w")return p[0];if(inWh(DIR[pv(p)]))return "w";return isM(p)?"m":"s"};
+const whH=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
+const WHF=["1qlriyup2my"];// أحمد سعيد (المحاسب)
+const WHC={};
+const isWhE=e=>{e=String(e||"").toLowerCase();const d=DIR[e];if(d&&d.r==="owner")return true;if(WHC[e]==null)WHC[e]=WHF.indexOf(whH(e))>=0;return WHC[e]};
+// عند الفرع: يظهر المستودع + الإدارة + من علّم المالك عليه «مراسلة الفروع» (w) — كما كان، الأقسام فقط تغيّرت
+const brSee=e=>{const d=DIR[e];return !!d&&(isWhE(e)||d.w===true||MGMT.includes(d.r))};
+// كل شخص في قسم واحد بس: b فرع (والشخص p تحته)، d سائق، g مجموعة، w المستودع، m الإدارة (أي حساب آخر)
+const kindOf=p=>{if(p[0]==="p")return "b";if(p[0]!=="w")return p[0];return isWhE(pv(p))?"w":"m"};
 // CUR = المحادثة المفتوحة (cid). CTX = "بخصوص طلب" لكل محادثة، PEND = طلب مستني الفرع يختار يكلّم مين عنه. AVA = الصور
 let PRT=0;
 let X=null,SUMS={},SO={},SN={},SG={},UNG=null,DIR={},DDIR={},AVA={},FILT="",CUR=null,GEN=0,UNM=null,UNS=null,UNS2=null,UND=null,UNA=null,UNDD=null,MSGS=[],LIM=PAGE,DRAFT={},CTX={},PEND=null,REC=null,PLAY={id:null,au:null},busy=false,marking=false,first=true,keepTop=null,ROOT=null,Q="";
@@ -125,7 +129,7 @@ export function unreadTotal(){if(!X)return 0;return Object.values(SUMS).reduce((
 // زرار "كلّم ... عن الطلب ده" على كارت الطلب (cls = شكل الزرار في الصفحة)
 export const rqBtn=(r,cls)=>X&&T()!=="d"?`<button class="${cls||"bcrqb"}" data-bcrq="${E(r.id)}" data-no="${E(r.no||"")}" data-br="${E(r.br==="001"&&r.tr&&r.tr.fr?r.tr.fr:(r.br||""))/* 🏭 (v248) تحويل إلى المستودع: المحادثة مع الفرع المُرسِل */}" type="button" title="محادثة خاصة بخصوص هذا الطلب">💬 ${TB()?"تواصل مع المستودع":"تواصل مع الفرع"}</button>`:"";
 const modal=()=>T()!=="w";// الفرع والسائق: نافذة. المستودع: تبويب
-const GRP={w:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["b","الفروع"],["d","السائقين"],["s","الموظفين"]],b:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["d","السائقين"],["b","الفروع"]],d:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["b","الفروع"],["s","الموظفين"]]};
+const GRP={w:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["b","الفروع"],["d","السائقين"]],b:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["d","السائقين"],["b","الفروع"]],d:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإدارة"],["g","👥 المجموعات"],["b","الفروع"]]};
 // (v175) الزر صار مشبك مرفقات: صور وملفات معاً
 const IMG_IC=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.1a6 6 0 0 1-8.5-8.4l9.2-9.2a4 4 0 0 1 5.7 5.6l-9.2 9.2a2 2 0 0 1-2.9-2.8l8.5-8.5"/></svg>`;
 // ---------- المحادثة نفسها (مشتركة بين اللوحة والفرع والسائق) ----------
@@ -606,7 +610,7 @@ function profPaint(){const v=g("bcpf");if(!v||!X||v.className!=="on")return;cons
   if(document.activeElement&&document.activeElement.id==="bpfst")return;// يكتب حالته الآن: لا نعيد الرسم
   const self=p===X.me,canEd=self&&T()==="w";
   const cid=cidFor(p),n=pname(p,cid),t=p[0],d=t==="w"?DIR[pv(p)]:null,img=ph(p),st=stOf(p),pr=presTxt(p),on=!!pr&&presOf(p).on;
-  const kind=t==="b"?"فرع":t==="d"?"سائق":t==="p"?(bpRole(pv(p))||"فرع"):(d?(d.k||(isM(p)?"الإدارة":"المستودع")):"لم يعد في المستودع");
+  const kind=t==="b"?"فرع":t==="d"?"سائق":t==="p"?(bpRole(pv(p))||"فرع"):(d?(d.k||(kindOf(p)==="w"?"المستودع":"الإدارة")):"لم يعد في المستودع");
   const h=`<div class="bpfc"><button class="bpfx" data-pfx type="button" aria-label="إغلاق">✕</button>
   <button class="bpfa${img?" has":""}" data-pfimg type="button" aria-label="عرض الصورة"${img?"":" disabled"}>${avHtml(p,n," xl")}</button>
   <h3><bdi${t==="b"?' dir="ltr"':""} data-notr>${E(n)}</bdi>${vb(p)}</h3>
@@ -939,7 +943,7 @@ function people(){
   const out=[],seen=new Set(),add=p=>{if(p&&p!==X.me&&!seen.has(p)){seen.add(p);out.push(p)}};
   const brs=()=>(X.codes||[]).forEach(b=>{const c=String(b).split("-")[0];if(T()==="p"&&X.home===c)return;add("b-"+c)});// (v216) الشخص لا يراسل حساب فرعه المشترك
   if(T()==="w"){if(X.canBr){brs();Object.keys(BP).forEach(i=>{if(BP[i]&&BP[i].on===true)add("p-"+i)})}Object.keys(DDIR).forEach(d=>add("d-"+d));Object.keys(DIR).forEach(e=>add("w-"+e))}
-  else if(TB()){Object.entries(DIR).forEach(([e,d])=>{if(inWh(d)||isM("w-"+e))add("w-"+e)});Object.keys(DDIR).forEach(d=>add("d-"+d));brs()}
+  else if(TB()){Object.keys(DIR).forEach(e=>{if(brSee(e))add("w-"+e)});Object.keys(DDIR).forEach(d=>add("d-"+d));brs()}
   else{Object.keys(DIR).forEach(e=>add("w-"+e));brs()}// السواق: كل المستودع زي ما هو (بيتنسّق مع مسؤولين السيارات)
   Object.values(SUMS).forEach(s=>add(s._peer));// محادثات مع ناس مابقوش في القايمة بتفضل ظاهرة
   return out;
@@ -951,7 +955,7 @@ function paintList(){
   paintSelf();if(!ROOT)return;const box=ROOT.querySelector(".bcli");if(!box)return;
   const rows=people().filter(p=>!FILT||kindOf(p)===FILT).map(p=>{
     const cid=cidFor(p),s=SUMS[cid],n=pname(p,cid),t=p[0],d=t==="w"?DIR[pv(p)]:null;
-    const role=t==="g"?`${(s&&Array.isArray(s.ms)?s.ms.length:0)} عضو`:t==="p"?(bpRole(pv(p))||"لم يعد في الفرع"):t==="w"?(d?d.k||(isM(p)?"الإدارة":""):"لم يعد في المستودع"):t==="d"?(DDIR[pv(p)]?"سائق":"لم يعد موجوداً"):"";
+    const role=t==="g"?`${(s&&Array.isArray(s.ms)?s.ms.length:0)} عضو`:t==="p"?(bpRole(pv(p))||"لم يعد في الفرع"):t==="w"?(d?d.k||(kindOf(p)==="m"?"الإدارة":""):"لم يعد في المستودع"):t==="d"?(DDIR[pv(p)]?"سائق":"لم يعد موجوداً"):"";
     return {p,cid,s,u:unreadOf(s),n,img:ph(p),av:t==="b"?E(pv(p)):t==="d"?"🚚":E([...n][0]||"؟"),cls:t==="b"?"":" p",role,o:t==="g"?0:t==="w"?(d?(ROLE_O[d.r]==null?3:ROLE_O[d.r]):9):t==="d"?4:5,gk:t==="b"?pv(p)+"0":t==="p"?(((BP[pv(p)]||{}).br)||"")+"1":""};
   }).filter(x=>!Q||x.n.toLowerCase().includes(Q)||x.p.toLowerCase().includes(Q)||String(x.role||"").toLowerCase().includes(Q))
     .sort((a,b)=>(b.u>0)-(a.u>0)||N(b.s&&b.s.last&&b.s.last.ts)-N(a.s&&a.s.last&&a.s.last.ts)||a.o-b.o||a.gk.localeCompare(b.gk)||a.n.localeCompare(b.n));
