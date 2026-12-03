@@ -160,7 +160,7 @@ import {initAnn,stopAnn,annBtn} from "./ann.js";
 import {initShort,stopShort,shortView,weeklyCfgView} from "./short.js";
 import {initBCus,stopBCus,bcusView,bcusPend,bcusAlert} from "./bcus.js";// 💼 (v218) عهدة الفروع
 import {initDay,stopDay,dcView,dcPend,dcAlert} from "./bday.js";// 🧾 (v241) يومية الفروع
-import {initHr,stopHr,hrView,hrEmpView,hrCount,hrOpen,myView,hrMyCount} from "./hr.js";// 🧑‍💼 (v332) خدمات الموظفين وقسم الموارد البشرية
+import {initHr,stopHr,hrView,hrEmpView,hrCount,hrOpen,myView,hrMyCount,hrPbCount} from "./hr.js";// 🧑‍💼 (v332) خدمات الموظفين وقسم الموارد البشرية
 import {initBt,stopBt,btView,btOn,btCount,btPaid,btOpen} from "./bt.js";// 🏦 (v343) التحويلات البنكية: مالك النظام ومن فتحه له
 import {initTg,stopTg,tgView} from "./tg.js";
 import {initKz,stopKz,kzView} from "./kzp.js";// 🗝 (v350) كنز الذيب// 🎯 (v349) تارجت الفروع
@@ -246,7 +246,7 @@ const TABS=[
  ["mk","📣","الحملات التسويقية",()=>mkRole()||mkVisible(),()=>mkCount(),"mkt"],// 📣 (v246) مدير التسويق وفريقه والمالية والمتابع، ومن له مهمة في حملة
  ["my","🙋","طلباتي",()=>true,()=>hrMyCount(),"hr"],// 🙋 (v361) كل حساب يقدّم إجازة أو سلفة لنفسه
  ["hr","🧑‍💼","خدمات الموظفين",()=>hrAny(),()=>hrCount(),"hr"],// 🧑‍💼 (v332) مشرف الفروع والموارد البشرية والتأشيرات والمالية والأدمن ومالك النظام
- ["hre","🗂","ملفات الموظفين",()=>ROLE.owner===true||ROLE.p.hr===true||ROLE.p.hv===true,null,"hr"],// 🧑‍💼 (v332) قسم الموارد البشرية
+ ["hre","🗂","ملفات الموظفين",()=>ROLE.owner===true||ROLE.p.hr===true||ROLE.p.hv===true,()=>hrPbCount(),"hr"],/* ⏳ (v364) عدّاد فترات التجربة */// 🧑‍💼 (v332) قسم الموارد البشرية
  ["ev","⭐","تقييم الفروع",()=>evAny(),()=>evCount(),"hr"],// ⭐ (v335) يكتبه مشرف الفروع فقط (p.hs)، وتراه الموارد البشرية والأدمن ومالك النظام
  ["kz","🗝","كنز الذيب",()=>ROLE.v!==true||ROLE.owner===true,null,"com"],// 🗝 (v350) لعبة الإدارة (لا المتابع)
  ["chat","💬","الدردشة",()=>ROLE.owner===true||ROLE.p.nc!==true,()=>bcUnread(),"com"],
@@ -281,6 +281,7 @@ function orbAlerts(){
  add("mnt","mnt","بلاغات صيانة جديدة",own||ROLE.admin||ROLE.p.mt===true?mntCount():0);
  {const d=okTab("dc")&&!vwRO("dc")?dcAlert():{pend:0,miss:0};add("dcm","dc","فروع لم ترسل يومية أمس",new Date().getHours()>=12?d.miss:0);add("dcp","dc","يوميات تنتظر المراجعة",d.pend)}
  add("bcp","bcus","مصروفات فروع تنتظر المراجعة",okTab("bcus")&&(own||ROLE.p.cus===true)?bcusAlert():0);
+add("hrpb","hre","فترات تجربة تنتهي خلال 14 يوماً أو بانتظار القرار",hrAny()?hrPbCount():0);// ⏳ (v364)
  add("hr","hr",own?"طلبات موظفين متأخرة أكثر من يومين":"طلبات موظفين تنتظر إجراءك",hrAny()?hrCount():0);
  add("gf","gift","هدايا وعينات تنتظر الاعتماد",ROLE.p.gm===true||ROLE.p.ga===true?giftPend():0);
  add("po","po","أوامر شراء متأخرة عن المعتاد",ROLE.p.po===true&&!own&&ROLE.p.rcv!==true?poCount():0);

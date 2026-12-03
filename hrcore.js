@@ -56,6 +56,13 @@ export function leaveBal(f,L,asOf,skip){
  const used=(L||[]).filter(d=>d&&d.id!==skip&&d.k==="lv"&&d.t==="yr"&&["vf","visa","fin","ok","back"].indexOf(d.st)>=0&&d.from>=base).reduce((a,d)=>a+realDays(d),0);
  return {base,ent,op,acc:r2(acc),used,bal:Math.floor((op+acc-used)*10)/10};
 }
+// ⏳ (v364) فترة التجربة (محمد: «خانة فترة التجربة… ويبقى في عدّ تنازلي ليها»): hrfile.pb = {s بدايتها (افتراضياً تاريخ التعيين)، d المدة بالأيام 1..180،
+//   d0? المدة قبل التمديد، r? القرار ok تثبيت | no لم يجتز، rd? تاريخه، rn? اسم من قرّره}. آخر يوم = s + d − 1، و«باقٍ» يشمل اليوم.
+//   st: wait لم تبدأ · run جارية · due انتهت بلا قرار · ok · no. soon = تحتاج انتباه الموارد (14 يوماً أو أقل، أو انتهت بلا قرار).
+export const PB_MAX=180,PB_SOON=14;
+export function pbOf(f,td){const p=f&&f.pb;if(!p||!isDate(p.s)||!(N(p.d)>=1))return null;const d=Math.round(N(p.d)),end=addD(p.s,d-1),rem=diffD(td,end)+1;
+ const st=p.r==="ok"||p.r==="no"?p.r:td<p.s?"wait":rem<1?"due":"run";
+ return {s:p.s,d,d0:N(p.d0)>0?Math.round(N(p.d0)):0,end,rem,st,r:st==="ok"||st==="no"?p.r:"",rd:isDate(p.rd)?p.rd:"",rn:String(p.rn||""),soon:st==="due"||(st==="run"&&rem<=PB_SOON)}}
 export const svcYears=(hd,asOf)=>isDate(hd)&&isDate(asOf)&&asOf>hd?Math.floor(diffD(hd,asOf)/365.25*10)/10:0;
 // زملاء الفرع الذين تتقاطع إجازاتهم
 export const overlaps=(d,L)=>(L||[]).filter(x=>x&&x.id!==d.id&&x.k==="lv"&&x.br===d.br&&["sup","hr","vf","visa","fin","ok"].indexOf(x.st)>=0&&x.from<=d.to&&x.to>=d.from);
