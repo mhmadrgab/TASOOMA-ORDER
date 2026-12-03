@@ -46,6 +46,8 @@ export function eff(h){const o=[];(Array.isArray(h)?h:[]).forEach(x=>{if(x.s==="
 export function undoOf(d){const L=eff(d.h),t=L[L.length-1];if(!t||["ok","no","fix","x","back","end"].indexOf(t.s)<0||t.to!==d.st||!t.f)return null;
  const del=["fx"];if(t.s==="ok"&&t.f==="hr")del.push("nv","nf","hrc","ap");if(t.s==="ok"&&t.f==="visa")del.push("vs");if(t.s==="ok"&&t.f==="vf")del.push("vp");if(t.s==="ok"&&t.f==="fin")del.push("fn");if(t.s==="back")del.push("rt");
  const r={s:t.s,f:t.f,n:t.n,del};if(t.f==="fix"){const p=L.slice(0,-1).filter(x=>x.s==="fix").pop();if(!p)return null;r.fx=p.f;r.del=[]}return r}
+// ↩️ (v370) من يتراجع: الأدمن ومالك النظام عن أي خطوة، والموارد البشرية عن قرار مرحلتها فقط (اعتماد/رفض/إعادة للفرع). طلبات «لنفسي» لا تراجع فيها
+export function undoFor(d,own,hr){if(!d||d.self)return null;const u=undoOf(d);if(!u)return null;return own||(hr&&u.f==="hr"&&["ok","no","fix"].indexOf(u.s)>=0)?u:null}
 export const lastAt=d=>{const h=Array.isArray(d.h)?d.h:[];return h.length?N(h[h.length-1].at):N(d.ts)};
 // أيام الإجازة الفعلية (بعد تأكيد العودة) أو المطلوبة
 export const realDays=d=>d.rt&&isDate(d.rt.dt)&&d.rt.dt>d.from?diffD(d.from,d.rt.dt):N(d.days);

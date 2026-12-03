@@ -7,7 +7,7 @@ import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,quer
 import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
-import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,pbOf,PB_MAX,PB_SOON} from "./hrcore.js";
+import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,pbOf,PB_MAX,PB_SOON} from "./hrcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const V=id=>{const e=g(id);return e?String(e.value||"").trim():""};
@@ -418,7 +418,7 @@ function paintDet(force){
  <div class="hrs-sec"><h4>المرفقات</h4>${!at?"جارٍ التحميل…":at.a.length?atHtml(d.id,at.a,canDel,"a"):`<span style="color:var(--mut)">لا مرفقات</span>`}${canAdd?`<div style="margin-top:10px"><button type="button" class="hrs-b sm" data-hr="atadd" data-i="${E(d.id)}" data-w="a">📎 إضافة مرفق</button></div>`:""}</div>
  <div class="hrs-sec"><h4>سجل الطلب</h4><ol class="hrs-tl">${d.h.slice().reverse().map(h=>`<li class="s-${E(h.s)}"><i></i><div><b data-notr>${E(h.n)}</b> ${hl(h)}${h.s==="ok"||h.s==="fix"||h.s==="no"?` <span style="color:var(--mut)">(${E(SN[h.f]||"")})</span>`:""}${h.s==="un"?` <b>${E(unTo(d,h.to))}</b>`:""}<small data-notr><bdi dir="ltr">${E(dtm(h.at))}</bdi></small>${h.nt?`<q data-notr>${E(h.nt)}</q>`:""}</div></li>`).join("")}</ol></div>
  <div class="hrs-btns">${req(d)?`${d.st==="fix"?`<button type="button" class="hrs-b p gw" data-hr="edit" data-i="${E(d.id)}">استكمال وإعادة الإرسال</button>`:""}${d.k==="lv"&&d.st==="ok"&&today()>d.from?`<button type="button" class="hrs-b ok gw" data-hr="back" data-i="${E(d.id)}">تأكيد العودة إلى العمل</button>`:""}${["sup","fix","hr"].indexOf(d.st)>=0?`<button type="button" class="hrs-b bad" data-hr="cancel" data-i="${E(d.id)}">إلغاء الطلب</button>`:""}`
- :`${(own()||P("hr"))&&d.k==="lv"&&d.st==="ok"&&today()>d.from?`<button type="button" class="hrs-b ok" data-hr="back" data-i="${E(d.id)}">تأكيد العودة إلى العمل</button>`:""}${(own()||P("hr"))&&d.o&&!d.fn?`<button type="button" class="hrs-b bad" data-hr="cancel" data-i="${E(d.id)}">إلغاء الطلب</button>`:""}`}${!req(d)&&own()&&undoOf(d)?`<button type="button" class="hrs-b" data-hr="undo" data-i="${E(d.id)}">↩️ التراجع عن آخر خطوة</button>`:""}<button type="button" class="hrs-b" data-hr="print" data-i="${E(d.id)}">🖨 طباعة النموذج</button></div></div>`;
+ :`${(own()||P("hr"))&&d.k==="lv"&&d.st==="ok"&&today()>d.from?`<button type="button" class="hrs-b ok" data-hr="back" data-i="${E(d.id)}">تأكيد العودة إلى العمل</button>`:""}${(own()||P("hr"))&&d.o&&!d.fn?`<button type="button" class="hrs-b bad" data-hr="cancel" data-i="${E(d.id)}">إلغاء الطلب</button>`:""}`}${!req(d)&&undoFor(d,own(),P("hr"))?`<button type="button" class="hrs-b" data-hr="undo" data-i="${E(d.id)}">↩️ التراجع عن آخر خطوة</button>`:""}<button type="button" class="hrs-b" data-hr="print" data-i="${E(d.id)}">🖨 طباعة النموذج</button></div></div>`;
  // لوحة الإجراء لا يعاد رسمها ما دام صاحبها يكتب فيها والمرحلة لم تتغيّر
  const key=d.id+"|"+d.st+"|"+d.h.length+"|"+(d.st==="ok"&&x?(x.pd||[]).length:""),old=g("hrm-a"),keep=old&&ACT===key&&!(force&&!dirty())?old:null,m=g("hrm"),sc=m.scrollTop;
  b.innerHTML=top;const a=g("hrm-a");
@@ -549,7 +549,7 @@ async function onClick(e){
   if(await run(t,()=>step(id,a,a,a==="fix"?{fx:d.st}:{},nt),a==="no"?"رُفض الطلب وأُبلغ الفرع":"أُعيد للفرع لاستكماله")){closeM();paint()}return}
  if(a==="cancel"){if(req(d)){if(confirm("إلغاء هذا الطلب؟")&&await run(t,()=>step(id,"x","x",{},"",null,["fx"]),"أُلغي الطلب")){closeM();paint()}return}
   ask("إلغاء الطلب",`<label class="hl" for="ak-n" style="margin-top:0">سبب الإلغاء (يظهر للفرع)</label><textarea id="ak-n" maxlength="400"></textarea>`,"إلغاء الطلب",async b=>{const nt=V("ak-n");if(nt.length<2){X.toast("اكتب السبب","er");return}if(await run(b,()=>step(id,"x","x",{},nt,null,["fx"]),"أُلغي الطلب وأُبلغ الفرع")){closeM();paint()}});return}
- if(a==="undo"&&own()){const u=undoOf(d);if(!u)return;
+ if(a==="undo"){const u=undoFor(d,own(),P("hr"));if(!u)return;
   // الصرف: لو سُجّلت أقساط نحذفها أولاً (القاعدة ترفض). التراجع لا يسترد مبلغاً صُرف فعلاً
   if(u.s==="ok"&&u.f==="fin"){let x=null;try{const s=await getDoc(doc(X.db,"hrx",id));x=s.exists()?s.data():null}catch(e){}if(x&&(x.pd||[]).length){X.toast("على السلفة أقساط مسجلة. احذفها من «سداد السلفة» أولاً","er");return}}
   const what=hl({s:u.s,f:u.f});
