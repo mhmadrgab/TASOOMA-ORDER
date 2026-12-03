@@ -7,7 +7,8 @@ import {printStmt} from "./cust.js";
 import {multiPick,saveExtras,loadAtts,dropExtras,openRef} from "./att.js";
 import {hrCss,hrToast} from "./hr.js";
 import {N,isDate,today,addD,dmy,nrm} from "./hrcore.js";
-import {ST,KIND,CUR,CURS,BANKS,ibanN,ibanF,ibanState,bankOf,num,digits,money,accOf,sums,tafqeet,flags,payees,STEP,undoTo,lastStep,urg} from "./btcore.js";
+import {ST,KIND,CUR,CURS,BANKS,ibanN,ibanF,ibanState,bankOf,num,digits,money,accOf,sums,tafqeet,flags,payees,STEP,undoTo,lastStep,urg,isP,PC,PCS,PSN,PBL,PSV,snN,snOk,toOf,stOf,flagsP,billers,FQ,LD,addM,raiseOn,bodyOf} from "./btcore.js";
+// 💳 (v369) المدفوعات (سداد الفواتير، الحكومية، الضرائب والتأمينات) في نفس الطلبات btr بـ t:"p"، و🔁 الدفعات المتكررة btp يرفعها السيرفر في موعدها
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const V$=id=>{const e=g(id);return e?String(e.value||"").trim():""};
@@ -18,10 +19,12 @@ const ago=t=>{const m=Math.max(0,Math.round((Date.now()-N(t))/60000));return m<1
 const NT=v=>`<bdi data-notr>${E(v)}</bdi>`,LT=v=>`<bdi dir="ltr" data-notr>${E(v)}</bdi>`;
 const SV=(p,w)=>`<svg viewBox="0 0 24 24" width="${w||22}" height="${w||22}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const I_BANK=SV('<path d="M3.5 9.5 12 4l8.5 5.5z"/><path d="M6 12v5M10 12v5M14 12v5M18 12v5M3.5 20h17"/>'),I_GLOBE=SV('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.6 3.6 5.4 3.6 8.5s-1 5.9-3.6 8.5c-2.6-2.6-3.6-5.4-3.6-8.5s1-5.9 3.6-8.5z"/>'),I_COPY=SV('<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',18),I_CK=SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',20),I_X=SV('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',20),I_SEND=SV('<path d="M4 12h15M13 6l6 6-6 6"/>',20);
+const I_PAY=SV('<path d="M6 3.5h12v17l-2.2-1.4-2 1.4-1.8-1.4-1.8 1.4-2-1.4L6 20.5z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>'),I_GOV=SV('<path d="M12 3.5l7 3v5c0 4.2-3 7.4-7 9-4-1.6-7-4.8-7-9v-5z"/><path d="M9 12l2 2 4-4"/>'),I_TAX=SV('<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 15l6-6"/><circle cx="9.5" cy="9.5" r="1"/><circle cx="14.5" cy="14.5" r="1"/>'),I_REP=SV('<path d="M4 11V9a3 3 0 0 1 3-3h12"/><path d="M16 3l3 3-3 3"/><path d="M20 13v2a3 3 0 0 1-3 3H5"/><path d="M8 21l-3-3 3-3"/>');
+const icOf=d=>isP(d)?(d.pc==="gov"?I_GOV:d.pc==="tax"?I_TAX:I_PAY):d.z==="i"?I_GLOBE:I_BANK;
 // زخرفة الأوراق البنكية (خطوط متشابكة) مرسومة حسابياً، بلا صورة
 const GUIL=(()=>{let p="";for(let k=0;k<9;k++){let d="";for(let i=0;i<=72;i++){const a=i/72*Math.PI*2,r=70+k*5+16*Math.sin(a*6+k*.35);d+=(i?"L":"M")+(120+r*Math.cos(a)).toFixed(1)+" "+(120+r*Math.sin(a)).toFixed(1)}p+=`<path d="${d}Z"/>`}return `<svg class="bnk-gu" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width=".7" aria-hidden="true">${p}</svg>`})();
-let X=null,UN=[],UA=null,DM=new Map(),LV="",RDY=false,UI=null,DET="",FD=null,BUSY=false,DIRTY=false,MP=null,ATT=new Map(),WANT="",ACC=null,PPL=null,AQ="",ACT="";
-const UI0=()=>({tab:"wait",q:"",by:"",n:40,acc:false});UI=UI0();
+let X=null,UN=[],UA=null,DM=new Map(),LV="",RDY=false,UI=null,DET="",FD=null,BUSY=false,DIRTY=false,MP=null,ATT=new Map(),WANT="",ACC=null,PPL=null,AQ="",ACT="",TP=new Map(),TRDY=false,WT="";
+const UI0=()=>({tab:"wait",q:"",by:"",n:40,acc:false,ty:"",rec:false});UI=UI0();
 const co=()=>!!(X&&X.co),all=()=>LV==="own"||LV==="all",L$=()=>[...DM.values()];
 const who=()=>({e:X.me.e,n:clean(X.me.n||X.me.e.split("@")[0],60)});
 const pg=id=>{try{if(X.ping)X.ping(id)}catch(e){}};
@@ -77,10 +80,18 @@ const CSS=`
 .bnk-ac{display:flex;gap:12px;align-items:center;padding:11px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}.bnk-ac:last-child{border-bottom:0}.bnk-ac>div:first-child{flex:1;min-width:180px}.bnk-ac b{display:block;font-size:16px;line-height:1.5}.bnk-ac small{font-size:13.5px;color:var(--mut);overflow-wrap:anywhere}.bnk-a3{display:inline-grid;grid-auto-flow:column;border:1.5px solid var(--line);border-radius:13px;overflow:hidden}.bnk-a3 button{font:inherit;font-size:14px;font-weight:700;border:0;background:none;color:var(--mut);padding:0 14px;min-height:44px;cursor:pointer;border-inline-end:1px solid var(--line)}.bnk-a3 button:last-child{border-inline-end:0}.bnk-a3 .on{background:var(--pis);color:var(--pi)}.bnk-a3 .on.z{background:var(--soft);color:var(--ink)}.bnk-a3 button:focus-visible{outline:3px solid var(--ring);outline-offset:-3px}
 .bnk-note{background:var(--pis);border-radius:14px;padding:12px 16px;font-size:15px;line-height:1.8;margin:0 0 14px}
 .bnk-back{display:inline-flex;gap:8px;align-items:center;margin:0 0 12px}
+.bnk-hb{display:flex;flex-direction:column;gap:10px}.bnk-b.gl{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.35);color:#fff}.bnk-b.gl:hover{background:rgba(255,255,255,.2);border-color:#fff}
+.bnk-sg3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bnk-rpb{border:1.5px dashed var(--line);border-radius:16px;padding:6px 14px 10px;margin:16px 0 0}.bnk-rpb .bnk-ur svg{vertical-align:-5px;color:var(--pi)}.bnk-rpb .bnk-ur small{color:var(--mut);font-size:13.5px}.bnk-rpb:has(#bnk-rp:checked){border-style:solid;border-color:var(--pi);background:color-mix(in srgb,var(--pis) 45%,transparent)}
+.bnk-rsm{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;margin:12px 0 0}.bnk-rsm svg{color:var(--pi)}
+.bnk-rc{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}.bnk-rc:last-child{border-bottom:0}.bnk-rc>i{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--pis);color:var(--pi)}.bnk-rc.off>i{background:var(--soft);color:var(--mut)}.bnk-rc.off .m b{color:var(--mut)}
+.bnk-rc .m{min-width:0}.bnk-rc .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bnk-rc .h b{font-size:16.5px;overflow-wrap:anywhere}.bnk-rc p{margin:1px 0 0;font-size:14px;color:var(--mut);line-height:1.65;overflow-wrap:anywhere}.bnk-rb{grid-column:2/-1;display:flex;gap:8px;flex-wrap:wrap}
+.bnk-rcn{display:inline-flex;align-items:center;gap:6px}.bnk-rcn svg{width:18px;height:18px}
 @media (prefers-reduced-motion:no-preference){.bnk-st.pop{animation:bnk-stamp .42s cubic-bezier(.2,1.5,.4,1) both}@keyframes bnk-stamp{from{opacity:0;transform:rotate(9deg) scale(2.1)}}}
 @media (max-width:720px){.bnk-hero{grid-template-columns:minmax(0,1fr);padding:20px}.bnk-hero .bnk-b{width:100%}.bnk-bal{font-size:32px}.bnk-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.bnk-seg button:nth-child(2){border-inline-end:0}.bnk-seg button:nth-child(-n+2){border-bottom:1px solid var(--line)}
  .bnk-row{grid-template-columns:44px minmax(0,1fr);padding:14px 16px}.bnk-row>i{width:44px;height:44px;align-self:start}.bnk-am{grid-column:2;text-align:start;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.bnk-am b{font-size:19px}.bnk-f select{flex:1 1 45%}
  .bnk-mh{top:0;border-radius:0;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top,0px))}.bnk-mb{padding:16px 16px calc(28px + env(safe-area-inset-bottom,0px))}.bnk-g2{grid-template-columns:minmax(0,1fr)}.bnk-ga{grid-template-columns:minmax(0,1fr) 128px}.bnk-top{padding:18px 16px}.bnk-top .a{font-size:28px}.bnk-to{padding:16px}.bnk-dl>div{padding:10px 16px}.bnk-dl{grid-template-columns:repeat(2,minmax(0,1fr))}.bnk-ib{flex-wrap:wrap;padding:12px 14px}.bnk-ib>div{flex:1 0 100%}.bnk-ib bdi{font-size:16.5px;letter-spacing:0}.bnk-ib .bnk-cp{flex:1;justify-content:center}.bnk-pri{position:sticky;bottom:0;z-index:3;background:var(--card);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-bottom:0;border-top:1px solid var(--line);flex-wrap:nowrap}.bnk-pri .bnk-b{min-width:0!important;padding:8px 10px;font-size:14.5px;gap:6px;white-space:nowrap;flex:1 1 auto}.bnk-bar .bnk-b{flex:1;min-width:130px}.bnk-a3{width:100%;grid-auto-columns:minmax(0,1fr)}.bnk-a3 button{padding:4px 6px}}
+@media (max-width:720px){.bnk-hb .bnk-b{width:100%}.bnk-rc{grid-template-columns:44px minmax(0,1fr);padding:14px 16px}.bnk-rc>i{width:44px;height:44px;align-self:start}.bnk-rc .bnk-am{grid-column:2;text-align:start}.bnk-rb .bnk-b{flex:1 1 auto}.bnk-sg3{grid-template-columns:minmax(0,1fr)}.bnk-sg3 label{min-height:50px}}
 @media (max-width:400px){.bnk-sg{grid-template-columns:minmax(0,1fr)}.bnk-st{font-size:15px;padding:5px 11px}}
 `;
 const css=()=>{hrCss();if(!g("bnk-css")){const s=document.createElement("style");s.id="bnk-css";s.textContent=CSS;document.head.appendChild(s)}};
@@ -99,41 +110,48 @@ function setLv(n){
  if(n&&window.__tzBt!==n){window.__tzBt=n;try{window.dispatchEvent(new CustomEvent("tz-news-check"))}catch(e){}}else if(!n)window.__tzBt=null;
 try{if(n)localStorage.setItem(KEY(X.me.e),n);else localStorage.removeItem(KEY(X.me.e))}catch(e){}
  if(n===LV){if(n&&!UN.length)listen();return}
- LV=n;UN.forEach(f=>{try{f()}catch(e){}});UN=[];DM=new Map();RDY=false;
+ LV=n;UN.forEach(f=>{try{f()}catch(e){}});UN=[];DM=new Map();RDY=false;TP=new Map();TRDY=false;
  if(n){listen();if(WANT&&X.go)X.go()}else{const m=g("btm");if(m&&m.classList.contains("on"))closeM();WANT=""}
  if(X.badge)X.badge();if(X.redraw)X.redraw()}
 function listen(){
  const c=collection(X.db,"btr"),q=LV==="me"?query(c,where("by.e","==",X.me.e)):query(c,where("ts",">=",Date.now()-550*864e5));
  UN.push(onSnapshot(q,s=>{const was=RDY,seen=DM;RDY=true;DM=new Map();s.docs.forEach(d=>DM.set(d.id,Object.assign({id:d.id},d.data())));
-  if(was&&co()){const nw=L$().filter(d=>d.st==="wait"&&!seen.has(d.id)&&d.by&&d.by.e!==X.me.e);if(nw.length)X.toast("🏦 طلب تحويل بنكي جديد بانتظار تعميدك")}
+  if(was&&co()){const nw=L$().filter(d=>d.st==="wait"&&!seen.has(d.id)&&(d.rp||d.by&&d.by.e!==X.me.e));if(nw.length)X.toast(nw.some(d=>d.rp)?"🔁 طلب من دفعة متكررة بانتظار تعميدك":nw.some(isP)?"💳 طلب سداد جديد بانتظار تعميدك":"🏦 طلب تحويل بنكي جديد بانتظار تعميدك")}
   if(WANT&&DM.has(WANT)){const id=WANT;WANT="";openDet(id)}
   live()},()=>{RDY=true;paint()}));
+ // 🔁 (v369) الدفعات المتكررة: نفس من يرى الطلبات
+ const t=collection(X.db,"btp");
+ UN.push(onSnapshot(LV==="me"?query(t,where("by.e","==",X.me.e)):query(t,where("ts",">=",0)),s=>{TRDY=true;TP=new Map();s.docs.forEach(d=>TP.set(d.id,Object.assign({id:d.id},d.data())));
+  if(WT&&TP.has(WT)){const id=WT;WT="";fromTpl(id)}
+  paint();if(DET&&!DIRTY&&!BUSY&&!FD)paintDet()},()=>{TRDY=true;paint()}));
 }
 export function stopBt(){
  window.__tzBt=null;
- UN.forEach(f=>{try{f()}catch(e){}});UN=[];if(UA)try{UA()}catch(e){}UA=null;DM=new Map();LV="";RDY=false;UI=UI0();DET="";FD=null;BUSY=false;DIRTY=false;MP=null;ATT=new Map();WANT="";ACC=null;PPL=null;AQ="";ACT="";
+ UN.forEach(f=>{try{f()}catch(e){}});UN=[];if(UA)try{UA()}catch(e){}UA=null;DM=new Map();LV="";RDY=false;UI=UI0();DET="";FD=null;BUSY=false;DIRTY=false;MP=null;ATT=new Map();WANT="";ACC=null;PPL=null;AQ="";ACT="";TP=new Map();TRDY=false;WT="";
  document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);document.removeEventListener("input",onInput);document.removeEventListener("keydown",onKey,true);
  const m=g("btm");if(m)m.remove();X=null}
 function live(){paint();if(X&&X.badge)X.badge();if(DET&&!DIRTY&&!BUSY)paintDet()}
 function paint(){if(X&&X.redraw&&X.active&&X.active())X.redraw()}
-const stT=d=>ST[d.st]||"";
+const stT=d=>stOf(d);
 const pill=d=>`<span class="bnk-p bnk-${E(d.st)}">${stT(d)}</span>`;
-const inTab=t=>L$().filter(d=>t==="no"?d.st==="no"||d.st==="x":d.st===t);
-const hit=d=>(!UI.by||(d.by&&d.by.e)===UI.by)&&(!UI.q||nrm([d.bn,d.bk,d.why,d.ref,d.no,d.by&&d.by.n,d.amt,money(d.amt),accOf(d),d.pd&&d.pd.ref].join(" ")).indexOf(nrm(digits(UI.q)))>=0||accOf(d).indexOf(ibanN(UI.q)||"\u0000")>=0);
+const tyOk=d=>!UI.ty||(UI.ty==="p")===isP(d);
+const inTab=t=>L$().filter(d=>tyOk(d)&&(t==="no"?d.st==="no"||d.st==="x":d.st===t));
+const hit=d=>(!UI.by||(d.by&&d.by.e)===UI.by)&&(!UI.q||nrm([d.bn,d.bk,d.bl,d.sn,d.sv,d.per,isP(d)?PC[d.pc]:"",d.why,d.ref,d.no,d.by&&d.by.n,d.amt,money(d.amt),accOf(d),d.pd&&d.pd.ref].join(" ")).indexOf(nrm(digits(UI.q)))>=0||accOf(d).indexOf(ibanN(UI.q)||"\u0000")>=0);
 const rank=d=>d.due&&d.due<today()?0:d.pri===1?1:d.due===today()?2:3;
 const order=(L,t)=>L.sort(t==="wait"||t==="ok"?(a,b)=>rank(a)-rank(b)||N(a.ts)-N(b.ts):(a,b)=>N(b.upd)-N(a.upd));
-const rowH=d=>{const u=urg(d,today()),a=accOf(d);return `<button type="button" class="bnk-row bnk-${E(d.st)}" data-bt="open" data-i="${E(d.id)}"><i>${d.z==="i"?I_GLOBE:I_BANK}</i><div><div class="h"><b data-notr>${E(d.bn)}</b>${u?`<span class="bnk-p u">${u}</span>`:""}</div><p><bdi data-notr>${E(d.bk)}</bdi> · ${LT("•••• "+a.slice(-4))} · <bdi data-notr>${E(d.why)}</bdi></p><p>${all()?`<bdi data-notr>${E(d.by&&d.by.n||"")}</bdi> · `:""}<span>${ago(d.ts)}</span>${d.due?` · <span>مطلوب</span> ${LT(dmy(d.due))}`:""}</p></div><div class="bnk-am"><b>${LT(money(d.amt))} <small data-notr>${E(d.cur)}</small></b>${pill(d)}</div></button>`};
+const rowH=d=>{const u=urg(d,today()),a=isP(d)?snN(d.sn):accOf(d),p=isP(d);return `<button type="button" class="bnk-row bnk-${E(d.st)}" data-bt="open" data-i="${E(d.id)}"><i>${icOf(d)}</i><div><div class="h"><b data-notr>${E(toOf(d))}</b>${u?`<span class="bnk-p u">${u}</span>`:""}${d.rp?`<span class="bnk-p bnk-ok" title="من دفعة متكررة">🔁</span>`:""}</div><p>${p?`<span>${PC[d.pc]||""}</span>${d.sv?` · <bdi data-notr>${E(d.sv)}</bdi>`:""}`:`<bdi data-notr>${E(d.bk)}</bdi>`} · ${LT("•••• "+a.slice(-4))} · <bdi data-notr>${E(d.why)}</bdi></p><p>${all()?`<bdi data-notr>${E(d.by&&d.by.n||"")}</bdi> · `:""}<span>${ago(d.ts)}</span>${d.due?` · <span>مطلوب</span> ${LT(dmy(d.due))}`:""}</p></div><div class="bnk-am"><b>${LT(money(d.amt))} <small data-notr>${E(d.cur)}</small></b>${pill(d)}</div></button>`};
 const sumTxt=L=>sums(L).map(s=>LT(money(s[1])+" "+s[0])).join(" · ");
 export function btView(){
  if(!btOn())return "";
  if(UI.acc&&co())return accView();
- const W=inTab("wait"),S=sums(W),m0=today().slice(0,7),TB=[["wait","بانتظار التعميد"],["ok","معمّد لم يُحوَّل"],["paid","تم التحويل"],["no","مرفوض ومسحوب"]];
+ if(UI.rec)return recView();
+ const W=inTab("wait"),S=sums(W),m0=today().slice(0,7),TB=[["wait","بانتظار التعميد"],["ok",UI.ty==="t"?"معمّد لم يُحوَّل":UI.ty==="p"?"معمّد لم يُسدَّد":"معمّد لم يُنفَّذ"],["paid",UI.ty==="t"?"تم التحويل":UI.ty==="p"?"تم السداد":"تم التنفيذ"],["no","مرفوض ومسحوب"]];
  const main=S[0]||["SAR",0],L=order(inTab(UI.tab).filter(hit),UI.tab),pm=inTab("paid").filter(d=>d.pd&&String(d.pd.dt).slice(0,7)===m0);
  const bys=new Map();L$().forEach(d=>{if(d.by)bys.set(d.by.e,d.by.n)});
- const et=UI.q||UI.by?["لا نتائج","غيّر البحث أو اختر شخصاً آخر."]:UI.tab==="wait"?["لا طلبات بانتظار التعميد",co()?"أي طلب جديد يظهر هنا ويصلك به إشعار.":"ارفع أمر تحويل، ويصل لمالك النظام فوراً."]:UI.tab==="ok"?["لا طلبات معمّدة بانتظار التحويل","الطلب المعمّد يبقى هنا حتى يُسجَّل تحويله."]:UI.tab==="paid"?["لا تحويلات مسجّلة بعد","كل تحويل منفّذ يظهر هنا بتاريخه وإيصاله."]:["لا طلبات مرفوضة","المرفوض والمسحوب يبقيان هنا بسببهما."];
- return `<div class="bnk"><section class="bnk-hero">${GUIL}<div><small>${co()?"بانتظار تعميدك":all()?"بانتظار التعميد":"طلباتك بانتظار التعميد"}</small><div class="bnk-bal"><span data-notr>${money(main[1])}</span><i data-notr>${main[0]}</i></div>${S.length>1?`<p>${S.slice(1).map(s=>`<b>${LT(money(s[1])+" "+s[0])}</b>`).join(" · ")}</p>`:""}<p><span>عدد الطلبات</span> <b data-notr>${W.length}</b>${pm.length?` · <span>حُوِّل هذا الشهر</span> <b>${sumTxt(pm)}</b>`:""}</p></div><div><button type="button" class="bnk-b gd" data-bt="new">${I_SEND}<span>أمر تحويل جديد</span></button></div></section>
+ const et=UI.q||UI.by?["لا نتائج","غيّر البحث أو اختر شخصاً آخر."]:UI.tab==="wait"?["لا طلبات بانتظار التعميد",co()?"أي طلب جديد يظهر هنا ويصلك به إشعار.":"ارفع أمر تحويل أو طلب سداد، ويصل لمالك النظام فوراً."]:UI.tab==="ok"?["لا طلبات معمّدة بانتظار التنفيذ","الطلب المعمّد يبقى هنا حتى يُسجَّل تحويله أو سداده."]:UI.tab==="paid"?["لا شيء مسجّل بعد","كل تحويل أو سداد منفّذ يظهر هنا بتاريخه وإيصاله."]:["لا طلبات مرفوضة","المرفوض والمسحوب يبقيان هنا بسببهما."];
+ return `<div class="bnk"><section class="bnk-hero">${GUIL}<div><small>${co()?"بانتظار تعميدك":all()?"بانتظار التعميد":"طلباتك بانتظار التعميد"}</small><div class="bnk-bal"><span data-notr>${money(main[1])}</span><i data-notr>${main[0]}</i></div>${S.length>1?`<p>${S.slice(1).map(s=>`<b>${LT(money(s[1])+" "+s[0])}</b>`).join(" · ")}</p>`:""}<p><span>عدد الطلبات</span> <b data-notr>${W.length}</b>${pm.length?` · <span>نُفِّذ هذا الشهر</span> <b>${sumTxt(pm)}</b>`:""}</p></div><div class="bnk-hb"><button type="button" class="bnk-b gd" data-bt="new">${I_SEND}<span>أمر تحويل جديد</span></button><button type="button" class="bnk-b gl" data-bt="newp">${I_PAY}<span>سداد جديد</span></button></div></section>
  <div class="bnk-seg" role="tablist">${TB.map(t=>{const A=inTab(t[0]);return `<button type="button" role="tab" aria-selected="${UI.tab===t[0]}" class="bnk-${t[0]}${UI.tab===t[0]?" on":""}" data-bt="tab" data-v="${t[0]}"><small>${t[1]}</small><b data-notr>${A.length}</b><em>${t[0]==="no"?"":sumTxt(A)||"—"}</em></button>`}).join("")}</div>
- <div class="bnk-f"><input id="bnk-q" type="search" value="${E(UI.q)}" placeholder="ابحث بالمستفيد أو الآيبان أو المبلغ أو الغرض" aria-label="بحث" autocomplete="off">${all()&&bys.size>1?`<select id="bnk-by" aria-label="مقدّم الطلب"><option value="">كل مقدّمي الطلبات</option>${[...bys].map(b=>`<option data-notr value="${E(b[0])}"${UI.by===b[0]?" selected":""}>${E(b[1])}</option>`).join("")}</select>`:""}<button type="button" class="bnk-b sm" data-bt="csv">⬇️ إكسل</button><button type="button" class="bnk-b sm" data-bt="plist">🖨 طباعة الكشف</button>${co()?`<button type="button" class="bnk-b sm" data-bt="acc">🔑 من يرى المديول</button>`:""}</div>
+ <div class="bnk-f"><input id="bnk-q" type="search" value="${E(UI.q)}" placeholder="ابحث بالمستفيد أو الجهة أو الآيبان أو الرقم أو المبلغ" aria-label="بحث" autocomplete="off"><select id="bnk-ty" aria-label="النوع"><option value="">التحويلات والمدفوعات</option><option value="t"${UI.ty==="t"?" selected":""}>التحويلات فقط</option><option value="p"${UI.ty==="p"?" selected":""}>المدفوعات فقط</option></select>${all()&&bys.size>1?`<select id="bnk-by" aria-label="مقدّم الطلب"><option value="">كل مقدّمي الطلبات</option>${[...bys].map(b=>`<option data-notr value="${E(b[0])}"${UI.by===b[0]?" selected":""}>${E(b[1])}</option>`).join("")}</select>`:""}<button type="button" class="bnk-b sm" data-bt="rec">${I_REP}<span>الدفعات المتكررة</span>${TP.size?` <b data-notr>${[...TP.values()].filter(p=>p.on).length}</b>`:""}</button><button type="button" class="bnk-b sm" data-bt="csv">⬇️ إكسل</button><button type="button" class="bnk-b sm" data-bt="plist">🖨 طباعة الكشف</button>${co()?`<button type="button" class="bnk-b sm" data-bt="acc">🔑 من يرى المديول</button>`:""}</div>
  <div class="bnk-ls">${!RDY?`<div class="bnk-e">جارٍ التحميل…</div>`:L.length?L.slice(0,UI.n).map(rowH).join(""):`<div class="bnk-e"><i>${I_BANK}</i><b>${et[0]}</b>${et[1]}</div>`}</div>${L.length>UI.n?`<p style="text-align:center"><button type="button" class="bnk-b sm" data-bt="more">عرض المزيد</button></p>`:""}</div>`;
 }
 // ---------- من يرى المديول (مالك النظام فقط) ----------
@@ -150,6 +168,73 @@ function accView(){
  <div class="bnk-note"><b>يرفع طلباته</b>: يرفع أمر تحويل ويتابع طلباته هو فقط. <b>يرى الكل</b>: يرفع ويرى كل الطلبات والآيبانات بلا تعميد.</div>
  <div class="bnk-f"><input id="bnk-aq" type="search" value="${E(AQ)}" placeholder="ابحث بالاسم" aria-label="بحث" autocomplete="off"></div>
  <div class="bnk-ls">${!PPL?`<div class="bnk-e">جارٍ التحميل…</div>`:L.length?L.map(p=>`<div class="bnk-ac"><div><b data-notr>${E(p.n)}</b><small><span>${p.t}</span> · <span data-notr>${E(p.e)}</span>${lv(p.e)&&ACC.get(p.e).by?` · <span>فتحه</span> <bdi data-notr>${E(ACC.get(p.e).by.n||"")}</bdi>`:""}</small></div><div class="bnk-a3" role="group" aria-label="${E(p.n)}">${B(p,"","لا يظهر")}${B(p,"me","يرفع طلباته")}${B(p,"all","يرى الكل")}</div></div>`).join(""):`<div class="bnk-e"><b>لا نتائج</b></div>`}</div></div>`}
+// ---------- 🔁 (v369) الدفعات المتكررة ----------
+const LDT={0:"في يوم الموعد نفسه",1:"يوم واحد",3:"3 أيام",5:"5 أيام",7:"7 أيام",10:"10 أيام",15:"15 يوماً"};
+const ldTxt=v=>+v?`<span>يُرفع الطلب قبل الموعد بـ</span> <span>${LDT[+v]||""}</span>`:`<span>يُرفع الطلب في يوم الموعد نفسه</span>`;
+const accTxt=d=>isP(d)?snN(d.sn):accOf(d);
+// تقريب الالتزام الشهري: المبلغ ÷ عدد أشهر الدورة (للدفعات العاملة ذات المبلغ الثابت)
+const perMonth=L=>{const m={};L.filter(p=>p.on&&N(p.amt)>0).forEach(p=>{m[p.cur]=Math.round(((m[p.cur]||0)+N(p.amt)/(N(p.fq)||1))*100)/100});return Object.keys(m).sort((a,b)=>CURS.indexOf(a)-CURS.indexOf(b)).map(c=>[c,m[c]])};
+const ended=p=>!!p.end&&p.nx>p.end;
+function recView(){
+ const t=today(),L=[...TP.values()].filter(tyOk).sort((a,b)=>((b.on&&!ended(b))?1:0)-((a.on&&!ended(a))?1:0)||String(a.nx).localeCompare(String(b.nx))),A=L.filter(p=>p.on&&!ended(p)),pm=perMonth(A),m0=pm[0]||["SAR",0];
+ const card=p=>{const ed=co()||(p.by&&p.by.e===X.me.e),ro=raiseOn(p),on=p.on&&!ended(p);
+  return `<div class="bnk-rc${on?"":" off"}"><i>${icOf(p)}</i><div class="m"><div class="h"><b data-notr>${E(p.nm)}</b><span class="bnk-p ${on?"bnk-paid":"bnk-x"}">${on?"تعمل":ended(p)?"انتهت":"موقوفة"}</span></div>
+  <p><bdi data-notr>${E(toOf(p))}</bdi> · ${isP(p)?`<span>${PC[p.pc]||""}</span>`:`<bdi data-notr>${E(p.bk)}</bdi>`} · ${LT("•••• "+accTxt(p).slice(-4))}</p>
+  <p><span>${FQ[p.fq]||""}</span> · <span>الموعد القادم</span> ${LT(dmy(p.nx))}${on?` · ${ro<=t?`<span>يُرفع طلبه اليوم</span>`:`<span>يُرفع طلبه يوم</span> ${LT(dmy(ro))}`}`:""}${p.end?` · <span>تنتهي</span> ${LT(dmy(p.end))}`:""}${all()?` · <bdi data-notr>${E(p.by&&p.by.n||"")}</bdi>`:""}${N(p.cnt)?` · <span>رُفع منها</span> <b data-notr>${N(p.cnt)}</b>`:""}</p></div>
+  <div class="bnk-am"><b>${N(p.amt)>0?`${LT(money(p.amt))} <small data-notr>${E(p.cur)}</small>`:`<small>مبلغ متغيّر: تذكير فقط</small>`}</b></div>
+  <div class="bnk-rb">${btOn()?`<button type="button" class="bnk-b sm" data-bt="tn" data-i="${E(p.id)}">${I_SEND}<span>ارفع طلباً الآن</span></button>`:""}${ed?`<button type="button" class="bnk-b sm" data-bt="tg" data-i="${E(p.id)}">${p.on?"⏸ إيقاف":"▶ تشغيل"}</button><button type="button" class="bnk-b sm" data-bt="te" data-i="${E(p.id)}">✏️ تعديل</button><button type="button" class="bnk-b sm no" data-bt="td" data-i="${E(p.id)}">حذف</button>`:""}</div></div>`};
+ return `<div class="bnk"><button type="button" class="bnk-b sm bnk-back" data-bt="recx">رجوع إلى الطلبات</button><section class="bnk-hero">${GUIL}<div><small>الالتزامات الشهرية التقريبية</small><div class="bnk-bal"><span data-notr>${money(m0[1])}</span><i data-notr>${E(m0[0])}</i></div>${pm.length>1?`<p>${pm.slice(1).map(s=>`<b>${LT(money(s[1])+" "+s[0])}</b>`).join(" · ")}</p>`:""}<p><span>الدفعات العاملة</span> <b data-notr>${A.length}</b></p></div><div class="bnk-hb"><button type="button" class="bnk-b gd" data-bt="newr" data-v="t">${I_REP}<span>تحويل متكرر</span></button><button type="button" class="bnk-b gl" data-bt="newr" data-v="p">${I_REP}<span>سداد متكرر</span></button></div></section>
+ <div class="bnk-note">يرفع النظام طلب الدفعة تلقائياً في موعدها باسم من أنشأها، ويصل لمالك النظام للتعميد كأي طلب. الدفعة بلا مبلغ ثابت (مثل فاتورة الكهرباء) يصل صاحبَها تذكيرٌ ليكتب مبلغ هذه المرة.</div>
+ <div class="bnk-f"><select id="bnk-ty" aria-label="النوع"><option value="">التحويلات والمدفوعات</option><option value="t"${UI.ty==="t"?" selected":""}>التحويلات فقط</option><option value="p"${UI.ty==="p"?" selected":""}>المدفوعات فقط</option></select></div>
+ <div class="bnk-ls">${!TRDY?`<div class="bnk-e">جارٍ التحميل…</div>`:L.length?L.map(card).join(""):`<div class="bnk-e"><i>${I_REP}</i><b>لا دفعات متكررة بعد</b>أضف الإيجار أو الاشتراكات أو الفواتير الشهرية مرة واحدة، ويرفعها النظام في موعدها.</div>`}</div></div>`}
+// حقول التكرار (في النموذج الجديد وفي التعديل)
+const recFields=(p,first)=>`<div class="bnk-g2"><div><label class="hl" for="bnk-fq">التكرار</label><select id="bnk-fq">${Object.keys(FQ).map(k=>`<option value="${k}"${+k===(+p.fq||1)?" selected":""}>${FQ[k]}</option>`).join("")}</select></div><div><label class="hl" for="bnk-n1">${first?"موعد أول دفعة":"الموعد القادم"}</label><input id="bnk-n1" type="date" min="${today()}" value="${E(p.nx&&p.nx>=today()?p.nx:today())}"></div></div>
+<div class="bnk-g2"><div><label class="hl" for="bnk-ld">متى يُرفع الطلب؟</label><select id="bnk-ld">${LD.map(v=>`<option value="${v}"${v===(p.ld==null?3:+p.ld)?" selected":""}>${v?"قبل الموعد بـ ":""}${LDT[v]}</option>`).join("")}</select></div><div><label class="hl" for="bnk-en">تنتهي في (اختياري)</label><input id="bnk-en" type="date" min="${today()}" value="${E(p.end||"")}"></div></div>
+<label class="bnk-ur"><input id="bnk-va" type="checkbox"${p.va?" checked":""}><span>المبلغ يتغيّر كل مرة: ذكّرني فقط لأكتب المبلغ</span></label><div class="bnk-hint" id="bnk-rph" aria-live="polite"></div>`;
+const recBlock=(s,o)=>`<div class="bnk-rpb"><label class="bnk-ur"><input id="bnk-rp" type="checkbox"${o&&o.rec?" checked":""}><span class="bnk-rcn">${I_REP}<span>كرّرها تلقائياً</span> <small>(إيجار، اشتراك، فاتورة شهرية)</small></span></label>
+<div id="bnk-rpw"${o&&o.rec?"":" hidden"}><label class="hl" for="bnk-nm">اسم الدفعة</label><input id="bnk-nm" maxlength="60" placeholder="مثال: إيجار المستودع" value="${E(s.nm||"")}">${recFields({fq:1,ld:3},1)}</div></div>`;
+const recOn=()=>{const c=g("bnk-rp");return !!(c&&c.checked)||!!(FD&&FD.te)};
+// الطلب يُرسَل الآن؟ (موعد أول دفعة ناقص أيام الرفع ≤ اليوم)
+const recNow=()=>{const n1=V$("bnk-n1");return !isDate(n1)||addD(n1,-(+V$("bnk-ld")||0))<=today()};
+function recSync(){const on=recOn(),w=g("bnk-rpw"),du=g("bnk-duw");if(w&&!(FD&&FD.te))w.hidden=!on;if(du)du.style.display=on?"none":"";recHint()}
+function recHint(){const h=g("bnk-rph");if(!h)return;const n1=V$("bnk-n1"),ld=+V$("bnk-ld")||0,fq=+V$("bnk-fq")||1,en=V$("bnk-en"),va=!!(g("bnk-va")&&g("bnk-va").checked);if(!isDate(n1)){h.textContent="";return}
+ const ro=addD(n1,-ld),nx=addM(n1,fq,+n1.slice(8,10)),lt=x=>LT(dmy(x<today()?today():x));
+ h.innerHTML=FD&&FD.te?(va?`<span>يصلك تذكير يوم</span> ${lt(ro)} <span>لتكتب المبلغ</span>`:`<span>يُرفع طلب الموعد القادم يوم</span> ${lt(ro)}`)
+  :ro<=today()?`<span>يُرسَل طلب هذه المرة الآن، ثم</span> ${en&&nx>en?`<span>لا تكرار بعده لأنه ينتهي قبل الموعد التالي</span>`:`<span>${va?"يصلك تذكير للموعد التالي":"يُرفع التالي تلقائياً لموعد"}</span> ${LT(dmy(nx))}`}`
+  :va?`<span>لن يُرسَل شيء الآن. يصلك تذكير يوم</span> ${LT(dmy(ro))} <span>لتكتب المبلغ</span>`:`<span>لن يُرسَل شيء الآن. يُرفع أول طلب تلقائياً يوم</span> ${LT(dmy(ro))}`}
+// يقرأ التكرار؛ يرجّع {d الطلب أو null، tp القالب أو null} أو null عند خطأ
+function readRec(d){
+ if(!recOn())return {d,tp:null};
+ const bad=(m,id)=>{X.toast(m,"er");const f=g(id);if(f)f.focus();return null};
+ const n1=V$("bnk-n1"),fq=+V$("bnk-fq")||1,ld=+V$("bnk-ld")||0,en=V$("bnk-en"),va=g("bnk-va").checked,nm=clean(V$("bnk-nm"),60)||clean(toOf(d)+(d.sv?" · "+d.sv:""),60);
+ if(!isDate(n1)||n1<today())return bad("اختر موعد أول دفعة (اليوم أو بعده)","bnk-n1");
+ if(en&&(!isDate(en)||en<n1))return bad("تاريخ الانتهاء يكون بعد موعد أول دفعة","bnk-en");
+ if(nm.length<2)return bad("اكتب اسم الدفعة","bnk-nm");
+ const now=addD(n1,-ld)<=today(),nx=now?addM(n1,fq,+n1.slice(8,10)):n1,tp=Object.assign({nm},bodyOf(d),{fq,dy:+n1.slice(8,10),nx,ld,on:true},en?{end:en}:{});
+ if(va||!(N(d.amt)>0))delete tp.amt;
+ const r=now?Object.assign({},d,{due:n1}):null;if(r&&r.pri!==1)delete r.pri;
+ return {d:r,tp:en&&nx>en?null:tp}}
+const recSum=tp=>`<div class="bnk-note bnk-rsm">${I_REP} <b data-notr>${E(tp.nm)}</b> · <span>${FQ[tp.fq]}</span> · <span>الموعد القادم</span> ${LT(dmy(tp.nx))} · ${ldTxt(tp.ld)}${tp.end?` · <span>تنتهي</span> ${LT(dmy(tp.end))}`:""}${N(tp.amt)>0?"":` · <span>مبلغ متغيّر: تذكير فقط</span>`}</div>`;
+// تعديل الدفعة المتكررة: الاسم والمبلغ والمواعيد فقط (المستفيد والحساب ثابتان)
+function tplEdit(id){const p=TP.get(id);if(!p)return;DET="";DIRTY=false;ACT="";FD={te:id};
+ modal(`${head("تعديل الدفعة المتكررة",`<span data-notr>${E(p.nm)}</span>`)}<div class="bnk-mb bnk-fm">
+ <div class="bnk-note"><b data-notr>${E(toOf(p))}</b> · ${LT(isP(p)?snN(p.sn):p.iban?ibanF(p.iban):p.acc)}<br><span>لتغيير المستفيد أو الحساب احذف هذه الدفعة وأنشئ غيرها.</span></div>
+ <label class="hl" for="bnk-nm">اسم الدفعة</label><input id="bnk-nm" maxlength="60" value="${E(p.nm)}">
+ <label class="hl" for="bnk-am"><span>المبلغ</span> <span data-notr>(${E(p.cur)})</span></label><input id="bnk-am" class="am" inputmode="decimal" autocomplete="off" value="${N(p.amt)>0?E(money(p.amt)):""}">
+ ${recFields(Object.assign({},p,{va:!(N(p.amt)>0)}),0)}
+ <div class="bnk-bar hrs-btns"><button type="button" class="bnk-b ok gw" data-bt="tsv">حفظ</button><button type="button" class="bnk-b" data-bt="mx">إلغاء</button></div></div>`);
+ recHint()}
+async function saveTpl(t){
+ const p=TP.get(FD&&FD.te);if(!p)return;const bad=(m,id)=>{X.toast(m,"er");const f=g(id);if(f)f.focus()};
+ const nm=clean(V$("bnk-nm"),60),va=g("bnk-va").checked,amt=num(V$("bnk-am")),n1=V$("bnk-n1"),fq=+V$("bnk-fq")||1,ld=+V$("bnk-ld")||0,en=V$("bnk-en");
+ if(nm.length<2)return bad("اكتب اسم الدفعة","bnk-nm");
+ if(!va&&!(amt>0&&amt<=1e8))return bad("اكتب المبلغ، أو اختر «المبلغ يتغيّر كل مرة»","bnk-am");
+ if(!isDate(n1)||n1<today()&&n1!==p.nx)return bad("اختر الموعد القادم (اليوم أو بعده)","bnk-n1");
+ if(en&&(!isDate(en)||en<n1))return bad("تاريخ الانتهاء يكون بعد الموعد القادم","bnk-en");
+ const pt={nm,fq,dy:n1===p.nx?p.dy:+n1.slice(8,10),nx:n1,ld,upd:Date.now(),amt:va?deleteField():amt,end:en?en:deleteField()};
+ if(await run(t,()=>withTimeout(updateDoc(doc(X.db,"btp",p.id),pt),15000),"✅ حُفظت الدفعة المتكررة")){closeM();paint()}}
+// طلب الآن من دفعة متكررة (زرار «ارفع طلباً الآن» أو تذكير السيرفر للمبلغ المتغيّر)
+function fromTpl(id){const p=TP.get(id);if(!p||!btOn())return;const s=Object.assign({},p);delete s.nm;(isP(p)?formP:form)(s)}
 // ---------- النافذة ----------
 function modal(h){let m=g("btm");if(!m){m=document.createElement("div");m.id="btm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");document.body.appendChild(m)}m.className="hrs bnk hrs-mo on";m.innerHTML=`<div>${h}</div>`;m.scrollTop=0}
 function closeM(){const m=g("btm");if(m){m.className="hrs bnk hrs-mo";m.innerHTML=""}DET="";FD=null;MP=null;BUSY=false;DIRTY=false;ACT=""}
@@ -158,46 +243,57 @@ function onKey(e){if(e.key!=="Escape"||!X)return;const m=g("btm"),z=g("zbx");if(
 async function fail(e){const w=await failReason(e);if(X)X.toast(w==="denied"?"غير مسموح. ربما تغيّرت حالة الطلب أو سُحب الإذن، أو لم تُحدَّث القواعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}
 async function run(t,fn,msg){if(BUSY)return false;BUSY=true;if(t)t.disabled=true;try{await fn();BUSY=false;if(msg)X.toast(msg);return true}catch(x){fail(x)}BUSY=false;if(t)t.disabled=false;return false}
 // ---------- تفاصيل الأمر ----------
-export function btOpen(id){WANT=id;if(X&&DM.has(id)){WANT="";openDet(id)}}
+export function btOpen(id){
+ // 🔁 (v369) تذكير دفعة متكررة بمبلغ متغيّر: يفتح طلباً جديداً من القالب
+ if(/^tpl_/.test(id)){WT=id.slice(4);if(X&&TP.has(WT)){const k=WT;WT="";fromTpl(k)}return}
+ WANT=id;if(X&&DM.has(id)){WANT="";openDet(id)}}
 function openDet(id){if(DIRTY&&FD&&!confirm("إغلاق؟ لن يُحفظ ما كتبته."))return;DET=id;DIRTY=false;FD=null;MP=null;ACT="";modal(`<div id="btm-t"></div>`);paintDet();
  const ld=(c,k)=>{if(!ATT.has(k))loadAtts(X.db,c,id,"x").catch(()=>[]).then(L=>{ATT.set(k,L);if(DET===id&&!DIRTY)paintDet()})};ld("btr","a"+id);ld("btx","r"+id)}
 const attH=(k,t)=>{const L=ATT.get(k);return L&&L.length?`<div class="bnk-h">${t}</div><div class="hrs-at">${L.map((x,i)=>`<span><button type="button" class="v${x.file||x.pdf?" pf":""}" data-bt="att" data-k="${E(k)}" data-n="${i}">${x.file||x.pdf?`📄 <span data-notr>${E(x.nm||"ملف")}</span>`:`<img src="${E(x.src)}" alt="مرفق ${i+1}">`}</button></span>`).join("")}</div>`:""};
-const FLT={dup:x=>`<span>طلب مشابه لنفس الحساب وبنفس المبلغ خلال 30 يوماً:</span> <button type="button" data-bt="open" data-i="${E(x.x.id)}" data-notr>${E(x.x.no)}</button>`,name:x=>`<span>هذا الحساب مسجّل من قبل باسم آخر:</span> <b data-notr>${E(x.x.bn)}</b>`,acc:x=>`<span>هذا المستفيد كان له حساب مختلف:</span> ${LT("•••• "+accOf(x.x).slice(-4))} <button type="button" data-bt="open" data-i="${E(x.x.id)}" data-notr>${E(x.x.no)}</button>`,new:()=>`<span>أول تحويل لهذا الحساب. تأكد من الآيبان مع المستفيد.</span>`,known:x=>`<span>حساب معروف. عدد التحويلات السابقة إليه:</span> <b data-notr>${x.n}</b>`};
-const flH=(d,nw)=>`<div class="bnk-fl">${flags(d,L$()).filter(f=>!nw||f.lv>1).map(f=>`<div class="bnk-${f.lv===2?"no":f.lv===1?"wait":"paid"}">${f.lv?SV('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.4v.1"/>',18):SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',18)}<div>${FLT[f.k](f)}</div></div>`).join("")}</div>`;
+const FLT={dup:x=>`<span>طلب مشابه لنفس الحساب وبنفس المبلغ خلال 30 يوماً:</span> <button type="button" data-bt="open" data-i="${E(x.x.id)}" data-notr>${E(x.x.no)}</button>`,name:x=>`<span>هذا الحساب مسجّل من قبل باسم آخر:</span> <b data-notr>${E(x.x.bn)}</b>`,acc:x=>`<span>هذا المستفيد كان له حساب مختلف:</span> ${LT("•••• "+accOf(x.x).slice(-4))} <button type="button" data-bt="open" data-i="${E(x.x.id)}" data-notr>${E(x.x.no)}</button>`,new:()=>`<span>أول تحويل لهذا الحساب. تأكد من الآيبان مع المستفيد.</span>`,known:x=>`<span>حساب معروف. عدد التحويلات السابقة إليه:</span> <b data-notr>${x.n}</b>`,
+ per:x=>`<span>يوجد طلب سداد آخر لنفس الرقم عن نفس الفترة:</span> <button type="button" data-bt="open" data-i="${E(x.x.id)}" data-notr>${E(x.x.no)}</button>`,pnew:()=>`<span>أول سداد لهذا الرقم. تأكد منه من الفاتورة.</span>`,pknown:x=>`<span>رقم معروف. عدد مرات السداد السابقة له:</span> <b data-notr>${x.n}</b>`};
+const flH=(d,nw)=>`<div class="bnk-fl">${(isP(d)?flagsP:flags)(d,L$()).filter(f=>!nw||f.lv>1).map(f=>`<div class="bnk-${f.lv===2?"no":f.lv===1?"wait":"paid"}">${f.lv?SV('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.4v.1"/>',18):SV('<path d="M5 12.5l4.5 4.5L19 7.5"/>',18)}<div>${FLT[f.k](f)}</div></div>`).join("")}</div>`;
 const cell=(t,v,w)=>v?`<div${w?' class="hw"':""}><small>${t}</small><b>${v}</b></div>`:"";
 const copyB=(v,l)=>`<button type="button" class="bnk-cp" data-bt="cp" data-c="${E(v)}" aria-label="${l}">${I_COPY}<span>نسخ</span></button>`;
 function stamp(d,pop){const s=d.st==="paid"?lastStep(d,"paid"):d.st==="ok"?lastStep(d,"ok"):d.st==="no"?lastStep(d,"no"):d.st==="x"?lastStep(d,"x"):null;
  return `<div class="bnk-st bnk-${E(d.st)}${d.st==="wait"?" wt":""}${pop?" pop":""}">${stT(d)}${s?`<small data-notr>${E(dmy(new Date(N(s.at)).toLocaleDateString("en-CA")))}</small>`:""}</div>`}
-const slip=(d,pop,draft)=>`<div class="bnk-slip"><div class="bnk-top"><div><small>المبلغ</small><div class="a"><span data-notr>${money(d.amt)}</span> <i data-notr>${E(d.cur)}</i></div></div>${draft?"":stamp(d,pop)}<div class="w" data-notr>${E(tafqeet(d.amt,d.cur))}</div></div>
+const slip=(d,pop,draft)=>`<div class="bnk-slip"><div class="bnk-top"><div><small>المبلغ</small><div class="a">${N(d.amt)>0?`<span data-notr>${money(d.amt)}</span> <i data-notr>${E(d.cur)}</i>`:`<i>مبلغ متغيّر يُكتب كل مرة</i>`}</div></div>${draft?"":stamp(d,pop)}<div class="w" data-notr>${N(d.amt)>0?E(tafqeet(d.amt,d.cur)):""}</div></div>${isP(d)?slipP(d,draft):slipT(d,draft)}</div>`;
+const tpName=d=>d.rp?(TP.get(d.rp)||{}).nm||"":"";
+const slipP=(d,draft)=>`<div class="bnk-to"><small>إلى الجهة</small><h4 data-notr>${E(d.bl)}</h4><div class="bnk-ib"><div><small><span>${PC[d.pc]||""}</span>${d.sv?` · <span data-notr>${E(d.sv)}</span>`:""} · <span>${PSN[d.pc]||""}</span></small><div>${LT(snN(d.sn))}</div></div>${draft?"":copyB(snN(d.sn),"نسخ الرقم")}</div></div>
+ <div class="bnk-dl">${cell("الغرض أو الملاحظة",NT(d.why),1)}${cell("نوع السداد",PC[d.pc]||"")}${cell("الخدمة",d.sv?NT(d.sv):"")}${cell("عن فترة",d.per?LT(d.per.slice(5)+"/"+d.per.slice(0,4)):"")}${cell("رقم الفاتورة أو المرجع",d.ref?NT(d.ref):"")}${cell("مطلوب قبل",d.due?LT(dmy(d.due)):"")}${d.rp?cell("دفعة متكررة",`<span class="bnk-rcn">${I_REP}<bdi data-notr>${E(tpName(d)||"—")}</bdi></span>`):""}${draft?cell("الأولوية",d.pri===1?"عاجل":""):cell("مقدّم الطلب",`${NT(d.by&&d.by.n||"")}`)+cell("وقت الطلب",LT(dtm(d.ts)))}${d.pd?cell("تاريخ السداد",LT(dmy(d.pd.dt)))+cell("مرجع السداد",d.pd.ref?LT(d.pd.ref):""):""}</div>`;
+const slipT=(d,draft)=>`
  <div class="bnk-to"><small>إلى المستفيد</small><h4 data-notr>${E(d.bn)}</h4><div class="bnk-ib"><div><small><span data-notr>${E(d.bk)}</span>${d.cty?` · <span data-notr>${E(d.cty)}</span>`:""} · <span>${d.iban?"الآيبان":"رقم الحساب"}</span></small><div>${LT(d.iban?ibanF(d.iban):d.acc)}</div></div>${draft?"":copyB(accOf(d),"نسخ رقم الحساب")}</div></div>
- <div class="bnk-dl">${cell("الغرض من التحويل",NT(d.why),1)}${cell("نوع الجهة",KIND[d.k]||"")}${cell("نوع التحويل",d.z==="i"?"دولي":"محلي")}${cell("سويفت",d.sw?LT(d.sw):"")}${cell("رقم الفاتورة أو المرجع",d.ref?NT(d.ref):"")}${cell("مطلوب قبل",d.due?LT(dmy(d.due)):"")}${draft?cell("الأولوية",d.pri===1?"عاجل":""):cell("مقدّم الطلب",`${NT(d.by&&d.by.n||"")}`)+cell("وقت الطلب",LT(dtm(d.ts)))}${d.pd?cell("تاريخ التحويل",LT(dmy(d.pd.dt)))+cell("مرجع البنك",d.pd.ref?LT(d.pd.ref):""):""}</div></div>`;
+ <div class="bnk-dl">${cell("الغرض من التحويل",NT(d.why),1)}${cell("نوع الجهة",KIND[d.k]||"")}${cell("نوع التحويل",d.z==="i"?"دولي":"محلي")}${cell("سويفت",d.sw?LT(d.sw):"")}${cell("رقم الفاتورة أو المرجع",d.ref?NT(d.ref):"")}${cell("مطلوب قبل",d.due?LT(dmy(d.due)):"")}${d.rp?cell("دفعة متكررة",`<span class="bnk-rcn">${I_REP}<bdi data-notr>${E(tpName(d)||"—")}</bdi></span>`):""}${draft?cell("الأولوية",d.pri===1?"عاجل":""):cell("مقدّم الطلب",`${NT(d.by&&d.by.n||"")}`)+cell("وقت الطلب",LT(dtm(d.ts)))}${d.pd?cell("تاريخ التحويل",LT(dmy(d.pd.dt)))+cell("مرجع البنك",d.pd.ref?LT(d.pd.ref):""):""}</div>`;
+const stepT=(d,h)=>h.s==="new"&&d.rp&&h===d.h[0]?"رُفع تلقائياً من دفعة متكررة":h.s==="paid"&&isP(d)?"سجّل السداد":STEP[h.s]||"";
 const TLC={new:"wait",ok:"ok",paid:"paid",no:"no",x:"x",un:"x"};
 let POP="";
 function paintDet(){
  const b=g("btm-t"),d=DM.get(DET);if(!b)return;if(!d){closeM();return}
  const m=g("btm"),sc=m.scrollTop,mine=d.by&&d.by.e===X.me.e,nx=co()?order(inTab("wait").filter(x=>x.id!==d.id),"wait"):[],pop=POP===d.id;POP="";
  const A=[],B=[];
- if(co()&&d.st==="wait")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="ok">${I_CK}<span>تعميد</span></button>`,`<button type="button" class="bnk-b p gw" data-bt="a" data-v="paid">${I_SEND}<span>تم التحويل</span></button>`,`<button type="button" class="bnk-b no gw" data-bt="a" data-v="no">${I_X}<span>رفض</span></button>`);
- if(co()&&d.st==="ok")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="paid">${I_SEND}<span>تم التحويل</span></button>`);
+ const PD=isP(d)?"تم السداد":"تم التحويل";
+ if(co()&&d.st==="wait")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="ok">${I_CK}<span>تعميد</span></button>`,`<button type="button" class="bnk-b p gw" data-bt="a" data-v="paid">${I_SEND}<span>${PD}</span></button>`,`<button type="button" class="bnk-b no gw" data-bt="a" data-v="no">${I_X}<span>رفض</span></button>`);
+ if(co()&&d.st==="ok")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="paid">${I_SEND}<span>${PD}</span></button>`);
  if(co()&&d.st!=="wait"&&nx.length)B.push(`<button type="button" class="bnk-b p gw" data-bt="open" data-i="${E(nx[0].id)}"><span>الطلب التالي</span> <b data-notr>${nx.length}</b></button>`);
  if(mine&&d.st==="wait")A.push(`<button type="button" class="bnk-b no" data-bt="a" data-v="x">سحب الطلب</button>`);
  if(btOn()&&(d.st==="no"||d.st==="x"||d.st==="paid"))A.push(`<button type="button" class="bnk-b" data-bt="again">طلب جديد بنفس البيانات</button>`);
+ if(btOn()&&!d.rp&&d.st!=="no"&&d.st!=="x")A.push(`<button type="button" class="bnk-b" data-bt="mkrec"><span class="bnk-rcn">${I_REP}<span>اجعلها دفعة متكررة</span></span></button>`);
  if(co()&&d.st==="paid")A.push(`<button type="button" class="bnk-b" data-bt="a" data-v="rc">📎 إضافة إيصال</button>`);
  if(co()&&undoTo(d.st))A.push(`<button type="button" class="bnk-b" data-bt="a" data-v="un">↩️ التراجع عن آخر خطوة</button>`);
  A.push(`<button type="button" class="bnk-b" data-bt="print">🖨 طباعة الأمر</button>`);
  if(co()&&(d.st==="no"||d.st==="x"))A.push(`<button type="button" class="bnk-b no" data-bt="del">حذف نهائي</button>`);
  const u=urg(d,today()),rj=d.st==="no"?lastStep(d,"no"):null;
- b.innerHTML=`${head("أمر تحويل بنكي",`${LT(d.no)}${u?` · <span>${u}</span>`:""}`)}<div class="bnk-mb">${rj&&rj.nt?`<div class="bnk-fl" style="margin:0 0 14px"><div class="bnk-no"><div><span>سبب الرفض:</span> <b data-notr>${E(rj.nt)}</b></div></div></div>`:""}${slip(d,pop)}${all()&&(d.st==="wait"||d.st==="ok")?flH(d):""}<div id="btm-x"></div>${B.length?`<div class="bnk-bar bnk-pri">${B.join("")}</div>`:""}<div class="bnk-bar" style="margin-top:10px">${A.join("")}</div>${attH("r"+d.id,"إيصال التحويل")}${attH("a"+d.id,"مرفقات الطلب")}<div class="bnk-h">سجل الطلب</div><ul class="bnk-tl">${d.h.slice().reverse().map(h=>`<li class="bnk-${TLC[h.s]||"x"}"><i></i><div><b data-notr>${E(h.n)}</b> <span>${STEP[h.s]||""}</span><small>${LT(dtm(h.at))}${all()?` · <span data-notr>${E(h.e)}</span>`:""}</small>${h.nt?`<q data-notr>${E(h.nt)}</q>`:""}</div></li>`).join("")}</ul></div>`;
+ b.innerHTML=`${head(isP(d)?"طلب سداد":"أمر تحويل بنكي",`${LT(d.no)}${u?` · <span>${u}</span>`:""}`)}<div class="bnk-mb">${rj&&rj.nt?`<div class="bnk-fl" style="margin:0 0 14px"><div class="bnk-no"><div><span>سبب الرفض:</span> <b data-notr>${E(rj.nt)}</b></div></div></div>`:""}${slip(d,pop)}${all()&&(d.st==="wait"||d.st==="ok")?flH(d):""}<div id="btm-x"></div>${B.length?`<div class="bnk-bar bnk-pri">${B.join("")}</div>`:""}<div class="bnk-bar" style="margin-top:10px">${A.join("")}</div>${attH("r"+d.id,isP(d)?"إيصال السداد":"إيصال التحويل")}${attH("a"+d.id,"مرفقات الطلب")}<div class="bnk-h">سجل الطلب</div><ul class="bnk-tl">${d.h.slice().reverse().map(h=>`<li class="bnk-${TLC[h.s]||"x"}"><i></i><div><b data-notr>${E(h.n)}</b> <span>${stepT(d,h)}</span><small>${LT(dtm(h.at))}${all()?` · <span data-notr>${E(h.e)}</span>`:""}</small>${h.nt?`<q data-notr>${E(h.nt)}</q>`:""}</div></li>`).join("")}</ul></div>`;
  m.scrollTop=sc;if(ACT)ask(ACT);
 }
 function ask(v){
  const d=DM.get(DET),w=g("btm-x");if(!d||!w)return;ACT=v;MP=null;
- const ml=`<b>${LT(money(d.amt))} <span data-notr>${E(d.cur)}</span></b> <span>إلى</span> <b data-notr>${E(d.bn)}</b>`,bt=(t,c)=>`<div class="bnk-bar hrs-btns" style="margin-top:14px"><button type="button" class="bnk-b ${c} gw" data-bt="go" data-v="${v}">${t}</button><button type="button" class="bnk-b" data-bt="ax">إلغاء</button></div>`,nt=(l,id)=>`<label class="hl" for="bnk-nt">${l}</label><textarea id="bnk-nt" maxlength="400"></textarea>`;
- w.innerHTML=`<div class="bnk-ask bnk-fm bnk-${v==="ok"?"ok":v==="paid"||v==="rc"?"paid":v==="un"?"wait":"no"}">${v==="ok"?`<h4>تعميد أمر التحويل</h4><p>${ml}</p>${nt("ملاحظة (اختياري)")}${bt("تأكيد التعميد","ok")}`
+ const ml=`<b>${LT(money(d.amt))} <span data-notr>${E(d.cur)}</span></b> <span>إلى</span> <b data-notr>${E(toOf(d))}</b>`,p=isP(d),bt=(t,c)=>`<div class="bnk-bar hrs-btns" style="margin-top:14px"><button type="button" class="bnk-b ${c} gw" data-bt="go" data-v="${v}">${t}</button><button type="button" class="bnk-b" data-bt="ax">إلغاء</button></div>`,nt=(l,id)=>`<label class="hl" for="bnk-nt">${l}</label><textarea id="bnk-nt" maxlength="400"></textarea>`;
+ w.innerHTML=`<div class="bnk-ask bnk-fm bnk-${v==="ok"?"ok":v==="paid"||v==="rc"?"paid":v==="un"?"wait":"no"}">${v==="ok"?`<h4>${p?"تعميد طلب السداد":"تعميد أمر التحويل"}</h4><p>${ml}</p>${nt("ملاحظة (اختياري)")}${bt("تأكيد التعميد","ok")}`
  :v==="no"?`<h4>رفض الطلب</h4><p>${ml}</p>${nt("سبب الرفض (يظهر لمقدّم الطلب)")}${bt("تأكيد الرفض","no")}`
- :v==="paid"?`<h4>تسجيل التحويل</h4><p>${ml}</p>${d.st==="wait"?`<p>لم يُعمَّد بعد: التسجيل الآن يُعدّ تعميداً وتحويلاً معاً.</p>`:""}<div class="bnk-g2"><div><label class="hl" for="bnk-pd">تاريخ التحويل</label><input id="bnk-pd" type="date" max="${today()}" min="${addD(today(),-90)}" value="${today()}"></div><div><label class="hl" for="bnk-pr">مرجع البنك (اختياري)</label><input id="bnk-pr" maxlength="60" dir="ltr" autocomplete="off"></div></div><label class="hl">إيصال التحويل (اختياري، يراه مقدّم الطلب)</label><div id="bnk-rc"></div>${bt("تأكيد التحويل","ok")}`
- :v==="rc"?`<h4>إضافة إيصال التحويل</h4><div id="bnk-rc"></div>${bt("حفظ الإيصال","ok")}`
- :v==="un"?`<h4>التراجع عن آخر خطوة</h4><p><span>يعود الطلب إلى:</span> <b>${ST[undoTo(d.st)]||""}</b>${d.st==="paid"?`<br><span>التراجع يصحّح التسجيل هنا فقط، ولا يوقف تحويلاً نُفّذ في البنك.</span>`:""}</p>${nt("سبب التراجع (يظهر في السجل)")}${bt("تأكيد التراجع","no")}`
+ :v==="paid"?`<h4>${p?"تسجيل السداد":"تسجيل التحويل"}</h4><p>${ml}</p>${d.st==="wait"?`<p>${p?"لم يُعمَّد بعد: التسجيل الآن يُعدّ تعميداً وسداداً معاً.":"لم يُعمَّد بعد: التسجيل الآن يُعدّ تعميداً وتحويلاً معاً."}</p>`:""}<div class="bnk-g2"><div><label class="hl" for="bnk-pd">${p?"تاريخ السداد":"تاريخ التحويل"}</label><input id="bnk-pd" type="date" max="${today()}" min="${addD(today(),-90)}" value="${today()}"></div><div><label class="hl" for="bnk-pr">${p?"مرجع السداد (اختياري)":"مرجع البنك (اختياري)"}</label><input id="bnk-pr" maxlength="60" dir="ltr" autocomplete="off"></div></div><label class="hl">${p?"إيصال السداد (اختياري، يراه مقدّم الطلب)":"إيصال التحويل (اختياري، يراه مقدّم الطلب)"}</label><div id="bnk-rc"></div>${bt(p?"تأكيد السداد":"تأكيد التحويل","ok")}`
+ :v==="rc"?`<h4>${p?"إضافة إيصال السداد":"إضافة إيصال التحويل"}</h4><div id="bnk-rc"></div>${bt("حفظ الإيصال","ok")}`
+ :v==="un"?`<h4>التراجع عن آخر خطوة</h4><p><span>يعود الطلب إلى:</span> <b>${ST[undoTo(d.st)]||""}</b>${d.st==="paid"?`<br><span>${p?"التراجع يصحّح التسجيل هنا فقط، ولا يلغي سداداً نُفّذ في البنك.":"التراجع يصحّح التسجيل هنا فقط، ولا يوقف تحويلاً نُفّذ في البنك."}</span>`:""}</p>${nt("سبب التراجع (يظهر في السجل)")}${bt("تأكيد التراجع","no")}`
  :`<h4>سحب الطلب</h4><p>يختفي من قائمة التعميد ويبقى في السجل.</p>${bt("تأكيد السحب","no")}`}</div>`;
  const pb=document.querySelector("#btm .bnk-pri");if(pb)pb.style.display="none";
  if(g("bnk-rc"))MP=multiPick(g("bnk-rc"),{max:4,toast:X.toast,w:1600,cap:330000});
@@ -211,16 +307,16 @@ async function act(v,t){
  const done=(msg,er)=>{ACT="";DIRTY=false;MP=null;POP=id;X.toast(msg,er);if(DET===id){paintDet();const m=g("btm");if(m)m.scrollTop=0;if(!ATT.has("r"+id))loadAtts(X.db,"btx",id,"x").catch(()=>[]).then(L=>{ATT.set("r"+id,L);if(DET===id&&!DIRTY)paintDet()})}};
  if(v==="rc"){if(!MP||!MP.imgs().length&&!MP.files().length){X.toast("اختر ملف الإيصال أولاً","er");return}let bad=0;if(await run(t,async()=>{bad=await up()},""))done(bad?"تعذّر رفع بعض الملفات":"✅ حُفظ الإيصال",bad?"er":"");return}
  const to=v==="un"?undoTo(d.st):v,pt={st:to,upd:Date.now(),h:d.h.concat([Object.assign({s:v},who(),{at:Date.now()},nt?{nt}:{})])};
- if(v==="paid"){const dt=V$("bnk-pd"),rf=clean(V$("bnk-pr"),60);if(!isDate(dt)||dt>today()){X.toast("اختر تاريخ التحويل (ليس في المستقبل)","er");return}pt.pd=Object.assign({dt},rf?{ref:rf}:{})}
+ if(v==="paid"){const dt=V$("bnk-pd"),rf=clean(V$("bnk-pr"),60);if(!isDate(dt)||dt>today()){X.toast(isP(d)?"اختر تاريخ السداد (ليس في المستقبل)":"اختر تاريخ التحويل (ليس في المستقبل)","er");return}pt.pd=Object.assign({dt},rf?{ref:rf}:{})}
  if(v==="un"&&d.pd)pt.pd=deleteField();
  let bad=0;
  if(await run(t,async()=>{await withTimeout(updateDoc(doc(X.db,"btr",id),pt),20000);if(v==="paid")bad=await up()},"")){
   const n=Object.assign({},d,pt);if(v==="un")delete n.pd;DM.set(id,n);pg(id);
-  done(bad?"سُجّل التحويل، وتعذّر رفع بعض الإيصال":v==="ok"?"✅ تم التعميد، وأُبلغ مقدّم الطلب":v==="no"?"تم الرفض، وأُبلغ مقدّم الطلب":v==="paid"?"✅ سُجّل التحويل، وأُبلغ مقدّم الطلب":v==="un"?"↩️ تم التراجع":"سُحب الطلب",bad?"er":"");if(X.badge)X.badge();paint()}
+  done(bad?(isP(d)?"سُجّل السداد، وتعذّر رفع بعض الإيصال":"سُجّل التحويل، وتعذّر رفع بعض الإيصال"):v==="ok"?"✅ تم التعميد، وأُبلغ مقدّم الطلب":v==="no"?"تم الرفض، وأُبلغ مقدّم الطلب":v==="paid"?(isP(d)?"✅ سُجّل السداد، وأُبلغ مقدّم الطلب":"✅ سُجّل التحويل، وأُبلغ مقدّم الطلب"):v==="un"?"↩️ تم التراجع":"سُحب الطلب",bad?"er":"");if(X.badge)X.badge();paint()}
 }
 // ---------- أمر جديد: نموذج ← مراجعة ← إرسال ----------
-function form(src){
- DET="";DIRTY=false;ACT="";const s=src||{},P=payees(L$()).slice(0,14);FD={z:s.z||"l",bkA:!s.bk};
+function form(src,o){
+ DET="";DIRTY=false;ACT="";const s=src||{},P=payees(L$().filter(d=>!isP(d))).slice(0,14);FD={z:s.z||"l",bkA:!s.bk};
  const op=(o,v)=>Object.keys(o).map(k=>`<option value="${k}"${v===k?" selected":""}>${o[k]}</option>`).join("");
  modal(`${head("أمر تحويل جديد","يصل لمالك النظام فور الإرسال، ولا يُعدَّل بعده")}<div class="bnk-mb bnk-fm"><div id="bnk-s1">${P.length?`<label class="hl">مستفيد سابق</label><div class="bnk-pk">${P.map(d=>`<button type="button" data-bt="pick" data-i="${E(d.id)}"><b data-notr>${E(d.bn)}</b><small><span data-notr>${E(d.bk)}</span> ${LT("•••• "+accOf(d).slice(-4))}</small></button>`).join("")}</div>`:""}
  <div class="bnk-sg" role="radiogroup" aria-label="نوع التحويل"><label><input type="radio" name="bnk-z" value="l"${FD.z==="l"?" checked":""}>${I_BANK}<span><b>تحويل محلي</b><small>آيبان سعودي</small></span></label><label><input type="radio" name="bnk-z" value="i"${FD.z==="i"?" checked":""}>${I_GLOBE}<span><b>تحويل دولي</b><small>آيبان أو رقم حساب وسويفت</small></span></label></div>
@@ -230,11 +326,12 @@ function form(src){
  <div class="bnk-g2" id="bnk-int"><div><label class="hl" for="bnk-sw">سويفت (SWIFT)</label><input id="bnk-sw" maxlength="11" dir="ltr" autocapitalize="characters" autocomplete="off" value="${E(s.sw||"")}"></div><div><label class="hl" for="bnk-ct">دولة البنك</label><input id="bnk-ct" maxlength="40" autocomplete="off" value="${E(s.cty||"")}"></div></div>
  <div class="bnk-ga"><div><label class="hl" for="bnk-am">المبلغ</label><input id="bnk-am" class="am" inputmode="decimal" autocomplete="off" value="${s.amt?E(money(s.amt)):""}"></div><div><label class="hl" for="bnk-cu">العملة</label><select id="bnk-cu" class="cu">${CURS.map(c=>`<option value="${c}"${(s.cur||"SAR")===c?" selected":""}>${CUR[c][0]}</option>`).join("")}</select></div></div><div class="bnk-hint" id="bnk-wd" data-notr></div>
  <label class="hl" for="bnk-why">الغرض من التحويل</label><textarea id="bnk-why" maxlength="300" placeholder="مثال: الدفعة الثانية من فاتورة رقم 1052">${E(s.why||"")}</textarea>
- <div class="bnk-g2"><div><label class="hl" for="bnk-rf">رقم الفاتورة أو المرجع (اختياري)</label><input id="bnk-rf" maxlength="60" autocomplete="off" value="${E(s.ref||"")}"></div><div><label class="hl" for="bnk-du">مطلوب قبل (اختياري)</label><input id="bnk-du" type="date" min="${today()}"></div></div>
+ <div class="bnk-g2"><div><label class="hl" for="bnk-rf">رقم الفاتورة أو المرجع (اختياري)</label><input id="bnk-rf" maxlength="60" autocomplete="off" value="${E(s.ref||"")}"></div><div id="bnk-duw"><label class="hl" for="bnk-du">مطلوب قبل (اختياري)</label><input id="bnk-du" type="date" min="${today()}"></div></div>
  <label class="bnk-ur" style="margin-top:10px"><input id="bnk-ur" type="checkbox"><span>طلب عاجل</span></label>
+ ${recBlock(s,o)}
  <label class="hl">الفاتورة والمستندات (اختياري)</label><div id="bnk-at"></div>
  <div class="bnk-bar hrs-btns"><button type="button" class="bnk-b p gw" data-bt="rev">مراجعة الطلب</button></div></div><div id="bnk-s2" hidden></div></div>`);
- MP=multiPick(g("bnk-at"),{max:8,toast:X.toast,w:1600,cap:330000});zSync();words();
+ MP=multiPick(g("bnk-at"),{max:8,toast:X.toast,w:1600,cap:330000});zSync();words();recSync();
 }
 function zSync(){if(!FD)return;const l=FD.z==="l";g("bnk-ibl").textContent=l?"آيبان المستفيد":"الآيبان أو رقم الحساب";g("bnk-ib").placeholder=l?"SA00 0000 0000 0000 0000 0000":"";g("bnk-int").hidden=l;g("bnk-int").style.display=l?"none":"";ibSync()}
 function ibSync(fmt){
@@ -251,53 +348,99 @@ function ibSync(fmt){
 function words(){const e=g("bnk-wd");if(e){const v=num(V$("bnk-am"));e.textContent=v>0?tafqeet(v,V$("bnk-cu")):""}}
 // يقرأ النموذج ويتحقق؛ يرجّع الأمر أو null
 function readForm(){
- const bad=(m,id)=>{X.toast(m,"er");const f=g(id);if(f)f.focus();return null},l=FD.z==="l",s=ibSync(),t=ibanN(V$("bnk-ib")),bn=clean(V$("bnk-bn"),80),bk=clean(V$("bnk-bk"),60),amt=num(V$("bnk-am")),why=clean(V$("bnk-why"),300),rf=clean(V$("bnk-rf"),60),du=V$("bnk-du"),sw=ibanN(V$("bnk-sw")),ct=clean(V$("bnk-ct"),40);
+ const bad=(m,id)=>{X.toast(m,"er");const f=g(id);if(f)f.focus();return null},l=FD.z==="l",s=ibSync(),t=ibanN(V$("bnk-ib")),bn=clean(V$("bnk-bn"),80),bk=clean(V$("bnk-bk"),60),amt=num(V$("bnk-am")),why=clean(V$("bnk-why"),300),rf=clean(V$("bnk-rf"),60),du=recOn()?"":V$("bnk-du"),sw=ibanN(V$("bnk-sw")),ct=clean(V$("bnk-ct"),40);
  if(bn.length<3)return bad("اكتب اسم المستفيد كاملاً","bnk-bn");
  if(s!=="ok"&&!(s==="acc"&&!l))return bad(!s?(l?"اكتب الآيبان":"اكتب الآيبان أو رقم الحساب"):s==="part"?"الآيبان ناقص":"الآيبان غير صحيح، راجع الأرقام","bnk-ib");
  if(bk.length<2)return bad("اكتب اسم البنك","bnk-bk");
  const acc=s==="acc"?digits(V$("bnk-ib")).toUpperCase().replace(/[^0-9A-Z -]/g,"").trim().slice(0,40):"";if(s==="acc"&&acc.length<4)return bad("رقم الحساب قصير","bnk-ib");
  if(!l){if(!/^[A-Z]{6}[0-9A-Z]{2}([0-9A-Z]{3})?$/.test(sw))return bad("السويفت 8 أو 11 خانة، مثال: BKCHCNBJ","bnk-sw");if(ct.length<2)return bad("اكتب دولة البنك","bnk-ct")}
- if(!(amt>0))return bad("اكتب المبلغ بالأرقام، وبحد أقصى خانتان بعد الفاصلة","bnk-am");if(amt>1e8)return bad("المبلغ أكبر من الحد المسموح","bnk-am");
+ const na=noAmt();if(!na){if(!(amt>0))return bad("اكتب المبلغ بالأرقام، وبحد أقصى خانتان بعد الفاصلة","bnk-am");if(amt>1e8)return bad("المبلغ أكبر من الحد المسموح","bnk-am")}
  if(why.length<3)return bad("اكتب الغرض من التحويل","bnk-why");
  if(du&&!isDate(du))return bad("اختر تاريخاً صحيحاً","bnk-du");if(MP&&MP.busy())return bad("انتظر تجهيز المرفقات","");
- return Object.assign({k:V$("bnk-k"),z:FD.z,bn},s==="ok"?{iban:t}:{acc},l?{}:{sw,cty:ct},{bk,amt,cur:V$("bnk-cu"),why},du?{due:du}:{},g("bnk-ur").checked?{pri:1}:{},rf?{ref:rf}:{})}
+ return Object.assign({k:V$("bnk-k"),z:FD.z,bn},s==="ok"?{iban:t}:{acc},l?{}:{sw,cty:ct},{bk},na?{}:{amt},{cur:V$("bnk-cu"),why},du?{due:du}:{},g("bnk-ur").checked?{pri:1}:{},rf?{ref:rf}:{})}
+// ---------- 💳 (v369) طلب سداد جديد ----------
+const noAmt=()=>recOn()&&!recNow()&&!!(g("bnk-va")&&g("bnk-va").checked)&&!V$("bnk-am");
+function formP(src,o){
+ DET="";DIRTY=false;ACT="";const s=src||{},P=billers(L$()).slice(0,14),pc=PC[s.pc]?s.pc:"bill";FD={p:1,pc};
+ modal(`${head("طلب سداد جديد","يصل لمالك النظام فور الإرسال، ولا يُعدَّل بعده")}<div class="bnk-mb bnk-fm"><div id="bnk-s1">${P.length?`<label class="hl">جهة سابقة</label><div class="bnk-pk">${P.map(d=>`<button type="button" data-bt="pkp" data-i="${E(d.id)}"><b data-notr>${E(d.bl)}</b><small>${d.sv?`<span data-notr>${E(d.sv)}</span> `:""}${LT("•••• "+snN(d.sn).slice(-4))}</small></button>`).join("")}</div>`:""}
+ <div class="bnk-sg bnk-sg3" role="radiogroup" aria-label="نوع السداد">${Object.keys(PC).map(k=>`<label><input type="radio" name="bnk-pc" value="${k}"${pc===k?" checked":""}>${k==="gov"?I_GOV:k==="tax"?I_TAX:I_PAY}<span><b>${PC[k]}</b><small>${PCS[k]}</small></span></label>`).join("")}</div>
+ <label class="hl" for="bnk-bl">الجهة</label><input id="bnk-bl" maxlength="60" list="bnk-bls" autocomplete="off" value="${E(s.bl||"")}"><datalist id="bnk-bls"></datalist>
+ <label class="hl" for="bnk-sv">الخدمة (اختياري)</label><input id="bnk-sv" maxlength="60" list="bnk-svs" autocomplete="off" value="${E(s.sv||"")}"><datalist id="bnk-svs"></datalist>
+ <label class="hl" for="bnk-sn" id="bnk-snl"></label><div class="bnk-ii" id="bnk-snw"><input id="bnk-sn" dir="ltr" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="40" value="${E(s.sn||"")}"></div><div class="bnk-hint" id="bnk-snh" aria-live="polite"></div>
+ <div class="bnk-ga"><div><label class="hl" for="bnk-am">المبلغ</label><input id="bnk-am" class="am" inputmode="decimal" autocomplete="off" value="${s.amt?E(money(s.amt)):""}"></div><div><label class="hl" for="bnk-cu">العملة</label><select id="bnk-cu" class="cu"><option value="SAR">${CUR.SAR[0]}</option></select></div></div><div class="bnk-hint" id="bnk-wd" data-notr></div>
+ <div class="bnk-g2"><div><label class="hl" for="bnk-pe">عن فترة (اختياري)</label><input id="bnk-pe" type="month" placeholder="2026-11" autocomplete="off"></div><div><label class="hl" for="bnk-rf">رقم الفاتورة أو المرجع (اختياري)</label><input id="bnk-rf" maxlength="60" autocomplete="off" value="${E(s.ref||"")}"></div></div>
+ <label class="hl" for="bnk-why">ملاحظة (اختياري)</label><textarea id="bnk-why" maxlength="300" placeholder="مثال: فاتورة كهرباء المستودع لشهر نوفمبر">${E(s.why||"")}</textarea>
+ <div class="bnk-g2"><div id="bnk-duw"><label class="hl" for="bnk-du">مطلوب قبل (اختياري)</label><input id="bnk-du" type="date" min="${today()}"></div><div><label class="bnk-ur" style="margin-top:38px"><input id="bnk-ur" type="checkbox"><span>طلب عاجل</span></label></div></div>
+ ${recBlock(s,o)}
+ <label class="hl">الفاتورة أو المستند (اختياري)</label><div id="bnk-at"></div>
+ <div class="bnk-bar hrs-btns"><button type="button" class="bnk-b p gw" data-bt="rev">مراجعة الطلب</button></div></div><div id="bnk-s2" hidden></div></div>`);
+ MP=multiPick(g("bnk-at"),{max:8,toast:X.toast,w:1600,cap:330000});pcSync();words();recSync();
+}
+const dl=(id,L)=>{const e=g(id);if(e)e.innerHTML=(L||[]).map(b=>`<option data-notr value="${E(b)}">`).join("")};
+function pcSync(){if(!FD||!FD.p)return;const l=g("bnk-snl");if(l)l.textContent=PSN[FD.pc];dl("bnk-bls",PBL[FD.pc]);svSync();snSync()}
+function svSync(){dl("bnk-svs",PSV[V$("bnk-bl")]||[])}
+function snSync(){const i=g("bnk-sn"),h=g("bnk-snh"),w=g("bnk-snw");if(!i||!h)return "";const t=snN(i.value),ok=snOk(i.value),bad=!!t&&!ok&&t.length>=3;
+ w.className="bnk-ii"+(ok?" ok":bad?" bad":"");h.className="bnk-hint"+(bad?" bad":"");h.innerHTML=bad?"الرقم أرقام وحروف إنجليزية فقط، من 3 إلى 30 خانة":t&&t!==i.value.trim()?`<span>سيُحفظ هكذا:</span> ${LT(t)}`:"";return ok?"ok":""}
+function readFormP(){
+ const bad=(m,id)=>{X.toast(m,"er");const f=g(id);if(f)f.focus();return null},bl=clean(V$("bnk-bl"),60),sv=clean(V$("bnk-sv"),60),sn=snN(V$("bnk-sn")),amt=num(V$("bnk-am")),pe=V$("bnk-pe"),rf=clean(V$("bnk-rf"),60),du=recOn()?"":V$("bnk-du");
+ if(bl.length<2)return bad("اختر الجهة أو اكتب اسمها","bnk-bl");
+ if(!snOk(sn))return bad(!sn?"اكتب "+PSN[FD.pc]:"الرقم أرقام وحروف إنجليزية فقط، من 3 إلى 30 خانة","bnk-sn");
+ const na=noAmt();if(!na){if(!(amt>0))return bad("اكتب المبلغ بالأرقام، وبحد أقصى خانتان بعد الفاصلة","bnk-am");if(amt>1e8)return bad("المبلغ أكبر من الحد المسموح","bnk-am")}
+ if(pe&&!/^20\d{2}-(0[1-9]|1[0-2])$/.test(pe))return bad("اكتب الفترة بالشكل 2026-11","bnk-pe");
+ if(du&&!isDate(du))return bad("اختر تاريخاً صحيحاً","bnk-du");if(MP&&MP.busy())return bad("انتظر تجهيز المرفقات","");
+ let why=clean(V$("bnk-why"),300);if(why.length<3)why=clean((sv||PC[FD.pc])+" · "+bl,300);
+ return Object.assign({t:"p",pc:FD.pc,bl,sn},sv?{sv}:{},na?{}:{amt},{cur:"SAR",why},pe&&!recOn()?{per:pe}:{},rf?{ref:rf}:{},du?{due:du}:{},g("bnk-ur").checked?{pri:1}:{})}
 function review(){
- const d=readForm();if(!d)return;FD.d=d;const n=MP?MP.imgs().length+MP.files().length:0;
- g("bnk-s1").hidden=true;const w=g("bnk-s2");w.hidden=false;w.innerHTML=`${slip(d,false,true)}${flH(Object.assign({ts:Date.now()},d),true)}<p class="bnk-hint"><span>المرفقات</span> <span data-notr>${n}</span></p><div class="bnk-note" style="margin:6px 0 0">راجع الآيبان والمبلغ. لا يمكن تعديل الطلب بعد الإرسال، بل سحبه قبل التعميد ورفع غيره.</div><div class="bnk-bar hrs-btns"><button type="button" class="bnk-b ok gw" data-bt="send">${I_SEND}<span>إرسال لمالك النظام</span></button><button type="button" class="bnk-b" data-bt="edit">تعديل</button></div>`;const m=g("btm");if(m)m.scrollTop=0}
+ const d0=FD.p?readFormP():readForm();if(!d0)return;const R=readRec(d0);if(!R)return;FD.d=R.d;FD.tp=R.tp;const n=MP?MP.imgs().length+MP.files().length:0,d=R.d||d0;
+ if(!R.d&&!R.tp){X.toast("لا شيء للحفظ","er");return}
+ g("bnk-s1").hidden=true;const w=g("bnk-s2");w.hidden=false;w.innerHTML=`${slip(d,false,true)}${R.tp?recSum(R.tp):""}${R.d?flH(Object.assign({ts:Date.now()},R.d),true):""}${R.d?`<p class="bnk-hint"><span>المرفقات</span> <span data-notr>${n}</span></p>`:""}<div class="bnk-note" style="margin:6px 0 0">${R.d?(isP(d)?"راجع الجهة والرقم والمبلغ. لا يمكن تعديل الطلب بعد الإرسال، بل سحبه قبل التعميد ورفع غيره.":"راجع الآيبان والمبلغ. لا يمكن تعديل الطلب بعد الإرسال، بل سحبه قبل التعميد ورفع غيره."):"لن يُرسَل طلب الآن. يرفعه النظام تلقائياً في موعده، ويمكنك إيقافه أو تعديل مبلغه ومواعيده من «الدفعات المتكررة»."}</div><div class="bnk-bar hrs-btns"><button type="button" class="bnk-b ok gw" data-bt="send">${R.d?I_SEND:I_REP}<span>${R.d?"إرسال لمالك النظام":"حفظ الدفعة المتكررة"}</span></button><button type="button" class="bnk-b" data-bt="edit">تعديل</button></div>`;const m=g("btm");if(m)m.scrollTop=0}
 async function send(t){
- if(!FD||!FD.d)return;const D=new Date(),z=n=>(n<10?"0":"")+n,now=Date.now(),me=who();
- const no="BT-"+String(D.getFullYear()).slice(2)+z(D.getMonth()+1)+z(D.getDate())+"-"+z(D.getHours())+z(D.getMinutes())+z(D.getSeconds());
- const d=Object.assign({no},FD.d,{by:me,ts:now,upd:now,st:"wait",h:[Object.assign({s:"new"},me,{at:now})]});
- // نفس المستند لو أُعيدت المحاولة بعد انقطاع: لا يتكرر الطلب
- if(!FD.ref)FD.ref=doc(collection(X.db,"btr"));const ref=FD.ref,ex=MP?MP.imgs().concat(MP.files()):[];let bad=0;
- if(await run(t,async()=>{if(!FD.saved){if(!DM.has(ref.id))await withTimeout(setDoc(ref,d),20000);FD.saved=true}if(ex.length)bad=await saveExtras(X.db,"btr",ref.id,ex,2)},"")){closeM();UI.tab="wait";X.toast(bad?"أُرسل الطلب، وتعذّر رفع بعض المرفقات":co()?"✅ سُجّل الطلب بانتظار تعميدك":"✅ وصل الطلب لمالك النظام",bad?"er":"");pg(ref.id);paint()}
+ if(!FD||!FD.d&&!FD.tp)return;const D=new Date(),z=n=>(n<10?"0":"")+n,now=Date.now(),me=who();
+ const no=(FD.d&&isP(FD.d)?"PY-":"BT-")+String(D.getFullYear()).slice(2)+z(D.getMonth()+1)+z(D.getDate())+"-"+z(D.getHours())+z(D.getMinutes())+z(D.getSeconds());
+ const d=FD.d?Object.assign({no},FD.d,{by:me,ts:now,upd:now,st:"wait",h:[Object.assign({s:"new"},me,{at:now})]}):null;
+ // نفس المستند لو أُعيدت المحاولة بعد انقطاع: لا يتكرر الطلب ولا الدفعة المتكررة
+ if(d&&!FD.ref)FD.ref=doc(collection(X.db,"btr"));if(FD.tp&&!FD.tref)FD.tref=doc(collection(X.db,"btp"));
+ const ref=FD.ref,tref=FD.tref,tp=FD.tp?Object.assign({},FD.tp,{by:me,ts:now,upd:now}):null,ex=d&&MP?MP.imgs().concat(MP.files()):[];let bad=0;
+ if(await run(t,async()=>{if(d&&!FD.saved){if(!DM.has(ref.id))await withTimeout(setDoc(ref,d),20000);FD.saved=true}if(tp&&!FD.tsaved){if(!TP.has(tref.id))await withTimeout(setDoc(tref,tp),20000);FD.tsaved=true}if(ex.length)bad=await saveExtras(X.db,"btr",ref.id,ex,2)},"")){
+  closeM();UI.tab="wait";if(!d)UI.rec=true;
+  X.toast(bad?"أُرسل الطلب، وتعذّر رفع بعض المرفقات":!d?"✅ حُفظت الدفعة المتكررة، ويُرفع طلبها تلقائياً في موعده":(co()?"✅ سُجّل الطلب بانتظار تعميدك":"✅ وصل الطلب لمالك النظام")+(tp?"، وحُفظت الدفعة المتكررة":""),bad?"er":"");if(d)pg(ref.id);paint()}
 }
 // ---------- طباعة وإكسل ----------
 const TD="border:1px solid #9aa5a4;padding:2.4mm 3mm",TR=(t,v)=>v?`<tr><td style="${TD};width:32%;color:#444">${t}</td><td style="${TD}"><b>${v}</b></td></tr>`:"";
 function printSlip(d){
  const ok=lastStep(d,"ok"),pd=lastStep(d,"paid"),ap=ok||pd,sg=(t,n,at)=>`<td style="${TD};height:30mm;vertical-align:top;text-align:center"><span style="color:#444">${t}</span><br><b data-notr>${E(n||"")}</b>${at?`<br><small dir="ltr" data-notr>${E(dtm(at))}</small>`:""}</td>`;
- printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>أمر تحويل بنكي</h2><div dir="ltr">${E(d.no)}</div></div><div style="border:2px solid #0f3f43;border-radius:3mm;padding:4mm 5mm;margin-bottom:4mm;display:flex;justify-content:space-between;align-items:center;gap:6mm"><div><div style="color:#444">المبلغ</div><div style="font-size:20pt;font-weight:800" dir="ltr" data-notr>${money(d.amt)} ${E(d.cur)}</div><div data-notr>${E(tafqeet(d.amt,d.cur))}</div></div><div style="border:2px solid #0f3f43;border-radius:2mm;padding:2mm 5mm;font-weight:800;font-size:14pt">${stT(d)}</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5pt;margin-bottom:5mm">${TR("المستفيد",NT(d.bn))}${TR(d.iban?"الآيبان":"رقم الحساب",LT(d.iban?ibanF(d.iban):d.acc))}${TR("البنك",NT(d.bk+(d.cty?" · "+d.cty:"")))}${TR("سويفت",d.sw?LT(d.sw):"")}${TR("الغرض من التحويل",NT(d.why))}${TR("نوع الجهة",KIND[d.k]||"")}${TR("رقم الفاتورة أو المرجع",d.ref?NT(d.ref):"")}${TR("مطلوب قبل",d.due?LT(dmy(d.due)):"")}${TR("وقت الطلب",LT(dtm(d.ts)))}${d.pd?TR("تاريخ التحويل",LT(dmy(d.pd.dt)))+TR("مرجع البنك",d.pd.ref?LT(d.pd.ref):""):""}${d.st==="no"?TR("سبب الرفض",NT((lastStep(d,"no")||{}).nt||"")):""}</table><table style="width:100%;border-collapse:collapse;font-size:10.5pt;table-layout:fixed"><tr>${sg("مقدّم الطلب",d.by&&d.by.n,d.ts)}${sg("التعميد",ap&&(d.st==="ok"||d.st==="paid")?ap.n:"",ap&&(d.st==="ok"||d.st==="paid")?ap.at:0)}${sg("التحويل",d.st==="paid"&&pd?pd.n:"",d.st==="paid"&&pd?pd.at:0)}</tr></table></div>`)}
-const curL=()=>order(inTab(UI.tab).filter(hit),UI.tab),tabN=()=>UI.tab==="no"?"مرفوض ومسحوب":UI.tab==="ok"?"معمّد لم يُحوَّل":ST[UI.tab];
+ printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>${isP(d)?"أمر سداد":"أمر تحويل بنكي"}</h2><div dir="ltr">${E(d.no)}</div></div><div style="border:2px solid #0f3f43;border-radius:3mm;padding:4mm 5mm;margin-bottom:4mm;display:flex;justify-content:space-between;align-items:center;gap:6mm"><div><div style="color:#444">المبلغ</div><div style="font-size:20pt;font-weight:800" dir="ltr" data-notr>${money(d.amt)} ${E(d.cur)}</div><div data-notr>${E(tafqeet(d.amt,d.cur))}</div></div><div style="border:2px solid #0f3f43;border-radius:2mm;padding:2mm 5mm;font-weight:800;font-size:14pt">${stT(d)}</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5pt;margin-bottom:5mm">${isP(d)?TR("الجهة",NT(d.bl))+TR("نوع السداد",PC[d.pc]||"")+TR("الخدمة",d.sv?NT(d.sv):"")+TR(PSN[d.pc]||"",LT(snN(d.sn)))+TR("عن فترة",d.per?LT(d.per.slice(5)+"/"+d.per.slice(0,4)):"")+TR("الغرض أو الملاحظة",NT(d.why))
+  :TR("المستفيد",NT(d.bn))+TR(d.iban?"الآيبان":"رقم الحساب",LT(d.iban?ibanF(d.iban):d.acc))+TR("البنك",NT(d.bk+(d.cty?" · "+d.cty:"")))+TR("سويفت",d.sw?LT(d.sw):"")+TR("الغرض من التحويل",NT(d.why))+TR("نوع الجهة",KIND[d.k]||"")}${d.rp?TR("دفعة متكررة",NT(tpName(d)||"—")):""}${TR("رقم الفاتورة أو المرجع",d.ref?NT(d.ref):"")}${TR("مطلوب قبل",d.due?LT(dmy(d.due)):"")}${TR("وقت الطلب",LT(dtm(d.ts)))}${d.pd?TR(isP(d)?"تاريخ السداد":"تاريخ التحويل",LT(dmy(d.pd.dt)))+TR(isP(d)?"مرجع السداد":"مرجع البنك",d.pd.ref?LT(d.pd.ref):""):""}${d.st==="no"?TR("سبب الرفض",NT((lastStep(d,"no")||{}).nt||"")):""}</table><table style="width:100%;border-collapse:collapse;font-size:10.5pt;table-layout:fixed"><tr>${sg("مقدّم الطلب",d.by&&d.by.n,d.ts)}${sg("التعميد",ap&&(d.st==="ok"||d.st==="paid")?ap.n:"",ap&&(d.st==="ok"||d.st==="paid")?ap.at:0)}${sg(isP(d)?"السداد":"التحويل",d.st==="paid"&&pd?pd.n:"",d.st==="paid"&&pd?pd.at:0)}</tr></table></div>`)}
+const curL=()=>order(inTab(UI.tab).filter(hit),UI.tab),tabN=()=>UI.tab==="no"?"مرفوض ومسحوب":UI.tab==="ok"?(UI.ty==="t"?"معمّد لم يُحوَّل":UI.ty==="p"?"معمّد لم يُسدَّد":"معمّد لم يُنفَّذ"):UI.tab==="paid"?(UI.ty==="t"?"تم التحويل":UI.ty==="p"?"تم السداد":"تم التنفيذ"):ST[UI.tab];
+const lsT=()=>UI.ty==="p"?"كشف المدفوعات":UI.ty==="t"?"كشف التحويلات البنكية":"كشف التحويلات والمدفوعات";
 function printList(){const L=curL();if(!L.length){X.toast("لا طلبات في هذه القائمة","er");return}
  const th=t=>`<th style="${TD};background:#eef3f2;text-align:start">${t}</th>`,td=v=>`<td style="${TD}">${v}</td>`;
- printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>كشف التحويلات البنكية</h2><div>${tabN()} · <span dir="ltr">${E(dmy(today()))}</span></div></div><table style="width:100%;border-collapse:collapse;font-size:9.5pt"><thead><tr>${["الرقم","المستفيد","البنك","الحساب","المبلغ","الغرض من التحويل","مقدّم الطلب"].map(th).join("")}</tr></thead><tbody>${L.map(d=>`<tr>${td(LT(d.no))}${td(NT(d.bn))}${td(NT(d.bk))}${td(LT(d.iban?ibanF(d.iban):d.acc))}${td(LT(money(d.amt)+" "+d.cur))}${td(NT(d.why))}${td(NT(d.by&&d.by.n||""))}</tr>`).join("")}</tbody></table><p style="margin-top:4mm;font-weight:800">الإجمالي: ${sums(L).map(s=>LT(money(s[1])+" "+s[0])).join(" · ")}</p></div>`)}
+ printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>${lsT()}</h2><div>${tabN()} · <span dir="ltr">${E(dmy(today()))}</span></div></div><table style="width:100%;border-collapse:collapse;font-size:9.5pt"><thead><tr>${["الرقم","المستفيد أو الجهة","البنك أو نوع السداد","الحساب أو الرقم","المبلغ","الغرض","مقدّم الطلب"].map(th).join("")}</tr></thead><tbody>${L.map(d=>`<tr>${td(LT(d.no))}${td(NT(toOf(d)))}${td(isP(d)?PC[d.pc]||"":NT(d.bk))}${td(LT(isP(d)?snN(d.sn):d.iban?ibanF(d.iban):d.acc))}${td(LT(money(d.amt)+" "+d.cur))}${td(NT(d.why))}${td(NT(d.by&&d.by.n||""))}</tr>`).join("")}</tbody></table><p style="margin-top:4mm;font-weight:800">الإجمالي: ${sums(L).map(s=>LT(money(s[1])+" "+s[0])).join(" · ")}</p></div>`)}
 function csv(){const L=curL();if(!L.length){X.toast("لا طلبات في هذه القائمة","er");return}
  const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'},sn=(d,k)=>{const s=lastStep(d,k);return s?dtm(s.at):""};
- const R=[["الرقم","الحالة","المستفيد","نوع الجهة","البنك","الآيبان أو الحساب","سويفت","الدولة","المبلغ","العملة","الغرض","المرجع","مطلوب قبل","مقدّم الطلب","وقت الطلب","وقت التعميد","تاريخ التحويل","مرجع البنك","سبب الرفض"]].concat(L.map(d=>[d.no,stT(d),d.bn,KIND[d.k],d.bk,d.iban?ibanF(d.iban):d.acc+" ",d.sw||"",d.cty||"",d.amt,d.cur,d.why,d.ref||"",d.due?dmy(d.due):"",d.by&&d.by.n||"",dtm(d.ts),sn(d,"ok"),d.pd?dmy(d.pd.dt):"",d.pd&&d.pd.ref||"",d.st==="no"?(lastStep(d,"no")||{}).nt||"":""]));
- const u=URL.createObjectURL(new Blob(["﻿"+R.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="tasooma-transfers-"+UI.tab+"-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-async function copy(v){try{await navigator.clipboard.writeText(v);X.toast("✅ نُسخ رقم الحساب")}catch(e){const t=document.createElement("textarea");t.value=v;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();let k=false;try{k=document.execCommand("copy")}catch(x){}t.remove();X.toast(k?"✅ نُسخ رقم الحساب":"تعذّر النسخ، انسخه يدوياً",k?"":"er")}}
+ const R=[["الرقم","النوع","الحالة","المستفيد أو الجهة","نوع الجهة أو السداد","البنك","الآيبان أو الحساب أو الرقم","سويفت","الدولة","الخدمة","عن فترة","المبلغ","العملة","الغرض","المرجع","مطلوب قبل","مقدّم الطلب","وقت الطلب","وقت التعميد","تاريخ التنفيذ","مرجع البنك أو السداد","سبب الرفض","دفعة متكررة"]].concat(L.map(d=>[d.no,isP(d)?"سداد":"تحويل",stT(d),toOf(d),isP(d)?PC[d.pc]||"":KIND[d.k],d.bk||"",(isP(d)?snN(d.sn):d.iban?ibanF(d.iban):d.acc)+" ",d.sw||"",d.cty||"",d.sv||"",d.per||"",d.amt,d.cur,d.why,d.ref||"",d.due?dmy(d.due):"",d.by&&d.by.n||"",dtm(d.ts),sn(d,"ok"),d.pd?dmy(d.pd.dt):"",d.pd&&d.pd.ref||"",d.st==="no"?(lastStep(d,"no")||{}).nt||"":"",d.rp?tpName(d)||"✓":""]));
+ const u=URL.createObjectURL(new Blob(["﻿"+R.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="tasooma-"+(UI.ty==="p"?"payments":UI.ty==="t"?"transfers":"transfers-payments")+"-"+UI.tab+"-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function copy(v){try{await navigator.clipboard.writeText(v);X.toast("✅ نُسخ الرقم")}catch(e){const t=document.createElement("textarea");t.value=v;t.style.cssText="position:fixed;opacity:0";document.body.appendChild(t);t.select();let k=false;try{k=document.execCommand("copy")}catch(x){}t.remove();X.toast(k?"✅ نُسخ الرقم":"تعذّر النسخ، انسخه يدوياً",k?"":"er")}}
 // ---------- الأحداث ----------
 async function onClick(e){
  const t=e.target.closest&&e.target.closest("[data-bt]");if(!t||!X)return;const a=t.dataset.bt,id=t.dataset.i,d=DET?DM.get(DET):null;
- if(a==="mx"){if((DIRTY||FD&&FD.d)&&e.isTrusted!==false&&!confirm("إغلاق؟ لن يُحفظ ما كتبته."))return;closeM();return}
+ if(a==="mx"){if((DIRTY||FD&&(FD.d||FD.tp))&&e.isTrusted!==false&&!confirm("إغلاق؟ لن يُحفظ ما كتبته."))return;closeM();return}
  if(a==="tab"){UI.tab=t.dataset.v;UI.n=40;paint();return}
  if(a==="more"){UI.n+=60;paint();return}
  if(a==="open"&&DM.has(id)){openDet(id);return}
  if(a==="new"&&btOn()){form();return}
- if(a==="again"&&d){form(d);return}
+ if(a==="newp"&&btOn()){formP();return}
+ if(a==="newr"&&btOn()){if(t.dataset.v==="p")formP(null,{rec:1});else form(null,{rec:1});return}
+ if(a==="again"&&d){(isP(d)?formP:form)(d);return}
+ if(a==="mkrec"&&d&&btOn()){const s=Object.assign({},d);delete s.due;delete s.per;(isP(d)?formP:form)(s,{rec:1});return}
+ if(a==="rec"){UI.rec=true;paint();return}
+ if(a==="recx"){UI.rec=false;paint();return}
+ if(a==="tn"&&TP.has(id)){fromTpl(id);return}
+ if(a==="te"&&TP.has(id)){tplEdit(id);return}
+ if(a==="pkp"&&FD&&FD.p&&DM.has(id)){const s=DM.get(id);FD.pc=s.pc;DIRTY=true;const r=document.querySelector(`#btm input[name="bnk-pc"][value="${s.pc}"]`);if(r)r.checked=true;const S=(k,v)=>{const f=g(k);if(f)f.value=v||""};S("bnk-bl",s.bl);S("bnk-sv",s.sv);S("bnk-sn",s.sn);pcSync();const f=g("bnk-am");if(f)f.focus();return}
  if(a==="pick"&&FD&&DM.has(id)){const s=DM.get(id);FD.z=s.z;FD.bkA=false;DIRTY=true;const r=document.querySelector(`#btm input[name="bnk-z"][value="${s.z==="i"?"i":"l"}"]`);if(r)r.checked=true;const S=(k,v)=>{const f=g(k);if(f)f.value=v||""};S("bnk-bn",s.bn);S("bnk-ib",s.iban?ibanF(s.iban):s.acc);S("bnk-bk",s.bk);S("bnk-k",s.k);S("bnk-sw",s.sw);S("bnk-ct",s.cty);S("bnk-cu",s.cur);zSync();words();const f=g("bnk-am");if(f)f.focus();return}
  if(a==="rev"&&FD){review();return}
- if(a==="edit"&&FD){if(FD.saved)return;FD.d=null;g("bnk-s2").hidden=true;g("bnk-s1").hidden=false;return}
+ if(a==="edit"&&FD){if(FD.saved||FD.tsaved)return;FD.d=null;FD.tp=null;g("bnk-s2").hidden=true;g("bnk-s1").hidden=false;return}
  if(a==="csv"){csv();return}
  if(a==="plist"){printList();return}
  if(a==="print"&&d){printSlip(d);return}
@@ -310,6 +453,13 @@ async function onClick(e){
  if(BUSY)return;
  if(a==="go"&&d){act(t.dataset.v,t);return}
  if(a==="send"&&FD){send(t);return}
+ if(a==="tsv"&&FD&&FD.te){saveTpl(t);return}
+ if(a==="tg"&&TP.has(id)){const p=TP.get(id);if(!(co()||p.by&&p.by.e===X.me.e))return;const pt={on:!p.on,upd:Date.now()};
+  // التشغيل بعد إيقاف طويل: الموعد القادم لا يكون في الماضي (لا تُرفع دورات فاتت)
+  if(!p.on&&p.nx<today()){let n=p.nx,k=0;while(n<today()&&k++<600)n=addM(n,p.fq,p.dy);pt.nx=n}
+  if(await run(t,()=>withTimeout(updateDoc(doc(X.db,"btp",id),pt),15000),p.on?"⏸ أُوقفت الدفعة المتكررة":"▶ عادت الدفعة المتكررة للعمل")){TP.set(id,Object.assign({},p,pt));paint()}return}
+ if(a==="td"&&TP.has(id)){const p=TP.get(id);if(!(co()||p.by&&p.by.e===X.me.e))return;if(!confirm("حذف هذه الدفعة المتكررة؟ لن تُرفع منها طلبات جديدة، والطلبات السابقة تبقى كما هي."))return;
+  if(await run(t,()=>withTimeout(deleteDoc(doc(X.db,"btp",id)),15000),"حُذفت الدفعة المتكررة")){TP.delete(id);paint()}return}
  if(a==="del"&&d&&co()){if(!confirm("حذف هذا الطلب نهائياً مع مرفقاته؟"))return;if(await run(t,async()=>{await dropExtras(X.db,"btr",d.id);await dropExtras(X.db,"btx",d.id);await withTimeout(deleteDoc(doc(X.db,"btr",d.id)),15000)},"حُذف الطلب"))closeM();return}
  if(a==="lv"&&co()&&ACC){const em=t.dataset.e,v=t.dataset.v,o=ACC.get(em);if((o?o.lv:"")===v)return;const n=(PPL.find(p=>p.e===em)||{}).n||"";
   if(v==="all"&&!confirm("سيرى كل الطلبات والآيبانات والمبالغ. متابعة؟"))return;
@@ -317,9 +467,10 @@ async function onClick(e){
 }
 function onChange(e){const t=e.target;if(!X||!t)return;
  if(t.id==="bnk-by"){UI.by=t.value;paint();return}
- if(t.closest&&t.closest("#btm")){DIRTY=true;if(t.name==="bnk-z"&&FD){FD.z=t.value;zSync()}if(t.id==="bnk-cu")words()}}
+ if(t.id==="bnk-ty"){UI.ty=t.value;UI.n=40;paint();return}
+ if(t.closest&&t.closest("#btm")){DIRTY=true;if(t.name==="bnk-z"&&FD){FD.z=t.value;zSync()}if(t.name==="bnk-pc"&&FD&&FD.p){FD.pc=t.value;pcSync()}if(t.id==="bnk-cu")words();if(/^bnk-(rp|va|n1|ld|fq|en)$/.test(t.id))recSync()}}
 let TM=0;
 function onInput(e){const t=e.target;if(!X||!t)return;
- if(t.closest&&t.closest("#btm")){DIRTY=true;if(t.id==="bnk-ib")ibSync(true);else if(t.id==="bnk-am")words();else if(t.id==="bnk-bk"&&FD)FD.bkA=!t.value;return}
+ if(t.closest&&t.closest("#btm")){DIRTY=true;if(t.id==="bnk-ib")ibSync(true);else if(t.id==="bnk-am")words();else if(t.id==="bnk-sn")snSync();else if(t.id==="bnk-bl")svSync();else if(t.id==="bnk-n1"||t.id==="bnk-en")recHint();else if(t.id==="bnk-bk"&&FD)FD.bkA=!t.value;return}
  if(t.id==="bnk-q"||t.id==="bnk-aq"){if(t.id==="bnk-q")UI.q=t.value;else AQ=t.value;clearTimeout(TM);TM=setTimeout(()=>{const id=t.id,p=t.selectionStart;paint();setTimeout(()=>{const n=g(id);if(n&&document.activeElement!==n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},40)},250)}
 }

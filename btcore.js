@@ -1,5 +1,5 @@
 // 🏦 (v343) منطق التحويلات البنكية بلا واجهة (يختبره dev-tools/pg/test-btcore.mjs)
-import {N,nrm} from "./hrcore.js";
+import {N,nrm,isDate,addD} from "./hrcore.js";
 export const ST={wait:"بانتظار التعميد",ok:"معمّد",paid:"تم التحويل",no:"مرفوض",x:"مسحوب"};
 export const KIND={sup:"مورد",srv:"خدمات",rent:"إيجار",gov:"جهة حكومية",emp:"موظف",oth:"أخرى"};
 // العملة: [المفرد، المثنى، الجمع، المنصوب، مؤنث؟، أجزاؤها بنفس الترتيب]
@@ -64,4 +64,44 @@ export const STEP={new:"رفع الطلب",ok:"عمّد الطلب",no:"رفض �
 export const undoTo=st=>st==="paid"?"ok":st==="ok"||st==="no"?"wait":"";
 // آخر خطوة سارية بهذا النوع (كل «un» يلغي ما قبله)
 export function lastStep(d,s){const o=[];(d.h||[]).forEach(x=>{if(x.s==="un")o.pop();else o.push(x)});for(let i=o.length-1;i>=0;i--)if(o[i].s===s)return o[i];return null}
+// ---------- 💳 (v369) المدفوعات: سداد الفواتير والمدفوعات الحكومية والضرائب والتأمينات ----------
+// نفس الطلب في btr بنفس المراحل، وفيه t:"p" و pc نوع السداد، bl الجهة، sn رقم الاشتراك/الحساب/السداد، sv الخدمة، per الفترة (سنة-شهر)
+export const isP=d=>!!d&&d.t==="p";
+export const PC={bill:"سداد فاتورة",gov:"مدفوعات حكومية",tax:"الضرائب والتأمينات"};
+export const PCS={bill:"كهرباء، مياه، اتصالات، إنترنت",gov:"الجوازات، مكتب العمل، المرور، البلدية",tax:"الزكاة والضريبة، التأمينات الاجتماعية"};
+export const PSN={bill:"رقم الحساب أو الاشتراك",gov:"رقم الإقامة أو الهوية أو رقم السداد",tax:"رقم السداد أو الرقم المميز"};
+export const PBL={bill:["الشركة السعودية للكهرباء","شركة المياه الوطنية","stc","موبايلي","زين","سلام"],gov:["الجوازات","وزارة الموارد البشرية (مكتب العمل)","المرور","البلدية","وزارة التجارة","الغرفة التجارية","الأحوال المدنية"],tax:["هيئة الزكاة والضريبة والجمارك","المؤسسة العامة للتأمينات الاجتماعية"]};
+export const PSV={"الجوازات":["تجديد إقامة","تأشيرة خروج وعودة","تأشيرة خروج نهائي","نقل خدمات","إصدار إقامة"],"وزارة الموارد البشرية (مكتب العمل)":["رخصة عمل","المقابل المالي","تغيير مهنة"],"المرور":["مخالفات مرورية","تجديد رخصة سير","تجديد رخصة قيادة","نقل ملكية"],"البلدية":["رخصة محل","رخصة لوحة","غرامة"],"وزارة التجارة":["تجديد السجل التجاري","تسجيل علامة تجارية"],"الغرفة التجارية":["تجديد الاشتراك"],"الأحوال المدنية":["تجديد هوية"],"هيئة الزكاة والضريبة والجمارك":["ضريبة القيمة المضافة","الزكاة","ضريبة الاستقطاع","رسوم جمركية"],"المؤسسة العامة للتأمينات الاجتماعية":["الاشتراكات الشهرية","غرامة تأخير"]};
+export const snN=s=>digits(s).toUpperCase().replace(/[^0-9A-Z-]/g,"").slice(0,30);
+export const snOk=s=>/^[0-9A-Z-]{3,30}$/.test(snN(s))&&/[0-9]/.test(snN(s));
+// اسم الطرف الآخر في القوائم: المستفيد أو الجهة
+export const toOf=d=>isP(d)?d.bl:d.bn;
+// الحالة بحسب النوع: «تم السداد» للمدفوعات
+export const stOf=d=>isP(d)&&d.st==="paid"?"تم السداد":isP(d)&&d.st==="ok"?"معمّد لم يُسدَّد":ST[d.st]||"";
+const pkey=d=>nrm(d.bl)+"|"+snN(d.sn);
+// تنبيهات المراجعة للمدفوعات: نفس الرقم ونفس المبلغ خلال 30 يوماً، نفس الرقم عن نفس الفترة، وعدد مرات السداد السابقة
+export function flagsP(d,L){
+ const k=pkey(d),o=L.filter(x=>x.id!==d.id&&isP(x)&&pkey(x)===k),F=[],t=N(d.ts)||Date.now();
+ const dup=o.filter(x=>live(x)&&N(x.amt)===N(d.amt)&&Math.abs(N(x.ts)-t)<30*DAY);if(dup.length)F.push({k:"dup",lv:2,x:dup[0]});
+ const pr=d.per?o.filter(x=>live(x)&&x.per===d.per&&dup.indexOf(x)<0):[];if(pr.length)F.push({k:"per",lv:2,x:pr[0]});
+ const pd=o.filter(x=>x.st==="paid").length;F.push(pd?{k:"pknown",lv:0,n:pd}:{k:"pnew",lv:1});
+ return F}
+// الجهات السابقة (بلا تكرار، الأحدث أولاً) لتعبئة نموذج السداد
+export function billers(L){const m=new Map();L.filter(isP).sort((a,b)=>N(b.ts)-N(a.ts)).forEach(d=>{if(d.st==="no")return;const k=pkey(d);if(!m.has(k))m.set(k,d)});return [...m.values()]}
+// ---------- 🔁 (v369) الدفعات المتكررة btp/{id} ----------
+// {nm, محتوى الطلب نفسه (amt اختياري: بلا مبلغ = تذكير فقط), fq أشهر 1|3|6|12, dy يوم الشهر, nx الموعد القادم, ld يُرفع قبله بكم يوم, end?, on, by, ts, upd, cnt?, lst?}
+// السيرفر (push-server btRecur) يرفع الطلب يوم nx − ld بنفس الحساب، ثم ينقل nx للدورة التالية
+export const FQ={1:"شهرياً",3:"كل 3 أشهر",6:"كل 6 أشهر",12:"سنوياً"};
+export const LD=[0,1,3,5,7,10,15];
+const p2=n=>(n<10?"0":"")+n;
+// يضيف m شهراً ويثبّت اليوم dy (آخر الشهر لو أقصر: 31 ← 28 فبراير)
+export function addM(ds,m,dy){const y=+ds.slice(0,4),mo=+ds.slice(5,7)-1+(+m||0),Y=y+Math.floor(mo/12),M=(mo%12+12)%12,last=new Date(Date.UTC(Y,M+1,0)).getUTCDate();return Y+"-"+p2(M+1)+"-"+p2(Math.min(+dy||+ds.slice(8,10),last))}
+// أول موعد بعد اليوم t (يتخطّى الدورات الفائتة)
+export function nextAfter(nx,fq,dy,t){let n=nx,k=0;while(n<=t&&k++<600)n=addM(n,fq,dy);return n}
+// يوم رفع الطلب
+export const raiseOn=p=>addD(p.nx,-(+p.ld||0));
+export const tplDue=(p,t)=>p.on===true&&isDate(p.nx)&&raiseOn(p)<=t&&(!p.end||p.nx<=p.end);
+// الحقول التي تنتقل من القالب للطلب
+export const BODY=["t","pc","bl","sn","sv","k","z","bn","iban","acc","sw","bk","cty","amt","cur","why","ref"];
+export const bodyOf=d=>{const o={};BODY.forEach(k=>{if(d[k]!==undefined&&d[k]!=="")o[k]=d[k]});return o};
 export function urg(d,t){return d.st==="wait"||d.st==="ok"?(d.due&&d.due<t?"تجاوز موعده":d.pri===1?"عاجل":d.due===t?"مطلوب اليوم":""):""}

@@ -273,7 +273,7 @@ const mkRole=()=>ROLE.owner===true||ROLE.v===true||ROLE.p.gm===true||ROLE.p.mf==
 // 🔔 (v323) تنبيهات ذيب: من البيانات المحمّلة أصلاً، ولمن يفتح القسم فقط (لا للمشاهدة فقط). الترتيب = الأهم أولاً
 function orbAlerts(){
  const o=[],now=Date.now(),H=36e5,own=ROLE.owner===true,add=(k,t,x,n,s)=>{if(n>0&&okTab(t)&&!vwRO(t))o.push({k,t,x,n,s:s||""})};
- add("bt","bt","طلبات تحويل بنكي تنتظر تعميدك",btCount());add("btp","bt","تحويلات معمّدة لم تُحوَّل بعد",btPaid());// 🏦 (v343)
+ add("bt","bt","طلبات تحويل أو سداد تنتظر تعميدك",btCount());add("btp","bt","طلبات معمّدة لم تُنفَّذ بعد",btPaid());// 🏦 (v343)
  if(okTab("req")&&!first){
   add("new","req","طلبات جديدة تنتظر منذ أكثر من ساعتين",R.filter(r=>r.st==="new"&&!r.tr&&now-NUM(r.ts)>2*H).length,"new");
   add("rdy","fl","طلبات جاهزة بلا سائق منذ أكثر من ساعة",R.filter(r=>isPd(r)&&!(r.asg&&r.asg.drv)&&now-NUM(r.pdn)>H).length);
