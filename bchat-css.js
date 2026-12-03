@@ -205,6 +205,13 @@ html[dir="rtl"] #bcsend svg{animation:none}
 .bcr .av{width:50px;height:50px}
 .avw{position:relative;flex:none;display:inline-flex}.bcon{position:absolute;bottom:1px;right:1px;width:14px;height:14px;border-radius:50%;background:#25d366;border:2.5px solid var(--card,#fff);box-shadow:0 0 0 1px rgba(0,0,0,.06)}
 .bcpr{color:#1f9d55;font-weight:700}
+/* 💬 (v368) الحالة التي كتبها الشخص لنفسه: سطر تحت الاسم والظهور، يُقطع بـ… لو طويل (النص كاملاً عند الوقوف عليه) */
+.bch #bcst{display:block;max-width:100%;margin-top:1px;font-size:12px;line-height:1.35;color:#7a4c73;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
+.bch #bcst[hidden]{display:none}
+:where([data-theme=dark]) .bch #bcst{color:#d9b8d2}
+/* ✏️ (v368) «مسودة:» في القائمة */
+.bcr .nm small .bcdft{display:inline;font-size:inherit;color:#c2410c;font-weight:700;flex:none}
+:where([data-theme=dark]) .bcr .nm small .bcdft{color:#fb923c}
 .bcr .nm{flex:1;min-width:0}.bcr .nm b{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden}
 .bcr .nm b bdi{overflow:hidden;text-overflow:ellipsis}
 .bcr .nm b u{text-decoration:none;font-weight:600;font-size:11px;color:#7a4c73;background:#f4e9f0;border-radius:6px;padding:0 6px;flex:none}

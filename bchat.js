@@ -137,7 +137,7 @@ const GRP={w:[["","الكل"],["w","🏭 المستودع"],["m","🏛 الإد�
 const IMG_IC=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.1a6 6 0 0 1-8.5-8.4l9.2-9.2a4 4 0 0 1 5.7 5.6l-9.2 9.2a2 2 0 0 1-2.9-2.8l8.5-8.5"/></svg>`;
 // ---------- المحادثة نفسها (مشتركة بين اللوحة والفرع والسائق) ----------
 function convHtml(){
-  return `<div class="bch"><button class="bcback" data-bcback type="button" aria-label="رجوع">→</button><span id="bcav"></span><div><b id="bct"></b><small id="bcsub"></small></div><button id="bcsrb" data-bcsearch type="button" aria-label="بحث في المحادثة" title="بحث في المحادثة">${IM.search}</button><button id="bccall" data-bccall type="button" aria-label="مكالمة صوتية" title="مكالمة صوتية" hidden>📞</button>${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div>
+  return `<div class="bch"><button class="bcback" data-bcback type="button" aria-label="رجوع">→</button><span id="bcav"></span><div><b id="bct"></b><small id="bcsub"></small><small id="bcst" data-notr dir="auto" hidden></small></div><button id="bcsrb" data-bcsearch type="button" aria-label="بحث في المحادثة" title="بحث في المحادثة">${IM.search}</button><button id="bccall" data-bccall type="button" aria-label="مكالمة صوتية" title="مكالمة صوتية" hidden>📞</button>${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div>
   <div class="bcsb" id="bcsb" hidden><input id="bcsq" type="search" placeholder="ابحث في هذه المحادثة..." autocomplete="off" aria-label="بحث في المحادثة"><small id="bcsn"></small><button data-bcsnav="-1" type="button" aria-label="السابق">${IM.up}</button><button data-bcsnav="1" type="button" aria-label="التالي">${IM.dn}</button><button data-bcsx type="button" aria-label="إغلاق البحث">${IM.x}</button></div>
   <button class="bcpin" id="bcpin" data-bcpingo type="button" hidden></button>
   <div class="bcms" id="bcms"></div>
@@ -160,7 +160,8 @@ function buildRoot(){
 }
 function wire(el){
   // 🔗 (v356) الرابط لا يُفتح مباشرة أبداً (ولا بالزر الأوسط أو Ctrl): نافذة تأكيد فيها الموقع الحقيقي
-  el.addEventListener("auxclick",e=>{const a=e.target.closest&&e.target.closest("a.bclk");if(a){e.preventDefault();linkAsk(a.dataset.bclk)}});
+  // (v368) الزر الأوسط فقط: auxclick يأتي أيضاً مع الكليك اليمين (بعد قائمة الرسالة) فكانت نافذة الرابط تُفتح بدل القائمة عند الكليك اليمين على رابط
+  el.addEventListener("auxclick",e=>{if(e.button!==1)return;const a=e.target.closest&&e.target.closest("a.bclk");if(a){e.preventDefault();linkAsk(a.dataset.bclk)}});
   el.addEventListener("click",e=>{
     const t=e.target;
     {const a=t.closest("a.bclk");if(a){e.preventDefault();e.stopPropagation();return void linkAsk(a.dataset.bclk)}}
@@ -204,14 +205,13 @@ function wire(el){
     if(t.closest("[data-bcdown]")){const b=g("bcms");if(b)b.scrollTo({top:b.scrollHeight,behavior:"smooth"});return}
     if(t.closest("[data-bcmore]")){keepTop={h:g("bcms").scrollHeight,t:g("bcms").scrollTop};LIM+=PAGE;listen(GEN);return}
     if(t.closest("[data-bccall]")){if(CUR&&!isG(CUR)){const p=peerOf(CUR);dispatchEvent(new CustomEvent("tz-call-start",{detail:{to:p,name:pname(p,CUR)}}))}return}
-    if(t.closest("[data-bcback]")){if(ROOT)ROOT.classList.remove("open");setCode(null);paintList();return}
-    if(t.closest("[data-bcclose]"))return void closeBr();
+    if(t.closest("[data-bcback]")){if(ROOT)ROOT.classList.remove("open");setCode(null);paintList();return}    if(t.closest("[data-bcclose]"))return void closeBr();
     const f=t.closest("[data-bcf]");if(f){FILT=f.dataset.bcf;el.querySelectorAll("[data-bcf]").forEach(b=>b.classList.toggle("on",b.dataset.bcf===FILT));paintList();return}
     const r=t.closest("[data-bcc]");if(r){setCode(cidFor(r.dataset.bcc));if(ROOT)ROOT.classList.add("open");paintList();if(!isMob())setTimeout(()=>{const i=g("bcin");if(i)i.focus()},50)}
   });
   el.addEventListener("keydown",e=>{
     // الحاسوب: Enter يبعت و Shift+Enter سطر جديد. الجوال: Enter سطر جديد عادي
-    if(e.target.id==="bcin"&&e.key==="Enter"&&!e.shiftKey&&!isMob()){e.preventDefault();sendText()}
+    if(e.target.id==="bcin"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!isMob()){e.preventDefault();sendText()}
     // (v178) Esc يلغي الرد/التعديل أولاً (قبل قفل النافذة)، والسهم ↑ في خانة فاضية = تعديل آخر رسالة لي
     if(e.target.id==="bcsq"&&(e.key==="Enter"||e.key==="Escape")){e.preventDefault();e.stopPropagation();if(e.key==="Escape")searchOpen(false);else searchNav(e.shiftKey?1:-1);return}
     if(e.key==="Escape"&&EP){e.preventDefault();e.stopPropagation();emoOpen(null);return}
@@ -237,24 +237,25 @@ function grow(){const t=g("bcin");if(!t)return;
   const f=g("bcfoot"),h=!!t.value.trim()||!!EDT;if(f&&f.classList.contains("has")!==h)f.classList.toggle("has",h)}
 function paintDown(){const b=g("bcdown"),m=g("bcms");if(!b||!m)return;const far=!!CUR&&m.scrollHeight-m.scrollTop-m.clientHeight>=200;if(!far)NEWB=0;
   if(b.hidden===!far&&b.dataset.n===String(NEWB))return;b.hidden=!far;b.dataset.n=String(NEWB);b.innerHTML=IC.down+(NEWB?`<b>${NEWB}</b>`:"")}
+// ⚡ (v368) العنصر يُكتب فقط لو تغيّر: رأس المحادثة كان يُعاد بناؤه (والصورة تُحمَّل من جديد) مع كل حضور/غياب لأي شخص وكل تحديث في أي محادثة
+const setH=(el,h)=>{if(el&&el.__h!==h){el.innerHTML=h;el.__h=h}};
 function paintHead(){
-  if(!g("bct"))return;
-  const av=g("bcav");if(av)av.innerHTML="";
+  const ti=g("bct");if(!ti)return;
+  const av=g("bcav"),sb=g("bcsub"),sl=g("bcst");
   {const cb=g("bccall");if(cb)cb.hidden=!CUR||!window.__tzCall||isG(CUR)}
-  if(!CUR){g("bct").textContent="";g("bcsub").textContent="";paintPin();return}
-  const p=peerOf(CUR),k=pk(p),n=pname(p,CUR);
-  if(isG(CUR)){const G=SUMS[CUR]||{},ms=Array.isArray(G.ms)?G.ms:[];
-    g("bct").innerHTML=`<bdi>${E(n)}</bdi>`;
-    paintPin();const ty=typingTxt();g("bcsub").innerHTML=ty||`👥 ${ms.length} عضو · اضغط لعرض الأعضاء`;
-    if(av)av.innerHTML=avHtml(CUR,n," sm");return}
-  g("bct").innerHTML=`<bdi${p[0]==="b"?' dir="ltr"':""}>${E(n)}</bdi>${vb(p)}`;
-  const kind=p[0]==="d"?"سائق":p[0]==="b"?"فرع":p[0]==="p"?(bpRole(pv(p))||"فرع"):"";
-  // 🟢 متصل الآن / آخر ظهور (لو مفيش معلومة: "محادثة خاصة" زي الأول)
-  const pr=presTxt(p),on=pr&&presOf(p).on;
-  const ty=typingTxt();paintPin();
-  if(ty){g("bcsub").innerHTML=ty;if(av)av.innerHTML=avHtml(p,n," sm");return}
-  g("bcsub").innerHTML=`${k?E(k)+" · ":kind?E(kind)+" · ":""}${pr?`<span class="${on?"bcpr":""}">${on?"🟢 ":""}${E(pr)}</span>`:(stOf(p)?`<span data-notr>${E(stOf(p))}</span>`:`${IC.lock} محادثة خاصة بينكما فقط`)}`;
-  if(av)av.innerHTML=avHtml(p,n," sm");
+  paintPin();
+  let hT="",hS="",hA="",st="";
+  if(CUR){const p=peerOf(CUR),n=pname(p,CUR);hA=avHtml(p,n," sm");
+    if(isG(CUR)){const G=SUMS[CUR]||{},ms=Array.isArray(G.ms)?G.ms:[];hT=`<bdi>${E(n)}</bdi>`;hS=typingTxt()||`👥 ${ms.length} عضو · اضغط لعرض الأعضاء`}
+    else{const k=pk(p),kind=p[0]==="d"?"سائق":p[0]==="b"?"فرع":p[0]==="p"?(bpRole(pv(p))||"فرع"):"";
+      hT=`<bdi${p[0]==="b"?' dir="ltr"':""}>${E(n)}</bdi>${vb(p)}`;
+      // 🟢 متصل الآن / آخر ظهور (لو مفيش معلومة: "محادثة خاصة" زي الأول)
+      const pr=presTxt(p),on=pr&&presOf(p).on;
+      hS=typingTxt()||`${k?E(k)+" · ":kind?E(kind)+" · ":""}${pr?`<span class="${on?"bcpr":""}">${on?"🟢 ":""}${E(pr)}</span>`:`${IC.lock} محادثة خاصة بينكما فقط`}`;
+      // 💬 (v368، محمد: «تحت متصل تظهر الحالة اللي الشخص كاتبها لنفسه») سطر ثالث تحت الاسم والظهور: ava.st كما كتبها صاحبها (نص فقط، data-notr، ويُقطع بـ… لو طويل)
+      st=stOf(p)}}
+  setH(ti,hT);setH(sb,hS);if(av)setH(av,hA);
+  if(sl){if(sl.textContent!==st)sl.textContent=st;if(sl.title!==st)sl.title=st;if(sl.hidden!==!st)sl.hidden=!st}
 }
 function paintCtx(){const b=g("bcrq");if(!b)return;const c=CUR&&CTX[CUR];b.hidden=!c;if(c)b.innerHTML=`<span>📦 بخصوص طلب <bdi dir="ltr">${E(c.no)}</bdi></span><button data-bcrqx type="button" aria-label="أزل">✕</button>`}
 function paintPend(){const p=g("bcpend");if(p)p.innerHTML=PEND?`📦 بخصوص طلب <bdi dir="ltr">${E(PEND.no)}</bdi> — اختر من تريد محادثته`:"اختر من تريد محادثته · 🔒 كل محادثة خاصة"}
@@ -360,14 +361,16 @@ function paintMsgs(){
   let d="",prev=null,added=0;const NEWIDS=[];
   // ⚡ (v269) رسائلي التي لم تظهر من القاعدة بعد
   const myBy=isOld(CUR)?oldBy():X.me,myN=String(X.name()||"").trim().slice(0,60);
-  const PN=PQ.filter(p=>p.cid===CUR&&!MSGS.some(x=>x.id===p.id)).map(p=>({id:p.id,by:myBy,n:myN,ts:p.ts,...p.m,_p:p.st,_w:p.why||""})),ALL=PN.length?MSGS.concat(PN):MSGS;
+  // (v368) أُرسلت فعلاً لكنها أقدم من الرسائل المعروضة (وصلت بعدها 40 رسالة): لا تظهر في آخر المحادثة كأنها جديدة. والباقي بترتيب الوقت لا في الآخر دائماً
+  const PN=PQ.filter(p=>p.cid===CUR&&!MSGS.some(x=>x.id===p.id)&&!(p.st==="s"&&MSGS.length>=LIM&&N(p.ts)<N(MSGS[0].ts))).map(p=>({id:p.id,by:myBy,n:myN,ts:p.ts,...p.m,_p:p.st,_w:p.why||""})),ALL=PN.length?MSGS.concat(PN).sort((a,b)=>N(a.ts)-N(b.ts)):MSGS;
   const lastMe=[...ALL].reverse().find(m=>mine(CUR,m.by));
   const grp=isG(CUR),G=grp?SUMS[CUR]||{}:null,gms=grp&&Array.isArray(G.ms)?G.ms:[];
   // الجروب: كام عضو قرا الرسالة (من r في ملخّص الجروب)
   const readN=m=>gms.filter(p=>p!==m.by&&N((G.r||{})[gk(p)])>=N(m.ts)).length;
   if(!ALL.length)I.push({k:"empty",h:grp?`<div class="bcmt ok"><b>👥</b>لا توجد رسائل في المجموعة بعد.<br>اكتب أول رسالة، أو أرسل صورة 📷 أو رسالة صوتية 🎤.<br><small>🔒 لا يرى الرسائل إلا أعضاء الجروب (${gms.length})</small></div>`:`<div class="bcmt ok"><b>👋</b>لا توجد رسائل بعد.<br>اكتب لـ ${E(pname(peerOf(CUR),CUR))} أي شيء، أو اضغط 🎤 وسجّل رسالة صوتية.<br><small>🔒 الرسائل هنا لا يراها أحد غيركم</small></div>`});
   ALL.forEach(m=>{const dd=dayOf(m.ts);if(dd!==d){d=dd;prev=null;I.push({k:"d:"+m.id,h:`<div class="bcday">${E(dd)}</div>`})}
-    const me=mine(CUR,m.by),isNew=!firstPaint&&!SEENM.has(m.id);if(isNew){added++;SEENM.add(m.id);NEWIDS.push(m.id)}
+    // (v368) «رسائل أقدم» (keepTop): الرسائل القديمة لا تُحسب جديدة ولا تتحرك كلها مرة واحدة
+    const me=mine(CUR,m.by),isNew=!firstPaint&&!SEENM.has(m.id);if(isNew){SEENM.add(m.id);if(!keepTop){added++;NEWIDS.push(m.id)}}
     // رسايل ورا بعض من نفس الشخص خلال 5 دقايق = مجموعة واحدة (من غير اسم ولا ذيل)، زي تطبيقات التواصل
     const cont=!!prev&&prev.by===m.by&&String(prev.n||"")===String(m.n||"")&&N(m.ts)-N(prev.ts)<5*6e4&&!(m.rq&&m.rq.no);prev=m;
     // 🚫 (v178) رسالة حذفها صاحبها قبل أن تُقرأ
@@ -971,7 +974,9 @@ function paintList(){
     const seen=my&&x.s?(x.s._g?false:x.s._old?(T()==="b"?N(x.s.rw)>=N(l.ts):N(x.s.rb)>=N(l.ts)):N(x.s["r"+(1-x.s.ps.indexOf(X.me))])>=N(l.ts)):false;
     // الجروب: اسم اللي كتب قبل الرسالة
     const gw=x.s&&x.s._g&&l&&!my&&l.n?`<b class="gwho">${E(String(l.n).split(" ")[0])}:</b> `:"";
-    const pvw=l?`${my?tick(seen):""}${gw}${l.v?"🎤 ":""}<span data-notr>${E(l.v?String(l.t).replace(/^🎤\s*/,""):l.t)}</span>`:(stOf(x.p)?`<span data-notr>${E(stOf(x.p))}</span>`:`<span>${E("ابدأ محادثة")}</span>`);
+    // ✏️ (v368) مسودة لم تُرسل (بعد Esc أو فتح محادثة أخرى): تظهر مكان آخر رسالة مثل واتساب
+    const dr=x.cid!==CUR&&String(DRAFT[x.cid]||"").trim();
+    const pvw=dr?`<b class="bcdft">مسودة:</b> <span data-notr>${E(dr.slice(0,120))}</span>`:l?`${my?tick(seen):""}${gw}${l.v?"🎤 ":""}<span data-notr>${E(l.v?String(l.t).replace(/^🎤\s*/,""):l.t)}</span>`:(stOf(x.p)?`<span data-notr>${E(stOf(x.p))}</span>`:`<span>${E("ابدأ محادثة")}</span>`);
     return {k:"r:"+x.p,h:`<button class="bcr${x.cid===CUR?" on":""}${x.u?" nw":""}" data-bcc="${E(x.p)}" type="button"><span class="avw">${avHtml(x.p,x.n)}${x.p[0]!=="g"&&presOf(x.p)&&presOf(x.p).on?'<i class="bcon" title="متصل الآن"></i>':""}</span><span class="nm"><b><bdi${x.p[0]==="b"?' dir="ltr"':""}>${E(x.n)}</bdi>${vb(x.p)}${x.role?`<u>${E(x.role)}</u>`:""}</b><small>${pvw}</small></span><span class="mt"><small>${l?when(l.ts):""}</small>${x.u?`<i>${x.u}</i>`:""}</span></button>`}});
   if(!LI.length)LI.push({k:"none:"+(Q?1:0),h:`<div class="bcnone"><b>🔎</b>${Q?"لا توجد نتائج بهذا الاسم":"لا يوجد أحد هنا بعد"}</div>`});
   patch(box,LI,LC);
@@ -1008,7 +1013,7 @@ export function openBr(peer,rq){
   if(typeof peer==="string"&&peer.includes("@")&&!/^w-/.test(peer))peer="w-"+peer;
   let m=g("bcm");
   if(!m){m=document.createElement("div");m.id="bcm";m.innerHTML=`<div class="bcp"></div>`;document.body.appendChild(m);ROOT=buildRoot();m.firstChild.appendChild(ROOT);
-    m.addEventListener("click",e=>{if(e.target===m)closeBr()});addEventListener("keydown",e=>{if(e.key==="Escape"&&g("bcm")&&g("bcm").classList.contains("on")&&!REC)closeBr()})}
+    m.addEventListener("click",e=>{if(e.target===m)closeBr()})}// ⌨️ (v368) Esc صار في onEsc (مستمع واحد للصفحة؛ كان يُضاف مستمع جديد مع كل تسجيل دخول، ويقفل الدردشة كلها حتى لو صورة أو بطاقة مفتوحة فوقها)
   m.className="on";
   if(rq){PEND=rq;setCode(null);ROOT.classList.remove("open");if(TB()){FILT="w";ROOT.querySelectorAll("[data-bcf]").forEach(b=>b.classList.toggle("on",b.dataset.bcf===FILT))}}
   else if(peer&&typeof peer==="string"&&/^([bdpw]-.|g_.)/.test(peer)&&peer!==X.me){setCode(cidFor(peer));ROOT.classList.add("open")}
@@ -1076,6 +1081,40 @@ window.__tzBackBc=()=>{const m=g("bcm");if(!m||!m.classList.contains("on"))retur
   if(ROOT&&ROOT.classList.contains("open")&&l&&!l.getBoundingClientRect().width){ROOT.classList.remove("open");setCode(null);paintList();return true}
   closeBr();return true};
 function closeBr(){const m=g("bcm");if(m)m.className="";PEND=null;setCode(null);if(ROOT)ROOT.classList.remove("open");paintFab()}
+// ⌨️ (v368، محمد: «الإغلاق بـ Esc زي واتساب») كل ضغطة Esc تقفل خطوة واحدة بالترتيب:
+//   نافذة فوق الدردشة (تأكيد رابط، لصق، تحديد نص، تحويل، قائمة رسالة، صورة، مجموعة، بطاقة شخص) ← الإيموجي ← البحث في المحادثة
+//   ← إلغاء التعديل/الرد ← مسح بحث القائمة ← قفل المحادثة والرجوع للقائمة (المسودة تبقى في DRAFT وتظهر «مسودة:» في القائمة)
+//   ← لو مفيش محادثة مفتوحة: قفل الدردشة كلها (الفرع والسائق: النافذة، لوحة المستودع: الرجوع للقسم السابق X.leave).
+//   لا يعمل: والدردشة مش ظاهرة، أو نافذة غير الدردشة فوقها (مكالمة، «حسابي»…)، أو القائمة الجانبية مفتوحة، أو ضغطة مكررة (زر مضغوط)، أو حدث من سكريبت
+//   (زر الرجوع tzBack يرسل Escape مصطنعاً لنوافذ أخرى، فكان يقفل الدردشة معها). أثناء تسجيل رسالة صوتية لا يقفل شيئاً (الإلغاء بزر 🗑).
+const BCOV=["bcm","bciv","bcfw","bcamv","bcam","bcpf","bclkc","bcpst","bcsel","bcgm","bcgi"];
+const isBcEl=el=>!!el&&(BCOV.indexOf(el.id)>=0||!!(el.classList&&el.classList.contains("bcv")));
+function bcShown(){if(!X||!ROOT)return false;if(modal()){const m=g("bcm");return !!m&&m.classList.contains("on")}return ROOT.isConnected&&ROOT.getClientRects().length>0}
+function escStep(t){
+  if(linkClose()||pasteClose()||selClose())return true;
+  {const v=g("bcfw");if(v){v.remove();FWM=null;return true}}
+  if(MENU||g("bcam")){closeMenu();return true}
+  for(const id of ["bciv","bcgm","bcgi","bcpf"]){const v=g(id);if(v&&v.classList.contains("on")){v.className="";if(id==="bcgm")GF=null;return true}}
+  if(EP){emoOpen(null);return true}
+  if(SRCH.on){searchOpen(false);return true}
+  if(REC)return true;
+  if(CUR&&EDT&&EDT.cid===CUR){cancelEdit();return true}
+  if(CUR&&RPL[CUR]){delete RPL[CUR];paintBar();return true}
+  if(t&&t.id==="bcqs"&&t.value){t.value="";Q="";paintList();return true}
+  if(CUR){const p=peerOf(CUR);setCode(null);if(ROOT)ROOT.classList.remove("open");paintList();
+    // لوحة المفاتيح: التركيز على سطر نفس الشخص في القائمة (Enter يرجع للمحادثة، وEsc تاني يقفل الدردشة)
+    if(!touchUI())setTimeout(()=>{const r=ROOT&&ROOT.querySelector(`[data-bcc="${CSS.escape(p)}"]`);if(r)try{r.focus({preventScroll:true})}catch(x){}},0);
+    return true}
+  if(modal()){closeBr();const f=g("bcfab");if(f&&!touchUI())try{f.focus({preventScroll:true})}catch(x){}return true}
+  if(X.leave){X.leave();return true}
+  return false}
+function onEsc(e){
+  if(e.key!=="Escape"&&e.key!=="Esc")return;
+  if(!X||e.defaultPrevented||!e.isTrusted||e.isComposing||e.repeat||!bcShown())return;
+  const H=document.documentElement;if(["bnv-open","tzn-open","tzn-more"].some(c=>H.classList.contains(c))||g("tz-news"))return;
+  try{const L=window.tzBack&&window.tzBack.list?window.tzBack.list():[],top=L[L.length-1];if(top&&!isBcEl(top))return}catch(x){}
+  if(escStep(e.target)){e.preventDefault();e.stopPropagation()}}
+if(typeof document!=="undefined")document.addEventListener("keydown",onEsc);
 // ---------- التشغيل ----------
 // ctx = {db, party:"b-003"|"w-email"|"d-drv1", name:()=>اسم الكاتب, myLabel?:()=>اسمي في القايمة عند المجدداً, brn:code=>اسم الفرع,
 //        codes:[قائمة الفروع], canBr (المستودع: يقدر يكلّم الفروع؟), toast, beep, notify, ping:cid=>..., visible:()=>المحادثة قدامه؟,
@@ -1113,7 +1152,8 @@ export function initBChat(ctx){
   // أسماء وكنيات وصور اللي في المستودع، وأسماء السائقين
   const again=()=>{paintList();paintHead();if(CUR)paintMsgs();profPaint();try{dispatchEvent(new Event("tz-dir"))}catch(e){}};
   // الحضور: لو أي حد فتح أو قفل، نحدّث القايمة والعنوان بس (مش الرسايل)
-  if(X.app)initPres(X.app,X.me,()=>{paintList();paintHead();profPaint()});
+  // ⚡ (v368) تغييرات الحضور تأتي متلاحقة (كل دخول/خروج لأي شخص): رسمة واحدة لكل دفعة بدل رسمة لكل حدث
+  if(X.app){let pt=0;initPres(X.app,X.me,()=>{if(pt)return;pt=setTimeout(()=>{pt=0;if(!X)return;paintList();paintHead();profPaint()},150)})}
   // "آخر ظهور منذ X د" بيتغيّر مع الوقت
   PRT=setInterval(()=>{if(CUR)paintHead()},60000);
   UND=onSnapshot(collection(X.db,"whdir"),sn=>{DIR={};sn.docs.forEach(d=>{DIR[d.id]=d.data()});again()},()=>{});
@@ -1136,7 +1176,8 @@ export function stopBChat(){
   if(!X)return;stopRec(true);stopPlay();stopPres();clearInterval(PRT);[UNM,UNS,UNS2,UND,UNA,UNDD,UNG,UNBP].forEach(f=>f&&f());UNM=UNS=UNS2=UND=UNA=UNDD=UNG=UNBP=null;BP={};
   CUR=null;GEN++;MSGS=[];SUMS={};SO={};SN={};SG={};DIR={};DDIR={};AVA={};DRAFT={};CTX={};PEND=null;AUD.clear();
   closeMenu();MC.clear();LC.clear();SEENM=new Set();EDT=null;PQ=[];LERR=false;document.documentElement.classList.remove("bc-kb");Object.keys(RPL).forEach(k=>delete RPL[k]);
-  typingJoin(null);SRCH={on:false,q:"",hits:[],i:-1};{const v=g("bcfw");if(v)v.remove()}
+  typingJoin(null);SRCH={on:false,q:"",hits:[],i:-1};FILT="";Q="";// (v368) بعد الخروج والدخول بحساب آخر: لا تبقى نوافذ الدردشة السابقة ولا فلتر/بحث القائمة
+  ["bcfw","bciv","bcgm","bcgi","bclkc","bcpst","bcsel"].forEach(id=>{const v=g(id);if(v)v.remove()});GF=null;FWM=null;
   const m=g("bcm");if(m)m.remove();["bcfab","bcme"].forEach(id=>{const e=g(id);if(e)e.remove()});
   if(ROOT){ROOT.remove();ROOT=null}
   {const v0=g("bcpf");if(v0)v0.remove()}STA={};try{delete window.__tzVf;delete window.__tzVfN}catch(e){}

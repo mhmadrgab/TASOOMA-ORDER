@@ -294,6 +294,7 @@ add("hrpb","hre","فترات تجربة تنتهي خلال 14 يوماً أو �
 function orbOpenAt(a){if(!a||!okTab(a.t))return;if(a.t==="req"){fs=a.s||"all";fb="";fdf="";fdt=""}tab=a.t;draw();
  if(a.t==="req"&&a.s)setTimeout(()=>{const c=document.querySelector('main .chip[data-s="all"]'),hd=document.querySelector(".tzt,.hd");if(c)window.scrollTo(0,c.getBoundingClientRect().top+scrollY-(hd?hd.offsetHeight:0)-12)},350);else window.scrollTo(0,0)}
 const okTab=t=>{const x=TABS.find(a=>a[0]===t);return !!x&&x[3]()};
+let bcPrev="";// (v368) آخر قسم قبل الدردشة (Esc يرجع له)
 let R=[],P={},B={},unsubs=[],tab="req",fs="all",fb="",fdf="",fdt="",first=true,openSet=new Set(),authed=false,tt;
 const toast=m=>{const t=g("toast");t.textContent=m;t.className="on";clearTimeout(tt);tt=setTimeout(()=>t.className="",3500)};
 const beep=()=>{try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),v=c.createGain();o.connect(v);v.connect(c.destination);o.frequency.value=880;v.gain.setValueAtTime(.2,c.currentTime);v.gain.exponentialRampToValueAtTime(.001,c.currentTime+.6);o.start();o.stop(c.currentTime+.6)}catch(e){}};
@@ -482,7 +483,8 @@ function start(){
   if(ROLE.owner===true||ROLE.p.nc!==true)initCall({db,auth,party:"w-"+me,name:()=>ROLE.name||me.split("@")[0],toast});
   initNotes({acct:"w-"+me,anchor:()=>document.getElementById("tzt-me")});// 🔔 (v179) جرس سجل الإشعارات في الشريط العلوي
   initBChat({db,app,party:"w-"+me,canBr:adm||can("req")||can("gm")||vw||ROLE.cw===true,canGroup:adm,owner:ROLE.owner===true,codes:BR,name:()=>ROLE.name||"",myLabel:()=>ROLE.name||me.split("@")[0],brn:c=>BR.find(b=>code(b)===c)||c,toast,beep,notify,ping:c=>ping(auth,[],[c]),visible:()=>tab==="chat",
-   show:()=>{if(tab!=="chat"){tab="chat";draw()}},onBadge:()=>navSync()});
+   show:()=>{if(tab!=="chat"){tab="chat";draw()}},onBadge:()=>navSync(),
+   leave:()=>{const t=bcPrev&&bcPrev!=="chat"&&okTab(bcPrev)?bcPrev:landTab();if(tab==="chat"&&t!=="chat"){tab=t;draw()}}});// ⌨️ (v368) Esc بلا محادثة مفتوحة: الرجوع للقسم السابق
   // فتح من الإشعار: admin.html?chat=003 (فرع) أو ?chat=d-drv1 / w-إيميل
   const qc=(q=>/^g_/.test(q)?q:q.toLowerCase())(String(new URLSearchParams(location.search).get("chat")||""));
   if(qc&&(/^\d{3}$/.test(qc)||/^([bdw]-.|g_.)/.test(qc))){tab="chat";setTimeout(()=>/^\d{3}$/.test(qc)?openWh(qc):openPeer(qc),0);try{history.replaceState(null,"",location.pathname)}catch(e){}}
@@ -617,6 +619,7 @@ function drawNow(){
  document.body.classList.toggle("ro",vwRO(tab));// 👁 (v222) مشاهدة فقط في الأقسام التي ليس للمتابع صلاحيتها
  const keep=window.scrollY,ui=snapUi();
  fixSub();shell();navSync();topSync();
+ if(tab!=="chat")bcPrev=tab;
  if(HT.getAttribute("data-tab")!==tab){HT.setAttribute("data-tab",tab);try{sessionStorage.setItem("tz_tab",tab)}catch(x){}}
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
  const stkOn=(tab==="stk"&&g("stkhost")&&g("stkhost").firstElementChild&&g("stkhost").firstElementChild.id==="stk")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك

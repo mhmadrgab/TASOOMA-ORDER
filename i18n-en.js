@@ -8581,4 +8581,6 @@ export default {
 "= تلقائي (حسب صلاحياته ومنصبه:":"= Auto (by permissions and position:",
 "اكتب الرقم:":"Type the number:",
 "اكتب رقماً من 1 إلى 4":"Type a number from 1 to 4",
+/* (v368) الدردشة: المسودة */
+"مسودة:":"Draft:",
 };
