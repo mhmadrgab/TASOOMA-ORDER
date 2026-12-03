@@ -8482,4 +8482,10 @@ export default {
 "المعرّف":"ID",
 "[مرفق: في ملف الاسترجاع]":"[Attachment: in the restore file]",
 "الصور والملفات المرفقة في ملف الاسترجاع (JSON) وليست في الخلايا. الاسترجاع من ملف JSON فقط.":"Images and attached files are in the restore file (JSON), not in the cells. Restore from the JSON file only.",
+"قسمه في الدردشة":"Chat section",
+"(تلقائي)":"(auto)",
+"قسم الدردشة لـ":"Chat section for",
+"= تلقائي (حسب صلاحياته ومنصبه:":"= Auto (by permissions and position:",
+"اكتب الرقم:":"Type the number:",
+"اكتب رقماً من 1 إلى 4":"Type a number from 1 to 4",
 };

@@ -31,6 +31,7 @@ const ROLE_O={v:0,admin:1,gm:1,owner:2,req:3};// ترتيب القايمة (مش
 const MGMT=["admin","gm","v"];
 const whH=s=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
 const WHF=["1qlriyup2my"];// أحمد سعيد (المحاسب)
+try{window.__tzWhF=e=>WHF.indexOf(whH(String(e||"").toLowerCase()))>=0}catch(e){}// (v366) لزر «قسم الدردشة» في الموظفين: المستودع ثابت
 const WHC={};
 const isWhE=e=>{e=String(e||"").toLowerCase();const d=DIR[e];if(d&&d.r==="owner")return true;if(WHC[e]==null)WHC[e]=WHF.indexOf(whH(e))>=0;return WHC[e]};
 // عند الفرع: يظهر المستودع + الإدارة + من علّم المالك عليه «مراسلة الفروع» (w) — كما كان، الأقسام فقط تغيّرت

@@ -56,7 +56,11 @@ let X=null,S=[],SL=false,WD=null,PW=()=>({}),un=[],f={e:"",n:"",p:"",r:"acc",t:"
 // 🗂 (v365) قسم الشخص في الدردشة: hr الموارد البشرية، mk التسويق، وإلا لا شيء (الإدارة). المدير ومالك النظام والمتابع دائماً في الإدارة.
 //   بالصلاحية (hr/hv، gm/mk) أو بالمنصب/الكنية (نفس كلمات T_KW: «موارد بشرية»، «معقب تأشيرات»، «مصمم»، «مصوّر»...)
 const DEPT_HR=/موارد|بشري|تاشير|جوازات|معقب/,DEPT_MK=/تسويق|مصمم|تصوير|مصور|محتوي|سوشيال|مؤثر/;
-function deptOf(s){if(!s||s.admin===true||s.v===true)return "";const p=s.p||{};if(p.hr===true||p.hv===true)return "hr";if(p.gm===true||p.mk===true)return "mk";
+// 🗂 (v366، محمد: «إيهاب وأحمد حسني خليهم في الإدارة») قسم الدردشة يختاره المالك لكل موظف: staff.cd = m الإدارة | hr | mk، وبدونه يُحسب تلقائياً
+const CDN={m:"الإدارة",hr:"الموارد البشرية",mk:"التسويق"};
+const isWhF=e=>{try{return typeof window!=="undefined"&&typeof window.__tzWhF==="function"&&window.__tzWhF(e)}catch(x){return false}};// المستودع ثابت في bchat.js (بصمة البريد)
+function deptOf(s){if(!s)return "";if(s.cd==="m")return "";if(s.cd==="hr"||s.cd==="mk")return s.cd;return deptAuto(s)}
+function deptAuto(s){if(!s||s.admin===true||s.v===true)return "";const p=s.p||{};if(p.hr===true||p.hv===true)return "hr";if(p.gm===true||p.mk===true)return "mk";
  const x=tN(String(s.t||"")+" "+String(s.k||""));return DEPT_HR.test(x)?"hr":DEPT_MK.test(x)?"mk":""}
 export function syncDir(){
  if(!X||!X.owner||!SL||!WD||!X.me||(X.root&&!meReady()))return;
@@ -84,7 +88,7 @@ export function view(){// (خانات الصلاحيات انتقلت إلى per
  const you=id=>id===me?' <span class="pill go">أنت</span>':"";
  const st=s=>`<span class="pill ${s.enabled?"":"off2"}">${s.enabled?"مفعّل":"معطّل"}</span>`;
  const pwc=s=>`<td>${pw[s.id]?`<span class="pin" data-spc="${E(s.id)}">••••••••</span> <button class="bt s" data-sf="show" data-id="${E(s.id)}" type="button">إظهار</button>`:'<span class="off" title="كلمة المرور لا تُحفظ: تظهر مرة واحدة بعد الإنشاء أو التغيير">لا تُحفظ</span>'}</td>`;
- const acts=(s,role)=>s.co&&!X.root?'<td></td>':`<td style="white-space:nowrap">${role}${s.co?"":`<button class="bt s ${s.p&&s.p.nc===true?"r":""}" data-sf="chat" data-id="${E(s.id)}" type="button" title="فتح أو قفل الدردشة لهذا الموظف">${s.p&&s.p.nc===true?"💬 الدردشة مقفلة":"💬 الدردشة مفتوحة"}</button> `}<button class="bt s" data-sf="tg" data-id="${E(s.id)}" type="button">${s.enabled?"تعطيل":"تفعيل"}</button> <button class="bt s" data-sf="pw" data-id="${E(s.id)}" type="button">كلمة مرور جديدة</button> <button class="bt s" data-sf="cp" data-id="${E(s.id)}" type="button">نسخ رسالة</button> <button class="bt s r" data-sf="del" data-id="${E(s.id)}" type="button">حذف</button></td>`;
+ const acts=(s,role)=>s.co&&!X.root?'<td></td>':`<td style="white-space:nowrap">${role}${s.co?"":`<button class="bt s ${s.p&&s.p.nc===true?"r":""}" data-sf="chat" data-id="${E(s.id)}" type="button" title="فتح أو قفل الدردشة لهذا الموظف">${s.p&&s.p.nc===true?"💬 الدردشة مقفلة":"💬 الدردشة مفتوحة"}</button> ${isWhF(s.id)?`<span class="pill" title="قسمه في الدردشة">🏭 المستودع</span> `:`<button class="bt s" data-sf="cdep" data-id="${E(s.id)}" type="button" title="قسمه في الدردشة">🗂 ${CDN[deptOf(s)||"m"]}${s.cd?"":" (تلقائي)"}</button> `}`}<button class="bt s" data-sf="tg" data-id="${E(s.id)}" type="button">${s.enabled?"تعطيل":"تفعيل"}</button> <button class="bt s" data-sf="pw" data-id="${E(s.id)}" type="button">كلمة مرور جديدة</button> <button class="bt s" data-sf="cp" data-id="${E(s.id)}" type="button">نسخ رسالة</button> <button class="bt s r" data-sf="del" data-id="${E(s.id)}" type="button">حذف</button></td>`;
  const empty=(n,t)=>`<tr><td colspan="${n}" class="off" style="text-align:center;padding:18px">${t}</td></tr>`;
  // قسم مالك النظام وخانة الإضافة بيظهروا للمالك بس؛ المديرين بيشوفوا المديرين والمحاسبين بس
  // الاسم بالصورة + الكنية (المالك بيكتبها، وبتظهر جنب الاسم في الدردشة)
@@ -367,6 +371,10 @@ async function click(e){
   if((a==="tocoo"||a==="unco")&&!X.root){X.toast("تعيين ملّاك النظام وإزالتهم للأدمن فقط");return}
  try{
   if(a==="add")await add();
+  else if(a==="cdep"&&s){// 🗂 (v366)
+   const au=CDN[deptAuto(s)||"m"],q=prompt(`قسم الدردشة لـ ${s.name}:\n1 = تلقائي (حسب صلاحياته ومنصبه: «${au}»)\n2 = الإدارة\n3 = الموارد البشرية\n4 = التسويق\n\nاكتب الرقم:`,s.cd==="m"?"2":s.cd==="hr"?"3":s.cd==="mk"?"4":"1");if(q===null)return;
+   const k={"1":"","2":"m","3":"hr","4":"mk"}[String(q).trim().replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))];if(k==null){X.toast("اكتب رقماً من 1 إلى 4");return}
+   await updateDoc(doc(X.db,"staff",id),{cd:k||null});X.toast("🗂 "+s.name+": "+(k?CDN[k]:"تلقائي («"+au+"»)"))}
   else if(a==="chat"&&s){const off=!(s.p&&s.p.nc===true);if(!off||confirm(`قفل الدردشة لـ ${s.name}؟\nلن يرى المحادثات ولا يستطيع المراسلة حتى تفتحها له مرة أخرى.`)){await updateDoc(doc(X.db,"staff",id),{"p.nc":off});X.toast(off?"🔒 أُقفلت الدردشة لـ "+s.name:"💬 فُتحت الدردشة لـ "+s.name)}}
    else if(a==="tocoo"&&s){if(confirm(`ترقية ${s.name} لمالك نظام؟\n\nسيحصل على كل صلاحياتك تقريباً: الموظفين والعهدة والطلبات والإعدادات وغيرها. ولن يستطيع لمس حساب الأدمن ولا تعيين ملّاك آخرين.`)){await updateDoc(doc(X.db,"staff",id),{co:true,admin:true});X.toast("👑 أصبح مالك نظام");
     // 🛡 (17 نوفمبر 2026) كلمة مروره الحالية كان أي مدير يقدر يشوفها قبل الترقية، فبنعرض على الأدمن تغييرها فوراً
