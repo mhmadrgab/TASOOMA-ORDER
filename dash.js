@@ -207,7 +207,6 @@ export function dashView(R){
   <div class="dz-card"><h3>الطلبات حالياً <small>اضغط على أي مرحلة لترى طلباتها</small></h3><div class="dz-flow">
    ${stage("new","🆕","جديد","--dz-new")}${stage("prep","⏳","قيد التجهيز","--dz-prep")}${stage("go","🚚","في الطريق","--dz-go")}${stage("done","📦","وصل وبانتظار التأكيد","--dz-done")}
   </div></div>
-  ${trCard(R,now)}
   <div class="dz-row">
    <div class="dz-card"><h3>يوماً بيوم <span class="dz-lg"><span><i style="background:var(--dz-s1)"></i>طلبات جديدة</span><span><i style="background:var(--dz-s2)"></i>سُلِّمت</span></span></h3>
     <div class="dz-ch"><div class="dz-ax" aria-hidden="true"><span>${mx}</span><span>${mx/2%1?"":mx/2}</span><span>0</span></div><div class="dz-pl${gEl>=0?" dz-grow":""}">${grid}${bars}</div></div>
@@ -218,18 +217,7 @@ export function dashView(R){
   </div>
  </section>`;
 }
-// التحويلات بين الفروع: مين مستني إيه حالياً + آخر التحويلات المفتوحة. الضغط = فلتر "🔄 تحويلات"
-// (لو لا يزال لا يوجد ولا تحويل: سطر بيقول إزاي تعمل واحد، بدل خانات كلها أصفار)
-const trWhere=r=>r.st==="new"||r.st==="prep"?(N(r.rdy)?"✅ جاهز للسائق":r.st==="prep"?"⏳ الفرع يجهّز":"📭 لم يبدأ الفرع بعد"):r.st==="go"?(N(r.pk)?"🚚 السائق استلم ومتجه":"🚚 في الطريق"):"";
-function trCard(R,now){
-  if(!R.some(r=>r.tr))return `<div class="dz-card" style="margin-top:12px"><h3>🔄 التحويلات بين الفروع</h3><div class="dz-none">لا توجد تحويلات بعد. أنشئ تحويلاً من تبويب <b>"ورقة يدوية"</b> ← نوع الورقة: <b>تحويل بين الفروع</b> ← اختر من فرع وإلى فرع ← <b>"🔄 أرسل التحويل للفرعين"</b>. فور إرساله سيظهر هنا وتتابعه خطوة بخطوة.</div></div>`;
-  const TA=R.filter(r=>r.tr&&r.st!=="done"&&r.st!=="recv").sort((a,b)=>N(a.ts)-N(b.ts)),nd=R.filter(r=>r.tr&&r.st==="done").length;
-  const wait=TA.filter(r=>r.st!=="go"&&!N(r.rdy)).length,rdy=TA.filter(r=>r.st!=="go"&&N(r.rdy)).length,go=TA.filter(r=>r.st==="go").length;
-  const cell=(id,n,icon,name,k,sub)=>`<button class="dz-st" data-s="tr" type="button" style="--k:var(${k})" aria-label="${E(name)}: ${n}"><span class="ic">${icon}</span><b><span ${cu(id,n)}>${fmt(n)}</span></b><span class="nm">${E(name)}</span><small>${E(sub)}</small></button>`;
-  return `<div class="dz-card" style="margin-top:12px"><h3>🔄 التحويلات بين الفروع <small>اضغط على أي خانة لترى التحويلات</small></h3><div class="dz-flow">
-   ${cell("t1",wait,"📭","الفرع يجهّز","--dz-new","بانتظار الفرع المُرسِل")}${cell("t2",rdy,"✅","جاهز للسائق","--dz-prep","عيّن سائقاً من السيارات")}${cell("t3",go,"🚚","في الطريق","--dz-go","مع السائق")}${cell("t4",nd,"📦","وصل وبانتظار التأكيد","--dz-done","الفرع المستلم يؤكّد")}</div>
-   ${TA.length?`<div class="dz-trl">${TA.slice(0,8).map(r=>`<div><b><bdi dir="ltr">${E(r.tr.frn)} → ${E(r.brn)}</bdi></b> · ${fmt(N(r.pcs))} قطعة<small>${E(trWhere(r))}${r.asg&&r.asg.drvn?" · 🚚 "+E(r.asg.drvn):""} · منذ ${dur(now-N(r.ts))} · <bdi dir="ltr">${E(r.no)}</bdi></small></div>`).join("")}${TA.length>8?`<small>و${TA.length-8} أيضاً…</small>`:""}</div>`:""}</div>`;
-}
+// 🔄 (v367) كارت التحويلات خرج من «الطلبات» إلى قسم «تحويلات الفروع» (trf.js)
 // الأرقام بتعدّ من صفر إلى قيمتها
 function countUp(){
   document.querySelectorAll(".dz [data-cu]").forEach(el=>{
