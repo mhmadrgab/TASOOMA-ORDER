@@ -3,7 +3,9 @@
 // المدير بيقيّم كل يوم: مين نضّف فعلاً + نجوم ١–٥ + ملاحظة. ترتيب شهري و"بطل النظافة". الجدول بيتطبع ويتعلّق في المستودع.
 // البيانات: clean/{YYYY-MM-DD} = {d, as:[المكلّفين], ws?:[اللي نضّفوا], st?:"done"|"miss", r?:1..5, note?, sw?:true (تبديل), by, at}
 //           cleancfg/main = {days:[أرقام getDay], since:"YYYY-MM-DD", by, at}. القواعد: supabase/002_rules.sql (clean_ok).
-import {collection,doc,setDoc,deleteDoc,onSnapshot,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+// 🗄 (v378) البيانات صارت جداول حقيقية app.clean_* في القاعدة: القراءة بـ rpc clean_data() عند الفتح وكل دقيقة والقسم ظاهر وبعد كل حفظ،
+//   بدل الاستماع اللحظي. الكتابة كما هي (نفس المسارات عبر w()). لو القواعد الجديدة لم تُلصق بعد: يرجع للاستماع القديم.
+import {collection,doc,setDoc as fbSet,deleteDoc as fbDel,onSnapshot,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {E,N,printStmt,ensurePrintCss} from "./cust.js";
 const g=id=>document.getElementById(id);
 const DAYN=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];// حسب getDay
@@ -11,7 +13,7 @@ const WEEK=[6,0,1,2,3,4,5];// الأسبوع بيبدأ السبت
 const DEF_DAYS=[6,0,1,2,3,4];// السبت → الخميس
 const ANCH=new Date(2026,10,14);// سبت مرجعي لترقيم الأسابيع (تبديل الأزواج)
 const DAY=864e5;
-let X=null,W=()=>[],C={},CFG=null,un=[],WOFF=0,busy=false,ST=0;
+let X=null,W=()=>[],C={},CFG=null,un=[],WOFF=0,busy=false,ST=0,PB=0,AGAIN=0,LASTJ="";
 const dkey=d=>{const p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
 const fromKey=k=>{const [y,m,d]=k.split("-").map(Number);return new Date(y,m-1,d)};
 const satOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+1)%7));return x};
@@ -108,11 +110,28 @@ const CSS=`
 export function initClean(ctx){
  stopClean();X=ctx;W=ctx.workers||(()=>[]);
  if(!g("cl-css")){const s=document.createElement("style");s.id="cl-css";s.textContent=CSS;document.head.appendChild(s);ensurePrintCss()}
- const re=()=>{if(X&&X.active&&X.active())X.redraw()};
- un.push(onSnapshot(collection(X.db,"clean"),sn=>{C={};sn.docs.forEach(d=>{C[d.id]=d.data()});re()},()=>{}));
- un.push(onSnapshot(doc(X.db,"cleancfg","main"),d=>{CFG=d.exists()?d.data():null;re()},()=>{}));
+ const c=X;pull(c);const iv=setInterval(()=>{if(X===c&&!document.hidden&&X.active&&X.active())pull(c)},60000);un.push(()=>clearInterval(iv));
 }
-export function stopClean(){un.forEach(f=>f());un=[];C={};CFG=null;closeM();X=null}
+const re=()=>{if(X&&X.active&&X.active())X.redraw()};
+// القراءة القديمة (قبل لصق قواعد v378): استماع لحظي لمستندات clean/cleancfg
+function legacy(c){
+ un.push(onSnapshot(collection(c.db,"clean"),sn=>{if(X!==c)return;C={};sn.docs.forEach(d=>{C[d.id]=d.data()});re()},()=>{}));
+ un.push(onSnapshot(doc(c.db,"cleancfg","main"),d=>{if(X!==c)return;CFG=d.exists()?d.data():null;re()},()=>{}));
+}
+async function pull(c){
+ if(!c||X!==c||c.old)return;if(PB){AGAIN=1;return}PB=1;AGAIN=0;
+ try{
+  const cl=c.db&&c.db.c;if(!cl||!cl.rpc)throw new Error("no client");
+  const r=await withTimeout(cl.rpc("clean_data"),20000);if(X!==c)return;
+  if(r&&r.error){const m=String(r.error.code||"")+" "+String(r.error.message||"");if(/PGRST202|Could not find the function/i.test(m)){c.old=1;legacy(c);return}throw r.error}
+  const j=(r&&r.data)||{},k=JSON.stringify([j.c||null,j.cfg||null]);if(k===LASTJ)return;LASTJ=k;
+  C=j.c&&typeof j.c==="object"?j.c:{};CFG=j.cfg&&typeof j.cfg==="object"?j.cfg:null;re();
+ }catch(e){}// خطأ عابر: تبقى آخر بيانات، والمحاولة بعد دقيقة
+ finally{if(X===c){PB=0;if(AGAIN)setTimeout(()=>pull(c),0)}}}
+// بعد كل حفظ/حذف من هنا: قراءة جديدة فوراً (كانت تصل لحظياً قبل v378)
+const after=p=>{const c=X;return Promise.resolve(p).then(v=>{if(X===c&&!c.old){LASTJ="";pull(c)}return v})};
+const setDoc=(r,d)=>after(fbSet(r,d)),deleteDoc=r=>after(fbDel(r));
+export function stopClean(){un.forEach(f=>f());un=[];C={};CFG=null;closeM();X=null;PB=0;AGAIN=0;LASTJ=""}
 
 // ---------- الواجهة ----------
 // كام مرة كل عامل بينضّف في الأسبوع (أيام النظافة ÷ عدد الأزواج)
