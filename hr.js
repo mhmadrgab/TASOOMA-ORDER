@@ -3,7 +3,7 @@
 //   📌 «قسم الموارد البشرية» = p.hr و p.hv. أي طلب جديد يخص القسم يُبنى على الصلاحيتين وفي مجموعة القائمة «الموارد البشرية» (NAV_G = hr).
 //   البيانات والقواعد: hrq / hrx / hremp / hrfile في 002_rules.sql (قسم v332). كل خطوة سطر في h باسم صاحبها، ولا تُعدَّل.
 //   المبالغ النهائية (hrx) للمالية والموارد البشرية والأدمن ومالك النظام فقط؛ الفرع يرى المرحلة فقط.
-import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+import {collection,doc,getDoc as fbGet,getDocs,setDoc as fbSet,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch as fbBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
@@ -128,20 +128,56 @@ export function initHr(ctx){
  start();
 }
 export function stopHr(){
+ if(PI)clearInterval(PI);PI=0;PB=0;AGAIN=0;OLD=0;LASTJ="";SEQ=0;document.removeEventListener("visibilitychange",onVis);
  UN.forEach(f=>{try{f()}catch(e){}});UN=[];ON=false;READY=false;RQ=new Map();MINE=new Map();MREADY=false;EM=new Map();ARC=null;DOC=new Map();FL=new Map();FX=new Map();ATT=new Map();ST=[];STON=false;DET="";ACT="";BUSY=false;MP=null;FM=null;FLQ=0;FLP=0;LINK.clear();
  UI={tab:"q",fk:"",fs:"mine",q:"",br:"",cm:"",eq:"",ebr:"",eoff:false};
  document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);document.removeEventListener("input",onInput);document.removeEventListener("keydown",onKey,true);
  const h=g("bhr");if(h)h.remove();const m=g("hrm");if(m)m.remove();X=null}
+// 🗄 (v380) البيانات صارت جداول حقيقية app.hr_* في القاعدة: القراءة بـ rpc hr_data() عند الفتح وكل 30 ثانية وبعد كل حفظ من هنا (بدل الاستماع اللحظي)،
+// والمستند الواحد (طلب، ملف، تصفية) بـ rpc hr_one(). الكتابة بنفس المسارات ونفس القواعد. لو قواعد v380 لم تُلصق بعد (الدالة غير موجودة) نرجع للقراءة القديمة كما كانت.
+let PI=0,PB=0,AGAIN=0,OLD=0,LASTJ="",SEQ=0;
+const onVis=()=>{if(X&&!OLD&&!document.hidden)pull()};
+const noFn=e=>/PGRST202|Could not find the function/i.test(String(e&&e.code||"")+" "+String(e&&e.message||""));
 function start(){
  if(ON||!X)return;ON=true;
+ pull();PI=setInterval(()=>{if(X&&!OLD&&!document.hidden)pull()},30000);document.addEventListener("visibilitychange",onVis);
+ if(!isBr()&&!hrRole())return;// حساب بلا دور في القسم: طلباته فقط
+ if(!isBr()&&(own()||P("hr")))needPb();// ⏳ (v364) عدّاد فترات التجربة يحتاج ملفات الموظفين من البداية (hrfile فقط، الأرشيف يبقى عند فتح التبويب)
+ if(!isBr()&&own()){STON=true;UN.push(onSnapshot(collection(X.db,"staff"),s=>{ST=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(UI.tab==="flow"||UI.tab==="q")paint()},()=>{}))}
+}
+function apply(j){
+ const q=j.q&&typeof j.q==="object"?j.q:{},em=j.emp&&typeof j.emp==="object"?j.emp:{},me=meE(),br=isBr();
+ if(!br&&X.self&&me){MREADY=true;MINE=new Map();Object.keys(q).forEach(id=>{const d=q[id];if(d&&d.self===me)MINE.set(id,Object.assign({id:id},d))})}
+ if(br||hrRole()){READY=true;RQ=new Map();Object.keys(q).forEach(id=>{const d=q[id];if(d&&(br||d.o===1))RQ.set(id,Object.assign({id:id},d))});
+  EM=new Map();Object.keys(em).forEach(id=>{if(em[id])EM.set(id,Object.assign({id:id},em[id]))})}
+ live()}
+async function pull(){
+ const c=X;if(!c||OLD)return;if(PB){AGAIN=1;return}PB=1;AGAIN=0;const q0=SEQ;
+ try{
+  const cl=c.db&&c.db.c;if(!cl||!cl.rpc)throw new Error("no client");
+  const r=await withTimeout(cl.rpc("hr_data"),20000);if(X!==c)return;
+  if(r&&r.error){if(noFn(r.error)){OLD=1;legacy();return}throw r.error}
+  if(q0!==SEQ){AGAIN=1;return}
+  const j=(r&&r.data)||{},k=JSON.stringify(j);if(k===LASTJ&&(READY||MREADY))return;LASTJ=k;apply(j);
+ }catch(e){if(X===c&&!OLD&&!READY&&!MREADY){if(isBr()||hrRole())READY=true;MREADY=true;if(isBr())X.toast("تعذّرت قراءة الطلبات. ربما لم تُحدَّث القواعد بعد","er");paint()}}
+ finally{if(X===c){PB=0;if(AGAIN&&!OLD)setTimeout(pull,0)}}}
+// كل حفظ من هنا: القراءة التي بدأت قبله تُرمى، وبعده قراءة جديدة فوراً (كانت تصل لحظياً قبل v380)
+const wtrack=p=>{SEQ++;const c=X,fin=()=>{SEQ++;if(X===c&&!OLD){LASTJ="";pull()}};return Promise.resolve(p).then(v=>{fin();return v},e=>{fin();throw e})};
+const setDoc=(...a)=>wtrack(fbSet(...a));
+const writeBatch=db=>{const b=fbBatch(db),go=b.commit.bind(b);b.commit=()=>wtrack(go());return b};
+// مستند واحد من الجداول بنفس صلاحية القراءة (كان يُقرأ من docs مباشرة)
+const getDoc=r=>{const p=String(r&&r.path||"").split("/"),c=X,cl=c&&c.db&&c.db.c;
+ if(OLD||!cl||!cl.rpc||p.length!==2||!/^(hrq|hrx|hremp|hrfile)$/.test(p[0]))return fbGet(r);
+ return cl.rpc("hr_one",{p_c:p[0],p_i:p[1]}).then(x=>{if(x&&x.error){if(noFn(x.error))return fbGet(r);throw x.error}const d=x&&x.data&&typeof x.data==="object"?x.data:null;return {id:p[1],exists:()=>!!d,data:()=>d||undefined}})};
+// القراءة القديمة (قبل لصق قواعد v380): استماع لحظي
+function legacy(){
+ if(!X)return;
  if(!isBr()&&X.self&&meE())UN.push(onSnapshot(query(collection(X.db,"hrq"),where("self","==",meE())),s=>{MREADY=true;MINE=new Map();s.docs.forEach(d=>MINE.set(d.id,Object.assign({id:d.id},d.data())));live()},()=>{MREADY=true;paint()}));
  if(!isBr()&&!hrRole())return;// حساب بلا دور في القسم: طلباته فقط
  const qr=isBr()?query(collection(X.db,"hrq"),where("br","==",X.code)):query(collection(X.db,"hrq"),where("o","==",1));
  const qe=isBr()?query(collection(X.db,"hremp"),where("br","==",X.code)):collection(X.db,"hremp");
  UN.push(onSnapshot(qr,s=>{READY=true;RQ=new Map();s.docs.forEach(d=>RQ.set(d.id,Object.assign({id:d.id},d.data())));live()},()=>{READY=true;if(X&&isBr())X.toast("تعذّرت قراءة الطلبات. ربما لم تُحدَّث القواعد بعد","er");paint()}));
  UN.push(onSnapshot(qe,s=>{EM=new Map();s.docs.forEach(d=>EM.set(d.id,Object.assign({id:d.id},d.data())));paint()},()=>{}));
- if(!isBr()&&(own()||P("hr")))needPb();// ⏳ (v364) عدّاد فترات التجربة يحتاج ملفات الموظفين من البداية (hrfile فقط، الأرشيف يبقى عند فتح التبويب)
- if(!isBr()&&own()){STON=true;UN.push(onSnapshot(collection(X.db,"staff"),s=>{ST=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(UI.tab==="flow"||UI.tab==="q")paint()},()=>{}))}
 }
 function live(){paint();if(X&&X.badge)X.badge();if(DET&&find(DET))paintDet()}
 function paint(){if(!X)return;if(isBr()){const h=g("bhr");if(h){h.innerHTML=branchHtml();h.dataset.n=String(all().filter(d=>d.st==="fix").length)}}else if(X.redraw&&X.active&&X.active())X.redraw()}
