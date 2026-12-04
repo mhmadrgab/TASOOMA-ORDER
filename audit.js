@@ -1,7 +1,9 @@
 // تبويب "📜 السجل" (لمالك النظام بس): مين عمل إيه في المنصة.
 // السطور بتتكتب لوحدها من fb.js (setAudit) مع كل حفظ/تعديل/حذف من أي حساب في المستودع: log/{id} = {e, n, op, c, id, t, k, s, x?, ts}
 // هنا بس بنعرضها بكلام مفهوم، وفلتر بالشخص والنوع والبحث.
-import {collection,query,orderBy,limit,onSnapshot} from "./fb.js";
+// 🗄 (v374) السجل صار جدولاً حقيقياً app.log في القاعدة: القراءة بـ rpc log_list (الأحدث أولاً) وتتحدّث كل 30 ثانية والتبويب مفتوح.
+//   لو القواعد الجديدة لم تُلصق بعد (الدالة غير موجودة) نرجع للقراءة القديمة من log في docs.
+import {collection,query,orderBy,limit,onSnapshot,withTimeout} from "./fb.js";
 import {E} from "./cust.js";
 import {avatar} from "./prof.js";
 const PAGE=150;
@@ -11,7 +13,7 @@ const STYLE=`.lgw .fl{margin-bottom:12px}.lgr{display:flex;gap:12px;align-items:
 .lgr:last-child{border-bottom:0}.lgr .tx{flex:1;min-width:0;font-size:15px;line-height:1.7}.lgr .tx b{font-weight:800}
 .lgr .tx small{display:block;color:var(--mut);font-size:13px}.lgr .ic{font-size:17px;flex:none;width:24px;text-align:center;margin-top:5px}
 .lgr .tm{flex:none;color:var(--mut);font-size:13px;text-align:end;white-space:nowrap;direction:ltr}`;
-let X=null,L=[],LIM=PAGE,un=null,fp="",fc="",fq="";
+let X=null,L=[],LIM=PAGE,un=null,tm=null,busy=0,old=0,last=0,fp="",fc="",fq="";
 const N=x=>Number.isFinite(+x)?+x:0;
 const hm=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
 const when=t=>{const d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?"اليوم "+hm(t):d.toLocaleDateString("en-GB",{day:"2-digit",month:"2-digit",year:"2-digit"})+" "+hm(t)};
@@ -42,13 +44,34 @@ function say(o){
   if(o.c==="hrq"){const z={sup:"أعاد إرسال",hr:"اعتمد (مشرف الفروع)",visa:"حوّل للتأشيرات",fin:"حوّل للمالية",ok:"أكمل",fix:"أعاد للفرع",no:"رفض",x:"ألغى",back:"سجّل العودة من",end:"أقفل سلفة"}[o.s];if(z)return {i:"🧑‍💼",a:`${z} طلب موظف${t}`}}
   return {i:o.op==="set"?"💾":"✏️",a:`${o.op==="set"?"حفظ":"عدّل"} ${c}${t}`};
 }
-function listen(){
+const show=()=>{if(X&&X.tab()==="log")X.redraw()};
+// القراءة القديمة (قبل لصق قواعد v374)
+function legacy(){
   if(un)un();
-  un=onSnapshot(query(collection(X.db,"log"),orderBy("ts","desc"),limit(LIM)),sn=>{L=sn.docs.map(d=>({id:d.id,...d.data()}));if(X.tab()==="log")X.redraw()},
-    e=>{L=null;if(X.tab()==="log")X.redraw()});
+  un=onSnapshot(query(collection(X.db,"log"),orderBy("ts","desc"),limit(LIM)),sn=>{L=sn.docs.map(d=>({id:d.id,...d.data()}));show()},
+    e=>{L=null;show()});
+}
+async function pull(){
+  if(!X||busy)return;busy=1;last=Date.now();
+  try{
+    const c=X.db&&X.db.c;if(!c||!c.rpc)throw new Error("no client");
+    const r=await withTimeout(c.rpc("log_list",{p_lim:LIM}),20000);
+    if(!X)return;
+    if(r&&r.error){const m=String(r.error.code||"")+" "+String(r.error.message||"");if(/PGRST202|Could not find the function/i.test(m)){old=1;stopT();legacy();return}throw r.error}
+    const nl=Array.isArray(r&&r.data)?r.data:[];
+    const same=Array.isArray(L)&&nl.length===L.length&&(nl[0]&&nl[0].lid)===(L[0]&&L[0].lid);
+    L=nl;if(!same)show();
+  }catch(e){if(X&&!(Array.isArray(L)&&L.length)){L=null;show()}}// خطأ عابر والقائمة ظاهرة = تبقى كما هي
+  finally{busy=0}
+}
+function stopT(){if(tm)clearInterval(tm);tm=null}
+function listen(){
+  if(old){legacy();return}
+  stopT();pull();
+  tm=setInterval(()=>{if(X&&X.tab()==="log"&&!document.hidden)pull()},30000);
 }
 export function view(){
-  if(!X)return "";if(!un)listen();
+  if(!X)return "";if(!un&&!tm)listen();else if(tm&&Date.now()-last>15000)setTimeout(pull,0);
   if(L===null)return `<div class="pan">⚠️ تعذر قراءة السجل. تأكد من نشر القواعد (Rules) الجديدة.</div>`;
   const ppl=[...new Map(L.map(o=>[o.e,o.n||o.e])).entries()],cs=[...new Set(L.map(o=>o.c))];
   const q=fq.toLowerCase(),F=L.filter(o=>(!fp||o.e===fp)&&(!fc||o.c===fc)&&(!q||`${o.n} ${o.t} ${say(o).a.replace(/<[^>]+>/g,"")}`.toLowerCase().includes(q)));
@@ -64,8 +87,8 @@ export function initAudit(ctx){
   stopAudit();X=ctx;
   if(!document.getElementById("lg-css")){const s=document.createElement("style");s.id="lg-css";s.textContent=STYLE;document.head.appendChild(s)}
   if(window.__lgc)return;window.__lgc=1;
-  document.addEventListener("click",e=>{if(X&&e.target.closest("[data-lgmore]")){LIM+=PAGE;listen()}});
+  document.addEventListener("click",e=>{if(X&&e.target.closest("[data-lgmore]")){LIM+=PAGE;if(old)legacy();else{busy=0;pull()}}});
   document.addEventListener("change",e=>{if(!X)return;if(e.target.id==="lgp"){fp=e.target.value;X.redraw()}if(e.target.id==="lgc"){fc=e.target.value;X.redraw()}});
   document.addEventListener("input",e=>{if(X&&e.target.id==="lgq"){fq=e.target.value;X.redraw()}});
 }
-export function stopAudit(){if(un)un();un=null;L=[];LIM=PAGE;X=null}
+export function stopAudit(){if(un)un();un=null;stopT();L=[];LIM=PAGE;X=null;busy=0;old=0;last=0}
