@@ -13,8 +13,8 @@ import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,quer
 import {initPres,stopPres,presOf,presTxt} from "./pres.js";
 import {STYLE} from "./bchat-css.js";
 import {scanLinks,checkLink,shortLink,WARN} from "./bclink.js";// 🔗 (v356) الروابط الآمنة
-import {openPdf,readFile,fileErr,putParts,getParts,openBytes,fileLabel,extOf,fileSrc,attMs,FILE_RAM,FILE_ACCEPT} from "./att.js";// 📎 (v175) أي ملف مسموح حتى 3 ميجا، مقسوم على أجزاء// 🟢 متصل الآن / آخر ظهور
-const LEN=1000,MAXS=60,MAXB=470000,PAGE=40,SEP="__";// نفس الحدود اللي في firestore.rules
+import {openPdf,readFile,fileErr,putParts,getParts,openBytes,fileLabel,extOf,fileSrc,attMs,FILE_RAM,FILE_ACCEPT} from "./att.js";// 📎 (v175) أي ملف مسموح حتى 100 ميجا (v331)، مقسوم على أجزاء// 🟢 متصل الآن / آخر ظهور
+const LEN=1000,MAXS=60,MAXB=470000,PAGE=40,SEP="__";// نفس الحدود اللي في القواعد (supabase-002_rules.sql)
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const N=x=>Number.isFinite(+x)?+x:0;
 const g=id=>document.getElementById(id);
@@ -739,7 +739,7 @@ const IMG_MAX=950000;
 function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("img"))};im.src=u})}
 function toJpeg(im,side,q){const s=Math.min(1,side/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.max(1,Math.round(im.naturalWidth*s)),h=Math.max(1,Math.round(im.naturalHeight*s));
   const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.imageSmoothingQuality="high";x.drawImage(im,0,0,w,h);return {d:c.toDataURL("image/jpeg",q),w,h}}
-// 📎 (v175) صور وملفات معاً: الصور كما هي (كل صورة رسالة)، وأي ملف مسموح (PDF، إكسل، وورد...) حتى 3 ميجا يُرسل كرسالة ملف:
+// 📎 (v175) صور وملفات معاً: الصور كما هي (كل صورة رسالة)، وأي ملف مسموح (PDF، إكسل، وورد...) حتى 100 ميجا (v331) يُرسل كرسالة ملف:
 // أجزاؤه fil/{رقم الرسالة}_{k} = {d} تُرفع أولاً واحداً واحداً، ثم الرسالة {f:1, fn, fs, fp} مع ملخّص المحادثة في دفعة واحدة.
 // (الشكل القديم: PDF كامل في fil/{رقم الرسالة} = {p} والرسالة بلا fp، ما زال يُفتح)
 const kbs=n=>{n=N(n);return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"};
