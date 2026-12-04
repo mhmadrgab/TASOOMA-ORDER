@@ -93,10 +93,10 @@
  // «لا يوجد اتصال بالإنترنت»، ومحتوى الصفحة لا يظهر أبداً. نعيد السؤال كل 5 ثوانٍ ومع حدث online، وأول ما يرجع: إعادة تحميل نظيفة.
  // الشبكة العادية: الرد ~300ms وشاشة البداية أطول منه (1.15 ثانية) فلا تأخير. صفحة الرد على مكالمة (?call=) مستثناة.
  const GATE=!!boot&&!FASTC&&/(admin|index|driver)\.html$|\/$/.test(location.pathname);
- const NSB="https://kycuhijnrzoqggonrsbx.supabase.co/auth/v1/health",NPX="https://tasooma-push.tasooma.workers.dev/";
+ const NSB="https://kycuhijnrzoqggonrsbx.supabase.co/auth/v1/health?apikey=sb_publishable_CKCnA4MaSdGltJWsIrREaQ_guOg-CPa",NPX="https://tasooma-push.tasooma.workers.dev/";
  const probe1=(u,ms)=>new Promise(ok=>{let d=false;const c=window.AbortController?new AbortController():null;
   const t=setTimeout(()=>{if(d)return;d=true;try{if(c)c.abort()}catch(e){}ok(false)},ms);
-  try{fetch(u,{method:"HEAD",mode:"no-cors",cache:"no-store",signal:c?c.signal:undefined}).then(()=>{if(!d){d=true;clearTimeout(t);ok(true)}},()=>{if(!d){d=true;clearTimeout(t);ok(false)}})}catch(e){if(!d){d=true;clearTimeout(t);ok(false)}}});
+  try{fetch(u,{mode:"no-cors",cache:"no-store",signal:c?c.signal:undefined}).then(()=>{if(!d){d=true;clearTimeout(t);ok(true)}},()=>{if(!d){d=true;clearTimeout(t);ok(false)}})}catch(e){if(!d){d=true;clearTimeout(t);ok(false)}}});
  const probe=()=>navigator.onLine===false?Promise.resolve(false):probe1(NSB,3000).then(r=>r||probe1(NPX,2500));
  let netOk=GATE?null:true,gated=false;
  const gate=()=>{

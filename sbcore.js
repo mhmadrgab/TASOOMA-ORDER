@@ -70,16 +70,17 @@ export function mapErr(e) {
 // netDown() = الجهاز يقول لا يوجد نت، أو آخر فحص للسيرفر فشل. والقراءة والكتابة ترجعان «غير متاح» فوراً ما دامت كذلك.
 // الفحص يتكرر كل 8 ثوانٍ، وعند نجاحه نطلق حدث online فتعيد الصفحات والقراءات المحاولة وحدها.
 // ⚠️ «الجهاز يقول لا يوجد نت» وحدها لا تمنع شيئاً أكثر من 3 ثوانٍ (بعض الأجهزة تقولها خطأ): الحكم لفحص السيرفر نفسه.
-let DOWN = 0, probing = null, BASE = "";
+let DOWN = 0, probing = null, BASE = "", PKEY = "";
 try { if (navigator.onLine === false) DOWN = Date.now() + 3000 } catch (e) {}
 try { addEventListener("offline", () => { DOWN = Math.max(DOWN, Date.now() + 3000); if (BASE) netProbe(BASE) }); addEventListener("online", e => { if (e && e.isTrusted) DOWN = 0 }) } catch (e) {}
 export const netDown = () => { try { if (navigator.onLine === false && BASE && !probing && Date.now() >= DOWN) netProbe(BASE) } catch (e) {} return Date.now() < DOWN };
-export function netProbe(base) {
+export function netProbe(base, key) {
   if (base) BASE = base;
+  if (key) PKEY = String(key); // (v376) المفتاح العام مع الفحص: بدونه Supabase يرد 401 ويظهر خطأ أحمر في الكونسول، وHEAD يرد 405 فالفحص GET
   if (probing || !base) return probing || Promise.resolve(true);
   probing = (async () => {
     let ok = false;
-    try { const a = new AbortController(), t = setTimeout(() => a.abort(), 2500); await fetch(String(base).replace(/\/+$/, "") + "/auth/v1/health", {method: "HEAD", mode: "no-cors", cache: "no-store", signal: a.signal}); clearTimeout(t); ok = true } catch (e) { ok = false }
+    try { const a = new AbortController(), t = setTimeout(() => a.abort(), 2500); await fetch(String(base).replace(/\/+$/, "") + "/auth/v1/health" + (PKEY ? "?apikey=" + encodeURIComponent(PKEY) : ""), {mode: "no-cors", cache: "no-store", signal: a.signal}); clearTimeout(t); ok = true } catch (e) { ok = false }
     probing = null;
     if (ok) { if (DOWN) { DOWN = 0; try { window.dispatchEvent(new Event("online")) } catch (e) {} } }
     else { DOWN = Date.now() + 12000; setTimeout(() => netProbe(base), 8000) }
@@ -471,8 +472,8 @@ export class Auth {
     setTimeout(early, off ? 0 : 1500);
     // الجهاز يقول «متصل» لكن الدخول المحفوظ منتهٍ: نفحص السيرفر بسرعة (2.5 ثانية)، ولو غير واصل ندخل بالهوية المحفوظة فوراً
     const s0 = peek();
-    if (s0 && !off && (+s0.expires_at || 0) * 1000 < Date.now() + 30000) netProbe(c.supabaseUrl).then(ok => { if (!ok) early() });
-    else if (s0 && off) netProbe(c.supabaseUrl);
+    if (s0 && !off && (+s0.expires_at || 0) * 1000 < Date.now() + 30000) netProbe(c.supabaseUrl, c.supabaseKey).then(ok => { if (!ok) early() });
+    else if (s0 && off) netProbe(c.supabaseUrl, c.supabaseKey);
   }
 }
 export function onAuthStateChanged(auth, cb) {
