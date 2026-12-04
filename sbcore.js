@@ -125,6 +125,26 @@ async function ordOne(c, id) {
   const d = r && r.data;
   return d && typeof d === "object" && d.d && typeof d.d === "object" ? d : null;
 }
+// ---------- 🗄 (v382) رسائل الدردشة في جدول حقيقي app.chat_msg ----------
+// q() وw() كما هما (القواعد تحوّل). الجديد هنا: (1) رسالة واحدة تُقرأ بـ rpc chat_one، (2) التحديث اللحظي: القاعدة تكتب «إشارة»
+// صغيرة msig/{d|g}_{المحادثة} في docs مع كل رسالة (بلا نص، لأطراف المحادثة فقط)، ومن يسمع رسائل محادثة يسمع إشارتها ثم يعيد قراءة
+// آخر الرسائل (القائمة بحد limit كانت تعيد القراءة بعد كل حدث أصلاً). (3) بعد كتابتي أنا لرسالة: أعيد القراءة فوراً بلا انتظار الإشارة.
+// cv: حالة القواعد عند هذا العميل: 0 لم نعرف بعد · 1 منقولة (وصلت إشارة أو ردّت chat_one) · -1 قديمة (فكل شيء كما كان).
+// في الحالة 1 نتجاهل أحداث docs الخام على رسائل (نسخ قديمة تُمسح لاحقاً بملف المسح).
+const MSGC = /^(dm|grp)\/([^/]+)\/msgs$/, MSGD = /^(dm|grp)\/[^/]+\/msgs\/[^/]+$/, MSIG = /^msig\/([dg])_(.+)$/;
+const msigOf = col => { const m = MSGC.exec(col); return m ? "msig/" + (m[1] === "dm" ? "d_" : "g_") + m[2] : null };
+async function chatOne(c, path) {
+  if (netDown()) throw offErr();
+  const m = mvOf(c), r = await c.rpc("chat_one", {p_path: path});
+  if (r && r.error) { if (noFn(r.error)) { m.cv = -1; m.cat = Date.now(); throw err("no-fn") } throw mapErr(r.error) }
+  m.cv = 1;
+  const d = r && r.data;
+  return d && typeof d === "object" && d.d && typeof d.d === "object" ? d : null;
+}
+function chatReload(c, cols) {
+  const h = HUBS.get(c); if (!h) return;
+  h.subs.forEach(s => { if (!s.isDoc && cols.indexOf(s.col) >= 0) s.reload(0) });
+}
 async function getDoc1(ref) {
   if (netDown()) throw offErr();
   const om = ORD.exec(ref.path), mv = om && mvOf(ref.db.c);
@@ -132,8 +152,13 @@ async function getDoc1(ref) {
     try { const o = await ordOne(ref.db.c, om[1]); const s = new DocSnap(ref, o ? o.d : null); s._u = o ? +o.u || 0 : 0; return s }
     catch (e) { if (e.code !== "no-fn") throw e }
   }
+  const cm = MSGD.test(ref.path) ? mvOf(ref.db.c) : null;
+  const cOne = async () => { cm.asked = Date.now(); try { const o = await chatOne(ref.db.c, ref.path); const s = new DocSnap(ref, o ? o.d : null); s._u = o ? +o.u || 0 : 0; return s } catch (e) { if (e.code !== "no-fn") throw e; return null } };
+  if (cm && (cm.cv !== -1 || Date.now() - (cm.cat || 0) > 60000)) { const s = await cOne(); if (s) return s }
   const {data, error} = await ref.db.c.from("docs").select("path,data,updated_at").eq("path", ref.path).maybeSingle();
   if (error) throw mapErr(error);
+  // القواعد كانت قديمة منذ لحظات والرسالة ليست في docs: ربما لُصقت القواعد الآن والرسالة في الجدول
+  if (cm && !data && Date.now() - (cm.asked || 0) > 3000) { const s = await cOne(); if (s) return s }
   const s = new DocSnap(ref, data ? data.data : null); s._u = data && data.updated_at ? msOf(data.updated_at) : 0; return s;
 }
 // قراءة لمرة واحدة: لو الخطأ مؤقت نجرّب مرتين كمان (بعد 0.6 ثم 1.5 ثانية) قبل ما نرجّع الخطأ للصفحة
@@ -156,6 +181,9 @@ async function W(db, ops) {
   if (netDown()) throw offErr();
   const {error} = await db.c.rpc("w", {ops});
   if (error) throw mapErr(error);
+  // 🗄 (v382) كتبتُ رسالة دردشة: أعيد قراءة محادثتها فوراً (لا أنتظر الإشارة)
+  const cs = []; ops.forEach(o => { if (MSGD.test(o.path)) { const c = o.path.slice(0, o.path.lastIndexOf("/")); if (cs.indexOf(c) < 0) cs.push(c) } });
+  if (cs.length) chatReload(db.c, cs);
 }
 export const setDoc = (ref, data, opts) => W(ref.db, [{t: opts && opts.merge ? "merge" : "set", path: ref.path, data: plain(data)}]);
 export const updateDoc = (ref, data) => W(ref.db, [{t: "update", path: ref.path, data: plain(data)}]);
@@ -240,6 +268,8 @@ function hubOf(c) {
 const sigAdd = (cols, paths) => {
   if (cols.indexOf("requests") >= 0 && cols.indexOf("rsig") < 0) cols.push("rsig");
   paths.slice().forEach(p => { const m = ORD.exec(p); if (m && paths.indexOf("rsig/" + m[1]) < 0) paths.push("rsig/" + m[1]) });
+  // 📡 (v382) من يسمع رسائل محادثة يسمع إشارتها msig
+  cols.forEach(c => { const p = msigOf(c); if (p && paths.indexOf(p) < 0) paths.push(p) });
 };
 function ordReload(h) { h.subs.forEach(s => { if (isOrd(s)) s.reload() }) }
 // أول سماع للطلبات: نعرف هل القواعد منقولة (نداء واحد صغير). أحداث docs الخام على الطلبات تنتظر الجواب (oq)
@@ -286,6 +316,10 @@ function hubDispatch(h, ev, fromPoll) {
   // 📡 (v381) إشارة طلب ← نقرأ الطلب (مسح الإشارات القديمة لا يعني شيئاً). وحدث docs خام على طلب: يُتجاهل لو القواعد منقولة، وينتظر لو لم نعرف بعد
   const sg = SIG.exec(path);
   if (sg) { if (n && ev.eventType !== "DELETE") ordSig(h, sg[1]); return }
+  // 📡 (v382) إشارة محادثة ← إعادة قراءة رسائلها فوراً. وحدث docs خام على رسالة يُتجاهل بعد النقل
+  const mg = MSIG.exec(path);
+  if (mg) { if (n && ev.eventType !== "DELETE") { mvOf(h.c).cv = 1; chatReload(h.c, [(mg[1] === "d" ? "dm/" : "grp/") + mg[2] + "/msgs"]) } return }
+  if (MSGD.test(path) && mvOf(h.c).cv === 1) return;
   if (!ev._sig && ORD.test(path)) { const m = mvOf(h.c); if (m.v === 1) return; if (m.v === 0) { if (h.oq.length < 2000) h.oq.push([ev, fromPoll]); ordProbe(h); return } }
   const col = (n && n.col) || (o && o.col) || path.slice(0, path.lastIndexOf("/"));
   const bad = ev.errors && ev.errors.length;// الرسالة كبيرة (صورة) ووصلت من غير بيانات: نقرا من جديد بدل ما نفتكرها اتمسحت
@@ -484,7 +518,8 @@ export function onSnapshot(target, next, onErr) {
   // ⚡ (12 نوفمبر 2026) القراءة بتبدأ على طول، مش بعد ما خط اللايف يفتح. والتحديثات من "المحطة" (فوق)
   const h = hubOf(c);
   const sub = {isDoc, path: isDoc ? target.path : null, col: isDoc ? null : q.path, onEv,
-    reload: () => { if (!alive) return; if (!loaded) return; clearTimeout(timer); timer = setTimeout(load, 150) },
+    // (v382) ms = مهلة أقصر (إشارة الدردشة = فوراً). وإشارة وصلت أثناء القراءة الأولى = قراءة ثانية بعدها (فلا تضيع رسالة)
+    reload: ms => { if (!alive) return; if (!loaded) { if (refetching) again = true; return } clearTimeout(timer); timer = setTimeout(load, ms == null ? 150 : ms) },
     // النت رجع / الصفحة رجعت قدام المستخدم وفيه قراءة لسه فاشلة: نجرّب حالاً بدل ما نستنى المهلة
     retry: () => { if (alive && rt && !refetching) { clearTimeout(rt); rt = null; load() } }};
   hubAdd(h, sub);
