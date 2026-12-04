@@ -106,8 +106,32 @@ async function runQ1(q) {
   if (error) throw mapErr(error);
   return (data || []).map(r => rowSnap(q.db, r));
 }
+// ---------- 🗄 (v381) الطلبات في جدول حقيقي app.ord_req ----------
+// q() وw() كما هما (القواعد تحوّل). الجديد هنا: (1) مستند طلب واحد يُقرأ بـ rpc ord_one (كان من docs مباشرة)،
+// (2) التحديث اللحظي: القاعدة تكتب «إشارة» صغيرة rsig/{رقم الطلب} في docs مع كل تغيير، فنسمعها كما كنا نسمع الطلبات،
+//     ثم نقرأ الطلب نفسه بـ ord_one ونسلّمه للسماعات كأنه وصل لايف (غير المسموح أو المحذوف = يختفي من القائمة).
+// MV: حالة القواعد عند هذا العميل: 0 لم نعرف بعد · 1 منقولة (v381) · -1 قديمة (الدالة غير موجودة، فكل شيء كما كان).
+// في الحالة 1 نتجاهل أحداث docs الخام على requests/* (نسخ قديمة تُمسح لاحقاً بملف المسح، فلا تختفي الطلبات من الشاشة).
+const ORD = /^requests\/([^/]+)$/, SIG = /^rsig\/([^/]+)$/;
+const MV = new Map();
+const mvOf = c => { let m = MV.get(c); if (!m) { m = {v: 0, at: 0, p: null}; MV.set(c, m) } return m };
+const noFn = e => /PGRST202|Could not find the function/i.test(String((e && e.code) || "") + " " + String((e && e.message) || ""));
+const isOrd = s => s.isDoc ? ORD.test(s.path) : s.col === "requests";
+async function ordOne(c, id) {
+  if (netDown()) throw offErr();
+  const m = mvOf(c), r = await c.rpc("ord_one", {p_i: id});
+  if (r && r.error) { if (noFn(r.error)) { m.v = -1; m.at = Date.now(); throw err("no-fn") } throw mapErr(r.error) }
+  if (m.v !== 1) { const was = m.v; m.v = 1; const h = HUBS.get(c); if (was === -1 && h) ordReload(h) }// القواعد اتلصقت والصفحة مفتوحة: نقرأ من الجدول
+  const d = r && r.data;
+  return d && typeof d === "object" && d.d && typeof d.d === "object" ? d : null;
+}
 async function getDoc1(ref) {
   if (netDown()) throw offErr();
+  const om = ORD.exec(ref.path), mv = om && mvOf(ref.db.c);
+  if (om && (mv.v !== -1 || Date.now() - mv.at > 60000)) {
+    try { const o = await ordOne(ref.db.c, om[1]); const s = new DocSnap(ref, o ? o.d : null); s._u = o ? +o.u || 0 : 0; return s }
+    catch (e) { if (e.code !== "no-fn") throw e }
+  }
   const {data, error} = await ref.db.c.from("docs").select("path,data,updated_at").eq("path", ref.path).maybeSingle();
   if (error) throw mapErr(error);
   const s = new DocSnap(ref, data ? data.data : null); s._u = data && data.updated_at ? msOf(data.updated_at) : 0; return s;
@@ -202,7 +226,7 @@ const qv = v => '"' + String(v).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"
 const msOf = t => { const n = Date.parse(t); return isNaN(n) ? 0 : n };
 function hubOf(c) {
   let h = HUBS.get(c); if (h) return h;
-  h = {c, subs: new Set(), live: null, pend: null, dirty: false, downAt: 0, tries: 0, rt: null, kt: null, gone: null, cur: null, polling: false, np: 0, hidAt: 0, discAt: 0, seen: new Map(), sides: [], sq: [], st: null};
+  h = {c, subs: new Set(), live: null, pend: null, dirty: false, downAt: 0, tries: 0, rt: null, kt: null, gone: null, cur: null, polling: false, np: 0, hidAt: 0, discAt: 0, seen: new Map(), sides: [], sq: [], st: null, oq: [], sg: new Map()};
   HUBS.set(c, h);
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => { if (document.hidden) { h.hidAt = Date.now(); return } const away = h.hidAt ? Date.now() - h.hidAt : 0; h.hidAt = 0; wake(h, away) });
@@ -212,17 +236,57 @@ function hubOf(c) {
   }
   return h;
 }
+// 📡 (v381) من يسمع الطلبات يسمع إشاراتها أيضاً (rsig)، ومن يسمع طلباً واحداً يسمع إشارته
+const sigAdd = (cols, paths) => {
+  if (cols.indexOf("requests") >= 0 && cols.indexOf("rsig") < 0) cols.push("rsig");
+  paths.slice().forEach(p => { const m = ORD.exec(p); if (m && paths.indexOf("rsig/" + m[1]) < 0) paths.push("rsig/" + m[1]) });
+};
+function ordReload(h) { h.subs.forEach(s => { if (isOrd(s)) s.reload() }) }
+// أول سماع للطلبات: نعرف هل القواعد منقولة (نداء واحد صغير). أحداث docs الخام على الطلبات تنتظر الجواب (oq)
+function ordProbe(h) {
+  const m = mvOf(h.c); if (m.v !== 0 || m.p) return;
+  m.p = (async () => {
+    for (let i = 0; m.v === 0 && h.subs.size; i++) {
+      try { await ordOne(h.c, "") } catch (e) { if (e.code !== "no-fn") await sleep(RETRY[Math.min(i, RETRY.length - 1)]) }
+    }
+    m.p = null; if (m.v === 0) return;
+    const q = h.oq; h.oq = [];
+    if (m.v === -1) q.forEach(x => hubDispatch(h, x[0], x[1]));
+  })();
+}
+// وصلت إشارة لطلب: نقرأه ونسلّمه للسماعات. إشارتان لنفس الطلب أثناء القراءة = قراءة واحدة بعدها
+function ordSig(h, id) {
+  const cur = h.sg.get(id); if (cur) { cur.again = true; return }
+  // دفعة كبيرة (أكثر من 40 طلباً في لحظة): قراءة واحدة للقوائم بدل نداء لكل طلب
+  if (h.sg.size >= 40) { clearTimeout(h.sgt); h.sgt = setTimeout(() => ordReload(h), 400); return }
+  const me = {again: false}; h.sg.set(id, me);
+  (async () => {
+    let o = null, ok = false;
+    for (let i = 0; i < 4 && !ok; i++) { try { o = await ordOne(h.c, id); ok = true } catch (e) { if (e.code === "no-fn") break; await sleep(RETRY[i]) } }
+    h.sg.delete(id);
+    const path = "requests/" + id;
+    if (ok) hubDispatch(h, o ? {eventType: "UPDATE", new: {path, col: "requests", id, data: o.d, updated_at: new Date(+o.u || Date.now()).toISOString()}, old: null, _sig: 1}
+                             : {eventType: "DELETE", new: null, old: {path, col: "requests", id}, _sig: 1}, true);
+    else if (mvOf(h.c).v === 1) ordReload(h);
+    if (me.again) ordSig(h, id);
+  })();
+}
 function hubFilters(h) {
   const cols = new Set(), paths = new Set();
   h.subs.forEach(s => { if (s.side) return; s.isDoc ? paths.add(s.path) : cols.add(s.col) });
   const out = [], add = (f, arr) => { arr.sort(); for (let i = 0; i < arr.length; i += 90) { const p = arr.slice(i, i + 90); out.push(p.length === 1 ? `${f}=eq.${p[0]}` : `${f}=in.(${p.join(",")})`) } };
-  add("col", [...cols]); add("path", [...paths]);
+  const cs = [...cols], ps = [...paths]; sigAdd(cs, ps);
+  add("col", cs); add("path", ps);
   return out;
 }
 function hubDispatch(h, ev, fromPoll) {
   const n = ev.new && ev.new.path ? ev.new : null, o = ev.old && ev.old.path ? ev.old : null, path = (n || o || {}).path;
   if (!path) return;
   if (!fromPoll && n && n.updated_at) { if (h.seen.size > 3000) h.seen.clear(); h.seen.set(path, msOf(n.updated_at)) }
+  // 📡 (v381) إشارة طلب ← نقرأ الطلب (مسح الإشارات القديمة لا يعني شيئاً). وحدث docs خام على طلب: يُتجاهل لو القواعد منقولة، وينتظر لو لم نعرف بعد
+  const sg = SIG.exec(path);
+  if (sg) { if (n && ev.eventType !== "DELETE") ordSig(h, sg[1]); return }
+  if (!ev._sig && ORD.test(path)) { const m = mvOf(h.c); if (m.v === 1) return; if (m.v === 0) { if (h.oq.length < 2000) h.oq.push([ev, fromPoll]); ordProbe(h); return } }
   const col = (n && n.col) || (o && o.col) || path.slice(0, path.lastIndexOf("/"));
   const bad = ev.errors && ev.errors.length;// الرسالة كبيرة (صورة) ووصلت من غير بيانات: نقرا من جديد بدل ما نفتكرها اتمسحت
   h.subs.forEach(s => { if (s.isDoc ? s.path === path : s.col === col) { if (bad) s.reload(); else s.onEv(ev) } });
@@ -275,6 +339,7 @@ async function hubPoll(h) {
   try {
     const cols = [], paths = [];
     h.subs.forEach(s => { if (s.isDoc) { if (paths.indexOf(s.path) < 0) paths.push(s.path) } else if (cols.indexOf(s.col) < 0) cols.push(s.col) });
+    sigAdd(cols, paths);
     const ors = [];
     if (cols.length) ors.push(`col.in.(${cols.map(qv).join(",")})`);
     if (paths.length) ors.push(`path.in.(${paths.map(qv).join(",")})`);
@@ -321,6 +386,7 @@ const SIDE_MAX = 6;
 function sideFilters(set) {
   const cols = [], paths = [];
   set.forEach(k => (k[0] === "p" ? paths : cols).push(k.slice(2)));
+  sigAdd(cols, paths);
   const out = [], add = (f, arr) => { arr.sort(); for (let i = 0; i < arr.length; i += 90) { const p = arr.slice(i, i + 90); out.push(p.length === 1 ? `${f}=eq.${p[0]}` : `${f}=in.(${p.join(",")})`) } };
   add("col", cols); add("path", paths);
   return out;
@@ -353,6 +419,7 @@ function sideSweep(h) {
 }
 function hubAdd(h, s) {
   h.subs.add(s); clearTimeout(h.gone); h.gone = null;
+  if (isOrd(s)) ordProbe(h);
   if (h.live && !h.pend && !h.kt && h.live._set) {
     const k = keyOf(s);
     if (h.live._set.has(k)) return;// القناة الرئيسية بتسمعه أصلاً
