@@ -1,13 +1,15 @@
 // 🏦 التحويلات البنكية (v343، 1 ديسمبر 2026، طلب محمد): مديول مالك النظام (المدير المالي) وحده. لا يراه أحد (ولا الأدمن) إلا من فتحه له مالك النظام بالاسم.
 // من فُتح له يرفع أمر تحويل (مستفيد، آيبان، مبلغ، غرض)، ومالك النظام يعمّد أو يرفض أو يسجّل التحويل. بعد الإرسال لا يتغيّر حرف في البيانات.
 // البيانات btr (الأوامر) وbtx (إيصالات التحويل) وbtacc (من فُتح له)، والقواعد في 002_rules.sql (قسم v343). المنطق الخالص في btcore.js
-import {collection,doc,setDoc,updateDoc,deleteDoc,deleteField,getDocs,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+import {collection,doc,setDoc as fbSet,updateDoc as fbUpd,deleteDoc as fbDel,deleteField,getDocs,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {multiPick,saveExtras,loadAtts,dropExtras,openRef} from "./att.js";
 import {hrCss,hrToast} from "./hr.js";
 import {N,isDate,today,addD,dmy,nrm} from "./hrcore.js";
 import {ST,KIND,CUR,CURS,BANKS,ibanN,ibanF,ibanState,bankOf,num,digits,money,accOf,sums,tafqeet,flags,payees,STEP,undoTo,lastStep,urg,isP,PC,PCS,PSN,PBL,PSV,snN,snOk,toOf,stOf,flagsP,billers,FQ,LD,addM,raiseOn,bodyOf} from "./btcore.js";
+// 🗄 (v379) البيانات صارت جداول حقيقية app.bt_* في القاعدة: القراءة بـ rpc bt_data() عند الفتح وكل 30 ثانية وبعد كل حفظ من هنا (بدل الاستماع اللحظي).
+// الكتابة بنفس المسارات btr/btp/btacc ونفس القواعد. لو قواعد v379 لم تُلصق بعد (الدالة غير موجودة) نرجع للاستماع القديم كما كان.
 // 💳 (v369) المدفوعات (سداد الفواتير، الحكومية، الضرائب والتأمينات) في نفس الطلبات btr بـ t:"p"، و🔁 الدفعات المتكررة btp يرفعها السيرفر في موعدها
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
@@ -99,11 +101,42 @@ const css=()=>{hrCss();if(!g("bnk-css")){const s=document.createElement("style")
 export function initBt(ctx){
  stopBt();X=Object.assign({},ctx,{toast:hrToast(ctx.toast,"btm")});css();
  document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput);document.addEventListener("keydown",onKey,true);
- if(co()){LV="own";window.__tzBt="own";listen();return}
- try{const c=localStorage.getItem(KEY(X.me.e));if(c==="me"||c==="all")LV=c}catch(e){}
+ if(co()){LV="own";window.__tzBt="own"}
+ else{try{const c=localStorage.getItem(KEY(X.me.e));if(c==="me"||c==="all")LV=c}catch(e){}}
+ pull();PI=setInterval(()=>{if(X&&!OLD&&!document.hidden)pull()},30000);document.addEventListener("visibilitychange",onVis);
+}
+// 🗄 (v379) القراءة من الجداول
+let PI=0,PB=0,AGAIN=0,OLD=0,LASTJ="",SEQ=0;
+const onVis=()=>{if(X&&!OLD&&!document.hidden)pull()};
+// القراءة القديمة (قبل لصق قواعد v379): استماع لحظي لمستندات btacc/btr/btp
+function legacy(){
+ if(co()){listen();return}
  UA=onSnapshot(doc(X.db,"btacc",X.me.e),s=>{const v=s.exists()?s.data().lv:"",n=v==="me"||v==="all"?v:"";setLv(n)},()=>setLv(""));
  if(LV)listen();
 }
+function apply(j){
+ if(!co()){const a=j.acc&&j.acc[X.me.e],v=a?a.lv:"";setLv(v==="me"||v==="all"?v:"")}
+ if(!X)return;
+ const R=LV&&j.r&&typeof j.r==="object"?j.r:{},P=LV&&j.p&&typeof j.p==="object"?j.p:{},min=Date.now()-550*864e5;
+ const was=RDY,seen=DM;RDY=true;DM=new Map();Object.keys(R).forEach(id=>{const d=R[id];if(d&&(LV==="me"||N(d.ts)>=min))DM.set(id,Object.assign({id:id},d))});
+ TRDY=true;TP=new Map();Object.keys(P).forEach(id=>{if(P[id])TP.set(id,Object.assign({id:id},P[id]))});
+ if(was&&co()){const nw=L$().filter(d=>d.st==="wait"&&!seen.has(d.id)&&(d.rp||d.by&&d.by.e!==X.me.e));if(nw.length)X.toast(nw.some(d=>d.rp)?"🔁 طلب من دفعة متكررة بانتظار تعميدك":nw.some(isP)?"💳 طلب سداد جديد بانتظار تعميدك":"🏦 طلب تحويل بنكي جديد بانتظار تعميدك")}
+ if(WANT&&DM.has(WANT)){const id=WANT;WANT="";openDet(id)}
+ if(WT&&TP.has(WT)){const id=WT;WT="";fromTpl(id)}
+ live()}
+async function pull(){
+ const c=X;if(!c||OLD)return;if(PB){AGAIN=1;return}PB=1;AGAIN=0;const q0=SEQ;
+ try{
+  const cl=c.db&&c.db.c;if(!cl||!cl.rpc)throw new Error("no client");
+  const r=await withTimeout(cl.rpc("bt_data"),20000);if(X!==c)return;
+  if(r&&r.error){const m=String(r.error.code||"")+" "+String(r.error.message||"");if(/PGRST202|Could not find the function/i.test(m)){OLD=1;legacy();return}throw r.error}
+  if(q0!==SEQ){AGAIN=1;return}
+  const j=(r&&r.data)||{},k=JSON.stringify(j);if(k===LASTJ&&RDY)return;LASTJ=k;apply(j);
+ }catch(e){if(X===c&&!RDY&&!OLD){RDY=true;TRDY=true;paint()}}
+ finally{if(X===c){PB=0;if(AGAIN&&!OLD)setTimeout(pull,0)}}}
+// كل حفظ/حذف من هنا: القراءة التي بدأت قبله تُرمى، وبعده قراءة جديدة فوراً (كانت تصل لحظياً قبل v379)
+const track=p=>{SEQ++;const c=X,fin=()=>{SEQ++;if(X===c&&!OLD){LASTJ="";pull()}};return Promise.resolve(p).then(v=>{fin();return v},e=>{fin();throw e})};
+const setDoc=(...a)=>track(fbSet(...a)),updateDoc=(...a)=>track(fbUpd(...a)),deleteDoc=(...a)=>track(fbDel(...a));
 function setLv(n){
  if(!X)return;
  // 📣 (v344) كارت التحديث لمن تأكّد أن المديول مفتوح له فقط
@@ -114,6 +147,7 @@ try{if(n)localStorage.setItem(KEY(X.me.e),n);else localStorage.removeItem(KEY(X.
  if(n){listen();if(WANT&&X.go)X.go()}else{const m=g("btm");if(m&&m.classList.contains("on"))closeM();WANT=""}
  if(X.badge)X.badge();if(X.redraw)X.redraw()}
 function listen(){
+ if(!OLD)return;
  const c=collection(X.db,"btr"),q=LV==="me"?query(c,where("by.e","==",X.me.e)):query(c,where("ts",">=",Date.now()-550*864e5));
  UN.push(onSnapshot(q,s=>{const was=RDY,seen=DM;RDY=true;DM=new Map();s.docs.forEach(d=>DM.set(d.id,Object.assign({id:d.id},d.data())));
   if(was&&co()){const nw=L$().filter(d=>d.st==="wait"&&!seen.has(d.id)&&(d.rp||d.by&&d.by.e!==X.me.e));if(nw.length)X.toast(nw.some(d=>d.rp)?"🔁 طلب من دفعة متكررة بانتظار تعميدك":nw.some(isP)?"💳 طلب سداد جديد بانتظار تعميدك":"🏦 طلب تحويل بنكي جديد بانتظار تعميدك")}
@@ -127,6 +161,7 @@ function listen(){
 }
 export function stopBt(){
  window.__tzBt=null;
+ if(PI)clearInterval(PI);PI=0;PB=0;AGAIN=0;OLD=0;LASTJ="";SEQ=0;document.removeEventListener("visibilitychange",onVis);
  UN.forEach(f=>{try{f()}catch(e){}});UN=[];if(UA)try{UA()}catch(e){}UA=null;DM=new Map();LV="";RDY=false;UI=UI0();DET="";FD=null;BUSY=false;DIRTY=false;MP=null;ATT=new Map();WANT="";ACC=null;PPL=null;AQ="";ACT="";TP=new Map();TRDY=false;WT="";
  document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);document.removeEventListener("input",onInput);document.removeEventListener("keydown",onKey,true);
  const m=g("btm");if(m)m.remove();X=null}
