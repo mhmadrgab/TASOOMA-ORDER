@@ -17,7 +17,9 @@ const monT=ym=>MONTHS[+ym.slice(5,7)-1]+" "+ym.slice(0,4);
 const gun=async z=>{const b=atob(z),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()};
 const STT={done:"حقّق التارجت",on:"على المسار",near:"قريب من المسار",late:"متأخر عن المسار",wait:"بانتظار المبيعات",none:"بلا تارجت"};
 const TXT={0:"بلا ضريبة",1:"شامل الضريبة",2:"بعض الأيام شامل الضريبة وبعضها بلا ضريبة"};
-let X=null,T=new Map(),S=new Map(),P=new Map(),R={},UN=[],YM="",F="",Q="",META=null,BUSY=false,TRY={},PTRY={},D=null;
+// 🗄 (v375) البيانات صارت جداول حقيقية app.tg_* في القاعدة: القراءة بـ rpc tg_data() كل دقيقة وبعد كل حفظ (بدل الاستماع اللحظي)،
+//   والكتابة كما هي (tgt/tgs/tgp عبر w()، والقاعدة تحفظ في الجداول؛ النسب تُحسب ولا تُخزَّن). لو القواعد القديمة: نرجع للاستماع القديم.
+let X=null,T=new Map(),S=new Map(),P=new Map(),R={},UN=[],YM="",F="",Q="",META=null,BUSY=false,TRY={},PTRY={},D=null,PB=0,AGAIN=0,LASTJ="";
 const CSS=`.tgx{display:block}.tgx *{box-sizing:border-box}
 .tgx-h{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 14px}.tgx-h h2{margin:0;font-size:24px;flex:1 1 200px}
 .tgx-m{display:inline-flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.tgx-m button{font:inherit;border:0;background:none;color:var(--ink);width:44px;height:44px;font-size:20px;line-height:1;cursor:pointer}.tgx-m button svg{display:block;margin:auto}html[dir=ltr] .tgx-m svg{transform:scaleX(-1)}.tgx-m button:hover:not(:disabled){background:var(--soft)}.tgx-m button:disabled{opacity:.3;cursor:default}.tgx-m b{min-width:132px;text-align:center;font-size:17px}
@@ -63,11 +65,30 @@ export function initTg(ctx){
  stopTg();X=ctx;css();YM="";F="";Q="";
  document.addEventListener("click",onClick);document.addEventListener("input",onInput);document.addEventListener("keydown",onKey);
  if(isBr()){let h=g("btgt");if(!h){h=document.createElement("div");h.id="btgt";h.className="tgx";const w=document.querySelector(".w"),a=g("hist");if(w)w.insertBefore(h,a?a.nextSibling:null)}}
- const c=ctx,bad=k=>()=>{if(X!==c)return;R[k]="x";paint()},on=(k,M)=>UN.push(onSnapshot(collection(c.db,k),s=>{if(X!==c)return;M.clear();s.docs.forEach(d=>{if(isYm(d.id))M.set(d.id,d.data())});R[k]=true;paint();sync()},bad(k)));
- on("tgp",P);if(!isBr()){on("tgt",T);on("tgs",S);if(c.own)UN.push(onSnapshot(doc(c.db,"stkv","meta"),s=>{if(X!==c)return;META=s.exists()?s.data():null;sync()},()=>{}))}
+ const c=ctx;
+ pull(c);const iv=setInterval(()=>{if(X===c&&!document.hidden)pull(c)},60000);UN.push(()=>clearInterval(iv));
+ if(!isBr()&&c.own)UN.push(onSnapshot(doc(c.db,"stkv","meta"),s=>{if(X!==c)return;META=s.exists()?s.data():null;sync()},()=>{}));
  paint();
 }
-export function stopTg(){UN.forEach(f=>{try{f()}catch(e){}});UN=[];T=new Map();S=new Map();P=new Map();R={};META=null;BUSY=false;TRY={};PTRY={};D=null;
+// القراءة القديمة (قبل لصق قواعد v375): استماع لحظي لمستندات tgt/tgs/tgp
+function legacy(c){
+ const bad=k=>()=>{if(X!==c)return;R[k]="x";paint()},on=(k,M)=>UN.push(onSnapshot(collection(c.db,k),s=>{if(X!==c)return;M.clear();s.docs.forEach(d=>{if(isYm(d.id))M.set(d.id,d.data())});R[k]=true;paint();sync()},bad(k)));
+ on("tgp",P);if(!isBr()){on("tgt",T);on("tgs",S)}}
+async function pull(c){
+ if(!c||X!==c||c.old)return;if(PB){AGAIN=1;return}PB=1;AGAIN=0;
+ try{
+  const cl=c.db&&c.db.c;if(!cl||!cl.rpc)throw new Error("no client");
+  const r=await withTimeout(cl.rpc("tg_data"),20000);if(X!==c)return;
+  if(r&&r.error){const m=String(r.error.code||"")+" "+String(r.error.message||"");if(/PGRST202|Could not find the function/i.test(m)){c.old=1;legacy(c);return}throw r.error}
+  const j=(r&&r.data)||{},k=JSON.stringify([j.p||null,j.t||null,j.s||null]);
+  if(k===LASTJ&&R.tgp===true)return;LASTJ=k;
+  const put=(M,o)=>{M.clear();Object.keys(o||{}).forEach(y=>{if(isYm(y)&&o[y])M.set(y,o[y])})};
+  put(P,j.p);R.tgp=true;if(!isBr()){put(T,j.t);put(S,j.s);R.tgt=true;R.tgs=true}
+  paint();sync();
+ }catch(e){if(X!==c)return;if(R.tgp!==true){R.tgp="x";if(!isBr()){R.tgt="x";R.tgs="x"}paint()}}// خطأ عابر والبيانات ظاهرة = تبقى
+ finally{if(X===c){PB=0;if(AGAIN)setTimeout(()=>pull(c),0)}}}
+const refresh=c=>{if(c&&X===c&&!c.old){LASTJ="";pull(c)}};
+export function stopTg(){UN.forEach(f=>{try{f()}catch(e){}});UN=[];T=new Map();S=new Map();P=new Map();R={};META=null;BUSY=false;TRY={};PTRY={};D=null;PB=0;AGAIN=0;LASTJ="";
  document.removeEventListener("click",onClick);document.removeEventListener("input",onInput);document.removeEventListener("keydown",onKey);
  ["btgt","tgxm"].forEach(id=>{const e=g(id);if(e)e.remove()});X=null}
 function paint(){if(!X)return;if(isBr()){const h=g("btgt");if(h)h.innerHTML=brView()}else if(X.redraw&&X.active&&X.active())X.redraw()}
@@ -77,7 +98,7 @@ async function sync(){
  try{if(c.own&&META&&META.y)for(const y of Object.keys(META.y).filter(k=>/^20\d\d$/.test(k))){const my=META.y[y],src=N(my.at);if(TRY[y]===src||[...S].some(x=>x[0].slice(0,4)===y&&N(x[1].src)===src))continue;TRY[y]=src;
    const s=await withTimeout(getDoc(doc(c.db,"stkv","y"+y)));if(X!==c)return;if(!s.exists())continue;const M=monthsOf(JSON.parse(await gun(String(s.data().z||"")))),L=Object.keys(M).sort();if(X!==c||!L.length)continue;
    const b=writeBatch(c.db);L.forEach(ym=>{const e=M[ym],v=my.tx&&my.tx[ym.slice(5)]!=null?N(my.tx[ym.slice(5)]):0,d={v:1,s:e.s,to:e.to,tx:v,src,at:Date.now()};if(e.oth)d.oth=e.oth;b.set(doc(c.db,"tgs",ym),d);if(T.has(ym))b.set(doc(c.db,"tgp",ym),Object.assign(pubOf(T.get(ym),d),{at:Date.now()}))});
-   await withTimeout(b.commit())}
+   await withTimeout(b.commit());refresh(c)}
   for(const ym of T.keys()){const o=pubOf(T.get(ym),S.get(ym)),k=JSON.stringify(o);if(samePub(P.get(ym),o)||PTRY[ym]===k)continue;PTRY[ym]=k;await withTimeout(setDoc(doc(c.db,"tgp",ym),Object.assign(o,{at:Date.now()})));if(X!==c)return}
  }catch(e){}finally{if(X===c)BUSY=false}}
 /* ---- عناصر مشتركة ---- */
@@ -158,7 +179,7 @@ async function save(){
  if(cur&&cur.t)Object.keys(cur.t).forEach(c=>{if(D.v[c]===undefined)t[c]=cur.t[c]});
  if(!Object.keys(t).length&&!(cur&&targeted(cur).length)){err("لم تُكتب أي مبالغ");return}
  const d={v:1,t,tx:D.tx,at:Date.now(),by:{e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60)}},o=Object.assign(pubOf(d,S.get(ym)),{at:Date.now()}),c=X,b=g("tgx-sv");if(b){b.disabled=true;b.textContent="جاري الحفظ…"}
- try{const w=writeBatch(c.db);w.set(doc(c.db,"tgt",ym),d);w.set(doc(c.db,"tgp",ym),o);await withTimeout(w.commit());if(X!==c)return;T.set(ym,d);P.set(ym,o);closeEdit(true);paint();c.toast("تم حفظ التارجت ✅")}
+ try{const w=writeBatch(c.db);w.set(doc(c.db,"tgt",ym),d);w.set(doc(c.db,"tgp",ym),o);await withTimeout(w.commit());if(X!==c)return;T.set(ym,d);P.set(ym,o);closeEdit(true);paint();c.toast("تم حفظ التارجت ✅");refresh(c)}
  catch(e){if(X!==c||!D)return;if(b){b.disabled=false;b.textContent="حفظ ونشر النسب"}const k=await failReason(e);err(k==="denied"?"رُفض الحفظ. ربما لم تُحدَّث القواعد بعد أو ليست لك صلاحية.":FAIL_MSG[k]||"تعذّر الحفظ")}}
 /* ---- إكسل وطباعة ---- */
 const expRows=()=>{const t=T.get(YM),s=S.get(YM),L=rowsOf(codes(),t,s);return {t,s,L:ranked(L).concat(L.filter(r=>r.pct==null&&r.t)),tot:totalOf(L),P:paceOf(YM,s?String(s.to):"")}};
