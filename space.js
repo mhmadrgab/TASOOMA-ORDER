@@ -2,8 +2,10 @@
 // مكان قسم «المهام والتذكيرات» في لوحة المستودع (نفس المعرّف tk ونفس روابط الإشعارات). المهام نفسها من tasks.js (نفس البيانات والقواعد والتذكيرات).
 // مستوحاة من أفكار عامة في تطبيقات الملاحظات (شجرة صفحات، حفظ تلقائي، عروض متعددة) بتصميم المنصة، بلا أي كود أو تصميم أو أصول منسوخة.
 // البيانات خاصة بصاحبها (القواعد: wsf / wsn / wsm حيث u = بريده): wsf/{id}={u,n,ts,upd?} · wsn/{id}={u,f?,b,pin?,ts,upd} · wsm/{id}={u,k:in|out,a,c,dt,nt?,ts,upd?}
+// 🗄 (v377) البيانات صارت جداول حقيقية app.ws_* في القاعدة: القراءة بـ rpc ws_data() (بياناتك أنت فقط) عند الفتح وكل 30 ثانية والصفحة ظاهرة،
+//   بدل الاستماع اللحظي. الكتابة كما هي (نفس المسارات عبر w()). لو القواعد الجديدة لم تُلصق بعد: يرجع للاستماع القديم.
 // ctx: {db, toast, me:{e,n}, nav:()=>void (تحديث عدّاد القائمة), tk:{view,stats,count}}
-import {collection,doc,setDoc,deleteDoc,onSnapshot,query,where} from "./fb.js";
+import {collection,doc,setDoc as fbSet,deleteDoc as fbDel,onSnapshot,query,where,withTimeout} from "./fb.js";
 
 const g=id=>document.getElementById(id);
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -18,6 +20,7 @@ const OUTC=["طعام","مواصلات","فواتير","سكن","تسوّق","ص
 const PAL=["#8a5a83","#6f7d45","#b48aab","#c29a5b","#4f3a52","#a4b46e","#b36b1e","#7d8fa3","#d4b8cf","#8c7a5b"];
 const C_IN="#6f7d45",C_OUT="#b03a2e",C_TODO="#c29a5b",C_DOING="#8a5a83",C_DONE="#6f7d45",C_LATE="#b03a2e";
 
+let PB=0,AGAIN=0,LASTJ="",SEQ=0,PW=0,LASTP=0;// (v377) القراءة: جارية؟ إعادة؟ آخر نتيجة، عدّاد الكتابات وما زال منها جارياً، وقت آخر قراءة
 let X=null,UN=[],ROOT=null,FLD=new Map(),NTS=new Map(),MNY=new Map(),LD={f:false,n:false,m:false},S=null,SAVE_T=0,DIRTY=null,SAVING=false,ERR=false,CH=new Map(),HOV={};
 
 const me=()=>X&&X.me?X.me.e:"";
@@ -29,16 +32,40 @@ const saveS=()=>{try{localStorage.setItem(sKey(),JSON.stringify({sec:S.sec,fold:
 export function initSpace(ctx){
  stopSpace();X=ctx;X.me={e:String(ctx.me&&ctx.me.e||"").toLowerCase(),n:String(ctx.me&&ctx.me.n||"")};S=loadS();css();
  const e=me();if(!e)return;
- const err=()=>{ERR=true;paint()};
- UN.push(onSnapshot(query(collection(X.db,"wsf"),where("u","==",e)),s=>{FLD=new Map();s.docs.forEach(d=>FLD.set(d.id,Object.assign({id:d.id},d.data())));LD.f=true;paint()},err));
- UN.push(onSnapshot(query(collection(X.db,"wsn"),where("u","==",e)),s=>{const keep=DIRTY&&NTS.get(DIRTY.id);NTS=new Map();s.docs.forEach(d=>NTS.set(d.id,Object.assign({id:d.id},d.data())));
-  if(keep&&DIRTY)NTS.set(DIRTY.id,Object.assign({},NTS.get(DIRTY.id)||keep,{b:DIRTY.b}));LD.n=true;paint()},err));
- UN.push(onSnapshot(query(collection(X.db,"wsm"),where("u","==",e)),s=>{MNY=new Map();s.docs.forEach(d=>MNY.set(d.id,Object.assign({id:d.id},d.data())));LD.m=true;paint()},err));
+ const c=X;pull(c);const iv=setInterval(()=>{if(X===c&&!document.hidden&&ROOT&&ROOT.isConnected)pull(c)},30000);UN.push(()=>clearInterval(iv));
  document.addEventListener("click",onClick);document.addEventListener("input",onInput);document.addEventListener("change",onChange);document.addEventListener("keydown",onKey);
  document.addEventListener("pointerover",onHover);document.addEventListener("pointerout",onHover);
  window.addEventListener("pagehide",flush);document.addEventListener("visibilitychange",onVis);
 }
-export function stopSpace(){flush();UN.forEach(f=>{try{f()}catch(e){}});UN=[];FLD=new Map();NTS=new Map();MNY=new Map();LD={f:false,n:false,m:false};ERR=false;CH=new Map();
+// القراءة القديمة (قبل لصق قواعد v377): استماع لحظي لمستندات wsf/wsn/wsm
+function legacy(c){
+ const e=me(),err=()=>{if(X!==c)return;ERR=true;paint()};
+ UN.push(onSnapshot(query(collection(c.db,"wsf"),where("u","==",e)),s=>{if(X!==c)return;FLD=new Map();s.docs.forEach(d=>FLD.set(d.id,Object.assign({id:d.id},d.data())));LD.f=true;paint()},err));
+ UN.push(onSnapshot(query(collection(c.db,"wsn"),where("u","==",e)),s=>{if(X!==c)return;const keep=DIRTY&&NTS.get(DIRTY.id);NTS=new Map();s.docs.forEach(d=>NTS.set(d.id,Object.assign({id:d.id},d.data())));
+  if(keep&&DIRTY)NTS.set(DIRTY.id,Object.assign({},NTS.get(DIRTY.id)||keep,{b:DIRTY.b}));LD.n=true;paint()},err));
+ UN.push(onSnapshot(query(collection(c.db,"wsm"),where("u","==",e)),s=>{if(X!==c)return;MNY=new Map();s.docs.forEach(d=>MNY.set(d.id,Object.assign({id:d.id},d.data())));LD.m=true;paint()},err));
+}
+const loaded=()=>LD.f&&LD.n&&LD.m;
+async function pull(c){
+ if(!c||X!==c||c.old)return;if(PB){AGAIN=1;return}PB=1;AGAIN=0;const s0=SEQ;
+ try{
+  const cl=c.db&&c.db.c;if(!cl||!cl.rpc)throw new Error("no client");
+  const r=await withTimeout(cl.rpc("ws_data"),20000);if(X!==c)return;
+  if(r&&r.error){const m=String(r.error.code||"")+" "+String(r.error.message||"");if(/PGRST202|Could not find the function/i.test(m)){c.old=1;legacy(c);return}throw r.error}
+  LASTP=Date.now();
+  if(PW>0||SEQ!==s0){AGAIN=1;return}// حفظ من هنا أثناء القراءة: النتيجة قد تكون أقدم منه، نعيد القراءة بعد انتهائه
+  const j=(r&&r.data)||{},k=JSON.stringify(j);if(k===LASTJ&&loaded())return;LASTJ=k;
+  const put=o=>{const M=new Map();Object.keys(o||{}).forEach(id=>{if(o[id]&&typeof o[id]==="object")M.set(id,Object.assign({id},o[id]))});return M};
+  const keep=DIRTY&&NTS.get(DIRTY.id);
+  FLD=put(j.f);NTS=put(j.n);MNY=put(j.m);
+  if(keep&&DIRTY)NTS.set(DIRTY.id,Object.assign({},NTS.get(DIRTY.id)||keep,{b:DIRTY.b}));// الملاحظة التي تُكتب الآن لا تُستبدل
+  LD={f:true,n:true,m:true};ERR=false;paint();
+ }catch(e){if(X!==c)return;if(!loaded()){ERR=true;paint()}}// خطأ عابر والبيانات ظاهرة = تبقى
+ finally{if(X===c){PB=0;if(AGAIN&&PW===0)setTimeout(()=>pull(c),300)}}}
+// كل حفظ/حذف من هنا يمر من هنا: القراءة لا تستبدل ما حُفظ للتو، وبعد آخر حفظ تُعاد القراءة لو لزم (أو لو فشل الحفظ)
+const track=p=>{const c=X;PW++;SEQ++;return Promise.resolve(p).then(v=>{PW--;SEQ++;if(PW===0&&AGAIN&&X===c)setTimeout(()=>pull(c),300);return v},e=>{PW--;SEQ++;if(X===c){LASTJ="";AGAIN=1;if(PW===0)setTimeout(()=>pull(c),300)}throw e})};
+const setDoc=(r,d)=>track(fbSet(r,d)),deleteDoc=r=>track(fbDel(r));
+export function stopSpace(){flush();UN.forEach(f=>{try{f()}catch(e){}});UN=[];FLD=new Map();NTS=new Map();MNY=new Map();LD={f:false,n:false,m:false};ERR=false;CH=new Map();PB=0;AGAIN=0;LASTJ="";PW=0;LASTP=0;
  document.removeEventListener("click",onClick);document.removeEventListener("input",onInput);document.removeEventListener("change",onChange);document.removeEventListener("keydown",onKey);
  document.removeEventListener("pointerover",onHover);document.removeEventListener("pointerout",onHover);
  window.removeEventListener("pagehide",flush);document.removeEventListener("visibilitychange",onVis);
@@ -46,9 +73,10 @@ export function stopSpace(){flush();UN.forEach(f=>{try{f()}catch(e){}});UN=[];FL
 // إشعار مهمة (?tk=) ← قسم المهام
 export function spaceGo(sec){if(!S)return;if(["home","notes","tasks","money"].indexOf(sec)>=0){S.sec=sec;saveS();paint(true)}}
 // العنصر ثابت: اللوحة بتنقله في مكانه بعد كل رسم (الكتابة ماتضيعش)
-export function spaceMount(host){if(!host||!X)return;if(!ROOT){ROOT=document.createElement("div");ROOT.id="wsp";ROOT.className="wsx";ROOT.innerHTML=shell();paint(true)}
+// (v377) فتح القسم بعد غياب = قراءة جديدة
+export function spaceMount(host){if(!host||!X)return;if(!X.old&&Date.now()-LASTP>30000)pull(X);if(!ROOT){ROOT=document.createElement("div");ROOT.id="wsp";ROOT.className="wsx";ROOT.innerHTML=shell();paint(true)}
  if(ROOT.parentNode!==host)host.appendChild(ROOT);paint()}
-const onVis=()=>{if(document.hidden)flush()};
+const onVis=()=>{if(document.hidden)flush();else if(X&&!X.old&&ROOT&&ROOT.isConnected&&Date.now()-LASTP>30000)pull(X)};
 
 // ---------- الهيكل ----------
 const SECS=[["home","🏠","نظرة عامة"],["notes","📝","الملاحظات"],["tasks","✅","المهام"],["money","💰","الدخل والمصروفات"]];
