@@ -242,13 +242,13 @@ async function onFiles(files){
   catch(e){const c=e&&(e.code||e.message)||"";REP.push({kind:"r",f:nm,t:c==="notzip"?"الملف ليس xlsx ولا csv صالحاً.":c==="permission-denied"?"غير مسموح بالحفظ. تأكد من لصق القواعد الجديدة في Supabase.":c==="big"?"الملف أكبر من المسموح بتخزينه.":"تعذّرت قراءة الملف أو حفظه ("+String(c).slice(0,60)+")."})}}
  if((TQ||TY.size)&&rpcC()){BUSY="جاري تحديث جداول قاعدة البيانات…";paint();const tb=await tabSync({q:TQ,yms:[...TY].sort()});
   if(tb)REP.push(tb.err?{kind:"w",t:"لم تُحدَّث جداول قاعدة البيانات ("+tb.err+"). البيانات محفوظة في المنصة كالمعتاد، واضغط «حدّث الجداول الآن» لاحقاً."}:{kind:"g",t:"🗄 حُدِّثت جداول قاعدة البيانات (stock.onhand و stock.sales_daily) للإدارة والـ IT."})}
- BUSY="";if(DATA&&DATA.has&&!REP.some(r=>r.kind==="r"))UI.tab="up";paint();setTimeout(histEnsure,1200);
+ BUSY="";LNK=0;if(DATA&&DATA.has&&!REP.some(r=>r.kind==="r"))UI.tab="up";paint();setTimeout(histEnsure,1200);
 }
 async function saveCfg(){try{const fb=await FB();const c={min:N(CFG.min),keep:N(CFG.keep),slow:N(CFG.slow),days:N(CFG.days),stale:N(CFG.stale),ex:(CFG.ex||[]).slice(0,40),wh:String(CFG.wh||DEF.wh),ov:(CFG.ov||[]).slice(0,60),at:Date.now(),by:by().e};
   await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ القواعد ✅");if(DATA&&DATA.has)publish(true)}catch(e){if(X.toast)X.toast("تعذّر حفظ القواعد")}}
 
 /* ============ 6) الواجهة ============ */
-const TABS=[["home","📊","لوحة اليوم"],["out","📦","نفد من المستودع"],["ask","💬","اسأل"],["need","🧺","نواقص الفروع"],["tr","🔄","تحويلات مقترحة"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["item","🔍","تحليل صنف"],["pur","📥","المشتريات"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["stale","💤","الراكد"],["up","⬆️","الملفات"],["cfg","⚙","القواعد"]];
+const TABS=[["home","📊","لوحة اليوم"],["out","📦","نفد من المستودع"],["ask","💬","اسأل"],["need","🧺","نواقص الفروع"],["tr","🔄","تحويلات مقترحة"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["item","🔍","تحليل صنف"],["pur","📥","المشتريات"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["stale","💤","الراكد"],["up","🔌","الربط مع النظام"],["cfg","⚙","القواعد"]];
 const fmt=n=>String(Math.round(N(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 // ‎ قبل النص: اسم المخزن «003-EL MALQA» يُعرض بترتيبه داخل قائمة عربية (كان يظهر «EL MALQA-003»)
@@ -273,7 +273,7 @@ const spanR=()=>{const r=fullR();if(r)return r;if(!(META&&META.q))return null;co
 const perSel=()=>`<label>مبيعات الفترة<select data-sf="per" id="stk-per"><option value="ytd"${UI.per==="ytd"?" selected":""}>من أول السنة</option>${dHas()?[["30","آخر 30 يوماً"],["60","آخر 60 يوماً"],["90","آخر 90 يوماً"],["c","فترة أحددها"]].map(a=>`<option value="${a[0]}"${UI.per===a[0]?" selected":""}>${a[1]}</option>`).join(""):""}</select></label>${UI.per==="c"?`<label>من<input type="date" data-sf="from" id="stk-from" value="${E(UI.from)}"></label><label>إلى<input type="date" data-sf="to" id="stk-to" value="${E(UI.to)}"></label>`:""}`;
 // تحذير ظاهر لو ملفات التاريخ لا تغطي الفترة كلها (بالشهر وباليوم): الرقم المعروض ناقص بقدرها
 const gapNote=P=>{if(!P)return "";const c=coverage(META,P);if(c.ok)return "";const rg=r=>r[0]===r[1]?r[0]:r[0]+" ← "+r[1];
- return `<div class="stk-rep w">⚠️ ملفات التاريخ لا تغطي هذه الفترة كلها، فالمبيعات المعروضة أقل من الحقيقة بقدر الناقص.${c.mon.length?` شهور غير مرفوعة: <b data-notr>${E(c.mon.join(" · "))}</b>.`:""}${c.days.length?` أيام غير مرفوعة: <b data-notr>${E(c.days.slice(0,6).map(rg).join(" · "))}${c.days.length>6?" …":""}</b>${c.approx?" (تقدير: بعض الشهور رُفعت قبل هذا التحديث)":""}.`:""} ارفع ملف التاريخ لها من تبويب «الملفات».</div>`};
+ return `<div class="stk-rep w">⚠️ ملفات التاريخ لا تغطي هذه الفترة كلها، فالمبيعات المعروضة أقل من الحقيقة بقدر الناقص.${c.mon.length?` شهور غير مرفوعة: <b data-notr>${E(c.mon.join(" · "))}</b>.`:""}${c.days.length?` أيام غير مرفوعة: <b data-notr>${E(c.days.slice(0,6).map(rg).join(" · "))}${c.days.length>6?" …":""}</b>${c.approx?" (تقدير: بعض الشهور رُفعت قبل هذا التحديث)":""}.`:""} ارفع ملف التاريخ لها من تبويب «الربط مع النظام».</div>`};
 const sn=ti=>`<bdi dir="ltr" data-notr>${E(DATA.st[ti])}</bdi>`;
 const kCells=ki=>{const x=DATA.k[ki];return `<td class="c" data-notr><a href="#" data-sk="code" data-c="${E(x[0])}" style="color:inherit">${E(x[0])}</a>${nmS(x[0])}</td><td data-notr>${E(x[1]||"—")}</td><td class="n" data-notr>${E(x[2]||"—")}</td>`};
 const more=n=>n>UI.lim?`<button class="bt stk-more" type="button" data-sk="more">عرض المزيد (${fmt(n-UI.lim)} سطر آخر)</button>`:"";
@@ -966,7 +966,7 @@ function vPur(){
  const ids=DATA.code.get(code)||[],cols=[...new Set(ids.map(k=>DATA.k[k][1]))].sort(),szs=[...new Set(ids.filter(k=>!UI.cl||DATA.k[k][1]===UI.cl).map(k=>DATA.k[k][2]))].sort((a,b)=>zk(a)-zk(b));
  const bar=`<div class="stk-bar"><label>الكود<input type="text" data-sf="code" id="stk-code" list="stk-codes" value="${E(UI.code)}" placeholder="اكتب الكود أو اتركه لكل الأكواد" dir="ltr" autocomplete="off"></label>${cBtn()}${code?`<label>اللون<select data-sf="cl" id="stk-cl">${opt(cols,UI.cl,"كل الألوان")}</select></label><label>المقاس<select data-sf="sz" id="stk-sz">${opt(szs,UI.sz,"كل المقاسات")}</select></label>`:`<label>المورد<select data-sf="vn" id="stk-vn">${opt(vendors(),UI.vn,"كل الموردين")}</select></label>`}<label>من يوم<input type="date" data-sf="pf" id="stk-pf" value="${E(UI.pf)}"></label><label>إلى يوم<input type="date" data-sf="pt" id="stk-pt" value="${E(UI.pt)}"></label><span class="sp"></span><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div><datalist id="stk-codes">${[...DATA.code.keys()].sort().slice(0,3000).map(c=>`<option value="${E(c)}">`).join("")}</datalist>`;
  const rm=rcvMonths();
- if(!rm.length){LASTX=null;return bar+em(`لم يُرفع ملف المشتريات بعد.<br>ارفعه من تبويب «الملفات» (تقرير الكمية المستلمة من المورد بالتاريخ) لتسأل: متى اشترينا الصنف، وكم مرة، ومتى آخر شراء. <button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الملفات»</button>`)}
+ if(!rm.length){LASTX=null;return bar+em(`لم يُرفع ملف المشتريات بعد.<br>ارفعه من تبويب «الربط مع النظام» (تقرير الكمية المستلمة من المورد بالتاريخ) لتسأل: متى اشترينا الصنف، وكم مرة، ومتى آخر شراء. <button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الربط مع النظام»</button>`)}
  if(!(UI.pf<=UI.pt)){LASTX=null;return bar+em("تاريخ البداية بعد تاريخ النهاية.")}
  const miss=months(UI.pf,UI.pt).filter(ym=>rm.indexOf(ym)<0&&ym<=td.slice(0,7)),note=`<div class="stk-rep${miss.length?" w":""}">من ملف المشتريات (الكمية المستلمة من المورد). «المرة» = يوم استلام.${miss.length?` شهور لم يُرفع ملف مشترياتها: <b data-notr dir="ltr">${E(miss.join("، "))}</b>.`:""}</div>`;
  const R=purchLog(DATA,Object.assign({code,cl:code?UI.cl:"",z:code?UI.sz:"",vendor:code?"":UI.vn,from:UI.pf,to:UI.pt},PURO()));
@@ -1013,11 +1013,11 @@ async function saveV(R){
 const valTxT=(a,b)=>{const u=new Set();Object.keys(VALM&&VALM.y||{}).forEach(y=>{const t=VALM.y[y].tx||{};for(let m=1;m<=12;m++){const k=p2(m),ym=y+"-"+k;if(ym>=String(a||"").slice(0,7)&&ym<=String(b||"9999").slice(0,7))u.add(t[k]==null?0:t[k])}});return u.size===1?(u.has(0)?"بلا ضريبة":u.has(1)?"شامل الضريبة":"")||"(أساس الضريبة غير واضح من الملف)":"(بعض الشهور بلا ضريبة وبعضها شامل الضريبة)"};
 const valLast=()=>{let l="";for(const x of VALR)if(x.d>l)l=x.d;return l};
 function vVal(){
- const upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الملفات»</button>`,wait=`<div class="stk-busy">جاري تحميل مبيعات الفروع…</div>`;
+ const upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الربط مع النظام»</button>`,wait=`<div class="stk-busy">جاري تحميل مبيعات الفروع…</div>`;
  if(!X.sv){LASTX=null;return em("هذا القسم يحتاج صلاحية «مبيعات الفروع بالريال» من جدول الصلاحيات.")}
  if(VALS===0){valLoad();return wait}if(VALS===1)return wait;
  if(VALS===3){LASTX=null;return em(`تعذّرت قراءة مبيعات الفروع بالريال. تأكد من الإنترنت ومن لصق القواعد الجديدة. <button class="bt s" type="button" data-sk="vretry">أعد المحاولة</button>`)}
- if(!VALR.length){LASTX=null;return em(`لم يُرفع ملف قيمة المبيعات بعد.<br>ارفع من تبويب «الملفات» تقرير Power BI الذي أعمدته: السنة والشهر واليوم، الفرع، و<b data-notr dir="ltr">Net Sales WoTax</b> أو عمود المبيعات شامل الضريبة. ${X.ro?"":upB}`)}
+ if(!VALR.length){LASTX=null;return em(`لم يُرفع ملف قيمة المبيعات بعد.<br>ارفع من تبويب «الربط مع النظام» تقرير Power BI الذي أعمدته: السنة والشهر واليوم، الفرع، و<b data-notr dir="ltr">Net Sales WoTax</b> أو عمود المبيعات شامل الضريبة. ${X.ro?"":upB}`)}
  const last=valLast();if(!UI.vf)UI.vf=last.slice(0,7)+"-01";if(!UI.vt)UI.vt=last;
  const sts=[...new Set(VALR.map(x=>x.s))].sort(),st=sts.indexOf(UI.vs)>=0?UI.vs:"";
  const bar=`<div class="stk-bar"><label>الفرع<select data-sf="vs" id="stk-vs">${opt(sts,st,"كل الفروع")}</select></label><label>من يوم<input type="date" data-sf="vf" id="stk-vf" value="${E(UI.vf)}"></label><label>إلى يوم<input type="date" data-sf="vt" id="stk-vt" value="${E(UI.vt)}"></label><button class="bt s" type="button" data-sk="vq" data-v="m">هذا الشهر</button><button class="bt s" type="button" data-sk="vq" data-v="pm">الشهر الماضي</button><button class="bt s" type="button" data-sk="vq" data-v="y">من أول السنة</button><span class="sp"></span><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div>`;
@@ -1039,7 +1039,7 @@ function vSales(){
  const code=String(UI.code||"").trim(),end=META&&META.q&&META.q.to?addDays(META.q.to,-1):today();if(!UI.from)UI.from=addDays(end,-29);if(!UI.to)UI.to=end;
  const ids=DATA.code.get(code)||[],cols=[...new Set(ids.map(k=>DATA.k[k][1]))].sort(),szs=[...new Set(ids.filter(k=>!UI.cl||DATA.k[k][1]===UI.cl).map(k=>DATA.k[k][2]))].sort((a,b)=>zk(a)-zk(b));
  const bar=`<div class="stk-bar"><label>الكود<input type="text" data-sf="code" id="stk-code" list="stk-codes" value="${E(UI.code)}" placeholder="اكتب الكود" dir="ltr" autocomplete="off"></label>${cBtn()}<label>اللون<select data-sf="cl" id="stk-cl">${opt(cols,UI.cl,"كل الألوان")}</select></label><label>المقاس<select data-sf="sz" id="stk-sz">${opt(szs,UI.sz,"كل المقاسات")}</select></label><label>الفرع<select data-sf="st" id="stk-st">${opt(stores(0),UI.st,"كل الفروع")}</select></label><label>من يوم<input type="date" data-sf="from" id="stk-from" value="${E(UI.from)}"></label><label>إلى يوم<input type="date" data-sf="to" id="stk-to" value="${E(UI.to)}"></label><span class="sp"></span><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div><datalist id="stk-codes">${[...DATA.code.keys()].sort().slice(0,3000).map(c=>`<option value="${E(c)}">`).join("")}</datalist>`;
- if(!dHas()){LASTX=null;return bar+`<div class="stk-pan"><div class="stk-em">لم يُرفع ملف التاريخ بعد.<br>ارفعه من تبويب «الملفات» لتسأل: كم بيع من الكود في فرع من يوم إلى يوم.</div></div>`}
+ if(!dHas()){LASTX=null;return bar+`<div class="stk-pan"><div class="stk-em">لم يُرفع ملف التاريخ بعد.<br>ارفعه من تبويب «الربط مع النظام» لتسأل: كم بيع من الكود في فرع من يوم إلى يوم.</div></div>`}
  if(!(UI.from<=UI.to)){LASTX=null;return bar+`<div class="stk-pan"><div class="stk-em">تاريخ البداية بعد تاريخ النهاية.</div></div>`}
  const P={from:UI.from,to:UI.to},dayBars=(by,ds,mx)=>ds.length?ds.map(d=>`<div class="stk-day"><span data-notr>${d}</span><i class="${by[d]<0?"m":""}" style="width:${Math.round(Math.abs(by[d])/mx*62)}%"></i><b>${fmt(by[d])}</b></div>`).join(""):`<p>لا مبيعات في الفترة.</p>`;
  if(!code){// (v276) بلا كود: مبيعات الفترة كلها (الفروع والأكواد الأكثر مبيعاً ويوماً بيوم)
@@ -1064,7 +1064,7 @@ function vSales(){
 // (v248) سطر يشرح أثر ملف المشتريات على الراكد
 function staleRcvNote(L){
  const f=freshOf(CFG);if(!f)return "";const RR=rcvRange(),rm=rcvMonths();
- if(!rm.length)return `<div class="stk-rep w">لم يُرفع ملف مشتريات بعد، فقد يظهر هنا صنف وصل الفرع حديثاً ولم يأخذ وقته ليُباع. ارفع ملف المشتريات من «الملفات» ليُستثنى ما استُلم خلال آخر <b data-notr>${fmt(f)}</b> يوماً.</div>`;
+ if(!rm.length)return `<div class="stk-rep w">لم يُرفع ملف مشتريات بعد، فقد يظهر هنا صنف وصل الفرع حديثاً ولم يأخذ وقته ليُباع. ارفع ملف المشتريات من «الربط مع النظام» ليُستثنى ما استُلم خلال آخر <b data-notr>${fmt(f)}</b> يوماً.</div>`;
  const c=RR?months(RR.from,RR.to).filter(ym=>!(META.d[ym]&&Array.isArray(META.d[ym].rv)&&META.d[ym].rv.length)):[];
  return `<div class="stk-rep${c.length?" w":""}">📥 استُبعد <b data-notr>${fmt(L.fresh||0)}</b> سطراً (<b data-notr>${fmt(L.freshQ||0)}</b> قطعة) لأنه صنف جديد: استلمه المستودع أو الفرع خلال آخر <b data-notr>${fmt(f)}</b> يوماً (من ملف المشتريات)${c.length?`. ⚠️ ملف المشتريات لا يغطي: <b data-notr dir="ltr">${E(c.join("، "))}</b>`:""}.</div>`;
 }
@@ -1097,26 +1097,98 @@ function recHtml(){
  return `<div class="stk-rep r">❌ <b data-notr>${fmt(r.n)}</b> خانة مختلفة من <b data-notr>${fmt(r.pairs)}</b>. مجموع ملف الكميات <b data-notr>${fmt(r.snap)}</b> ومجموع ملفات التاريخ <b data-notr>${fmt(r.daily)}</b>. الفترة ${per}. السبب المعتاد: تنزيل الملفين في وقتين مختلفين، أو ملف تاريخ لا يشمل كل الفروع.</div>
  <div class="tw"><table class="stk-t"><thead><tr><th>الفرع</th><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">ملف الكميات</th><th class="n">ملفات التاريخ</th></tr></thead><tbody>${r.diff.slice(0,25).map(l=>`<tr><td>${sn(l.ti)}</td>${kCells(l.ki)}<td class="n">${fmt(l.snap)}</td><td class="n z">${fmt(l.daily)}</td></tr>`).join("")}</tbody></table></div><button class="bt s" type="button" data-sk="recx" style="margin-top:8px">⬇️ إكسل (أكبر 300 فرق)</button>`;
 }
+/* 🔌 (v391) «الربط مع النظام»: ما يصل من نظام الشركة (Prism)، ومن أين يأتي، وأين يظهر في المنصة؛ والرفع اليدوي احتياط مطوي تحت */
+let LNK=0,LCAT=null,LVM=null,LMO=false;// LNK: 0 لم يُحمَّل، 1 جاري، 2 تم
+async function lnkLoad(){if(LNK||!X)return;LNK=1;
+ try{const fb=await FB();
+  try{const s=await fb.getDoc(fb.doc(X.db,"cat","meta"));LCAT=s.exists()?s.data():null}catch(e){LCAT=null}
+  if(X.sv&&!VALM)try{const s=await fb.getDoc(fb.doc(X.db,"stkv","meta"));LVM=s.exists()?s.data():null}catch(e){LVM=null}
+  if(!PUB&&DATA&&DATA.has)await loadPub()}catch(e){}
+ LNK=2;if(X&&UI.tab==="up"&&!BUSY)paint(false)}
+const lnN=(n,w)=>n===1?"منذ "+w[0]:n===2?"منذ "+w[1]:n<=10?"منذ "+n+" "+w[2]:"منذ "+n+" "+w[3];
+const lnAgo=t=>{const m=Math.max(0,Math.round((Date.now()-N(t))/6e4));return m<1?"الآن":m<60?lnN(m,["دقيقة","دقيقتين","دقائق","دقيقة"]):m<1440?lnN(Math.round(m/60),["ساعة","ساعتين","ساعات","ساعة"]):lnN(Math.round(m/1440),["يوم","يومين","أيام","يوماً"])};
+const lnDay=t=>{if(!t)return "";const d=new Date(N(t)),y=new Date(Date.now()-864e5),n=new Date(),k=x=>x.getFullYear()+"-"+x.getMonth()+"-"+x.getDate(),hm=p2(d.getHours())+":"+p2(d.getMinutes());return k(d)===k(n)?"اليوم "+hm:k(d)===k(y)?"أمس "+hm:dts(t)};
+// كم يوماً من الشهر تغطيه قائمة فترات [من، إلى] (حتى أمس في الشهر الحالي)
+function lnFrac(cv,ym){const a=ym+"-01",y=+ym.slice(0,4),m=+ym.slice(5,7),last=ym+"-"+p2(new Date(y,m,0).getDate()),yd=addDays(dts(Date.now()).slice(0,10),-1),b=last<yd?last:yd;if(b<a)return 0;
+ let tot=0,got=0;for(let d=a;d<=b;d=addDays(d,1)){tot++;if((cv||[]).some(r=>Array.isArray(r)&&r[0]<=d&&d<=r[1]))got++}return tot?got/tot:0}
+// نفس الشيء لفترات بأرقام أيام الشهر (cv و rv في stk/meta)
+function lnFracD(cv,ym){const y=+ym.slice(0,4),m=+ym.slice(5,7),n=new Date(y,m,0).getDate(),yd=addDays(dts(Date.now()).slice(0,10),-1),b=yd.slice(0,7)===ym?+yd.slice(8,10):yd<ym?0:n;if(b<1)return 0;
+ let got=0;for(let k=1;k<=b;k++)if((cv||[]).some(r=>Array.isArray(r)&&N(r[0])<=k&&k<=N(r[1])))got++;return got/b}
+// موعد تحديث الكميات: كل ساعة من 9 ص حتى 12 م
+const lnNextQ=()=>{const n=new Date(),h=n.getHours();return h>=9&&h<23?p2(h+1)+":00":"09:00"};
+const lnLateQ=t=>{if(!t)return false;const age=(Date.now()-N(t))/6e4,h=new Date().getHours();return h>=10&&h<=23?age>95:age>12*60};
+const lnLateN=t=>!!t&&(Date.now()-N(t))/36e5>27;
+function lnPill(t,late,lbl){return t?`<span class="stl-p ${late?"late":"ok"}">${late?"⚠️ متأخر · ":"✓ "}<span>${E(lbl||lnAgo(t))}</span></span>`:`<span class="stl-p no">لم يصل بعد</span>`}
 function vUp(){
- const q=META&&META.q,d=META&&META.d?META.d:{},yms=Object.keys(d).sort(),dsold=yms.reduce((s,ym)=>s+N(d[ym].sold),0),cov=q&&N(q.sold)?Math.round(dsold/N(q.sold)*100):0;
- const need=q&&q.from&&q.to?months(q.from,addDays(q.to,-1)):yms;
- const has=DATA&&DATA.has,FR=fullR(),Q=has?quality(DATA):null;
- const chk=has?`<div class="stk-up"><div class="stk-card"><h3>فحص المطابقة بين الملفين</h3><p>يتأكد أن مبيعات الأيام في ملفات التاريخ تساوي مبيعات ملف الكميات لكل صنف في كل فرع، فتطمئن أن الملفين كاملان ومن نفس اللحظة.</p>${!FR?`<p>يحتاج ملف كميات فيه فترة التقرير في آخره.</p>`:!yms.length?`<p>ارفع ملفات التاريخ أولاً.</p>`:`<button class="bt p" type="button" data-sk="recon">افحص الآن</button>`}<div style="margin-top:10px">${recHtml()}</div></div>
- <div class="stk-card"><h3>أرقام تحتاج مراجعة في النظام</h3><p>جاءت من تقرير النظام كما هي، وتدخل في الحساب كما هي. تُعرض هنا لتُراجَع هناك.</p>
- <div class="stk-day"><span style="width:auto;flex:1;direction:rtl">أصناف رصيدها سالب</span><b data-notr>${fmt(Q.neg.length)}</b>${Q.neg.length?`<button class="bt s" type="button" data-sk="qx" data-k="neg">⬇️ إكسل</button>`:""}</div>
- <div class="stk-day"><span style="width:auto;flex:1;direction:rtl">أصناف مرتجعها أكثر من بيعها</span><b data-notr>${fmt(Q.ns.length)}</b>${Q.ns.length?`<button class="bt s" type="button" data-sk="qx" data-k="ns">⬇️ إكسل</button>`:""}</div>
- <p style="margin-top:10px">${DATA.hasRc?"عمود «المستلم» مقروء من ملف الكميات (من أول السنة حتى يوم التقرير) ويظهر في «اسأل» و«تحليل صنف». للعرض فقط: لا يدخل في حساب النواقص أو التحويلات أو الشراء.":"ملف الكميات المرفوع ليس فيه عمود استلام صالح لكل فرع، فلا يُعرض «المستلم»."}</p></div></div>`:"";
- const pub=has?`<div class="stk-card"><h3>📤 النشر للفروع</h3><p>تشاهد الفروع وهي تكتب ورقة النواقص هل الصنف «متوفر» أو «كمية قليلة» أو «غير متوفر» في المستودع (بلا أرقام)، ولكل فرع «طلب مقترح» بالأصناف التي رصيده منها أقل من الحد وكانت تُباع عنده. يُنشر تلقائياً مع كل ملف كميات ومع حفظ القواعد.</p>
- <div class="stk-day"><span style="width:auto;flex:1;direction:rtl">آخر نشر</span><b data-notr>${PUB&&PUB.at?E(new Date(N(PUB.at)).toLocaleString("en-GB",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})):"لم يُنشر بعد"}</b></div>
- <button class="bt p" type="button" data-sk="pub" style="margin-top:8px">📤 انشر للفروع الآن</button></div>`:"";
- const drop=X.ro?`<div class="stk-rep">صلاحيتك في هذا القسم للمشاهدة والتحليل. رفع الملفات والنشر للفروع وتعديل القواعد للأدمن ومالك النظام.</div>`:pub+tabCard()+`<label class="stk-drop" id="stk-drop"><input type="file" id="stk-file" accept=".xlsx,.csv" multiple><b>⬆️ ارفع ملفات اليوم</b><small>اختر ملف الكميات وملف التاريخ وملف المشتريات معاً (أو اسحبها هنا). المنصة تتعرّف على كل ملف من أعمدته وتربط بينها.</small></label>`;
- return `${drop}
- ${REP.map(r=>`<div class="stk-rep ${r.kind==="g"?"g":r.kind==="w"?"w":"r"}">${r.f?`<b data-notr>${E(r.f)}</b> — `:""}${E(r.t)}</div>`).join("")}
- <div class="stk-up"><div class="stk-card"><h3>📦 ملف الكميات</h3>${q?`<p>آخر رفع: <b data-notr dir="ltr">${dts(q.at)}</b>${q.src?` · <span data-notr>${E(q.src)}</span>`:""}</p><p>${fmt(q.rows)} سطر · ${fmt(q.skus)} صنف (كود ولون ومقاس)</p><p>${Object.keys(DATA&&DATA.nm||{}).length?`أسماء الأصناف: <b data-notr>${fmt(Object.keys(DATA.nm).length)}</b> كود`:`⚠️ بلا أسماء أصناف (عمود <b data-notr dir="ltr">Description1</b>)`}</p><p>الرصيد ${fmt(q.on)} قطعة · المبيعات ${fmt(q.sold)} قطعة${q.from?` · من <span data-notr dir="ltr">${E(q.from)}</span> إلى <span data-notr dir="ltr">${E(addDays(q.to,-1))}</span>`:""}</p>`:`<p>لم يُرفع بعد. هو التقرير الذي فيه <b data-notr>OH_QTY</b> (الكمية) بلا تاريخ.</p>`}</div>
- <div class="stk-card"><h3>📅 ملف التاريخ</h3>${yms.length?`<p>${yms.length} شهر محفوظ · ${fmt(dsold)} قطعة مباعة${q?` · يغطي <b>${cov}%</b> من مبيعات ملف الكميات`:""}</p>`:`<p>لم يُرفع بعد. هو التقرير الذي فيه السنة والشهر واليوم بلا كمية.</p>`}
- <div class="stk-mo">${need.map(ym=>d[ym]?`<span data-notr title="${fmt(d[ym].n)} · ${N(d[ym].dmin)}–${N(d[ym].dmax)}">${ym} ✓</span>`:`<span class="x" data-notr>${ym}</span>`).join("")}</div>
- <p style="margin-top:10px">Power BI يقطع التصدير عند 150 ألف سطر. نزّل ملف التاريخ على فترات (شهر أو شهرين) وارفعها كلها مرة واحدة للتأسيس، ثم يكفي كل يوم ملف الشهر الحالي: كل ملف يستبدل أيام فترته فقط.</p></div>
- ${X.sv?`<div class="stk-card"><h3>💰 ملف قيمة المبيعات (بالريال)</h3><p>تقرير Power BI الذي أعمدته: السنة والشهر واليوم، الفرع، و<b data-notr dir="ltr">Net Sales WoTax</b> (بلا أكواد). ارفعه هنا مع باقي الملفات، وكل ملف يستبدل أيام فترته فقط. يظهر في قسم «مبيعات الفروع بالريال» لمن له صلاحيتها.</p>${VALM&&VALM.y?`<div class="stk-mo">${Object.keys(VALM.y).sort().map(y=>`<span data-notr>${E(y)} · ${fmt(N(VALM.y[y].tot))} ✓</span>`).join("")}</div>`:""}</div>`:""}${(()=>{const rm=rcvMonths(),tq=rm.reduce((s,ym)=>s+N(d[ym].rq),0);return `<div class="stk-card"><h3>📥 ملف المشتريات</h3>${rm.length?`<p>${rm.length} شهر · ${fmt(tq)} قطعة مستلمة</p><div class="stk-mo">${rm.map(ym=>`<span data-notr title="${E(d[ym].rv.map(x=>x[0]+"–"+x[1]).join(", "))}">${ym} ✓</span>`).join("")}</div>`:`<p>لم يُرفع بعد. هو التقرير الذي فيه الكود واللون والمقاس والمخزن و<b data-notr>RCVD_QTY</b> (الكمية المستلمة) والتاريخ، بلا مبيعات.</p>`}<p style="margin-top:10px">يُستخدم ليُستثنى من «الراكد» في كل الفروع ما استلمه المستودع (أو الفرع) خلال آخر ${fmt(freshOf(CFG))} يوماً. كل ملف يستبدل استلام أيام فترته فقط ولا يلمس المبيعات.</p></div>`})()}${histCard()}</div>${chk}`;
+ if(!LNK)setTimeout(lnkLoad,0);
+ const q=META&&META.q,d=META&&META.d?META.d:{},yall=Object.keys(d).sort(),yms=yall.filter(ym=>N(d[ym].sold)!==0||N(d[ym].dmax)>0&&!d[ym].rv),has=DATA&&DATA.has,FR=fullR(),Q=has?quality(DATA):null;
+ const VM=VALM||LVM,vy=VM&&VM.y?Object.keys(VM.y).sort():[],rm=rcvMonths();
+ const dAuto=yall.filter(ym=>d[ym].auto),dAt=yall.reduce((s,ym)=>Math.max(s,N(d[ym].at)),0),dAtA=dAuto.reduce((s,ym)=>Math.max(s,N(d[ym].at)),0);
+ const vAt=vy.reduce((s,y)=>Math.max(s,N(VM.y[y].at)),0),vAuto=vy.some(y=>VM.y[y].auto);
+ const auto=!!(q&&q.auto)||dAuto.length>0||vAuto,lq=!!(q&&q.auto)&&lnLateQ(q.at),ld=dAuto.length>0&&lnLateN(dAtA),lv=vAuto&&X.sv&&lnLateN(vAt),late=lq||ld||lv;
+ const sold=yms.reduce((s,ym)=>s+N(d[ym].sold),0),rq=rm.reduce((s,ym)=>s+N(d[ym].rq),0),vt=vy.reduce((s,y)=>s+N(VM.y[y].tot),0);
+ const dFirst=yms.length?(N(d[yms[0]].dmin)?yms[0]+"-"+p2(N(d[yms[0]].dmin)):yms[0]):"",dLast=yms.length?(N(d[yms[yms.length-1]].dmax)?yms[yms.length-1]+"-"+p2(N(d[yms[yms.length-1]].dmax)):yms[yms.length-1]):"";
+ const go=(t,l)=>has&&TABS.some(a=>a[0]===t)&&!(t==="val"&&!X.sv)?`<button type="button" data-sk="tab" data-t="${t}">${l}</button>`:`<i>${l}</i>`;
+ const kv=L=>`<div class="stl-kv">${L.filter(Boolean).map(x=>`<span>${x[0]}</span><b data-notr dir="${x[2]?"rtl":"ltr"}">${x[1]}</b>`).join("")}</div>`;
+ const card=(ic,t,pill,big,unit,rows,where,src,extra)=>`<div class="stk-card stl-s"><div class="stl-t"><span>${ic}</span><b>${t}</b>${pill}</div><div class="stl-big"><b data-notr dir="ltr">${big}</b> <small>${unit}</small></div>${kv(rows)}<div class="stl-w">${where}</div>${extra||""}<div class="stl-src">${src}</div></div>`;
+ const fr=(a,b)=>a&&b?"من "+E(a)+" إلى "+E(b):"—";
+ // الحالة والمواعيد
+ const st=!auto?["no","الربط لم يرسل بيانات بعد","تُعرض هنا البيانات فور وصول أول إرسال من برنامج الربط. إلى ذلك الحين يعمل الرفع اليدوي تحت كما كان."]:late?["late","الربط متأخر","لم تصل بعض البيانات في موعدها. تأكد أن جهاز المدير يعمل ومتصل بالشبكة (Radmin)."]:["ok","متصل ويعمل","البيانات تصل تلقائياً من نظام الشركة، ولا حاجة لرفع ملفات."];
+ const last=Math.max(q?N(q.at):0,dAt,X.sv?vAt:0);
+ const hero=`<div class="stl-hero"><div class="stk-card stl-st"><div class="stl-r"><span class="stl-dot ${st[0]}"></span><h3>${st[1]}</h3>${last?`<span class="stl-p ${st[0]==="ok"?"ok":"no"}">آخر وصول <span>${E(lnAgo(last))}</span></span>`:""}</div><p>${st[2]}</p>
+  <div class="stl-flow"><div><b>🗄 نظام الشركة</b><small data-notr>Retail Pro Prism</small><small>قراءة فقط</small></div><span>←</span><div><b>💻 برنامج الربط</b><small>على جهاز المدير</small></div><span>←</span><div class="me"><b>☁️ المنصة</b><small>تحليل المخزون والفروع</small></div></div></div>
+  <div class="stk-card stl-sch"><h3>⏱ المواعيد</h3><div><span>الكميات والرصيد</span><small>كل ساعة من 9 ص إلى 12 م</small></div><div><span>المبيعات اليومية والمشتريات${X.sv?" والمبيعات بالريال":""}</span><small>كل ليلة الساعة 2 ص</small></div><div><span>كتالوج الأصناف</span><small>كل ليلة إذا تغيّر</small></div>${q&&q.auto?`<div><span>تحديث الكميات القادم</span><b class="stl-p nx" data-notr dir="ltr">${lnNextQ()}</b></div>`:""}</div></div>`;
+ // البيانات التي تُسحب
+ const sQ=card("📦","الرصيد والكميات",q?lnPill(q.at,lq):lnPill(0),q?fmt(q.on):"—","قطعة"+(has?" في "+fmt(DATA.st.length)+" مخزناً":""),
+  q?[["الأصناف (كود ولون ومقاس)",fmt(q.skus)],["السطور",fmt(q.rows)],["المباع من أول السنة",fmt(q.sold)],q.rc?["المستلم من أول السنة",fmt(q.rc)]:null,["آخر وصول",E(lnDay(q.at))]]:[],
+  go("home","لوحة اليوم")+go("need","نواقص الفروع")+go("buy","الشراء المقترح")+go("ask","اسأل"),"من النظام: رصيد كل صنف في كل مخزن");
+ const sD=card("🛍","المبيعات اليومية",yms.length?lnPill(dAt,ld):lnPill(0),yms.length?fmt(sold):"—","قطعة",
+  yms.length?[["الفترة",fr(dFirst,dLast),1],["الشهور",fmt(yms.length)],["آخر وصول",E(lnDay(dAt))]]:[],
+  go("sales","المبيعات")+go("item","تحليل صنف")+go("ask","اسأل"),"من النظام: فواتير البيع المرحّلة والمرتجع لكل صنف وفرع ويوم");
+ const sV=X.sv?card("💰","المبيعات بالريال",vy.length?lnPill(vAt,lv):lnPill(0),vy.length?fmt(Math.round(vt)):"—","ريال",
+  vy.length?[["السنوات",E(vy.join(" · "))],VALM?["أساس الضريبة",E(valTxT(vy[0]+"-01-01",vy[vy.length-1]+"-12-31")),1]:null,["آخر وصول",E(lnDay(vAt))]]:[],
+  go("val","مبيعات الفروع بالريال"),"من النظام: مبالغ الفواتير لكل فرع ويوم · تظهر لمن له صلاحيتها فقط"):"";
+ const sR=card("📥","المشتريات من المورد",rm.length?lnPill(rm.reduce((s,ym)=>Math.max(s,N(d[ym].at)),0),ld):lnPill(0),rm.length?fmt(rq):"—","قطعة مستلمة",
+  rm.length?[["الشهور",fmt(rm.length)],["الفترة",fr(rm[0],rm[rm.length-1]),1]]:[],
+  go("pur","المشتريات")+go("stale","الراكد")+go("item","تحليل صنف"),"من النظام: أذون الاستلام من المورد ومرتجعها");
+ const sC=card("🏷","كتالوج الأصناف",LCAT&&LCAT.at?lnPill(LCAT.at,false):LNK<2?`<span class="stl-p no">…</span>`:lnPill(0),LCAT?fmt(N(LCAT.n)):"—","كود",
+  LCAT?[["آخر تحديث",E(lnDay(LCAT.at))],LCAT.src?["المصدر",E(String(LCAT.src))]:null]:[],
+  `<i>كتالوج الأصناف</i><i>ورقة طلب الفرع</i>`,"من النظام: الأصناف النشطة فقط");
+ const sP=has?card("📤","النشر للفروع",PUB&&PUB.at?lnPill(PUB.at,false):lnPill(0),PUB&&PUB.n?fmt(N(PUB.n)):"—","سطراً منشوراً",
+  [["آخر نشر",PUB&&PUB.at?E(lnDay(PUB.at)):"لم يُنشر بعد",PUB&&PUB.at?0:1]],
+  `<i>ورقة الطلب في الفروع</i>`,"يُحسب في المنصة من الرصيد بـ«القواعد»، ويُنشر تلقائياً مع كل وصول للكميات",
+  X.ro?"":`<button class="bt s" type="button" data-sk="pub">📤 انشر للفروع الآن</button>`):"";
+ const streams=`<div class="stl-sec"><h3>البيانات التي تصل</h3><small>ما يصل من كل نوع، ومن أين في النظام، وأين تجده في المنصة</small></div><div class="stl-grid">${sQ}${sD}${sV}${sR}${sC}${sP}</div>`;
+ // التغطية شهراً بشهر
+ const now=dts(Date.now()).slice(0,7),vm=ym=>{const y=ym.slice(0,4);return VM&&VM.y&&VM.y[y]?lnFrac(VM.y[y].cv,ym):0};
+ let a0=yms[0]||"";vy.forEach(y=>{const c=(VM.y[y].cv||[])[0];if(c&&(!a0||String(c[0]).slice(0,7)<a0))a0=String(c[0]).slice(0,7)});rm.forEach(ym=>{if(!a0||ym<a0)a0=ym});
+ let cov="";
+ if(a0){const MN=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"],y0=+a0.slice(0,4),y1=+now.slice(0,4);let h=`<div></div>`+MN.map((m,i)=>`<div class="h" data-n="${i+1}">${m}</div>`).join("");
+  for(let y=y0;y<=y1;y++){h+=`<div class="y" data-notr>${y}</div>`;for(let m=1;m<=12;m++){const ym=y+"-"+p2(m);if(ym<a0||ym>now){h+=`<div class="c no"></div>`;continue}
+   const fs=yms.indexOf(ym)>=0?(Array.isArray(d[ym].cv)&&d[ym].cv.length?(lnFracD(d[ym].cv,ym)>.9?1:.5):1):0,fp=d[ym]&&Array.isArray(d[ym].rv)&&d[ym].rv.length?(lnFracD(d[ym].rv,ym)>.9?1:.5):0,fv=X.sv?(f=>f>.9?1:f>0?.5:0)(vm(ym)):-1;
+   const t=ym+" · المبيعات "+(fs?"✓":"✗")+" · المشتريات "+(fp?"✓":"✗")+(X.sv?" · بالريال "+(fv?"✓":"✗"):"");
+   const s=(cl,f)=>f<0?"":`<i class="${cl}${f===0?" z":f<1?" p":""}"></i>`;h+=`<div class="c" title="${E(t)}">${s("a",fs)}${s("b",fp)}${s("v",fv)}</div>`}}
+  cov=`<div class="stl-sec"><h3>التغطية شهراً بشهر</h3><small>كل خانة شهر، وكل لون نوع بيانات. الخانة الباهتة ناقصة أو لم تصل.</small></div><div class="stk-card stl-cov"><div class="stl-cv">${h}</div><div class="stl-lg"><span><i class="a"></i>المبيعات اليومية</span><span><i class="b"></i>المشتريات</span>${X.sv?`<span><i class="v"></i>المبيعات بالريال</span>`:""}<span><i class="no"></i>قبل بداية البيانات</span></div></div>`}
+ // آخر ما وصل
+ const ev=[];if(q)ev.push([N(q.at),"📦","الكميات والرصيد",fmt(q.rows)+" سطر · "+fmt(q.skus)+" صنف"+(q.auto?" · من برنامج الربط":" · رفع يدوي")]);
+ if(dAt){const L=yall.filter(ym=>Math.abs(N(d[ym].at)-dAt)<36e5);ev.push([dAt,"🛍","المبيعات اليومية"+(L.some(ym=>d[ym].rv)?" والمشتريات":""),(L.length>2?"من "+L[0]+" إلى "+L[L.length-1]+" ("+L.length+" شهراً)":L.join(" · "))+(L.some(ym=>d[ym].auto)?" · من برنامج الربط":" · رفع يدوي")])}
+ if(X.sv&&vAt)ev.push([vAt,"💰","المبيعات بالريال",vy.filter(y=>Math.abs(N(VM.y[y].at)-vAt)<36e5).join(" · ")+(vAuto?" · من برنامج الربط":" · رفع يدوي")]);
+ if(LCAT&&LCAT.at)ev.push([N(LCAT.at),"🏷","كتالوج الأصناف",fmt(N(LCAT.n))+" كود"]);
+ if(PUB&&PUB.at)ev.push([N(PUB.at),"📤","النشر للفروع",fmt(N(PUB.n))+" سطراً"]);
+ ev.sort((a,b)=>b[0]-a[0]);
+ const log=`<div class="stk-card stl-log"><h3>🕘 آخر ما وصل</h3>${ev.length?ev.map(e=>`<div><span data-notr dir="ltr">${E(lnDay(e[0]))}</span><em>${e[1]}</em><p><b>${e[2]}</b><small data-notr>${E(e[3])}</small></p></div>`).join(""):`<p>لم يصل شيء بعد.</p>`}</div>`;
+ // الجودة والمطابقة (كما كانت)
+ const qa=has?`<div class="stk-card stl-qa"><h3>🔎 جودة البيانات</h3><p>تأتي من النظام كما هي وتدخل في الحساب كما هي، وتُعرض هنا لتُراجَع هناك.</p>
+  <div class="stk-day"><span style="width:auto;flex:1;direction:rtl">أصناف رصيدها سالب</span><b data-notr>${fmt(Q.neg.length)}</b>${Q.neg.length?`<button class="bt s" type="button" data-sk="qx" data-k="neg">⬇️ إكسل</button>`:""}</div>
+  <div class="stk-day"><span style="width:auto;flex:1;direction:rtl">أصناف مرتجعها أكثر من بيعها</span><b data-notr>${fmt(Q.ns.length)}</b>${Q.ns.length?`<button class="bt s" type="button" data-sk="qx" data-k="ns">⬇️ إكسل</button>`:""}</div>
+  <h3 style="margin-top:14px;font-size:15px">مطابقة المبيعات اليومية مع الكميات</h3><p>تتأكد أن مبيعات الأيام تساوي مبيعات الرصيد لكل صنف في كل فرع.</p>${!FR?`<p>تحتاج كميات فيها فترة التقرير.</p>`:!yms.length?`<p>تحتاج المبيعات اليومية أولاً.</p>`:`<button class="bt p" type="button" data-sk="recon">افحص الآن</button>`}<div style="margin-top:10px">${recHtml()}</div></div>`:"";
+ // الرفع اليدوي والأدوات: مطوي، ويُفتح وحده لو لا ربط بعد أو بعد رفع
+ const open=UI.man!==undefined?UI.man:(!auto||REP.length>0);LMO=open;
+ const dcov=q&&N(q.sold)?Math.round(sold/N(q.sold)*100):0,need=q&&q.from&&q.to?months(q.from,addDays(q.to,-1)):yms;
+ const drop=X.ro?`<div class="stk-rep">صلاحيتك في هذا القسم للمشاهدة والتحليل. الرفع اليدوي وتحديث الجداول للأدمن ومالك النظام.</div>`:`<label class="stk-drop" id="stk-drop"><input type="file" id="stk-file" accept=".xlsx,.csv" multiple><b>⬆️ ارفع ملفات Power BI يدوياً</b><small>احتياط فقط إذا توقف الربط: ملف الكميات أو التاريخ أو المشتريات أو قيمة المبيعات (أو اسحبها هنا). المنصة تتعرّف على كل ملف من أعمدته.</small></label>`;
+ const man=`<div class="stk-card stl-man"><button type="button" data-sk="lman" class="stl-mh"><span>📁 الرفع اليدوي وأدوات الإدارة</span><small>${open?"إخفاء":"إظهار"}</small></button>${open?`<div class="stl-mb">${drop}
+  <div class="stk-up"><div class="stk-card"><h3>📅 أشهر المبيعات اليومية</h3>${yms.length?`<p>${fmt(yms.length)} شهر محفوظ · ${fmt(sold)} قطعة${q?` · تغطي <b>${dcov}%</b> من مبيعات الكميات`:""}</p>`:"<p>لم يصل شيء بعد.</p>"}<div class="stk-mo">${need.map(ym=>d[ym]?`<span data-notr title="${fmt(d[ym].n)} · ${N(d[ym].dmin)}–${N(d[ym].dmax)}">${ym} ✓</span>`:`<span class="x" data-notr>${ym}</span>`).join("")}</div></div>${histCard()}</div>${tabCard()}</div>`:""}</div>`;
+ return `${REP.map(r=>`<div class="stk-rep ${r.kind==="g"?"g":r.kind==="w"?"w":"r"}">${r.f?`<b data-notr>${E(r.f)}</b> — `:""}${E(r.t)}</div>`).join("")}${hero}${streams}${cov}<div class="stl-two">${log}${qa}</div>${man}`;
 }
 function vCfg(){
  const row=(k,t,s,mn)=>`<div class="f"><div><b>${t}</b><small>${s}</small></div><input type="number" min="${mn}" max="9999" data-cf="${k}" id="stk-c-${k}" value="${E(CFG[k])}"></div>`;
@@ -1489,11 +1561,11 @@ function vAsk(){
  if(a.money&&K!=="m"&&!a.code)nt.push(`<div class="stk-rep w">💰 قيمة المبيعات بالريال متاحة بالفرع واليوم فقط (بلا أكواد ولا موردين). المعروض هنا بعدد القطع. اسأل مثلاً: «مبيعات فرع الملقا بالريال هذا الشهر».</div>`);
  if(a.nm&&a.nm.codes&&a.nm.codes.length)nt.push(`<div class="stk-rep">فهمتُ «<b data-notr>${E(a.nm.w)}</b>» من أسماء الأصناف: ${a.nm.codes.length===1?`الكود <b data-notr dir="ltr">${E(a.nm.codes[0])}</b>${nmOf(a.nm.codes[0])?` «<span data-notr>${E(nmOf(a.nm.codes[0]))}</span>»`:""}.`:`<b data-notr dir="ltr">${fmt(a.nm.codes.length)}</b> كوداً.`}${nmFb(a)?` <small>من قائمة محفوظة في المنصة، وقد لا تشمل الأكواد الجديدة. ارفع ملف كميات فيه عمود <b data-notr dir="ltr">Description1</b> لتكتمل.</small>`:""}</div>`);
  if(a.unk.length)nt.push('<div class="stk-rep">لم أفهم من سؤالك: <b data-notr>'+E(a.unk.join(" · "))+"</b> — لم يدخل في الحساب.</div>");
- const rcOld=!(META&&META.q&&META.q.rc!==undefined),upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الملفات»</button>`;
+ const rcOld=!(META&&META.q&&META.q.rc!==undefined),upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الربط مع النظام»</button>`;
  if(((a.left&&a.left.length)||!K)&&nmNone())nt.push(`<div class="stk-rep w">أسماء الأصناف غير موجودة على المنصة، فلا أفهم السؤال باسم الصنف. ارفع ملف كميات فيه عمود <b data-notr dir="ltr">Description1</b>. ${X&&X.ro?"":upB}</div>`);// rcOld: ملف الكميات المحفوظ رُفع قبل تحديث المستلم
- if(a.rc&&!DATA.hasRc)nt.push(rcOld?`<div class="stk-rep w">«المستلم» لم يُحفظ بعد: ملف الكميات الموجود على المنصة رُفع قبل تحديث «المستلم». ارفع ملف الكميات مرة أخرى من تبويب «الملفات» ليظهر المستلم هنا. ${upB}</div>`:`<div class="stk-rep w">«المستلم» غير متاح: ملف الكميات المرفوع ليس فيه عمود استلام صالح لكل فرع. ارفع ملف كميات فيه عمود المستلم ليظهر هنا. المتاح الآن: الرصيد والمبيعات. ${upB}</div>`);
+ if(a.rc&&!DATA.hasRc)nt.push(rcOld?`<div class="stk-rep w">«المستلم» لم يُحفظ بعد: ملف الكميات الموجود على المنصة رُفع قبل تحديث «المستلم». ارفع ملف الكميات مرة أخرى من تبويب «الربط مع النظام» ليظهر المستلم هنا. ${upB}</div>`:`<div class="stk-rep w">«المستلم» غير متاح: ملف الكميات المرفوع ليس فيه عمود استلام صالح لكل فرع. ارفع ملف كميات فيه عمود المستلم ليظهر هنا. المتاح الآن: الرصيد والمبيعات. ${upB}</div>`);
  if(a.rc&&DATA.hasRc)nt.push(`<div class="stk-rep">«المستلم» من ملف الكميات، وهو من أول السنة حتى يوم التقرير${a.per==="c"?" (لا يتبع الفترة المختارة)":""}. يظهر في بطاقة الفرع وبطاقة الصنف.</div>`);
- if(a.per==="c"&&!dHas())nt.push(`<div class="stk-rep w">المبيعات بين يومين تحتاج ملف التاريخ، ولم يُرفع بعد. ارفعه من تبويب «الملفات».</div>`);
+ if(a.per==="c"&&!dHas())nt.push(`<div class="stk-rep w">المبيعات بين يومين تحتاج ملف التاريخ، ولم يُرفع بعد. ارفعه من تبويب «الربط مع النظام».</div>`);
  else if(a.per==="c"&&!P)nt.push(`<div class="stk-rep w">تاريخ البداية بعد تاريخ النهاية.</div>`);
  const q=META&&META.q?META.q:{},sp=d=>`<span data-notr dir="ltr">${E(d)}</span>`;
  const src=`<p class="stk-src">المصدر: الأرصدة من ملف الكميات المرفوع ${sp(dts(q.at))}${q.to?` (حتى نهاية يوم ${sp(qEnd())})`:""}. المبيعات ${P?`من ملفات التاريخ، من ${sp(P.from)} إلى ${sp(pEnd)}`:`من ملف الكميات${q.from?`، من ${sp(q.from)} إلى ${sp(qEnd())}`:"، من أول السنة"}`}. الأرقام صافية بعد المرتجع.</p>`;
@@ -1579,8 +1651,8 @@ function ansRank(a,P){
 const buyR=a=>{const P=askP();if(P)return P;const e=today();return {from:e.slice(0,4)+"-01-01",to:e}};
 function ansBuy(a,P){
  const R=buyR(a),rm=months(R.from,R.to).filter(ym=>META&&META.d&&META.d[ym]&&Array.isArray(META.d[ym].rv)&&META.d[ym].rv.length),miss=months(R.from,R.to).filter(ym=>rm.indexOf(ym)<0&&ym<=today().slice(0,7));
- const upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الملفات»</button>`;
- if(!rm.length){LASTX=null;return em(`لم يُرفع ملف المشتريات لهذه الفترة بعد. ارفعه من تبويب «الملفات» (التقرير الذي فيه الكمية المستلمة من المورد) لأعرف كم اشترينا. ${upB}`)}
+ const upB=`<button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الربط مع النظام»</button>`;
+ if(!rm.length){LASTX=null;return em(`لم يُرفع ملف المشتريات لهذه الفترة بعد. ارفعه من تبويب «الربط مع النظام» (التقرير الذي فيه الكمية المستلمة من المورد) لأعرف كم اشترينا. ${upB}`)}
  const vsB=!a.code&&!a.vendor&&a.vgrp&&a.vgrp.length?a.vgrp:null,S=(a.code?purchStat:purchLog)(DATA,Object.assign({code:a.code,cl:a.cl,z:a.z,vendor:a.code?"":a.vendor,vendors:vsB,from:R.from,to:R.to},PURO()));if(!S){LASTX=null;return em(a.code?`الكود <b data-notr dir="ltr">${E(a.code)}</b> غير موجود في ملف الكميات.`:"لا بيانات بهذه الشروط.")}
  const T=[tile(fmt(S.q),S.ret?"قطعة اشتريناها (الصافي بعد المرتجع)":"قطعة اشتريناها (استلام من المورد)","k"),tile(S.last||"—","آخر يوم استلام")];if(S.ret)T.push(tile(fmt(S.ret),"قطعة مرتجعة للمورد","bad"));if(a.code)T.push(tile(fmt(whC(a.code,{zs:a.z?[a.z]:null,cls:a.cl?[a.cl]:null})),"قطعة في المستودع"));if(!a.code)T.push(tile(fmt(S.codes.length),"كود اشترينا منه"));T.push(tile(fmt(Object.keys(S.byM).length),"شهر فيه استلام"));
  const mt=Object.keys(S.byM).sort().map(ym=>`<tr><td data-notr dir="ltr">${E(ym)}</td><td class="n">${fmt(S.byM[ym])}</td></tr>`).join("");
@@ -1678,7 +1750,7 @@ function codeExtra(a,P){
 /* (v285) جواب «المبيعات مقابل المشتريات» */
 function ansSB(a,P){
  const R=buyR(a),ms=months(R.from,R.to),rm=ms.filter(ym=>META&&META.d&&META.d[ym]&&Array.isArray(META.d[ym].rv)&&META.d[ym].rv.length),miss=ms.filter(ym=>rm.indexOf(ym)<0&&ym<=today().slice(0,7));
- if(!rm.length){LASTX=null;return em(`لم يُرفع ملف المشتريات لهذه الفترة بعد، فلا أستطيع مقارنة المبيعات بالمشتريات. ارفعه من تبويب «الملفات». <button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الملفات»</button>`)}
+ if(!rm.length){LASTX=null;return em(`لم يُرفع ملف المشتريات لهذه الفترة بعد، فلا أستطيع مقارنة المبيعات بالمشتريات. ارفعه من تبويب «الربط مع النظام». <button class="bt s" type="button" data-sk="tab" data-t="up">افتح «الربط مع النظام»</button>`)}
  if(!rm.every(ym=>DATA.d[ym])){LASTX=null;return `<div class="stk-busy">جاري تحميل ملفات المشتريات…</div>`}
  const vs=a.vendor?[a.vendor]:a.vgrp&&a.vgrp.length?a.vgrp:null,rb=a.rank?a.rank.by:"",by=a.code?"code":rb==="vendor"?"vendor":rb==="code"?"code":(vs&&vs.length>1)||(!vs&&a.share)?"vendor":"code";
  const S=sellBuy(DATA,CFG,Object.assign({by,vendors:vs,code:a.code,period:P,from:R.from,to:R.to,dir:a.rank?a.rank.dir:-1},PURO()));if(!S||!S.rows.length){LASTX=null;return em("لا بيانات بهذه الشروط.")}
@@ -2073,7 +2145,7 @@ function body(){
  const busy=BUSY?`<div class="stk-busy">${E(BUSY)} <span id="stk-pg" data-notr></span></div>`:"";
  // ملف الكميات أقدم من اليوم: الأرصدة المعروضة ليست أرصدة اللحظة
  const old=q&&q.to&&q.to<today()?Math.round((new Date(today()+"T12:00:00")-new Date(q.to+"T12:00:00"))/864e5):0;
- const stl=has&&old>0&&t!=="up"?`<div class="stk-rep w">ملف الكميات المرفوع قديم (${old===1?"من أمس":"منذ "+old+" يوماً"}): الأرصدة هنا حتى نهاية يوم <b data-notr>${E(qEnd())}</b>. ارفع ملف اليوم من تبويب «الملفات» لتكون الأرقام محدَّثة.</div>`:"";
+ const stl=has&&old>0&&t!=="up"?`<div class="stk-rep w">ملف الكميات المرفوع قديم (${old===1?"من أمس":"منذ "+old+" يوماً"}): الأرصدة هنا حتى نهاية يوم <b data-notr>${E(qEnd())}</b>. ارفع ملف اليوم من تبويب «الربط مع النظام» لتكون الأرقام محدَّثة.</div>`:"";
  let v="";try{v=t==="up"?vUp():!has?vUp():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return hd+tabs+busy+(t!=="cfg"?stl:"")+fail+v;
@@ -2222,6 +2294,7 @@ function wire(){
   else if(a==="gopur"&&UI.a){const q=UI.a,P=askP();UI.code=q.code;UI.cl=q.cl;UI.sz=q.z;if(P){UI.pf=P.from;UI.pt=P.to}UI.tab="pur";paint(false);window.scrollTo(0,0)}
   else if(a==="recon")doRecon();
   else if(a==="pub")publish(false);
+  else if(a==="lman"){UI.man=!LMO;paint(false)}
   else if(a==="tabs")tabAll();
   else if(a==="recx"||a==="qx"){const X1=xOther(a==="recx"?"rec":t.dataset.k);if(X1){const keep=LASTX;LASTX=X1;csv();LASTX=keep}}
   else if(a==="ala"){const k=String(g("stk-an").value||"").trim().slice(0,40),s=g("stk-as").value;if(!k||!s){if(X.toast)X.toast("اكتب الاسم واختر المخزن");return}
@@ -2299,7 +2372,7 @@ export function stockMount(host){
  if(ROOT.parentNode!==host)host.appendChild(ROOT);
  if(!LOADED&&!LOADING)load();
 }
-export function stopStock(){orbKill();un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
+export function stopStock(){orbKill();un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;LNK=0;LCAT=null;LVM=null;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
 // 🧭 (v226، طلب محمد: «خلي الأقسام تحت المديول في القائمة الجانبية») الأقسام المتاحة الآن، والمفتوح، والانتقال من القائمة
 export const stockTabs=()=>{if(!X)return [];const has=!!(DATA&&DATA.has);return TABS.filter(a=>(has||a[0]==="up")&&!(X.ro&&a[0]==="cfg")&&!(a[0]==="val"&&!X.sv)).map(a=>[a[0],a[1],a[2]])};
 export const stockTab=()=>DATA&&DATA.has?UI.tab:"up";
