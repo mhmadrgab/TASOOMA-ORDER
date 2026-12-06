@@ -12,13 +12,14 @@ import {E, N, money, today, dmy, addD, nid, num, CH, PF, KP, RL, XK, DST, PRI, C
   spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey} from "./mkt-core.js";
 import {topHtml, bodyHtml, drawerHtml, reportHtml, viewsOf, helpHtml, nameOf as nameOfA, av as avA} from "./mkt-views.js";
 import {CSS} from "./mkt-css.js";
+import {PCSS} from "./mkt-perf.js";// 📊 (v389)
 export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 
 // ---------- الحالة ----------
 const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
 const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map()}, IBC = new Map();
-const S = {pg: "home", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
+const S = {pg: "perf", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
 const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
 const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
 let WEL = null;// (v362) ترحيب أول مرة مخفي؟ (يُحفظ على الجهاز لكل حساب)
@@ -32,8 +33,8 @@ const stampMe = x => Object.assign({e: me(), n: myN(), at: Date.now()}, x || {})
 const toast = (t, k) => { if (X) X.toast(t, k) };
 const pg = list => { try { if (X && X.ping && list && list.length) X.ping(list) } catch (e) {} };
 const errTxt = e => { const m = String(e && (e.code || e.message) || ""); return /permission|denied|42501/.test(m) ? "غير مسموح. ربما لم تُحدَّث قواعد المنصة بعد، أو ليس لديك الصلاحية" : /timeout/.test(m) ? "الاتصال بطيء، حاول مرة أخرى" : /exhausted/.test(m) ? "الخدمة متوقفة مؤقتاً، حاول لاحقاً" : "تعذّر الحفظ، تحقّق من الاتصال وحاول مرة أخرى" };
-const saveUi = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({pg: S.pg, c: S.c, v: S.v, tl: S.tl, iv: S.iv, f: S.f, lay: S.lay})) } catch (e) {} };
-const loadUi = () => { try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "{}"); ["pg", "c", "v", "tl", "iv", "f", "lay"].forEach(k => { if (typeof o[k] === "string") S[k] = o[k] }) } catch (e) {} oldView() };
+const saveUi = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({pg: S.pg, c: S.c, v: S.v, tl: S.tl, iv: S.iv, f: S.f, lay: S.lay, pr: S.pr, pl: S.pl, pc: S.pc})) } catch (e) {} };
+const loadUi = () => { try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "{}"); ["pg", "c", "v", "tl", "iv", "f", "lay", "pr", "pl", "pc"].forEach(k => { if (typeof o[k] === "string") S[k] = o[k] }) } catch (e) {} oldView() };
 // (v362) العروض القديمة (اللوحة/القائمة/التقويم) صارت أشكالاً لتبويب «المهام»
 const oldView = () => { if (S.v === "board" || S.v === "list" || S.v === "cal") { S.tl = S.v; S.v = "tasks" } if (S.pg === "appr") S.pg = "home"; if (S.pg === "pay") { S.pg = "inf"; S.iv = "pay" } };
 const loadSeen = () => { try { const o = JSON.parse(localStorage.getItem(SEENK()) || "{}"); SEEN = o && typeof o === "object" ? o : {} } catch (e) { SEEN = {} } };
@@ -42,7 +43,7 @@ const saveSeen = () => { try { const k = Object.keys(SEEN); if (k.length > 400) 
 // ---------- التشغيل والبيانات ----------
 // ctx: {db, toast, me:{e,n}, mgr, team, fin, all, ro, ping(list), redraw(), show()}
 export function initMk(ctx) {
-  stopMk(); X = ctx; if (!g("mkp-css")) { const s = document.createElement("style"); s.id = "mkp-css"; s.textContent = CSS; document.head.appendChild(s) }
+  stopMk(); X = ctx; if (!g("mkp-css")) { const s = document.createElement("style"); s.id = "mkp-css"; s.textContent = CSS + PCSS; document.head.appendChild(s) }
   loadUi(); loadSeen();
   document.addEventListener("click", onClick); document.addEventListener("change", onChange); document.addEventListener("input", onInput); document.addEventListener("keydown", onKey);
   ["dragstart", "dragend", "dragover", "dragleave", "drop"].forEach(k => document.addEventListener(k, onDrag));
@@ -563,6 +564,7 @@ function onClick(e) {
   if (a === "open") { const ok = M.C.has(i); if (ok) { S.who = ""; S.wr = ""; S.cm = ""; go({pg: "c", c: i, v: ck.dataset.mks || S.v}) } return }
   if (a === "v") return go({v}); if (a === "f") return go({f: ck.dataset.mkf}); if (a === "lay") return go({lay: v});
   if (a === "pf") return go({pf: ck.dataset.mkf}); if (a === "pvw") return go({pv: v}); if (a === "pone") return go({pg: "inf", iv: "pay", pq: v, pv: "deals", pf: "all"});
+  if (a === "prg") return go({pr: v}); if (a === "plv") return go({pl: v, pc: ""}); if (a === "pch") return go({pl: "ad", pc: i || ""});// 📊 (v389) الأداء
   if (a === "tl") return go({tl: v}); if (a === "iv") return go({iv: v}); if (a === "help") return helpForm();
   if (a === "welx") { WEL = true; try { localStorage.setItem(WELK(), "1") } catch (er) {} return render() }
   if (a === "cnext" || a === "cprev") return campStep(a === "cnext" ? 1 : -1); if (a === "iff") return go({if: ck.dataset.mkf});

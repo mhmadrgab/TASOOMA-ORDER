@@ -3,6 +3,7 @@
 // كل زر عليه data-mkq (الفعل) و data-mki (الرقم) و data-mkv / data-mks (قيمة)، والأحداث كلها في mkt.js.
 import {E, N, money, big, pct, dmy, dm, days, addD, CH, PF, RL, XK, CST, DST, TST, TCOL, PRI, CLR, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName, isLate, clStat,
   spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales} from "./mkt-core.js";
+import {perfPage} from "./mkt-perf.js";// 📊 (v389) صفحة الأداء
 
 // ---------- قطع صغيرة ----------
 const vals = m => Array.from(m.values());
@@ -42,10 +43,10 @@ const sortC = L => L.slice().sort((a, b) => ({live: 0, plan: 1, done: 2, x: 3})[
 // ---------- الشريط العلوي ----------
 // 🧭 (v362) أقسام أقل وأوضح: «اليوم» يجمع كل ما ينتظر قرارك (الاعتمادات صارت فيه)، و«المؤثرون» يجمع المؤثرين والتحويلات.
 // عضو الفريق يرى قسمين فقط: «مهامي» و«حملاتي».
-export const pgOf = (A, pg) => pg === "c" ? "camps" : pg === "appr" ? "home" : pg === "pay" ? "inf" : pg;
+export const pgOf = (A, pg) => pg === "c" ? "camps" : pg === "appr" ? "home" : pg === "pay" ? "inf" : pg === "perf" && !A.role.all ? "home" : pg;
 export function topHtml(A) {
   const S = A.S, q = queue(A.M, A.role, A.me, A.t), nPay = q.filter(x => x.k === "pay").length;
-  const tabs = A.role.all ? [["home", "اليوم", q.length, "☀️"], ["camps", "الحملات", 0, "📣"], ["inf", A.role.fin && !A.role.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات", nPay, "🤝"], ["team", "الفريق", 0, "👥"]]
+  const tabs = A.role.all ? [["perf", "الأداء", 0, "📊"], ["home", "اليوم", q.length, "☀️"], ["camps", "الحملات", 0, "📣"], ["inf", A.role.fin && !A.role.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات", nPay, "🤝"], ["team", "الفريق", 0, "👥"]]
     : [["home", "مهامي", q.length, "✅"], ["camps", "حملاتي", 0, "📣"]];
   const cur = pgOf(A, S.pg);
   return `<div class="ms-hd msx-hd"><div class="msx-tt"><h2 class="ms-ttl">استوديو التسويق</h2><small>${A.role.mgr ? "أدر الحملات والفريق والمؤثرين من مكان واحد" : A.role.fin ? "التحويلات المطلوبة للمؤثرين ومصروفات الحملات" : A.role.all ? "متابعة الحملات (عرض فقط)" : "مهامك في الحملات وما ينتظرك اليوم"}</small></div>
@@ -58,7 +59,7 @@ export function bodyHtml(A) {
   if (!A.loaded) return `<div class="ms-sk"><i></i><i></i><i></i></div>`;
   const S = A.S, pg = pgOf(A, S.pg);
   if (S.pg === "c") { const c = A.M.C.get(S.c); return c ? campPage(A, c) : empty("هذه الحملة غير متاحة", "ربما حُذفت أو لم تعد ضمن فريقها.", btn("pg", "عرض الحملات", {v: "camps"})) }
-  return pg === "camps" ? campsPage(A) : pg === "team" && A.role.all ? teamPage(A) : pg === "inf" && A.role.all ? infHub(A) : A.role.all ? todayPage(A) : myPage(A);
+  return pg === "perf" && A.role.all ? perfPage(A) : pg === "camps" ? campsPage(A) : pg === "team" && A.role.all ? teamPage(A) : pg === "inf" && A.role.all ? infHub(A) : A.role.all ? todayPage(A) : myPage(A);
 }
 
 // ---------- (v362) أدوات العرض الجديدة ----------

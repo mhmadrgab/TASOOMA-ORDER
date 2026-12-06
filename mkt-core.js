@@ -237,3 +237,54 @@ export function taskCan(x, role, me) {
     attach: (mine && x.st !== "done") || !!role.mgr || (x.by && x.by.e === me),
   };
 }
+
+// ---------- 📊 (v389) الأداء: أرقام أولاً. كل شيء محسوب من المصروفات (mkx) والاتفاقات (mkd) ومبيعات الأيام (M.SV)، بلا بيانات جديدة ----------
+export const PRG = [["d1", "اليوم"], ["d7", "آخر 7 أيام"], ["d30", "آخر 30 يوماً"], ["mon", "هذا الشهر"], ["all", "كل الفترة"]];
+export const dealDay = d => { const a = N(d && d.ap && d.ap.at) || N(d && d.ts); return a ? ymd(new Date(a)) : "" };
+export function perfRange(k, t, M) {
+  if (k === "d1") return {k, from: t, to: t, n: 1};
+  if (k === "d30") return {k, from: addD(t, -29), to: t, n: 30};
+  if (k === "mon") { const f = t.slice(0, 8) + "01"; return {k, from: f, to: t, n: days(f, t) + 1} }
+  if (k === "all") { let f = t; if (M) { vals(M.X).forEach(x => { if (DRE.test(String(x.dt)) && x.dt < f) f = x.dt }); vals(M.D).forEach(d => { const y = dealDay(d); if (y && y < f) f = y }) } return {k, from: f, to: t, n: days(f, t) + 1} }
+  return {k: "d7", from: addD(t, -6), to: t, n: 7};
+}
+// الحكم بالمقارنة مع المتوسط: up أرخص بوضوح · cut أغلى بوضوح · ok قريب من المتوسط · na بيانات لا تكفي
+const judge = (v, avg) => !(v > 0) || !(avg > 0) ? "na" : v <= avg * 0.75 ? "up" : v >= avg * 1.4 ? "cut" : "ok";
+export function perf(M, rg, t) {
+  const from = rg.from, to = rg.to, inR = d => !!d && d >= from && d <= to, r2 = v => Math.round(v * 100) / 100;
+  const ch = {}, ads = new Map(), cm = new Map(), inf = new Map(), day = {}, tot = {a: 0, ad: 0, inf: 0, oth: 0, vw: 0, ck: 0};
+  const chOf = k => ch[k] || (ch[k] = {k, a: 0, vw: 0, ck: 0, n: 0}), cmOf = id => cm.get(id) || (cm.set(id, {id, a: 0, ad: 0, inf: 0, vw: 0, ck: 0}), cm.get(id));
+  vals(M.X).forEach(x => { if (!inR(x.dt)) return; const a = N(x.a), c = cmOf(x.c); tot.a += a; c.a += a; day[x.dt] = (day[x.dt] || 0) + a;
+    if (x.k !== "ads") { tot.oth += a; return }
+    const tk = x.tk ? M.T.get(x.tk) : null, k = tk ? adKey(adPf(tk), x) : (ADP.some(q => q[0] === x.ap) ? x.ap : "-"), e = chOf(k), vw = N(x.vw), ck = N(x.ck);
+    e.a += a; e.vw += vw; e.ck += ck; e.n++; tot.ad += a; tot.vw += vw; tot.ck += ck; c.ad += a; c.vw += vw; c.ck += ck;
+    if (tk) { const id = tk.id + "|" + k, r = ads.get(id) || (ads.set(id, {id, tid: tk.id, n: tk.t, c: tk.c, st: tk.st, ap: k, bud: k === "-" ? 0 : adBud(tk, k), a: 0, vw: 0, ck: 0, last: ""}), ads.get(id)); r.a += a; r.vw += vw; r.ck += ck; if (x.dt > r.last) r.last = x.dt } });
+  vals(M.D).forEach(d => { if (d.st !== "ok" && d.st !== "paid") return; const y = dealDay(d); if (!inR(y)) return; const a = N(d.amt), c = cmOf(d.c), k = dealKey(d);
+    tot.a += a; tot.inf += a; c.a += a; c.inf += a; day[y] = (day[y] || 0) + a;
+    const reg = d.pid && M.P ? M.P.get(d.pid) : null, r = inf.get(k) || (inf.set(k, {k, n: reg ? reg.n : d.n, a: 0, v: 0, nd: 0, wait: 0}), inf.get(k)); r.a += a; r.v += N(d.rs && d.rs.v); r.nd++; if (d.st === "ok") r.wait += a });
+  // المبيعات (مدير التسويق فقط): الفترة مقابل نفس عدد الأيام قبلها
+  const SV = M.SV && M.SV.size ? M.SV : null, sum = (a, n) => { let s = 0; for (let i = 0; i < n; i++) s += N(SV.get(addD(a, i))); return r2(s) };
+  let sales = null;
+  if (SV) { const last = M.SVL || "", first = M.SVF || "", e = last && last < to ? last : to;
+    if (last && e >= from) { const n = days(from, e) + 1, pf = addD(from, -n), pok = !!first && pf >= first, cur = sum(from, n), prev = pok ? sum(pf, n) : 0; sales = {cur, prev, pok, n, up: pok && prev > 0 ? Math.round((cur - prev) / prev * 100) : null, last, part: e < to} }
+    else sales = {wait: true, last} }
+  // الحملات: مبيعات أيامها داخل الفترة، والزيادة عن «المعتاد» (متوسط 7–14 يوماً قبل بدايتها)
+  const CM = []; cm.forEach(r => { const c = M.C.get(r.id); if (!c) return; r.n = c.n; r.st = c.st; r.cl = c.cl; r.bud = N(c.bud); r.cur = null; r.lift = null;
+    if (SV && sales && !sales.wait && c.from) { const a = c.from > from ? c.from : from, lim = [to, t, M.SVL].concat(c.to ? [c.to] : []).sort()[0];
+      if (a <= lim) { const n = days(a, lim) + 1; r.cur = sum(a, n); r.nd = n; const bn = Math.min(14, M.SVF ? days(M.SVF, c.from) : 0); if (bn >= 7) r.lift = r2(r.cur - sum(addD(c.from, -bn), bn) / bn * n) } }
+    r.roas = r.cur != null && r.a > 0 ? r.cur / r.a : null; r.ir = r.lift != null && r.a > 0 ? r.lift / r.a : null;
+    r.d = r.ir == null ? "na" : r.ir >= 1 ? "up" : r.ir >= 0 ? "ok" : "cut"; CM.push(r) });
+  // الحكم على القنوات والإعلانات: تكلفة النقرة مقابل المتوسط (20 نقرة على الأقل)، وإن لم توجد نقرات فتكلفة ألف مشاهدة
+  const rate = L => { const byCk = L.filter(r => r.ck >= 20 && r.a > 0), byVw = L.filter(r => r.vw >= 1000 && r.a > 0), useCk = byCk.length >= 2, B = useCk ? byCk : byVw.length >= 2 ? byVw : [];
+    const sa = B.reduce((s, r) => s + r.a, 0), sq = B.reduce((s, r) => s + (useCk ? r.ck : r.vw), 0), avg = sq > 0 ? sa / sq : 0;
+    L.forEach(r => { r.cpm = r.vw > 0 ? r.a / r.vw * 1000 : null; r.cpc = r.ck > 0 ? r.a / r.ck : null; r.d = B.indexOf(r) < 0 ? "na" : judge(r.a / (useCk ? r.ck : r.vw), avg) }) };
+  const CH = Object.keys(ch).map(k => ch[k]); rate(CH); const AD = Array.from(ads.values()); rate(AD);
+  const IN = Array.from(inf.values()), iv = IN.filter(r => r.v >= 1000 && r.a > 0), ia = iv.reduce((s, r) => s + r.a, 0), iq = iv.reduce((s, r) => s + r.v, 0);
+  IN.forEach(r => { r.cpm = r.v > 0 ? r.a / r.v * 1000 : null; r.d = iv.length >= 2 && iv.indexOf(r) >= 0 ? judge(r.a / r.v, ia / iq) : "na" });
+  const bySp = (a, b) => b.a - a.a; CH.sort(bySp); CM.sort(bySp); AD.sort(bySp); IN.sort(bySp);
+  // السلسلة اليومية (أو الأسبوعية لو الفترة أطول من 62 يوماً)
+  const step = rg.n > 62 ? 7 : 1, series = []; for (let i = 0; i < rg.n; i += step) { const d0 = addD(from, i); let a = 0, s = 0, has = false; for (let j = 0; j < step && i + j < rg.n; j++) { const d = addD(from, i + j); a += N(day[d]); if (SV && SV.has(d)) { s += N(SV.get(d)); has = true } } series.push({d: d0, a: r2(a), s: has ? r2(s) : null}) }
+  tot.cpm = tot.vw > 0 ? tot.ad / tot.vw * 1000 : null; tot.cpc = tot.ck > 0 ? tot.ad / tot.ck : null;
+  return {from, to, n: rg.n, step, tot, sales, roas: sales && !sales.wait && tot.a > 0 ? sales.cur / tot.a : null, ch: CH, cm: CM, ads: AD, inf: IN, series,
+    review: AD.filter(r => r.d === "cut").reduce((s, r) => s + r.a, 0) + IN.filter(r => r.d === "cut").reduce((s, r) => s + r.a, 0)};
+}
