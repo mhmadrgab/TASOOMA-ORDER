@@ -9,7 +9,7 @@
 import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, query, where, withTimeout} from "./fb.js";
 import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, attMs, FILE_ACCEPT} from "./att.js";
 import {E, N, money, today, dmy, addD, nid, num, CH, PF, KP, RL, XK, DST, PRI, CLR, TPL, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName,
-  spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey} from "./mkt-core.js";
+  spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey, LKP, lkId, lkUrl, lkTo, lkDirect} from "./mkt-core.js";
 import {topHtml, bodyHtml, drawerHtml, reportHtml, viewsOf, helpHtml, nameOf as nameOfA, av as avA} from "./mkt-views.js";
 import {CSS} from "./mkt-css.js";
 import {PCSS} from "./mkt-perf.js";// 📊 (v389)
@@ -18,7 +18,7 @@ export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 // ---------- الحالة ----------
 const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
-const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map()}, IBC = new Map();
+const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map(), L: new Map(), LS: {}, LSOK: false}, IBC = new Map();// 🔗 (v390) L روابط التتبّع، LS نقراتها
 const S = {pg: "perf", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
 const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
 const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
@@ -51,7 +51,7 @@ export function initMk(ctx) {
 }
 export function stopMk() {
   UN.forEach(f => { try { f() } catch (e) {} }); UN = []; ON = false; LOADED = false; BUSY = false; PEND = null; closeDrawer(true);
-  RAW.clear(); M.C.clear(); M.T.clear(); M.D.clear(); M.X.clear(); M.P.clear(); IBC.clear(); WD = new Map(); M.SV = null; M.SVL = M.SVF = ""; SVM = null; SVD = {}; SVOK = false; SVBUSY = false; SVTRY = {};
+  RAW.clear(); M.C.clear(); M.T.clear(); M.D.clear(); M.X.clear(); M.P.clear(); M.L.clear(); M.LS = {}; M.LSOK = false; LKAT = 0; clearInterval(LKT); LKT = 0; IBC.clear(); WD = new Map(); M.SV = null; M.SVL = M.SVF = ""; SVM = null; SVD = {}; SVOK = false; SVBUSY = false; SVTRY = {};
   document.removeEventListener("click", onClick); document.removeEventListener("change", onChange); document.removeEventListener("input", onInput); document.removeEventListener("keydown", onKey);
   ["dragstart", "dragend", "dragover", "dragleave", "drop"].forEach(k => document.removeEventListener(k, onDrag));
   ["mkm", "msd", "mkpr"].forEach(i => { const m = g(i); if (m) m.remove() }); if (ROOT) ROOT.remove(); ROOT = TOP = BODY = null; X = null;
@@ -84,7 +84,8 @@ function svStart(db) {
 function start() {
   if (ON || !X) return; ON = true; const db = X.db, m = me();
   UN.push(onSnapshot(collection(db, "whdir"), s => { WD = new Map(); s.docs.forEach(d => WD.set(d.id.toLowerCase(), d.data())); changed() }, () => {}));
-  svStart(db); sub(collection(db, "mkp"), M.P);// 🤝 (v272) دليل المشاهير وشركات الدعاية
+  svStart(db); sub(collection(db, "mkp"), M.P);
+  sub(collection(db, "mkl"), M.L); LKT = setInterval(() => lkStats(), 60000);// 🔗 (v390) روابط التتبّع (القاعدة ترجع ما يحق له فقط) ونقراتها كل دقيقة// 🤝 (v272) دليل المشاهير وشركات الدعاية
   sub(collection(db, "mkt"), RAW);// القواعد تُرجع ما يحق له فقط: كل المهام لمن يرى الكل، ومهام حملاته لعضو الفريق
   if (X.all) { sub(collection(db, "mkd"), M.D); sub(collection(db, "mkx"), M.X); sub(collection(db, "mkc"), M.C, true) }
   else { sub(query(collection(db, "mkx"), where("by.e", "==", m)), M.X); /* 📢 (v275) ما سجّله من صرف الإعلانات */ sub(query(collection(db, "mkd"), where("by.e", "==", m)), M.D); sub(query(collection(db, "mkc"), where("tm", "array-contains", m)), M.C, true) }
@@ -94,6 +95,7 @@ function syncTasks() { M.T.clear(); const all = !!(X && X.all), m = me(); RAW.fo
 function changed() {
   if (!X) return; syncTasks();
   if (PEND && LOADED && M.C.has(PEND.c)) { const p = PEND; PEND = null; S.pg = "c"; S.c = p.c; if (p.v) S.v = p.v; fixView(); if (X.show) X.show(); if (p.it) setTimeout(() => openItem(p.it), 60); if (p.tpl) setTimeout(() => { const c = M.C.get(p.c); if (c && !g("mkm") || c && !g("mkm").classList.contains("on")) tplForm(c, true) }, 120) }
+  if (M.L.size && !LKAT) lkStats(); else if (!M.L.size && !M.LSOK && LOADED) M.LSOK = true;
   if (X.redraw) X.redraw(); schedule();
 }
 const schedule = () => { clearTimeout(RT); RT = setTimeout(render, 16) };
@@ -206,6 +208,41 @@ async function purge(col, id) {
   try { const L = await loadAtts(X.db, col, id, "x"); for (const a of L) { try { await dropAtt(X.db, a.path, a.file ? a.src : "") } catch (e) {} } } catch (e) {}
 }
 
+// ---------- 🔗 (v390) روابط التتبّع ----------
+let LKT = 0, LKAT = 0;
+const LKLAST = () => "tz_mk_lkto_" + me();
+const lkLast = v => { try { if (v) localStorage.setItem(LKLAST(), v); else return localStorage.getItem(LKLAST()) || "" } catch (e) { return "" } };
+const copyTxt = (v, msg) => { try { navigator.clipboard.writeText(v).then(() => toast(msg), () => toast(v)) } catch (e) { toast(v) } };
+async function lkStats(force) {
+  if (!X || !M.L.size) return; const now = Date.now(); if (!force && LKAT && now - LKAT < 25000) return; LKAT = now;
+  try { const cl = X.db && X.db.c; if (!cl || !cl.rpc) { M.LSOK = true; return schedule() } const r = await withTimeout(cl.rpc("mkl_stats", {p_from: null}), 20000); if (!X) return;
+    if (r && !r.error && r.data && typeof r.data === "object") M.LS = r.data; M.LSOK = true; changed() } catch (e) { if (X) { M.LSOK = true; schedule() } }
+}
+function lkForm(k, id) {
+  const x = k === "t" ? M.T.get(id) : M.D.get(id); if (!x || !M.C.get(x.c)) return;
+  const def = k === "t" ? (adPf(x).filter(p => LKP.some(q => q[0] === p))[0] || "sc") : (LKP.some(q => q[0] === x.pf) ? x.pf : "oth");
+  modal(`<h3>🔗 رابط تتبّع جديد</h3><p class="sub">${k === "t" ? "للإعلان" : "لاتفاق المؤثر"} <bdi data-notr>${E(k === "t" ? x.t : x.n)}</bdi></p>
+  <label class="lb" for="mk-lkto">صفحة المتجر التي سيصل إليها العميل</label><input id="mk-lkto" dir="ltr" inputmode="url" maxlength="600" placeholder="https://" value="${E(lkLast())}" autocomplete="off">
+  <div class="g2"><div><label class="lb" for="mk-lkap">المنصة التي سيُنشر عليها</label><select id="mk-lkap">${LKP.map(p => `<option value="${p[0]}"${p[0] === def ? " selected" : ""}>${E(p[1])}</option>`).join("")}</select></div>
+  <div><label class="lb" for="mk-lkn">اسم يميّزه (اختياري)</label><input id="mk-lkn" maxlength="80" placeholder="مثال: الفيديو الأول"></div></div>
+  <p class="sub">${k === "t" ? "ينشئ رابطاً قصيراً تضعه في الإعلان بدل رابط المتجر." : "ينشئ رابطاً قصيراً يضعه المؤثر في منشوره بدل رابط المتجر."} من يضغطه يصل إلى الصفحة نفسها، ويُعدّ ضغطه هنا. لا يُحفظ أي شيء عن العميل.</p>${foot(["lksave", k + ":" + id], "إنشاء الرابط ونسخه")}`, "lk", x.c);
+  setTimeout(() => { const f = g("mk-lkto"); if (f) try { f.focus() } catch (e) {} }, 40);
+}
+async function lkSave(ref) {
+  if (BUSY) return; const k = String(ref || "")[0], id = String(ref || "").slice(2), x = k === "t" ? M.T.get(id) : k === "d" ? M.D.get(id) : null; if (!x) return;
+  const to = lkTo(g("mk-lkto").value), ap = g("mk-lkap").value, n = String(g("mk-lkn").value || "").trim().replace(/[<>]/g, "").slice(0, 80);
+  if (!to) return errM("اكتب رابط صفحة صحيحاً يبدأ بـ https://");
+  if (!LKP.some(p => p[0] === ap)) return errM("اختر المنصة");
+  const lid = lkId(), d = {c: x.c, ap, to, by: {e: me(), n: myN()}, ts: Date.now()}; if (k === "t") d.tk = id; else d.d = id; if (n) d.n = n;
+  BUSY = true;
+  try { await withTimeout(setDoc(doc(X.db, "mkl", lid), d)); BUSY = false; lkLast(to); closeM(); copyTxt(lkUrl(lid), k === "t" ? "✅ أُنشئ الرابط ونُسخ: ضعه في الإعلان" : "✅ أُنشئ الرابط ونُسخ: أعطه للمؤثر"); LKAT = 0 }
+  catch (e) { BUSY = false; errM(errTxt(e)) }
+}
+async function lkOff(id) { const l = M.L.get(id); if (!l || BUSY) return; BUSY = true; try { await withTimeout(updateDoc(doc(X.db, "mkl", id), {off: !l.off})); toast(l.off ? "استُؤنف عدّ النقرات" : "أُوقف العدّ. الرابط ما زال يوصل للمتجر") } catch (e) { toast(errTxt(e), "er") } BUSY = false }
+async function lkDel(id) { const l = M.L.get(id); if (!l || !confirm("حذف الرابط ونقراته؟ من يضغطه بعد الحذف يرى «الرابط غير متاح».")) return; try { await withTimeout(deleteDoc(doc(X.db, "mkl", id))); toast("حُذف الرابط") } catch (e) { toast(errTxt(e), "er") } }
+// حذف روابط المهمة/الاتفاق/الحملة قبل حذفها (أفضل جهد: ما لا يحق له حذفه يبقى ويظهر لمدير التسويق)
+async function lkDrop(f) { for (const l of Array.from(M.L.values()).filter(f)) { try { await deleteDoc(doc(X.db, "mkl", l.id)) } catch (e) {} } }
+
 // ---------- أفعال المهمة ----------
 const tRef = id => doc(X.db, "mkt", id);
 async function tWrite(id, fn, okMsg, note) {
@@ -240,7 +277,7 @@ function moveTask(id, st) {
 async function taskCl(id, k, on) { const x = M.T.get(id); if (!x) return; const cl = (x.cl || []).map((y, i) => i === k ? {t: y.t, k: on} : {t: y.t, k: !!y.k}); try { await withTimeout(updateDoc(tRef(id), {cl, upd: Date.now()})) } catch (e) { toast(errTxt(e), "er"); render() } }
 async function taskDel(id) {
   const x = M.T.get(id); if (!x || !confirm(`حذف المهمة «${x.t}» مع تعليقاتها ومرفقاتها؟`)) return; closeM(); if (DR.id === id) closeDrawer(true);
-  try { await purge("mkt", id); await withTimeout(deleteDoc(tRef(id))); toast("حُذفت المهمة") } catch (e) { toast(errTxt(e), "er") }
+  try { await purge("mkt", id); await lkDrop(l => l.tk === id); await withTimeout(deleteDoc(tRef(id))); toast("حُذفت المهمة") } catch (e) { toast(errTxt(e), "er") }
 }
 
 // ---------- النماذج (نافذة #mkm) ----------
@@ -493,7 +530,7 @@ async function paySave(id) { const ref = String(g("mk-ref").value || "").trim().
   try { await withTimeout(updateDoc(doc(X.db, "mkd", id), {st: "paid", pd: stampMe(ref ? {ref} : {}), upd: Date.now()})); closeM(); toast("✔ تم السداد. أرفق إيصال التحويل من صفحة الاتفاق"); pg(["d:" + id]); openItem("d:" + id) } catch (e) { BUSY = false; errM(errTxt(e)) } }
 async function ibView(id) { if (IBC.has(id)) { IBC.delete(id); render(); return } const ib = await loadIb(id); if (!ib) { toast("لا يمكنك عرض بيانات التحويل", "er"); return } IBC.set(id, ib); render() }
 async function dealDel(id) { const d = M.D.get(id); if (!d || !confirm(`حذف الاتفاق مع ${d.n}؟`)) return; if (DR.id === id) closeDrawer(true);
-  try { await purge("mkd", id); const b = writeBatch(X.db); b.delete(doc(X.db, "mkdi", id)); b.delete(doc(X.db, "mkd", id)); const T = d.tk ? M.T.get(d.tk) : null; if (T && T.st === "rev" && (role().mgr || T.as === me())) b.update(tRef(T.id), {st: "doing", upd: Date.now()}); await withTimeout(b.commit()); toast("حُذف الاتفاق") } catch (e) { toast(errTxt(e), "er") } }
+  try { await purge("mkd", id); await lkDrop(l => l.d === id); const b = writeBatch(X.db); b.delete(doc(X.db, "mkdi", id)); b.delete(doc(X.db, "mkd", id)); const T = d.tk ? M.T.get(d.tk) : null; if (T && T.st === "rev" && (role().mgr || T.as === me())) b.update(tRef(T.id), {st: "doing", upd: Date.now()}); await withTimeout(b.commit()); toast("حُذف الاتفاق") } catch (e) { toast(errTxt(e), "er") } }
 function dresForm(d) { const r = d.rs || {}; modal(`<h3>📊 نتائج المؤثر</h3><p class="sub"><bdi data-notr>${E(d.n)}</bdi> · ${money(d.amt)} ريال</p>
   <div class="g3"><div><label class="lb" for="mk-rv">المشاهدات</label><input id="mk-rv" inputmode="numeric" dir="ltr" value="${r.v ? E(r.v) : ""}"></div><div><label class="lb" for="mk-re">التفاعلات</label><input id="mk-re" inputmode="numeric" dir="ltr" value="${r.e ? E(r.e) : ""}"></div><div><label class="lb" for="mk-rsl">مبيعات منسوبة (ريال)</label><input id="mk-rsl" inputmode="decimal" dir="ltr" value="${r.sl ? E(r.sl) : ""}"></div></div>
   <label class="lb" for="mk-rn">ملاحظة (اختياري)</label><input id="mk-rn" maxlength="300" value="${E(r.note || "")}">${foot(["drsave", d.id], "حفظ")}`, "dres", d.c) }
@@ -543,7 +580,7 @@ async function campDel() {
   const c = M.C.get(S.c); if (!c || BUSY) return; const Lt = tasksOf(M, c.id), Ld = dealsOf(M, c.id);
   if (Ld.some(d => d.st === "ok" || d.st === "paid")) { toast("لا يمكن حذف حملة فيها اتفاقات معتمدة. ألغِها بدلاً من الحذف", "er"); return } if (!confirm(`حذف الحملة «${c.n}» نهائياً${Lt.length ? " مع " + Lt.length + " مهام" : ""}؟ لا يمكن التراجع.`)) return;
   BUSY = true; toast("جاري الحذف…");
-  try { for (const x of Lt) if (N(x.cn) || N(x.an)) await purge("mkt", x.id); for (const d of Ld) if (N(d.cn) || N(d.an)) await purge("mkd", d.id);
+  try { for (const x of Lt) if (N(x.cn) || N(x.an)) await purge("mkt", x.id); for (const d of Ld) if (N(d.cn) || N(d.an)) await purge("mkd", d.id); await lkDrop(l => l.c === c.id);
     const b = writeBatch(X.db); Lt.forEach(x => b.delete(tRef(x.id))); exOf(M, c.id).forEach(x => b.delete(doc(X.db, "mkx", x.id))); Ld.forEach(d => { b.delete(doc(X.db, "mkdi", d.id)); b.delete(doc(X.db, "mkd", d.id)) }); b.delete(doc(X.db, "mkc", c.id));
     await withTimeout(b.commit()); BUSY = false; toast("حُذفت الحملة"); go({pg: "camps", c: ""}) } catch (e) { BUSY = false; toast(errTxt(e), "er") }
 }
@@ -573,6 +610,8 @@ function onClick(e) {
   if (a === "topen") return openDrawer("t", i); if (a === "dopen") return openDrawer("d", i); if (a === "dx") return closeDrawer(); if (a === "dtab") { DR.tab = v; return drawerPaint() }
   if (a === "mx") return closeM(); if (a === "atopen") return atOpen(i);
   if (a === "ibcp") { try { navigator.clipboard.writeText(v).then(() => toast("نُسخ الآيبان"), () => toast(v)) } catch (er) { toast(v) } return }
+  if (a === "lkcp") return copyTxt(lkUrl(v), "نُسخ الرابط");// 🔗 (v390)
+  if (a === "lkcpd") { const l = M.L.get(v), u = l ? lkDirect(l) : ""; if (u) copyTxt(u, "نُسخ الرابط المباشر. جوجل يعدّ نقراته بنفسه"); return }
   if (a === "ibv") return ibView(i); if (a === "prn" && c) return printRep(c); if (a === "csv" && c) return csv(c);
   if (ro) return;// المتابع: عرض فقط
   if (a === "cmsend") return cmSend(); if (a === "cmdel") return cmDel(i); if (a === "atdel") return atDel(i);
@@ -594,6 +633,7 @@ function onClick(e) {
   if (a === "xnew" && c) return exForm(c, null); if (a === "xedit") { const x = M.X.get(i); if (x && M.C.get(x.c)) exForm(M.C.get(x.c), x); return } if (a === "xsave") return exSave(i);
   if (a === "xdel") { if (confirm("حذف المصروف؟")) deleteDoc(doc(X.db, "mkx", i)).then(() => toast("حُذف المصروف")).catch(er => toast(errTxt(er), "er")); return }
   if (a === "kpe" && c) return kpForm(c); if (a === "kpsave") return kpSave();
+  if (a === "lknew") return lkForm(ck.dataset.mks, i); if (a === "lksave") return lkSave(i); if (a === "lkoff") return lkOff(v); if (a === "lkdel") return lkDel(v);
 }
 function onChange(e) {
   if (!X) return; const t = e.target; if (!t.matches || !inMk(t)) return;

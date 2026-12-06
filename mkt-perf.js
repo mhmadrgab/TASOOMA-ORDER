@@ -1,7 +1,7 @@
 // 📊 استوديو التسويق — صفحة «الأداء» (v389): أرقام أولاً. فترة واحدة تختارها، خمسة أرقام كبيرة، ثم جدول واحد بأربعة مستويات
 // (القنوات ← الحملات ← الإعلانات ← المؤثرون) وعلى كل صف قرار واضح. HTML من الحالة فقط، والحساب كله في perf() بـ mkt-core.js.
 // الأزرار: prg الفترة · plv المستوى · pch قناة ← إعلاناتها · open حملة · topen إعلان · pone مؤثر (أفعال موجودة في mkt.js).
-import {E, N, money, big, pct, dmy, dm, CST, TST, CLR, ADS, PRG, perf, perfRange} from "./mkt-core.js";
+import {E, N, money, big, pct, dmy, dm, CST, TST, CLR, ADS, PRG, perf, perfRange, perfLinks, LKP, lab} from "./mkt-core.js";
 
 const num = v => `<bdi dir="ltr">${v}</bdi>`;
 const f2 = v => v == null ? "—" : num(v >= 100 ? money(v) : v.toFixed(2));
@@ -26,7 +26,7 @@ function hero(A, P) {
   <div class="mpf-k main"><small>الإنفاق</small><b>${mny(t.a)}<em>ريال</em></b><span>${parts || "لا إنفاق مسجّل في هذه الفترة"}</span></div>
   <div class="mpf-k"><small>مبيعات الفروع</small><b>${has ? mny(s.cur) : "—"}${has ? "<em>ريال</em>" : ""}${delta}</b><span>${has ? (s.pok ? "مقابل " + money(s.prev) + " في الفترة السابقة" : "لا بيانات كافية للفترة السابقة") + (s.part ? " · حتى " + dm(s.last) : "") : noSales}</span></div>
   <div class="mpf-k"><small>مبيعات لكل ريال إنفاق</small><b>${P.roas == null ? "—" : f1(P.roas)}</b><span>${P.roas == null ? "تُحسب عند توفّر الإنفاق والمبيعات معاً" : "إجمالي مبيعات الفترة ÷ إجمالي الإنفاق"}</span></div>
-  <div class="mpf-k"><small>تكلفة النقرة</small><b>${f2(t.cpc)}${t.cpc == null ? "" : "<em>ريال</em>"}</b><span>${t.ck || t.vw ? big(t.ck) + " نقرة · " + big(t.vw) + " مشاهدة" + (t.cpm == null ? "" : " · الألف بـ " + t.cpm.toFixed(1)) : "سجّل المشاهدات والنقرات مع صرف كل يوم"}</span></div>
+  <div class="mpf-k"><small>تكلفة النقرة</small><b>${f2(t.cpc)}${t.cpc == null ? "" : "<em>ريال</em>"}</b><span>${t.ck || t.vw ? big(t.ck) + " نقرة · " + big(t.vw) + " مشاهدة" + (t.cpm == null ? "" : " · الألف بـ " + t.cpm.toFixed(1)) : "سجّل المشاهدات والنقرات مع صرف كل يوم"}${t.lk ? " · " + big(t.lk) + " نقرة حقيقية على روابط التتبّع" : ""}</span></div>
   <div class="mpf-k${P.review > 0 ? " warn" : ""}"><small>إنفاق يحتاج مراجعة</small><b>${mny(P.review)}<em>ريال</em></b><span>${P.review > 0 ? pct(P.review, t.a) + "% من الإنفاق أغلى من المتوسط بوضوح" : "لا شيء أغلى من المتوسط بوضوح"}</span></div>
   </section>`;
 }
@@ -61,7 +61,7 @@ function tips(A, P) {
 }
 
 // ---------- الجدول ----------
-const LV = [["ch", "القنوات"], ["cm", "الحملات"], ["ad", "الإعلانات"], ["inf", "المؤثرون"]];
+const LV = [["ch", "القنوات"], ["cm", "الحملات"], ["ad", "الإعلانات"], ["inf", "المؤثرون"], ["lk", "الروابط"]];
 function table(A, P) {
   const S = A.S, lv = LV.some(x => x[0] === S.pl) ? S.pl : "ch", t = P.tot; let head = "", rows = "", foot = "", grp = "", note = "";
   const share = a => `<span class="mpf-sh"><i style="width:${Math.min(100, pct(a, t.a))}%"></i></span>${num(pct(a, t.a) + "%")}`;
@@ -79,28 +79,34 @@ function table(A, P) {
     note = sal ? "«الزيادة عن المعتاد» = مبيعات أيام الحملة ناقص متوسط مبيعات الأيام التي سبقتها. «عائد الريال» = تلك الزيادة ÷ الإنفاق. تقدير وليس تتبعاً لكل عملية بيع." : "أرقام المبيعات تظهر لمدير التسويق فقط.";
   } else if (lv === "ad") {
     const pc = S.pc && P.ads.some(r => r.ap === S.pc) ? S.pc : "", L = pc ? P.ads.filter(r => r.ap === pc) : P.ads;
-    head = ["الإعلان", "المنصة", "الحالة", "ميزانيته", "الإنفاق", "المشاهدات", "تكلفة الألف", "النقرات", "تكلفة النقرة", "القرار"];
-    rows = L.map(r => { const c = A.M.C.get(r.c); return `<tr><th scope="row">${rb("topen", r.tid, `<bdi data-notr>${E(r.n)}</bdi>${c ? `<small data-notr>${E(c.n)}</small>` : ""}`)}</th>${td(head[1], chName(r.ap))}${td(head[2], `<span class="mpf-st ${E(r.st)}">${TST[r.st] || "—"}</span>`)}${td(head[3], r.bud ? mny(r.bud) : "—", "n")}${td(head[4], mny(r.a), "n")}${td(head[5], cnt(r.vw), "n")}${td(head[6], f2(r.cpm), "n")}${td(head[7], cnt(r.ck), "n")}${td(head[8], f2(r.cpc), "n")}${td(head[9], dec(DEC, r.d))}</tr>` }).join("");
-    grp = pc ? `<tr class="mpf-fl"><td colspan="10">إعلانات ${chName(pc)} فقط ${rb("pch", "", "عرض كل المنصات")}</td></tr>` : "";
-    note = "كل صف = إعلان على منصة واحدة. القرار بمقارنة تكلفة النقرة بمتوسط الإعلانات (20 نقرة على الأقل).";
-  } else {
-    head = ["المؤثر", "الاتفاقات", "المبلغ", "بانتظار التحويل", "المشاهدات", "تكلفة الألف", "القرار"];
-    rows = P.inf.map(r => `<tr><th scope="row">${rb("pone", null, `<bdi data-notr>${E(r.n)}</bdi>`, ` data-mkv="${E(r.n)}"`)}</th>${td(head[1], num(r.nd), "n")}${td(head[2], mny(r.a), "n")}${td(head[3], r.wait ? mny(r.wait) : "—", "n")}${td(head[4], cnt(r.v), "n")}${td(head[5], f2(r.cpm), "n")}${td(head[6], dec(DECI, r.d))}</tr>`).join("");
-    note = "الاتفاقات المعتمدة في الفترة. المشاهدات من «نتائج المؤثر» التي يسجّلها الفريق بعد النشر.";
+    head = ["الإعلان", "المنصة", "الحالة", "ميزانيته", "الإنفاق", "المشاهدات", "تكلفة الألف", "النقرات", "تكلفة النقرة", "نقرات الرابط", "القرار"];
+    rows = L.map(r => { const c = A.M.C.get(r.c); return `<tr><th scope="row">${rb("topen", r.tid, `<bdi data-notr>${E(r.n)}</bdi>${c ? `<small data-notr>${E(c.n)}</small>` : ""}`)}</th>${td(head[1], chName(r.ap))}${td(head[2], `<span class="mpf-st ${E(r.st)}">${TST[r.st] || "—"}</span>`)}${td(head[3], r.bud ? mny(r.bud) : "—", "n")}${td(head[4], mny(r.a), "n")}${td(head[5], cnt(r.vw), "n")}${td(head[6], f2(r.cpm), "n")}${td(head[7], cnt(r.ck), "n")}${td(head[8], f2(r.cpc), "n")}${td(head[9], cnt(r.lk), "n")}${td(head[10], dec(DEC, r.d))}</tr>` }).join("");
+    grp = pc ? `<tr class="mpf-fl"><td colspan="11">إعلانات ${chName(pc)} فقط ${rb("pch", "", "عرض كل المنصات")}</td></tr>` : "";
+    note = "كل صف = إعلان على منصة واحدة. القرار بمقارنة تكلفة النقرة بمتوسط الإعلانات (20 نقرة على الأقل). «نقرات الرابط» = ما عدّته روابط التتبّع فعلاً.";
+  } else if (lv === "inf") {
+    head = ["المؤثر", "الاتفاقات", "المبلغ", "بانتظار التحويل", "المشاهدات", "تكلفة الألف", "نقرات الرابط", "تكلفة نقرة الرابط", "القرار"];
+    rows = P.inf.map(r => `<tr><th scope="row">${rb("pone", null, `<bdi data-notr>${E(r.n)}</bdi>`, ` data-mkv="${E(r.n)}"`)}</th>${td(head[1], num(r.nd), "n")}${td(head[2], mny(r.a), "n")}${td(head[3], r.wait ? mny(r.wait) : "—", "n")}${td(head[4], cnt(r.v), "n")}${td(head[5], f2(r.cpm), "n")}${td(head[6], cnt(r.lk), "n")}${td(head[7], f2(r.cpl), "n")}${td(head[8], dec(DECI, r.d))}</tr>`).join("");
+    note = "الاتفاقات المعتمدة في الفترة. المشاهدات من «نتائج المؤثر» التي يسجّلها الفريق بعد النشر، ونقرات الرابط من رابط التتبّع الذي وضعه المؤثر.";
+  } else {// 🔗 (v390) الروابط
+    head = ["الرابط", "المنصة", "مرتبط بـ", "نقرات الفترة", "كل النقرات", "الحالة"];
+    rows = (P.links || []).map(r => { const c = A.M.C.get(r.c), q = r.tid ? "topen" : r.did ? "dopen" : "", id = r.tid || r.did, nm = r.n ? `<bdi data-notr>${E(r.n)}</bdi>` : E(lab(LKP, r.ap)), sub = `<small><bdi dir="ltr" data-notr>/l/${E(r.id)}</bdi>${c ? ` · <span data-notr>${E(c.n)}</span>` : ""}</small>`;
+      return `<tr><th scope="row">${q ? rb(q, id, nm + sub) : `<span class="mpf-pl">${nm}</span>` + sub}</th>${td(head[1], E(lab(LKP, r.ap)))}${td(head[2], (r.k === "inf" ? "مؤثر: " : "إعلان: ") + `<bdi data-notr>${E(r.ref || "—")}</bdi>`)}${td(head[3], cnt(r.lk), "n")}${td(head[4], cnt(r.all), "n")}${td(head[5], `<span class="mpf-st ${r.off ? "" : "live"}">${r.off ? "العدّ موقوف" : "يعمل"}</span>`)}</tr>` }).join("");
+    foot = rows ? `<tr><th scope="row">الإجمالي</th><td class="x"></td><td class="x"></td>${td(head[3], cnt(t.lk), "n")}${td(head[4], cnt((P.links || []).reduce((a, r) => a + r.all, 0)), "n")}<td class="x"></td></tr>` : "";
+    note = "روابط التتبّع التي يحق لك رؤيتها. النقرات حقيقية يعدّها سيرفر المنصة عند فتح الرابط، بلا تكرار نفس الزائر خلال نصف ساعة وبلا برامج المعاينة، ولا يُحفظ أي شيء عن الزائر.";
   }
   const n = head.length;
   return `<section class="mpf-bx mpf-tb"><div class="mpf-th"><h3>التفاصيل</h3><div class="ms-seg" role="tablist" aria-label="مستوى التفاصيل">${LV.map(x => `<button type="button" role="tab" class="${lv === x[0] ? "on" : ""}" aria-selected="${lv === x[0]}" data-mkq="plv" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div></div>
   ${rows ? `<div class="mpf-tw"><table class="mpf-t c${n}"><thead>${grp}<tr>${head.map((h, i) => `<th scope="col"${i ? "" : ' class="f"'}>${h}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>${foot ? `<tfoot>${foot}</tfoot>` : ""}</table></div><p class="mpf-nt">${note}</p>`
-    : `<div class="ms-e"><b>لا بيانات في هذه الفترة</b><span>${lv === "inf" ? "لا اتفاقات معتمدة مع مؤثرين في الفترة المختارة." : lv === "ad" ? "لا صرف يومي مسجّل على إعلانات في الفترة المختارة." : "لا إنفاق مسجّل في الفترة المختارة."}</span></div>`}</section>`;
+    : `<div class="ms-e"><b>لا بيانات في هذه الفترة</b><span>${lv === "lk" ? "لا روابط تتبّع بعد. أنشئ رابطاً من صفحة الإعلان أو اتفاق المؤثر." : lv === "inf" ? "لا اتفاقات معتمدة مع مؤثرين في الفترة المختارة." : lv === "ad" ? "لا صرف يومي مسجّل على إعلانات في الفترة المختارة." : "لا إنفاق مسجّل في الفترة المختارة."}</span></div>`}</section>`;
 }
 
 export function perfPage(A) {
-  const S = A.S, rg = perfRange(S.pr, A.t, A.M), P = perf(A.M, rg, A.t);
+  const S = A.S, rg = perfRange(S.pr, A.t, A.M), P = perfLinks(A.M, perf(A.M, rg, A.t));// 🔗 (v390) نقرات روابط التتبّع
   const bar = `<div class="mpf-top"><div><h3 class="mpf-h">الأداء</h3><small>${rg.n === 1 ? num(dmy(rg.from)) : num(dmy(rg.from)) + " ← " + num(dmy(rg.to)) + " · " + rg.n + " يوماً"}</small></div><span class="ms-sp"></span>
   <div class="ms-seg" role="tablist" aria-label="الفترة">${PRG.map(x => `<button type="button" role="tab" class="${rg.k === x[0] ? "on" : ""}" aria-selected="${rg.k === x[0]}" data-mkq="prg" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div></div>`;
   if (!A.M.C.size) return `<div class="mpf">${bar}<div class="ms-e"><b>لا حملات بعد</b><span>أنشئ أول حملة وسجّل صرفها، وستظهر الأرقام هنا تلقائياً.</span>${A.role.mgr && !A.role.ro ? `<button type="button" class="ms-b p" data-mkq="new">＋ حملة جديدة</button>` : ""}</div></div>`;
   return `<div class="mpf">${bar}${hero(A, P)}${chart(P)}${tips(A, P)}${table(A, P)}
-  <details class="mpf-how"><summary>كيف تُحسب هذه الأرقام؟</summary><ul><li>الإنفاق: كل مصروف مسجّل على الحملات في الفترة، مع اتفاقات المؤثرين المعتمدة.</li><li>المشاهدات والنقرات: ما يسجّله الفريق مع صرف كل يوم من مدير الإعلانات في كل منصة.</li><li>مبيعات الفروع: من ملف قيمة المبيعات المرفوع في «تحليل المخزون»، لكل الفروع معاً.</li><li>القرار: مقارنة تكلفة كل صف بمتوسط الصفوف. أرخص من المتوسط بربع أو أكثر = «زِد»، وأغلى بأربعين بالمئة أو أكثر = «راجع».</li><li>هذه مقارنة وتقدير من أرقام مسجّلة، وليست تتبعاً لكل عميل وكل عملية بيع.</li></ul></details></div>`;
+  <details class="mpf-how"><summary>كيف تُحسب هذه الأرقام؟</summary><ul><li>الإنفاق: كل مصروف مسجّل على الحملات في الفترة، مع اتفاقات المؤثرين المعتمدة.</li><li>المشاهدات والنقرات: ما يسجّله الفريق مع صرف كل يوم من مدير الإعلانات في كل منصة.</li><li>مبيعات الفروع: من ملف قيمة المبيعات المرفوع في «تحليل المخزون»، لكل الفروع معاً.</li><li>نقرات الرابط: يعدّها سيرفر المنصة فعلاً عند فتح رابط التتبّع، فهي رقم تاسومة لا رقم المنصة.</li><li>القرار: مقارنة تكلفة كل صف بمتوسط الصفوف. أرخص من المتوسط بربع أو أكثر = «زِد»، وأغلى بأربعين بالمئة أو أكثر = «راجع».</li><li>هذه مقارنة وتقدير من أرقام مسجّلة، وليست تتبعاً لكل عميل وكل عملية بيع.</li></ul></details></div>`;
 }
 
 export const PCSS = `

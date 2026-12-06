@@ -151,7 +151,7 @@ function chatReload(c, cols) {
 //     يسمع إشارتها ثم يعيد القراءة (بنفس can_read). (3) بعد كتابتي أنا: أعيد القراءة فوراً بلا انتظار الإشارة.
 // على القواعد القديمة (قبل اللصق): لا إشارات ولا mv_one، فكل شيء كما كان من docs. xn: 0 لم نعرف · 1 منقولة · -1 قديمة. xv[مجموعة] = 1 بعد أول إشارة.
 // مجموعة جديدة تُنقل بعد اليوم = اسمها هنا + سطر في priv.mv_tab + جدولها.
-const XS = ["brv", "pnl"], XSIG = /^xsig\/([^/]+)$/;
+const XS = ["brv", "pnl", "mkl"], XSIG = /^xsig\/([^/]+)$/;
 const xsCol = p => { const i = String(p || "").indexOf("/"); if (i < 1 || p.indexOf("/", i + 1) >= 0) return null; const c = p.slice(0, i); return XS.indexOf(c) >= 0 ? c : null };
 async function mvOne(c, path) {
   if (netDown()) throw offErr();

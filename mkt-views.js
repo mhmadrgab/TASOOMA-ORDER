@@ -2,7 +2,7 @@
 // A = {M:{C,T,D,X}, S (حالة العرض), DR (الدرج), WD (الأسماء), IBC (آيبانات مكشوفة), role:{mgr,team,fin,all,ro}, me, t (اليوم), now, loaded, seen(id)}
 // كل زر عليه data-mkq (الفعل) و data-mki (الرقم) و data-mkv / data-mks (قيمة)، والأحداث كلها في mkt.js.
 import {E, N, money, big, pct, dmy, dm, days, addD, CH, PF, RL, XK, CST, DST, TST, TCOL, PRI, CLR, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName, isLate, clStat,
-  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales} from "./mkt-core.js";
+  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales, LKP, lkUrl, lkSum, linksOf} from "./mkt-core.js";
 import {perfPage} from "./mkt-perf.js";// 📊 (v389) صفحة الأداء
 
 // ---------- قطع صغيرة ----------
@@ -485,7 +485,7 @@ function taskDrawer(A, x) {
     : x.rt && x.st !== "done" && N(x.rt.at) >= N(x.sb && x.sb.at) - 1 ? `<div class="ms-nt ret"><b>↩️ أُعيد للتعديل${N(x.rn) ? " (الجولة " + N(x.rn) + ")" : ""}</b><p data-notr>${E(x.rt.note || "")}</p>${stamp(A, x.rt, "أعاده")}</div>` : "";
   const nx = nextStep(A, x), mineNow = can.mine && x.st !== "done" && x.st !== "rev";
   const guide = nx ? `<div class="msx-gd"><b>👉 ${can.approve ? "مطلوب منك" : mineNow ? "خطوتك التالية" : "الخطوة التالية"}</b><span>${E(nx.why)}</span></div>` : x.st === "rev" && can.mine ? `<div class="msx-gd wait"><b>⏳ أرسلتَ العمل</b><span>ينتظر اعتماد مدير التسويق. يصلك إشعار عند اعتماده أو إعادته بملاحظة.</span></div>` : "";
-  const main = `${guide}${acts ? `<div class="msd-ac">${acts}</div>` : ""}${note}${x.pid ? taskParty(A, x, deal) : ""}${x.r === "ad" ? adBox(A, x, can) : ""}
+  const main = `${guide}${acts ? `<div class="msd-ac">${acts}</div>` : ""}${note}${x.pid ? taskParty(A, x, deal) : ""}${x.r === "ad" ? adBox(A, x, can) + lkBox(A, "t", x, !ro && (A.role.mgr || A.role.team || x.as === A.me)) : ""}
   <dl class="ms-meta"><div><dt>المسؤول عن المهمة</dt><dd>${av(A, x.as)}<span data-notr>${E(nameOf(A, x.as))}</span></dd></div><div><dt>الموعد</dt><dd class="${late ? "r" : ""}">${x.du ? E(dmy(x.du)) : "—"}${late ? " · متأخرة" : ""}</dd></div>
   <div><dt>البداية</dt><dd>${x.sd ? E(dmy(x.sd)) : "—"}</dd></div><div><dt>الأولوية</dt><dd><span class="ms-pr p${N(x.pr)}">${PRI[N(x.pr)]}</span></dd></div>
   <div><dt>الاعتماد</dt><dd>${x.rq ? "يحتاج اعتماد مدير التسويق" : "لا يحتاج اعتماداً"}</dd></div><div><dt>أسندها</dt><dd data-notr>${E(x.by && x.by.n || "")}</dd></div></dl>
@@ -496,6 +496,17 @@ function taskDrawer(A, x) {
   ${talkHtml(A, "t:" + x.id)}`;
   return {head, main, talk: !ro, label: x.t};
 }
+// 🔗 (v390) روابط التتبّع لإعلان (k = "t") أو اتفاق مؤثر (k = "d")
+function lkBox(A, k, x, add) {
+  const L = linksOf(A.M, k, x.id), LS = A.M.LS || {}, t = A.t, wk = addD(t, -6), ld = !!A.M.LSOK;
+  const rows = L.map(l => { const all = lkSum(LS, l.id), d7 = lkSum(LS, l.id, wk, t), td = lkSum(LS, l.id, t, t), own = !A.role.ro && (A.role.mgr || (l.by && l.by.e === A.me)), pl = E(lab(LKP, l.ap));
+    return `<div class="mlk-r${l.off ? " off" : ""}"><div class="mlk-n">${l.n ? `<b data-notr>${E(l.n)}</b><small>${pl}` : `<b>${pl}</b><small>`}${l.off ? " · العدّ موقوف" : ""}</small><bdi dir="ltr" class="mlk-u" data-notr>${E(lkUrl(l.id).slice(8))}</bdi></div>
+    <div class="mlk-c"><b>${ld ? big(all) : "…"}</b><small>نقرة</small>${ld && all ? `<span>${td ? "اليوم " + big(td) + " · " : ""}آخر 7 أيام ${big(d7)}</span>` : ""}</div>
+    <div class="mlk-a">${btn("lkcp", "نسخ الرابط", {c: "sm p", v: l.id})}${l.ap === "gg" ? btn("lkcpd", "نسخ الرابط المباشر", {c: "sm", v: l.id, t: "رابط المتجر مباشرة مع UTM بلا تحويل، لإعلانات جوجل"}) : ""}${own ? btn("lkoff", l.off ? "استئناف العدّ" : "إيقاف العدّ", {c: "sm", v: l.id}) + btn("lkdel", "🗑", {c: "sm", v: l.id, t: "حذف الرابط"}) : ""}</div></div>` }).join("");
+  return `<section class="mlk"><div class="h"><b>🔗 روابط التتبّع</b><span class="ms-sp"></span>${add ? btn("lknew", "＋ رابط تتبّع", {c: "p sm", i: x.id, s: k}) : ""}</div>
+  ${rows ? `<div class="mlk-l">${rows}</div><small class="ms-mu">النقرات حقيقية: تُعدّ عند فتح الرابط، بلا تكرار نفس الزائر خلال نصف ساعة وبلا برامج المعاينة.</small>`
+    : `<p class="ms-mu">${k === "t" ? "ضع في الإعلان رابطاً قصيراً بدل رابط المتجر: يوصل العميل للمتجر ويعدّ النقرات الحقيقية، فتقارنها بما تقوله المنصة." : "أعطِ المؤثر رابطاً قصيراً يضعه في منشوره: يوصل العميل للمتجر ويعدّ النقرات الحقيقية التي جاءت منه."}</p>`}</section>`;
+}
 function dealDrawer(A, d) {
   const ro = A.role.ro, mine = d.by && d.by.e === A.me, mg = A.role.mgr, fin = A.role.fin, ib = A.IBC.get(d.id), canIb = mg || fin || mine, steps = [["pend", "بانتظار الاعتماد"], ["ok", "بانتظار التحويل"], ["paid", "تم التحويل"]], cur = d.st === "paid" ? 2 : d.st === "ok" ? 1 : 0, off = d.st === "no" || d.st === "x";
   const head = `<div class="msd-top">${tyChip(A, d)}<span class="ms-ws" style="--wc:#c06c95">${E(lab(PF, d.pf))}</span><span class="cn" data-notr>${E(cname(A, d.c))}</span><span class="ms-sp"></span><button type="button" class="ms-ib" data-mkq="dx" aria-label="إغلاق">✕</button></div>
@@ -505,7 +516,7 @@ function dealDrawer(A, d) {
     (mine || mg || A.role.team) && (d.st === "ok" || d.st === "paid") ? btn("dres", "📊 نتائج المؤثر", {i: d.id}) : "", (mg && (d.st === "pend" || off)) || (mine && (d.st === "pend" || d.st === "no")) ? btn("ddel", "🗑 حذف", {i: d.id}) : ""].join("");
   const r = d.rs || {}, canAt = !ro && (mg || mine || (fin && (d.st === "ok" || d.st === "paid")));
   const main = `${d.st === "paid" ? `<div class="ms-paid"><b>✔ تم السداد</b><span>${money(d.amt)} ريال${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}</span><small>${stampTxt(A, d.pd, "حوّله")}</small></div>` : d.st === "ok" ? `<div class="ms-wait"><b>⏳ بانتظار التحويل من المالية</b><small>${stampTxt(A, d.ap, "اعتمده")}</small></div>` : ""}${acts ? `<div class="msd-ac">${acts}</div>` : ""}
-  ${partyBox(A, d)}
+  ${partyBox(A, d)}${!off || linksOf(A.M, "d", d.id).length ? lkBox(A, "d", d, !ro && !off && (mg || A.role.team || mine)) : ""}
   <div class="ms-amt"><b>${money(d.amt)}</b><small>ريال</small>${d.fl ? `<span class="ms-mu">عدد المتابعين ${big(d.fl)}</span>` : ""}</div>
   <dl class="ms-meta"><div class="wd2"><dt>المطلوب منه</dt><dd data-notr>${E(d.dl)}</dd></div><div><dt>تاريخ النشر</dt><dd>${d.dt ? E(dmy(d.dt)) : "—"}</dd></div><div><dt>سجّله</dt><dd data-notr>${E(d.by && d.by.n || "")}</dd></div>
   ${d.ap && !off ? `<div><dt>اعتمده</dt><dd><span data-notr>${E(d.ap.n || "")}</span> · ${ago(d.ap.at, A.now)}</dd></div>` : ""}${d.pd ? `<div><dt>حوّله</dt><dd><span data-notr>${E(d.pd.n || "")}</span>${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}</dd></div>` : ""}</dl>

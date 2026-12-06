@@ -288,3 +288,31 @@ export function perf(M, rg, t) {
   return {from, to, n: rg.n, step, tot, sales, roas: sales && !sales.wait && tot.a > 0 ? sales.cur / tot.a : null, ch: CH, cm: CM, ads: AD, inf: IN, series,
     review: AD.filter(r => r.d === "cut").reduce((s, r) => s + r.a, 0) + IN.filter(r => r.d === "cut").reduce((s, r) => s + r.a, 0)};
 }
+
+// ---------- 🔗 (v390) روابط التتبّع ----------
+// mkl/{رمز 6} = {c الحملة, tk مهمة الإعلان أو d اتفاق المؤثر, ap المنصة, to صفحة المتجر, n اسم اختياري, by, ts, off موقوف العدّ}.
+// الرابط القصير يفتحه العميل ← سيرفر المنصة يعدّ النقرة (بلا أي بيانات عن الزائر) ويحوّله لصفحة المتجر ومعها UTM.
+// النقرات: M.LS = {رمز: {"YYYY-MM-DD": عدد}} من rpc mkl_stats (ما يحق لك رؤيته فقط).
+export const LKB = "https://tasooma-push.tasooma.workers.dev/l/";
+export const LKP = [["sc", "سناب شات"], ["tt", "تيك توك"], ["ig", "إنستغرام"], ["meta", "ميتا (إنستغرام وفيسبوك)"], ["gg", "جوجل"], ["x", "إكس"], ["yt", "يوتيوب"], ["wa", "واتساب"], ["oth", "منصة أخرى"]];
+const LKS = {sc: "snapchat", tt: "tiktok", meta: "meta", gg: "google", x: "x", yt: "youtube", ig: "instagram", wa: "whatsapp", oth: "other"};
+const LKA = "abcdefghjkmnpqrstuvwxyz23456789";// بلا الحروف المتشابهة (l/1، o/0، i)
+export const lkId = () => { const b = new Uint8Array(6); try { crypto.getRandomValues(b) } catch (e) { for (let i = 0; i < 6; i++) b[i] = Math.floor(Math.random() * 256) } let s = ""; for (let i = 0; i < 6; i++) s += LKA[b[i] % LKA.length]; return s };
+export const lkUrl = id => LKB + id;
+// صفحة المتجر: https فقط، وبنفس شرط القاعدة (mkl_ok) حرفاً بحرف
+const LKRE = /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]{2,5})?([/?#][^\s<>"'`\\]*)?$/;
+export const lkTo = s => { s = String(s || "").trim(); if (!s) return ""; if (!/^[a-z]+:\/\//i.test(s)) s = "https://" + s; let u; try { u = new URL(s) } catch (e) { return "" } if (u.protocol !== "https:" || u.username || u.password) return ""; const o = u.toString(); return o.length <= 600 && LKRE.test(o) ? o : "" };
+// الرابط المباشر بلا تحويل (لإعلانات جوجل التي تعدّ نقراتها بنفسها ولا تقبل روابط التحويل): نفس معاملات السيرفر
+export const lkDirect = l => { let u; try { u = new URL(String(l.to)) } catch (e) { return "" } const keep = (k, v) => { if (!u.searchParams.get(k)) u.searchParams.set(k, v) };
+  keep("utm_source", LKS[l.ap] || "other"); keep("utm_medium", l.d ? "influencer" : "paid"); keep("utm_campaign", "tz-" + String(l.c || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40)); u.searchParams.set("utm_content", String(l.id)); return u.toString() };
+export const lkSum = (LS, id, from, to) => { const o = LS && LS[id]; if (!o || typeof o !== "object") return 0; let s = 0; Object.keys(o).forEach(k => { if ((!from || k >= from) && (!to || k <= to)) s += N(o[k]) }); return s };
+export const linksOf = (M, k, id) => vals(M.L).filter(l => k === "t" ? l.tk === id : l.d === id).sort((a, b) => N(b.ts) - N(a.ts));
+// نقرات الروابط داخل نتيجة perf(): على القنوات والإعلانات والمؤثرين، وقائمة الروابط نفسها
+export function perfLinks(M, P) {
+  const LS = M.LS || {}, L = []; P.tot.lk = 0; P.ch.forEach(r => { r.lk = 0 }); P.ads.forEach(r => { r.lk = 0 }); P.inf.forEach(r => { r.lk = 0 });
+  vals(M.L).forEach(l => { const n = lkSum(LS, l.id, P.from, P.to), tk = l.tk ? M.T.get(l.tk) : null, dl = l.d ? M.D.get(l.d) : null; P.tot.lk += n;
+    if (n) { if (tk) { P.ch.forEach(r => { if (r.k === l.ap) r.lk += n }); P.ads.forEach(r => { if (r.tid === tk.id && r.ap === l.ap) r.lk += n }) } /* القنوات والإعلانات = المدفوع فقط */ if (dl) { const k = dealKey(dl); P.inf.forEach(r => { if (r.k === k) r.lk += n }) } }
+    L.push({id: l.id, n: l.n || "", c: l.c, ap: l.ap, off: !!l.off, k: l.d ? "inf" : "ad", ref: tk ? tk.t : dl ? dl.n : "", tid: tk ? tk.id : "", did: dl ? dl.id : "", lk: n, all: lkSum(LS, l.id)}) });
+  P.ads.forEach(r => { r.cpl = r.lk > 0 && r.a > 0 ? r.a / r.lk : null }); P.inf.forEach(r => { r.cpl = r.lk > 0 && r.a > 0 ? r.a / r.lk : null });
+  P.links = L.sort((a, b) => b.lk - a.lk || b.all - a.all); return P;
+}
