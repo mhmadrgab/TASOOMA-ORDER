@@ -259,7 +259,7 @@ export function shortages(D,C,o){
 // غير متاح بالمستودع ومتاح في فروع ← اقتراح تحويل: من فرع «لا يبيع» (مبيعاته ≤ slow) وعنده أكثر من keep، إلى فرع رصيده أقل من الحد ويبيع (الأعلى مبيعاً أولاً).
 // لا يُسحب من فرع كل كميته أبداً: يبقى عنده keep على الأقل.
 export function transfers(D,C,o){
- o=o||{};const wh=D.sti.get(C.wh),ex=exSet(C,D),out=[],P=o.period?soldMap(D,o.period.from,o.period.to):null,fv=o.vendor?D.vn.indexOf(o.vendor):-2,q=String(o.q||"").trim().toLowerCase(),keep=Math.max(0,N(C.keep)),slow=N(C.slow),dys=daysOf(o),cov=covOf(C);
+ o=o||{};const wh=D.sti.get(C.wh),ex=exSet(C,D),out=[],P=o.period?soldMap(D,o.period.from,o.period.to):null,fv=o.vendor?D.vn.indexOf(o.vendor):-2,q=String(o.q||"").trim().toLowerCase(),keep=Math.max(0,N(C.keep)),slow=N(C.slow),dys=daysOf(o),cov=covOf(C),IM=impSet(C);
  let skus=0,unmet=0;const BC=new Map(),PU=new Map(),part={skus:0,lines:0,pcs:0,unmetPcs:0};
  // BC: لكل كود خلا منه المستودع وهو في الفروع. part: (v205) أصناف المستودع عنده منها لكنه لا يكفي كل الفروع التي تبيعها: الباقي يُغطّى من فروع لا تبيع.
  for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a)continue;const x=D.k[ki];if(fv!==-2&&x[3]!==fv)continue;if(q&&x[0].toLowerCase().indexOf(q)<0)continue;
@@ -269,7 +269,8 @@ export function transfers(D,C,o){
   for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh||ex.has(ti))continue;const on=a[j+1],wy=way(ki,ti),ef=on+wy,ytd=a[j+2],sold=soldOf(P,ki,ti,ytd);if(bc){bc.on+=on;bc.sold+=sold;if(sold>0)bc.st.add(ti)}
    // محتاج: رصيده (مع ما في الطريق) أقل من الحد ويبيع الصنف، أو نفد عنده وكان يبيعه في السنة. nd: مخزن ليس فرعاً في المنصة لا يُحوَّل إليه (لكنه يأخذ نصيبه من المستودع في الحساب).
    const tg=tgtOf(mn,sold,dys,cov);if(ef<tg&&(sold>0||(P&&ytd>0&&ef<=0)))take.push({ti,on,way:wy,ef,sold,ytd,tg,want:tg-Math.max(0,ef),need:tg-Math.max(0,ef),base:Math.max(0,Math.min(tg,mn)-Math.max(0,ef)),give:0,nd:!!(ENV.nd&&ENV.nd.has(ti))});
-   else if(ef>keep&&sold<=slow)give.push({ti,on,sold,ytd,free:ef-keep})}
+   else if(ef>keep&&sold<=slow)give.push({ti,on,sold,ytd,free:ef-keep});
+   else if(IM.size&&IM.has(x[0])&&ef>Math.max(keep,tg*3))give.push({ti,on,sold,ytd,free:ef-Math.max(keep,tg*2),rich:1})}
   if(!take.length)continue;take.sort((p,r)=>r.sold-p.sold||r.ytd-p.ytd);
   if(!empty){let short=0;allocW(take,w);for(const t of take){t.want-=t.give;if(t.want>0&&!t.nd)short=1}if(!short)continue;part.skus++}
   for(const t of take){if(t.want<=0||t.nd)continue;
@@ -277,10 +278,10 @@ export function transfers(D,C,o){
    const G=give.filter(d=>d.free>0).sort((p,r)=>p.sold-r.sold||(PU.get(r.ti*1000+t.ti)||0)-(PU.get(p.ti*1000+t.ti)||0)||r.free-p.free);
    for(const d of G){if(t.want<=0)break;const n=Math.min(d.free,t.want);d.free-=n;t.want-=n;const pk=d.ti*1000+t.ti;PU.set(pk,(PU.get(pk)||0)+1);if(bc){bc.lines++;bc.pcs+=n}else{part.lines++;part.pcs+=n}
     // sure «مؤكد»: المُرسِل لم يبع الصنف طول السنة، والمستلم رصيده صفر (مع ما في الطريق) ويبيعه
-    out.push({ki,src:d.ti,fon:d.on,fsold:d.sold,fytd:d.ytd,dst:t.ti,ton:t.on,tsold:t.sold,tytd:t.ytd,tway:t.way,ttg:t.tg,n,part:!empty,sure:d.ytd<=0&&t.ef<=0})}
-   if(t.want>0){if(bc){unmet++;bc.unmet++;bc.unmetPcs+=t.want}else part.unmetPcs+=t.want}}}
+    const rw={ki,src:d.ti,fon:d.on,fsold:d.sold,fytd:d.ytd,dst:t.ti,ton:t.on,tsold:t.sold,tytd:t.ytd,tway:t.way,ttg:t.tg,n,part:!empty,sure:d.ytd<=0&&t.ef<=0};if(d.rich)rw.rich=1;out.push(rw)}
+   if(t.want>0){if(bc){unmet++;bc.unmet++;bc.unmetPcs+=t.want;if(t.ef<=0)bc.us=(bc.us||0)+Math.max(0,t.sold)}else part.unmetPcs+=t.want}}}
  const fr=o.from?D.sti.get(o.from):undefined,tt=o.to?D.sti.get(o.to):undefined;
- const codes=[...BC.values()].map(c=>({code:c.code,vi:c.vi,skus:c.skus,on:c.on,sold:c.sold,sell:c.st.size,lines:c.lines,pcs:c.pcs,unmet:c.unmet,unmetPcs:c.unmetPcs})).sort((p,r)=>r.sold-p.sold||r.on-p.on||(p.code<r.code?-1:1));
+ const codes=[...BC.values()].map(c=>({code:c.code,vi:c.vi,skus:c.skus,on:c.on,sold:c.sold,sell:c.st.size,lines:c.lines,pcs:c.pcs,unmet:c.unmet,unmetPcs:c.unmetPcs,us:c.us||0})).sort((p,r)=>r.sold-p.sold||r.on-p.on||(p.code<r.code?-1:1));
  return {rows:out.filter(l=>(fr===undefined||l.src===fr)&&(tt===undefined||l.dst===tt)),skus,unmet,codes,part};
 }
 /* 🗓 (v208) خطة اليوم بترتيب الأولوية: (1) need = فروع لها نواقص يغطيها المستودع، (2) tr = فروع تحتاج أصنافاً ليست في المستودع وتُحوَّل لها من فروع لا تبيعها.
@@ -289,13 +290,14 @@ export function dayPlan(D,C,o){
  o=o||{};const days=o.days>0?o.days:1,okB=o.isBranch||(()=>true),skip=o.skip||(()=>false),NB=new Map(),TB=new Map();
  const g=(M,ti)=>{let b=M.get(ti);if(!b){b={ti,lines:[],n:0,pcs:0,zero:0,lost:0,srcs:new Set(),sure:0,seen:new Set()};M.set(ti,b)}return b};
  for(const l of shortages(D,C,{sold:1,period:o.period,days:o.days})){if(!(l.give>0)||!okB(l.ti))continue;const b=g(NB,l.ti);b.lines.push(l);b.n++;b.pcs+=l.give;if(l.on+(l.way||0)<=0){b.zero++;b.lost+=Math.max(0,l.sold)/days}}
- for(const l of transfers(D,C,{period:o.period,days:o.days}).rows){if(!okB(l.src)||!okB(l.dst)||skip(l))continue;const b=g(TB,l.dst);b.lines.push(l);b.n++;b.pcs+=l.n;b.srcs.add(l.src);if(l.sure)b.sure+=l.n;
+ const TR=transfers(D,C,{period:o.period,days:o.days});
+ for(const l of TR.rows){if(!okB(l.src)||!okB(l.dst)||skip(l))continue;const b=g(TB,l.dst);b.lines.push(l);b.n++;b.pcs+=l.n;b.srcs.add(l.src);if(l.sure)b.sure+=l.n;
   if(!b.seen.has(l.ki)){b.seen.add(l.ki);if(l.ton+(l.tway||0)<=0){b.zero++;b.lost+=Math.max(0,l.tsold)/days}}}
  const ord=(p,r)=>r.lost-p.lost||r.zero-p.zero||r.pcs-p.pcs||(D.st[p.ti]<D.st[r.ti]?-1:1),fin=M=>[...M.values()].map(b=>({ti:b.ti,lines:b.lines,n:b.n,pcs:b.pcs,zero:b.zero,lost:b.lost,srcs:b.srcs.size,sure:b.sure})).sort(ord);
  const need=fin(NB),tr=fin(TB);
  need.forEach(b=>b.lines.sort((p,r)=>((p.on+(p.way||0)<=0)?0:1)-((r.on+(r.way||0)<=0)?0:1)||r.sold-p.sold||cmpK(D.k[p.ki],D.k[r.ki])));
  tr.forEach(b=>b.lines.sort((p,r)=>p.src!==r.src?(D.st[p.src]<D.st[r.src]?-1:1):cmpK(D.k[p.ki],D.k[r.ki])));
- return {need,tr,days};
+ return {need,tr,days,codes:TR.codes};
 }
 // 📦 (v179) ما يُنشر للفروع: (1) المتوفر في المستودع لكل صنف بمستوى فقط بلا أرقام: 2 متوفر، 1 كمية قليلة (≤ LOWQ)، 0 غير متوفر
 // (2) الطلب المقترح لكل فرع = نواقصه (رصيده أقل من الحد والمستودع عنده) بالكمية الموزّعة، الأعلى مبيعاً أولاً، 200 بالكثير.
@@ -1151,6 +1153,72 @@ function nmIdx(L){if(!Array.isArray(L)||!L.length)return null;const sig=[0,L.len
  const st=new Map(),nm=new Map();for(const e of L){if(!e||!e[0])continue;const c=String(e[0]),n=String(e[1]||"");if(!n)continue;nm.set(c,n);
   for(const w of normAr(n).replace(/[^ء-ي]+/g," ").split(" ")){if(w.length<3)continue;const k=nmStem(w);if(k.length<3)continue;let s=st.get(k);if(!s){s=new Set();st.set(k,s)}s.add(c)}}
  NMI={sig,st,nm};return NMI}
+/* ---- (v392) 🎯 «المطلوب اليوم»: المشكلات الأربع، «سينفد قريباً»، نسبة التوفر، و⭐ الأصناف المهمة ---- */
+// ⭐ الأصناف المهمة: أكواد يختارها المستخدم (حتى لو جديدة). محفوظة في cfg.ov كعنصر {t:"imp",k:"imp",s:"كود,كود"}. المطابقة بالكود كاملاً.
+// أثرها: (1) أولاً في كل قائمة، (2) التنبيه أبكر (soonImp يوماً بدل soon)، (3) لو المستودع خالٍ منها يُقترح التحويل حتى من فرع يبيعها وعنده ما يزيد كثيراً عن حاجته.
+export const IMP_MAX=300;
+export const impParse=s=>{const o=[];for(const x of String(s==null?"":s).split(/[\s,،+;]+/)){const c=x.replace(/[^0-9A-Za-z\-_.\/]/g,"").slice(0,24);if(c&&o.indexOf(c)<0)o.push(c);if(o.length>=IMP_MAX)break}return o};
+export const impList=C=>{for(const o of (C&&C.ov)||[])if(o&&o.t==="imp")return impParse(o.s);return []};
+export const impSet=C=>new Set(impList(C));
+// نسبة التوفر: من كل (صنف × فرع) باعه الفرع من أول السنة، كم منها رصيده (مع ما في الطريق) أكبر من صفر
+export function availability(D,C,o){
+ o=o||{};const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),by=new Map();let sell=0,out=0;
+ for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh||ex.has(ti)||!(a[j+2]>0)||!okB(ti))continue;let b=by.get(ti);if(!b){b={sell:0,out:0};by.set(ti,b)}b.sell++;sell++;if(a[j+1]+way(ki,ti)<=0){b.out++;out++}}}
+ return {sell,out,pct:sell?1-out/sell:1,by};
+}
+/* يصنّف ناتج dayPlan إلى المشكلات الأربع:
+   a = المستودع عنده والفرع ناقص (يُرسل من المستودع)   b = المستودع خالٍ والصنف عند فرع (تحويل بين الفروع)
+   c = المستودع عنده لكنه لا يكفي الكل، والباقي من فرع عنده فائض (إعادة توزيع)   d = لا مستودع ولا فائض عند أي فرع (شراء)
+   حالة السطر st: z نفد (الرصيد مع ما في الطريق ≤ صفر) · s سينفد خلال soon يوماً بمعدل بيعه (soonImp للمهم) · l ناقص عن الحد
+   lost = قطع تضيع يومياً = معدل بيع الفرع للصنف النافد (تُحسب مرة لكل صنف × فرع). تقدير من معدل البيع الماضي. */
+export function todayPlan(D,C,PL,o){
+ o=o||{};const days=o.days>0?o.days:1,IM=impSet(C),sn=o.soon>0?o.soon:3,si=o.soonImp>0?o.soonImp:7,B=new Map(),IT=new Map(),seen=new Set(),seenC=new Set(),wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),P=o.period?soldMap(D,o.period.from,o.period.to):null;
+ const mk=()=>({n:0,z:0,s:0,pcs:0,lost:0,imp:0}),cat={a:mk(),b:mk(),c:mk(),d:mk()};
+ const gb=ti=>{let b=B.get(ti);if(!b){b={ti,L:[],n:0,z:0,s:0,tr:0,pw:0,pt:0,lost:0,imp:0,cats:{},srcs:new Set()};B.set(ti,b)}return b};
+ const gi=code=>{let x=IT.get(code);if(!x){x={code,imp:IM.has(code),cats:{},brs:new Map(),n:0,z:0,s:0,pcs:0,lost:0};IT.set(code,x)}return x};
+ const add=(c,ti,ki,on,wy,sold,n,src,more)=>{const ef=on+wy,rate=Math.max(0,sold)/days,code=D.k[ki][0],im=IM.has(code),left=rate>0?Math.max(0,ef)/rate:Infinity,st=ef<=0?"z":left<=(im?si:sn)?"s":"l",k=ki*1000+ti,first=!seen.has(k),fc=!seenC.has(c+k);
+  const l=Object.assign({cat:c,ki,ti,on,way:wy,sold,rate,n,src,st,left,imp:im,lost:first&&st==="z"?rate:0},more);seen.add(k);seenC.add(c+k);
+  const b=gb(ti),x=gi(code),t=cat[c];b.L.push(l);b.cats[c]=1;x.cats[c]=1;t.pcs+=n;x.pcs+=n;if(c==="a")b.pw+=n;else{b.pt+=n;b.tr++;b.srcs.add(src)}
+  if(fc){t.n++;if(im)t.imp++;if(st==="z")t.z++;else if(st==="s")t.s++}
+  if(first){b.n++;x.n++;if(im)b.imp++;if(st==="z"){b.z++;x.z++}else if(st==="s"){b.s++;x.s++}b.lost+=l.lost;t.lost+=l.lost;x.lost+=l.lost}
+  let e=x.brs.get(ti);if(!e){e={ti,st,n:0,src:[]};x.brs.set(ti,e)}e.n+=n;if(e.src.indexOf(src)<0)e.src.push(src);if(st==="z"||(st==="s"&&e.st==="l"))e.st=st};
+ for(const b of PL.need)for(const l of b.lines)add("a",l.ti,l.ki,l.on,l.way||0,l.sold,l.give,-1,{wh:l.wh});
+ for(const b of PL.tr)for(const l of b.lines)add(l.part?"c":"b",l.dst,l.ki,l.ton,l.tway||0,l.tsold,l.n,l.src,{fon:l.fon,fsold:l.fsold,sure:!!l.sure,rich:!!l.rich});
+ const DM=new Map();for(const c of PL.codes||[])if(c.unmet>0)DM.set(c.code,{code:c.code,vi:c.vi,sold:c.sold,on:c.on,unmet:c.unmet,pcs:c.unmetPcs,lost:N(c.us)/days,imp:IM.has(c.code)});
+ // صنف رصيده صفر في المستودع وفي كل الفروع، وفرع كان يبيعه: لا تراه transfers (لا شيء يُحوَّل)، وحله الشراء
+ for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a)continue;let w=way(ki,wh),any=false;for(let j=0;j<a.length;j+=4){if(a[j]===wh)w+=a[j+1];else if(a[j+1]>0&&!ex.has(a[j]))any=true}if(w>0||any)continue;
+  for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh||ex.has(ti)||!okB(ti)||a[j+1]+way(ki,ti)>0)continue;const sold=soldOf(P,ki,ti,a[j+2]);if(!(sold>0||(P&&a[j+2]>0)))continue;const code=D.k[ki][0];
+   let e=DM.get(code);if(!e){e={code,vi:D.k[ki][3],sold:0,on:0,unmet:0,pcs:0,lost:0,imp:IM.has(code)};DM.set(code,e)}e.unmet++;e.sold+=Math.max(0,sold);e.pcs+=minOf(C,D,ki);e.lost+=Math.max(0,sold)/days}}
+ const d=[...DM.values()].sort((p,r)=>(r.imp?1:0)-(p.imp?1:0)||r.lost-p.lost||r.sold-p.sold||(p.code<r.code?-1:1));
+ for(const c of d){cat.d.n++;cat.d.z+=c.unmet;cat.d.pcs+=c.pcs;cat.d.lost+=c.lost;if(c.imp)cat.d.imp++}
+ const so={z:0,s:1,l:2},ord=(p,r)=>(r.imp?1:0)-(p.imp?1:0)||so[p.st]-so[r.st]||r.rate-p.rate||cmpK(D.k[p.ki],D.k[r.ki]);
+ const br=[...B.values()].map(b=>{b.L.sort(ord);b.srcs=b.srcs.size;return b}).sort((p,r)=>r.lost-p.lost||r.z-p.z||(r.pw+r.pt)-(p.pw+p.pt)||(D.st[p.ti]<D.st[r.ti]?-1:1));
+ const items=[...IT.values()].map(x=>{x.brs=[...x.brs.values()].sort((p,r)=>so[p.st]-so[r.st]||r.n-p.n);return x}).sort((p,r)=>(r.imp?1:0)-(p.imp?1:0)||r.lost-p.lost||r.z-p.z||r.pcs-p.pcs||(p.code<r.code?-1:1));
+ let lost=0,z=0,s=0;for(const k of ["a","b","c"]){lost+=cat[k].lost;z+=cat[k].z;s+=cat[k].s}lost+=cat.d.lost;
+ return {br,items,d,cat,lost,z,s,days,soon:sn,soonImp:si,impN:IM.size};
+}
+// حالة كود في كل فرع (لسؤال «لماذا نفد؟» وصفحة الصنف): الرصيد، ما في الطريق، المبيعات، عدد أصنافه النافدة، وما اقترحته الخطة له ومن أين
+export function codeStatus(D,C,T,code,o){
+ o=o||{};const ids=D.code.get(String(code))||[];if(!ids.length)return null;const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),keep=Math.max(0,N(C.keep)),slow=N(C.slow),P=o.period?soldMap(D,o.period.from,o.period.to):null,M=new Map();let whOn=0,whWay=0;
+ for(const ki of ids){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j],on=a[j+1];if(ti===wh){whOn+=on;whWay+=way(ki,ti);continue}if(ex.has(ti)||!okB(ti))continue;const sold=soldOf(P,ki,ti,a[j+2]),wy=way(ki,ti);
+   let b=M.get(ti);if(!b){b={ti,on:0,way:0,sold:0,ytd:0,zero:0,fw:0,ft:[],st:"ok"};M.set(ti,b)}b.on+=on;b.way+=wy;b.sold+=sold;b.ytd+=a[j+2];if(on+wy<=0&&a[j+2]>0)b.zero++}}
+ const so={z:0,s:1,l:2,ok:3,x:4};
+ for(const b of (T&&T.br)||[]){const e=M.get(b.ti);if(!e)continue;for(const l of b.L){if(D.k[l.ki][0]!==String(code))continue;if(l.cat==="a")e.fw+=l.n;else{const f=e.ft.find(x=>x.src===l.src);if(f)f.n+=l.n;else e.ft.push({src:l.src,n:l.n})}if(so[l.st]<so[e.st])e.st=l.st}}
+ const rows=[...M.values()].map(b=>{if(b.st==="ok"&&b.zero>0)b.st="z";if(b.st==="ok"&&b.on>keep&&b.sold<=slow)b.st="x";return b}).sort((p,r)=>so[p.st]-so[r.st]||r.sold-p.sold||(D.st[p.ti]<D.st[r.ti]?-1:1));
+ const n={z:0,s:0,l:0,ok:0,x:0};let on=0,sold=0;for(const b of rows){n[b.st]++;on+=b.on;sold+=b.sold}
+ const dd=((T&&T.d)||[]).find(c=>c.code===String(code))||null;
+ return {code:String(code),wh:whOn,whWay,on,sold,rows,n,buy:dd,imp:impSet(C).has(String(code))};
+}
+// (v392) أسئلة «اسأل» الجديدة: تُلتقط قبل الفهم العادي. why = لماذا نفد/لم يتوزع · today = المطلوب اليوم · soon = ما سينفد · imp = الأصناف المهمة · avail = نسبة التوفر
+export function askToday(text){
+ const t=" "+normAr(text).replace(/[؟?!.،,]/g," ").replace(/\s+/g," ").trim()+" ";
+ if(/ (ليه|ليش|لماذا|السبب|سبب|why) /.test(t)||/ (مش|غير|ليس) (متوزع|موزع|متوازن)/.test(t)||/ (توزيع|توزيعه|متوزع|موزع) /.test(t))return "why";
+ if(/ (المهمه|مهمه|اصنافي|المميزه|النجمه) /.test(t))return "imp";
+ if(/ (هيخلص|هتخلص|حيخلص|سينفد|ستنفد|هينفد|قرب يخلص|قربت تخلص|قريب يخلص|علي وشك) /.test(t))return "soon";
+ if(/ (نسبه التوفر|التوفر) /.test(t))return "avail";
+ if(/ (المطلوب|مطلوب مني|اعمل ايه|ابدا بايه|ابدا من فين|ابدا بماذا|خطه اليوم|شغل اليوم|مشاكل المخزون|مشاكل اليوم) /.test(t))return "today";
+ return "";
+}
 export const soldReset=()=>{SOLDC={}};
 export const askReset=()=>{ASKC=null};// جدول العبارات يُبنى من جديد بعد تعديل الحدود الخاصة والأسماء
 export {ENV,N,SEP,addDays,arDig,dIx,daysOf,dim,eachCell,exSet,minOf,mnyK,near,nmIdx,nmStem,p2,parts,r2,rcFlat,soldOf,thruOf,way,wkey,ymd,zk};
