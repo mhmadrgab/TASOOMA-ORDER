@@ -169,12 +169,29 @@ function build(rows){
 }
 
 // ---------- قسم الإعدادات (للمالك) ----------
-export function initCat(ctx){X=ctx;PREV=null;BUSY=false;MSG="";if(X&&X.db)catLoad(X.db).then(()=>{if(X&&X.redraw)X.redraw()})}
+export function initCat(ctx){X=ctx;PREV=null;BUSY=false;MSG="";if(X&&X.db){catLoad(X.db).then(()=>{if(X&&X.redraw)X.redraw()});readReq().then(()=>{if(pending())watch();redraw()})}}
+// 🔄 (v385) التحديث من نظام الشركة: برنامج الربط (جهاز داخل الشركة) يرسل الكتالوج كل يوم 2 صباحاً لو تغيّر،
+// و«طلب تحديث الآن» يكتب cat/req = {at} فينفّذه البرنامج في تشغيله التالي (كل ساعة من 9 صباحاً حتى 12 ليلاً).
+let REQ=null,RQBUSY=false,WT=0;
+const AUTO_E="retailpro-sync";
+async function readReq(){try{const {doc,getDoc}=await FB();const s=await getDoc(doc(X.db,"cat","req"));REQ=s.exists()?s.data():null}catch(e){}}
+const pending=()=>!!(REQ&&N(REQ.at)>N(CAT&&CAT.at));
+function watch(){// كل دقيقة أثناء الانتظار (قراءة meta فقط)، وتتوقف بعد 3 ساعات أو عند وصول التحديث
+ clearInterval(WT);const t0=Date.now();
+ WT=setInterval(async()=>{if(!X||!pending()||Date.now()-t0>3*36e5){clearInterval(WT);return}if(document.hidden)return;
+  const was=N(CAT&&CAT.v);await catLoad(X.db,true);if(N(CAT&&CAT.v)!==was&&!pending()){clearInterval(WT);MSG="✅ وصل التحديث من نظام الشركة.";redraw()}},60000);
+}
+async function request(){
+ if(RQBUSY||!X)return;RQBUSY=true;redraw();
+ try{const {doc,setDoc}=await FB();const at=Date.now();await setDoc(doc(X.db,"cat","req"),{at});REQ={at};MSG="";watch()}
+ catch(e){X.toast&&X.toast("تعذّر إرسال الطلب. ربما القواعد (Rules) لم تُحدَّث بعد","er")}
+ RQBUSY=false;redraw();
+}
 const dstr=t=>N(t)?new Date(N(t)).toLocaleString("en-GB",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";
 export function catAdminView(){
  const c=CAT,fmt=n=>N(n).toLocaleString("en-US");
  const cur=c?`<div class="cat-st"><div><b>${fmt(c.n)}</b><small>كود</small></div><div><b>${fmt(c.rows)}</b><small>صنف (كود + لون + مقاس)</small></div><div><b>${fmt(c.upc.size)}</b><small>UPC</small></div></div>
-  <p class="off" style="margin:8px 0 0;font-size:13px">آخر تحديث: <bdi dir="ltr">${dstr(c.at)}</bdi>${c.by&&c.by.n?` · بواسطة ${E(c.by.n)}`:""}${c.src?` · الملف: <bdi dir="ltr" data-notr>${E(c.src)}</bdi>`:""}</p>`
+  <p class="off" style="margin:8px 0 0;font-size:13px">آخر تحديث: <bdi dir="ltr">${dstr(c.at)}</bdi>${c.by&&c.by.e===AUTO_E?` · تلقائياً من نظام الشركة`:c.by&&c.by.n?` · بواسطة ${E(c.by.n)}`:""}${c.src?` · المصدر: <bdi dir="ltr" data-notr>${E(c.src)}</bdi>`:""}</p>`
   :`<p class="off" style="margin:0">لم يُرفع كتالوج بعد. ارفع ملف الأصناف من نظام الشركة لتبدأ ورقة النواقص في اقتراح الألوان والمقاسات الصحيحة لكل كود.</p>`;
  let pv="";
  if(PREV&&PREV.err)pv=`<div class="cat-w bad">❌ ${E(PREV.err)}</div>`;
@@ -191,10 +208,14 @@ export function catAdminView(){
  return `<div class="pan cat"><h3 style="margin:0 0 6px">📦 كتالوج الأصناف</h3>
  <p class="off" style="margin:0 0 12px;font-size:14px">الأصناف من نظام الشركة (الكود واللون والمقاس وUPC). بعد النشر تقترح ورقة نواقص الفروع ألوان الكود المكتوب فقط، ثم مقاساته فقط، ويُملأ الصنف تلقائياً من الباركود.</p>
  ${cur}
+ <div class="cat-au" id="cat-au"><div><b>🔌 التحديث من نظام الشركة</b><small class="off">يُحدَّث الكتالوج تلقائياً من Prism كل يوم الساعة 2 صباحاً إذا تغيّرت الأصناف (الأصناف النشطة فقط).</small>
+  ${pending()?`<small class="cat-rq">⏳ طُلب التحديث الساعة <bdi dir="ltr">${dstr(REQ.at)}</bdi>. يصل خلال ساعة تقريباً، لأن برنامج الربط يعمل كل ساعة من 9 صباحاً حتى 12 ليلاً.</small>`:""}</div>
+  <button class="bt" data-cat="req" type="button" ${RQBUSY||pending()?"disabled":""}>${RQBUSY?"⏳ جاري الإرسال...":pending()?"⏳ بانتظار التحديث":"🔄 طلب تحديث الآن"}</button></div>
  <div class="cat-up"><label class="bt p" for="cat-f">📤 رفع ملف الأصناف (Excel أو CSV)</label><input id="cat-f" type="file" accept=".xlsx,.csv,.txt" hidden>
  <small class="off">أول صف عناوين: الكود، اللون، المقاس، UPC، الاسم (أو كما يُصدَّر من النظام: DESCRIPTION2, ATTRIBUTE, ITEM_SIZE, UPC, Description1).</small></div>
  ${MSG?`<div class="cat-w ok">${E(MSG)}</div>`:""}${pv}</div>
  <style>.cat-st{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.cat-st div{background:var(--soft,#f6eee3);border-radius:12px;padding:10px 12px}.cat-st b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.cat-st small{color:var(--mut);font-size:13px}
+ .cat-au{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#6f7d45 10%,transparent)}.cat-au>div{display:grid;gap:3px;min-width:0;flex:1 1 240px}.cat-au small{font-size:13px;line-height:1.6}.cat-au .cat-rq{color:var(--ink,#2a1d2c)}
  .cat-up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0}.cat-up label{cursor:pointer}
  .cat-pv{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:12px}.cat-pv h4{margin:0 0 8px}.cat-pv h4 small{color:var(--mut);font-weight:500;margin-inline-start:6px}
  .cat-w{margin-top:10px;background:color-mix(in srgb,#e8a317 14%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.7}.cat-w.ok{background:color-mix(in srgb,#6f7d45 14%,transparent)}.cat-w.bad{background:color-mix(in srgb,#c4362b 14%,transparent)}</style>`;
@@ -229,4 +250,4 @@ async function publish(){
 }
 document.addEventListener("change",e=>{if(e.target&&e.target.id==="cat-f"){const f=e.target.files&&e.target.files[0];e.target.value="";onFile(f)}});
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-cat]");if(!t||!X)return;const a=t.dataset.cat;
- if(a==="pub")publish();else if(a==="cancel"){PREV=null;MSG="";redraw()}});
+ if(a==="pub")publish();else if(a==="req")request();else if(a==="cancel"){PREV=null;MSG="";redraw()}});

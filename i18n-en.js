@@ -8743,4 +8743,15 @@ export default {
 "إيصالات التحويل والسداد":"Transfer and payment receipts",
 "طلبات تحويل أو سداد تنتظر تعميدك":"transfer or payment requests awaiting your approval",
 "طلبات معمّدة لم تُنفَّذ بعد":"approved requests not yet executed",
+// (v385) التحديث من نظام الشركة في كتالوج الأصناف
+"تلقائياً من نظام الشركة":"automatically from the company system",
+"المصدر:":"Source:",
+"التحديث من نظام الشركة":"Updates from the company system",
+"يُحدَّث الكتالوج تلقائياً من Prism كل يوم الساعة 2 صباحاً إذا تغيّرت الأصناف (الأصناف النشطة فقط).":"The catalog updates automatically from Prism every day at 2 AM when items change (active items only).",
+"طُلب التحديث الساعة":"Update requested at",
+"يصل خلال ساعة تقريباً، لأن برنامج الربط يعمل كل ساعة من 9 صباحاً حتى 12 ليلاً.":"It arrives within about an hour, because the link program runs every hour from 9 AM to midnight.",
+"بانتظار التحديث":"Waiting for the update",
+"طلب تحديث الآن":"Request an update now",
+"وصل التحديث من نظام الشركة.":"The update from the company system has arrived.",
+"تعذّر إرسال الطلب. ربما القواعد (Rules) لم تُحدَّث بعد":"Could not send the request. The rules may not be updated yet",
 };

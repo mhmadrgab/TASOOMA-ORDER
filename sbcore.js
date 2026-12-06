@@ -145,8 +145,33 @@ function chatReload(c, cols) {
   const h = HUBS.get(c); if (!h) return;
   h.subs.forEach(s => { if (!s.isDoc && cols.indexOf(s.col) >= 0) s.reload(0) });
 }
+// ---------- 🗄 (v384) المجموعات البسيطة المنقولة لجداول حقيقية (المحرك العام mv في القواعد) ----------
+// XS = أسماء المجموعات. q() وw() كما هما (القواعد تحوّل). الجديد هنا: (1) مستند واحد يُقرأ بـ rpc mv_one،
+// (2) التحديث اللحظي: القاعدة تحدّث مستنداً صغيراً xsig/{المجموعة} في docs مع كل كتابة (بلا محتوى)، ومن يسمع المجموعة أو مستنداً منها
+//     يسمع إشارتها ثم يعيد القراءة (بنفس can_read). (3) بعد كتابتي أنا: أعيد القراءة فوراً بلا انتظار الإشارة.
+// على القواعد القديمة (قبل اللصق): لا إشارات ولا mv_one، فكل شيء كما كان من docs. xn: 0 لم نعرف · 1 منقولة · -1 قديمة. xv[مجموعة] = 1 بعد أول إشارة.
+// مجموعة جديدة تُنقل بعد اليوم = اسمها هنا + سطر في priv.mv_tab + جدولها.
+const XS = ["brv", "pnl"], XSIG = /^xsig\/([^/]+)$/;
+const xsCol = p => { const i = String(p || "").indexOf("/"); if (i < 1 || p.indexOf("/", i + 1) >= 0) return null; const c = p.slice(0, i); return XS.indexOf(c) >= 0 ? c : null };
+async function mvOne(c, path) {
+  if (netDown()) throw offErr();
+  const m = mvOf(c), r = await c.rpc("mv_one", {p_path: path});
+  if (r && r.error) { if (noFn(r.error)) { m.xn = -1; m.xat = Date.now(); throw err("no-fn") } throw mapErr(r.error) }
+  m.xn = 1;
+  const d = r && r.data;
+  return d && typeof d === "object" && d.d && typeof d.d === "object" ? d : null;
+}
+function xsReload(c, cols) {
+  const h = HUBS.get(c); if (!h) return;
+  h.subs.forEach(s => { if (cols.indexOf(s.isDoc ? xsCol(s.path) : s.col) >= 0) s.reload(0) });
+}
 async function getDoc1(ref) {
   if (netDown()) throw offErr();
+  if (xsCol(ref.path)) { const xm = mvOf(ref.db.c);
+    if (xm.xn !== -1 || Date.now() - (xm.xat || 0) > 60000) {
+      try { const o = await mvOne(ref.db.c, ref.path); const s = new DocSnap(ref, o ? o.d : null); s._u = o ? +o.u || 0 : 0; return s }
+      catch (e) { if (e.code !== "no-fn") throw e }
+    } }
   const om = ORD.exec(ref.path), mv = om && mvOf(ref.db.c);
   if (om && (mv.v !== -1 || Date.now() - mv.at > 60000)) {
     try { const o = await ordOne(ref.db.c, om[1]); const s = new DocSnap(ref, o ? o.d : null); s._u = o ? +o.u || 0 : 0; return s }
@@ -184,6 +209,9 @@ async function W(db, ops) {
   // 🗄 (v382) كتبتُ رسالة دردشة: أعيد قراءة محادثتها فوراً (لا أنتظر الإشارة)
   const cs = []; ops.forEach(o => { if (MSGD.test(o.path)) { const c = o.path.slice(0, o.path.lastIndexOf("/")); if (cs.indexOf(c) < 0) cs.push(c) } });
   if (cs.length) chatReload(db.c, cs);
+  // 🗄 (v384) كتبتُ في مجموعة منقولة: أعيد قراءتها فوراً
+  const xs = []; ops.forEach(o => { const c = xsCol(o.path); if (c && xs.indexOf(c) < 0) xs.push(c) });
+  if (xs.length) xsReload(db.c, xs);
 }
 export const setDoc = (ref, data, opts) => W(ref.db, [{t: opts && opts.merge ? "merge" : "set", path: ref.path, data: plain(data)}]);
 export const updateDoc = (ref, data) => W(ref.db, [{t: "update", path: ref.path, data: plain(data)}]);
@@ -270,6 +298,9 @@ const sigAdd = (cols, paths) => {
   paths.slice().forEach(p => { const m = ORD.exec(p); if (m && paths.indexOf("rsig/" + m[1]) < 0) paths.push("rsig/" + m[1]) });
   // 📡 (v382) من يسمع رسائل محادثة يسمع إشارتها msig
   cols.forEach(c => { const p = msigOf(c); if (p && paths.indexOf(p) < 0) paths.push(p) });
+  // 📡 (v384) إشارة المجموعات المنقولة xsig/{المجموعة}
+  const xa = c => { if (c && paths.indexOf("xsig/" + c) < 0) paths.push("xsig/" + c) };
+  cols.forEach(c => { if (XS.indexOf(c) >= 0) xa(c) }); paths.slice().forEach(p => xa(xsCol(p)));
 };
 function ordReload(h) { h.subs.forEach(s => { if (isOrd(s)) s.reload() }) }
 // أول سماع للطلبات: نعرف هل القواعد منقولة (نداء واحد صغير). أحداث docs الخام على الطلبات تنتظر الجواب (oq)
@@ -320,6 +351,10 @@ function hubDispatch(h, ev, fromPoll) {
   const mg = MSIG.exec(path);
   if (mg) { if (n && ev.eventType !== "DELETE") { mvOf(h.c).cv = 1; chatReload(h.c, [(mg[1] === "d" ? "dm/" : "grp/") + mg[2] + "/msgs"]) } return }
   if (MSGD.test(path) && mvOf(h.c).cv === 1) return;
+  // 📡 (v384) إشارة مجموعة منقولة ← إعادة قراءة سماعاتها فوراً. وحدث docs خام على مستند منها يُتجاهل بعد النقل (نسخ قديمة تُمسح لاحقاً)
+  const xg = XSIG.exec(path);
+  if (xg) { if (n && ev.eventType !== "DELETE") { const m = mvOf(h.c); (m.xv || (m.xv = {}))[xg[1]] = 1; xsReload(h.c, [xg[1]]) } return }
+  { const xc = xsCol(path), xm = xc && mvOf(h.c); if (xm && xm.xv && xm.xv[xc] === 1) return }
   if (!ev._sig && ORD.test(path)) { const m = mvOf(h.c); if (m.v === 1) return; if (m.v === 0) { if (h.oq.length < 2000) h.oq.push([ev, fromPoll]); ordProbe(h); return } }
   const col = (n && n.col) || (o && o.col) || path.slice(0, path.lastIndexOf("/"));
   const bad = ev.errors && ev.errors.length;// الرسالة كبيرة (صورة) ووصلت من غير بيانات: نقرا من جديد بدل ما نفتكرها اتمسحت
