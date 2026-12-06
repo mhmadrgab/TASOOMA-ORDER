@@ -8795,4 +8795,7 @@ export default {
 "رفع الطلب للبنك (معالجة)":"sent the request to the bank (processing)",
 "معالجة":"Process",
 "⚙️ رُفع الطلب للبنك، وجارٍ المعالجة":"⚙️ The request was sent to the bank and is in processing",
+/* v388: نسخ اسم المستفيد */
+"نسخ اسم المستفيد":"Copy beneficiary name",
+"✅ نُسخ الاسم":"✅ Name copied",
 };
