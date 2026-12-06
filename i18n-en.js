@@ -8790,4 +8790,9 @@ export default {
 "⚙️ الطلب قيد المعالجة في البنك":"⚙️ The request is in processing at the bank",
 "معمّد بانتظار المعالجة":"Approved, awaiting processing",
 "بدأ المعالجة في البنك":"started processing at the bank",
+/* v387: المعالجة بضغطة واحدة */
+"رُفع للبنك وجارٍ المعالجة":"Sent to the bank, in processing",
+"رفع الطلب للبنك (معالجة)":"sent the request to the bank (processing)",
+"معالجة":"Process",
+"⚙️ رُفع الطلب للبنك، وجارٍ المعالجة":"⚙️ The request was sent to the bank and is in processing",
 };

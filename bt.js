@@ -99,7 +99,6 @@ const CSS=`
 .bnk-cdn small{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bnk-cdn b{display:block;font-size:22px;line-height:1.3;color:var(--c);font-variant-numeric:tabular-nums}
 .bnk-cdf{font-size:13.5px;color:var(--mut);border-top:1px dashed var(--line);padding-top:10px}.bnk-cdf b{color:var(--ink)}
 .bnk-sh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.bnk-sh .bnk-back{margin:0}.bnk-sh h2{margin:0;font-size:20px;display:flex;gap:8px;align-items:center;color:var(--ink)}.bnk-sh h2 i{color:var(--pt);display:inline-flex}
-.bnk-cks{display:grid;gap:4px;margin:8px 0 2px}
 @media (max-width:980px){.bnk-cds{grid-template-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:no-preference){.bnk-st.pop{animation:bnk-stamp .42s cubic-bezier(.2,1.5,.4,1) both}@keyframes bnk-stamp{from{opacity:0;transform:rotate(9deg) scale(2.1)}}}
 @media (max-width:720px){.bnk-hero{grid-template-columns:minmax(0,1fr);padding:20px}.bnk-hero .bnk-b{width:100%}.bnk-bal{font-size:32px}.bnk-seg{grid-template-columns:repeat(2,minmax(0,1fr))}.bnk-seg button:nth-child(2n){border-inline-end:0}.bnk-seg button:nth-child(-n+4){border-bottom:1px solid var(--line)}.bnk-seg button:last-child{grid-column:1/-1;border-inline-end:0}
@@ -330,7 +329,7 @@ function paintDet(){
  const A=[],B=[];
  const PD=isP(d)?"تم السداد":"تم التحويل";
  if(co()&&d.st==="wait")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="ok">${I_CK}<span>تعميد</span></button>`,`<button type="button" class="bnk-b no gw" data-bt="a" data-v="no">${I_X}<span>رفض</span></button>`);
- if(co()&&d.st==="ok")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="pr">${I_PRC}<span>بدء المعالجة في البنك</span></button>`);
+ if(co()&&d.st==="ok")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="pr">${I_PRC}<span>معالجة</span></button>`);
  if(co()&&d.st==="pr")B.push(`<button type="button" class="bnk-b ok gw" data-bt="a" data-v="paid">${I_SEND}<span>${PD}</span></button>`,`<button type="button" class="bnk-b no gw" data-bt="a" data-v="no">${I_X}<span>رفض</span></button>`);
  if(co()&&(d.st==="wait"||d.st==="ok"))A.push(`<button type="button" class="bnk-b" data-bt="a" data-v="paid">⚡ <span>${isP(d)?"سداد عاجل بلا معالجة":"تحويل عاجل بلا معالجة"}</span></button>`);
  if(co()&&d.st!=="wait"&&nx.length)B.push(`<button type="button" class="bnk-b p gw" data-bt="open" data-i="${E(nx[0].id)}"><span>الطلب التالي</span> <b data-notr>${nx.length}</b></button>`);
@@ -350,7 +349,6 @@ function ask(v){
  const ml=`<b>${LT(money(d.amt))} <span data-notr>${E(d.cur)}</span></b> <span>إلى</span> <b data-notr>${E(toOf(d))}</b>`,p=isP(d),bt=(t,c)=>`<div class="bnk-bar hrs-btns" style="margin-top:14px"><button type="button" class="bnk-b ${c} gw" data-bt="go" data-v="${v}">${t}</button><button type="button" class="bnk-b" data-bt="ax">إلغاء</button></div>`,nt=(l,id)=>`<label class="hl" for="bnk-nt">${l}</label><textarea id="bnk-nt" maxlength="400"></textarea>`;
  const sk=v==="paid"&&d.st!=="pr";
  w.innerHTML=`<div class="bnk-ask bnk-fm bnk-${v==="ok"?"ok":v==="pr"?"pr":v==="paid"||v==="rc"?"paid":v==="un"?"wait":"no"}">${v==="ok"?`<h4>${p?"تعميد طلب السداد":"تعميد أمر التحويل"}</h4><p>${ml}</p>${nt("ملاحظة (اختياري)")}${bt("تأكيد التعميد","ok")}`
- :v==="pr"?`<h4>المعالجة في البنك</h4><p>${ml}</p><p>${p?"أدخل السداد في بوابة البنك، وراجع قبل التأكيد:":"أدخل التحويل في بوابة البنك، وراجع قبل التأكيد:"}</p><div class="bnk-cks">${(p?["الجهة ورقم السداد صحيحان","المبلغ صحيح","المستندات المرفقة (إن وُجدت) مطابقة"]:["اسم المستفيد والآيبان أو الحساب صحيحة","المبلغ والعملة صحيحان","المستندات المرفقة (إن وُجدت) مطابقة"]).map(x=>`<label class="bnk-ur"><input type="checkbox" class="bnk-ck"><span>${x}</span></label>`).join("")}</div>${nt("ملاحظة المعالجة (اختياري)")}${bt("تأكيد: قيد المعالجة","ok")}`
  :v==="no"?`<h4>رفض الطلب</h4><p>${ml}</p>${nt("سبب الرفض (يظهر لمقدّم الطلب)")}${bt("تأكيد الرفض","no")}`
  :v==="paid"?`<h4>${sk?(p?"سداد عاجل بلا معالجة":"تحويل عاجل بلا معالجة"):p?"تسجيل السداد":"تسجيل التحويل"}</h4><p>${ml}</p>${d.st==="wait"?`<p>${p?"لم يُعمَّد بعد: التسجيل الآن يُعدّ تعميداً وسداداً معاً دون خطوة المعالجة.":"لم يُعمَّد بعد: التسجيل الآن يُعدّ تعميداً وتحويلاً معاً دون خطوة المعالجة."}</p>`:d.st==="ok"?`<p>لم يمرّ الطلب بخطوة المعالجة.</p>`:""}${sk?nt("سبب الاستعجال (إجباري، يظهر في السجل)"):""}<div class="bnk-g2"><div><label class="hl" for="bnk-pd">${p?"تاريخ السداد":"تاريخ التحويل"}</label><input id="bnk-pd" type="date" max="${today()}" min="${addD(today(),-90)}" value="${today()}"></div><div><label class="hl" for="bnk-pr">${p?"مرجع السداد (اختياري)":"مرجع البنك (اختياري)"}</label><input id="bnk-pr" maxlength="60" dir="ltr" autocomplete="off"></div></div><label class="hl">${p?"إيصال السداد (اختياري، يراه مقدّم الطلب)":"إيصال التحويل (اختياري، يراه مقدّم الطلب)"}</label><div id="bnk-rc"></div>${bt(p?"تأكيد السداد":"تأكيد التحويل","ok")}`
  :v==="rc"?`<h4>${p?"إضافة إيصال السداد":"إضافة إيصال التحويل"}</h4><div id="bnk-rc"></div>${bt("حفظ الإيصال","ok")}`
@@ -364,7 +362,6 @@ async function act(v,t){
  const d=DM.get(DET);if(!d)return;const id=d.id,nt=clean(V$("bnk-nt"),400);
  if((v==="no"||v==="un")&&nt.length<2){X.toast("اكتب السبب","er");const f=g("bnk-nt");if(f)f.focus();return}
  if(v==="paid"&&d.st!=="pr"&&nt.length<2){X.toast("اكتب سبب الاستعجال","er");const f=g("bnk-nt");if(f)f.focus();return}
- if(v==="pr"&&[...document.querySelectorAll("#btm .bnk-ck")].some(c=>!c.checked)){X.toast("أكّد بنود المراجعة كلها أولاً","er");return}
  if(MP&&MP.busy()){X.toast("انتظر تجهيز المرفقات","er");return}
  const up=async()=>{if(!MP)return 0;const ex=MP.imgs().concat(MP.files());if(!ex.length)return 0;let st=2;try{(await loadAtts(X.db,"btx",id,"x")).forEach(x=>{if(x.k>=st)st=x.k+1})}catch(e){}const b=await saveExtras(X.db,"btx",id,ex,st);ATT.delete("r"+id);return b};
  const done=(msg,er)=>{ACT="";DIRTY=false;MP=null;POP=id;X.toast(msg,er);if(DET===id){paintDet();const m=g("btm");if(m)m.scrollTop=0;if(!ATT.has("r"+id))loadAtts(X.db,"btx",id,"x").catch(()=>[]).then(L=>{ATT.set("r"+id,L);if(DET===id&&!DIRTY)paintDet()})}};
@@ -375,7 +372,7 @@ async function act(v,t){
  let bad=0;
  if(await run(t,async()=>{await withTimeout(updateDoc(doc(X.db,"btr",id),pt),20000);if(v==="paid")bad=await up()},"")){
   const n=Object.assign({},d,pt);if(v==="un")delete n.pd;DM.set(id,n);pg(id);
-  done(bad?(isP(d)?"سُجّل السداد، وتعذّر رفع بعض الإيصال":"سُجّل التحويل، وتعذّر رفع بعض الإيصال"):v==="ok"?"✅ تم التعميد، وأُبلغ مقدّم الطلب":v==="pr"?"⚙️ الطلب قيد المعالجة في البنك":v==="no"?"تم الرفض، وأُبلغ مقدّم الطلب":v==="paid"?(isP(d)?"✅ سُجّل السداد، وأُبلغ مقدّم الطلب":"✅ سُجّل التحويل، وأُبلغ مقدّم الطلب"):v==="un"?"↩️ تم التراجع":"سُحب الطلب",bad?"er":"");if(X.badge)X.badge();paint()}
+  done(bad?(isP(d)?"سُجّل السداد، وتعذّر رفع بعض الإيصال":"سُجّل التحويل، وتعذّر رفع بعض الإيصال"):v==="ok"?"✅ تم التعميد، وأُبلغ مقدّم الطلب":v==="pr"?"⚙️ رُفع الطلب للبنك، وجارٍ المعالجة":v==="no"?"تم الرفض، وأُبلغ مقدّم الطلب":v==="paid"?(isP(d)?"✅ سُجّل السداد، وأُبلغ مقدّم الطلب":"✅ سُجّل التحويل، وأُبلغ مقدّم الطلب"):v==="un"?"↩️ تم التراجع":"سُحب الطلب",bad?"er":"");if(X.badge)X.badge();paint()}
 }
 // ---------- أمر جديد: نموذج ← مراجعة ← إرسال ----------
 function form(src,o){
@@ -513,6 +510,7 @@ async function onClick(e){
  if(a==="att"){const L=ATT.get(t.dataset.k),x=L&&L[+t.dataset.n];if(x){if(x.file)openRef(X.db,x.src,x.nm,"open",X.toast);else zoomOpen(x.src,"")}return}
  if(a==="acc"&&co()){UI.acc=true;AQ="";paint();loadAcc();return}
  if(a==="accx"){UI.acc=false;paint();return}
+ if(a==="a"&&d&&t.dataset.v==="pr"){if(BUSY)return;ACT="";DIRTY=false;MP=null;act("pr",t);return}
  if(a==="a"&&d){DIRTY=false;ask(t.dataset.v);return}
  if(a==="ax"){ACT="";DIRTY=false;MP=null;const w=g("btm-x");if(w)w.innerHTML="";const pb=document.querySelector("#btm .bnk-pri");if(pb)pb.style.display="";return}
  if(BUSY)return;
