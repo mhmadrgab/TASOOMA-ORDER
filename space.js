@@ -18,7 +18,7 @@ const gid=()=>{const a="abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ2345678
 const OUTC=["طعام","مواصلات","فواتير","سكن","تسوّق","صحة","تعليم","ترفيه","أخرى"],INC=["راتب","مكافأة","عمل إضافي","هدية","أخرى"];
 // ألوان من هوية المنصة (موف، زيتوني، باذنجاني، رملي، كهرماني…)
 const PAL=["#8a5a83","#6f7d45","#b48aab","#c29a5b","#4f3a52","#a4b46e","#b36b1e","#7d8fa3","#d4b8cf","#8c7a5b"];
-const C_IN="#6f7d45",C_OUT="#b03a2e",C_TODO="#c29a5b",C_DOING="#8a5a83",C_DONE="#6f7d45",C_LATE="#b03a2e";
+const C_IN="#6f7d45",C_OUT="#c4362b",C_TODO="#f6c770",C_DOING="#8a5a83",C_DONE="#6f7d45",C_LATE="#c4362b";
 
 let PB=0,AGAIN=0,LASTJ="",SEQ=0,PW=0,LASTP=0;// (v377) القراءة: جارية؟ إعادة؟ آخر نتيجة، عدّاد الكتابات وما زال منها جارياً، وقت آخر قراءة
 let X=null,UN=[],ROOT=null,FLD=new Map(),NTS=new Map(),MNY=new Map(),LD={f:false,n:false,m:false},S=null,SAVE_T=0,DIRTY=null,SAVING=false,ERR=false,CH=new Map(),HOV={};
@@ -211,7 +211,7 @@ async function newNote(){await flush();const prev=S.nid;const id=gid(),f=S.fold!
 
 // ---------- المهام ----------
 function tasksView(){const st=X.tk?X.tk.stats():null;if(!st)return "";const m=st.mine,a=st.all,tm=m.todo+m.doing+m.done,ta=a.todo+a.doing+a.done;
- const prp=o=>[{k:"3",l:"عالية",v:o.pr[3],c:"#b03a2e"},{k:"2",l:"متوسطة",v:o.pr[2],c:"#b36b1e"},{k:"1",l:"منخفضة",v:o.pr[1],c:"#6f7d45"},{k:"0",l:"بلا أولوية",v:o.pr[0],c:"#b8a9b6"}];
+ const prp=o=>[{k:"3",l:"عالية",v:o.pr[3],c:"#c4362b"},{k:"2",l:"متوسطة",v:o.pr[2],c:"#b8720f"},{k:"1",l:"منخفضة",v:o.pr[1],c:"#6f7d45"},{k:"0",l:"بلا أولوية",v:o.pr[0],c:"#a498a7"}];
  return `<div class="ws-tch">
   <section class="ws-card"><header><h3>مهامي</h3></header>${chart("t-mine",taskParts(m),{b:pct(m.done,tm)+"%",s:"نسبة الإنجاز"},{empty:"لا مهام لك بعد"})}</section>
   <section class="ws-card"><header><h3>أنشأتُها أو أُسندت إليّ</h3></header>${chart("t-all",taskParts(a),{b:pct(a.done,ta)+"%",s:"نسبة الإنجاز"},{empty:"لا مهام بعد"})}</section>
@@ -312,7 +312,7 @@ function onKey(ev){const t=ev.target;if(!inMe(t)||!X)return;
 
 // ---------- التنسيق ----------
 const CSS=`
-.wsx{--ws-a:#8a5a83;--ws-a2:#b48aab;--ws-o:#6f7d45;--ws-r:#b03a2e;--ws-ink:#2a1d2c;--ws-mut:#7a6a78;--ws-card:#fffaf3;--ws-line:rgba(42,29,44,.1);--ws-soft:rgba(138,90,131,.08);--ws-ed:#fffdf8;
+.wsx{--ws-a:#8a5a83;--ws-a2:#b48aab;--ws-o:#6f7d45;--ws-r:#c4362b;--ws-ink:#2a1d2c;--ws-mut:#74687a;--ws-card:#fffaf3;--ws-line:rgba(42,29,44,.1);--ws-soft:rgba(138,90,131,.08);--ws-ed:#fffaf3;
  display:block;max-width:1240px;margin:0 auto;color:var(--ws-ink)}
 .wsx *{box-sizing:border-box}
 .ws-bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:2px 2px 12px;flex-wrap:wrap}
@@ -401,8 +401,8 @@ const CSS=`
 .ws-mr .a{font-variant-numeric:tabular-nums;direction:ltr;font-size:15px}.ws-mr.in .a{color:var(--ws-o)}.ws-mr.out .a{color:var(--ws-r)}
 .ws-mr .ac{display:flex;opacity:.55}.ws-mr:hover .ac{opacity:1}
 /* الليلي */
-[data-theme=dark] .wsx{--ws-ink:#efe6ee;--ws-mut:#b3a3b1;--ws-card:#2b2130;--ws-line:rgba(255,255,255,.1);--ws-soft:rgba(214,176,208,.1);--ws-ed:#251c29;--ws-a:#c69bbf;--ws-o:#a4b46e;--ws-r:#e07a6e}
-[data-theme=dark] .ws-it.on{background:rgba(198,155,191,.22)}[data-theme=dark] .wsx .b.p{color:#1e1520}[data-theme=dark] .ws-fl button.on,[data-theme=dark] .ws-fr.on>button:first-child{color:#1e1520}
+[data-theme=dark] .wsx{--ws-ink:#f6eee3;--ws-mut:#a498a7;--ws-card:#2a1d2c;--ws-line:rgba(255,255,255,.1);--ws-soft:rgba(207,177,200,.1);--ws-ed:#261c28;--ws-a:#b48aab;--ws-o:#a4b46e;--ws-r:#ec8070}
+[data-theme=dark] .ws-it.on{background:rgba(180,138,171,.22)}[data-theme=dark] .wsx .b.p{color:#1d1720}[data-theme=dark] .ws-fl button.on,[data-theme=dark] .ws-fr.on>button:first-child{color:#1d1720}
 /* التابلت والجوال */
 @media (max-width:1100px){.ws-home,.ws-tch{grid-template-columns:1fr 1fr}.ws-c3{grid-column:1/-1}.ws-mg{grid-template-columns:1fr 1fr}.ws-6m{grid-column:1/-1}
  .ws-fm{grid-template-columns:auto 1fr 1fr}.ws-fm #ws-fn{grid-column:1/-2}.ws-nt{grid-template-columns:180px 250px 1fr}}

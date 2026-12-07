@@ -29,9 +29,9 @@ function fromSw(){
 const ago=t=>{const m=Math.round((Date.now()-t)/6e4);if(m<1)return "الآن";if(m<60)return `منذ ${m} د`;if(m<1440)return `منذ ${Math.round(m/60)} س`;const d=new Date(t);return d.toLocaleDateString("ar-EG-u-nu-latn",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
 const BELL=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
 const CSS=`.tznb{position:relative;font:inherit;border:0;background:transparent;color:inherit;width:40px;height:40px;border-radius:50%;cursor:pointer;display:inline-grid;place-items:center;flex:none}
-.tznb:hover{background:rgba(127,127,127,.14)}.tznb i{position:absolute;top:3px;inset-inline-end:2px;font-style:normal;background:#c0392b;color:#fff;border-radius:999px;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;font-weight:800;border:2px solid var(--card,#fff)}
+.tznb:hover{background:rgba(127,127,127,.14)}.tznb i{position:absolute;top:3px;inset-inline-end:2px;font-style:normal;background:#c4362b;color:#fff;border-radius:999px;font-size:11px;line-height:17px;min-width:17px;padding:0 4px;font-weight:800;border:2px solid var(--card,#fff)}
 #tznc{position:fixed;z-index:89;inset:0;display:none}#tznc.on{display:block}
-#tznc .ncv{position:absolute;inset:0;background:rgba(20,14,22,.25)}
+#tznc .ncv{position:absolute;inset:0;background:rgba(20,16,21,.25)}
 #tznc .ncp{position:absolute;top:64px;inset-inline-end:16px;width:min(400px,calc(100vw - 24px));max-height:min(620px,calc(100dvh - 90px));display:flex;flex-direction:column;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.08);overflow:hidden;transform-origin:top var(--o,right);animation:nc-in .22s cubic-bezier(.2,.9,.25,1.1) both}
 @keyframes nc-in{from{opacity:0;transform:scale(.94) translateY(-6px)}}
 #tznc .nch{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;border-bottom:1px solid var(--line,#e3d5c3)}#tznc .nch b{flex:1;font-size:17px}
@@ -49,7 +49,7 @@ const CSS=`.tznb{position:relative;font:inherit;border:0;background:transparent;
 @media (max-width:600px){#tznc .ncp{top:auto;bottom:0;inset-inline:0;width:auto;max-height:82dvh;border-radius:20px 20px 0 0;transform-origin:bottom;animation-name:nc-up}}
 @keyframes nc-up{from{transform:translateY(30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){#tznc .ncp{animation:none}}
-:where([data-theme=dark]) #tznc .ncp{background:#24221e;color:#ece6d8}:where([data-theme=dark]) #tznc .nci:hover{background:#2d2a25}`;
+:where([data-theme=dark]) #tznc .ncp{background:#282029;color:#f2e9dd}:where([data-theme=dark]) #tznc .nci:hover{background:#282029}`;
 function paintBtn(){const b=g("tznb");if(!b)return;const n=L.filter(x=>!x.rd).length,h=BELL+(n?`<i>${n>99?"99+":n}</i>`:"");if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}b.title=n?`${n} إشعار جديد`:"الإشعارات";b.setAttribute("aria-label",b.title)}
 function paint(){paintBtn();if(OPEN)paintPanel()}
 function paintPanel(){

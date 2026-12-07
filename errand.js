@@ -25,7 +25,7 @@ async function savePlaces(fn){const by={e:String(X.me.e||"").slice(0,120),n:Stri
  try{if(X.fb.getDoc){const s=await X.fb.getDoc(X.fb.doc(X.db,"places","main"));if(s.exists()&&Array.isArray(s.data().l))cur=s.data().l.filter(p=>p&&p.n).map(p=>({n:String(p.n),...(Number.isFinite(+p.lat)?{lat:+p.lat,lng:+p.lng}:{})}))}}catch(e){}
  const l=fn(cur.map(p=>({...p})));await X.fb.setDoc(X.fb.doc(X.db,"places","main"),{l:l.slice(-100),at:Date.now(),by})}
 // ---------- العرض ----------
-const ST={prep:["⏳ بانتظار خروج السائق","#946000"],go:["🚚 في الطريق","#2a78d6"],done:["✅ وصل","#4b6b25"],x:["ملغى","#74687a"]};
+const ST={prep:["⏳ بانتظار خروج السائق","#8a5a00"],go:["🚚 في الطريق","#3d7cc9"],done:["✅ وصل","#6f7d45"],x:["ملغى","#74687a"]};
 export function errandView(){
  if(!X)return "";
  const L=all().filter(r=>r.st!=="x").sort((a,b)=>(a.st==="done")-(b.st==="done")||N(b.ts)-N(a.ts));

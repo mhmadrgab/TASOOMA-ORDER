@@ -7,13 +7,13 @@ let X=null,busy=false;
 const g=id=>document.getElementById(id);
 const CSS=`#pws{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);overflow:auto;padding:16px}#pws.on{display:block}
 #pws .pws-k{max-width:420px;margin:8vh auto;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border-radius:18px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25);text-align:start;font-size:15px}
-#pws h3{margin:0 0 4px;font-size:20px}#pws .pws-sub{color:var(--mut,#7b6f7d);font-size:14px;line-height:1.7;margin:0 0 6px}
-#pws label{display:block;color:var(--mut,#7b6f7d);font-size:13px;margin:12px 0 4px}
-#pws input[type=password],#pws input[type=text]{width:100%;box-sizing:border-box;direction:ltr;text-align:left;font:inherit;font-size:17px;letter-spacing:1px;padding:11px 12px;border-radius:11px;border:1.5px solid var(--line,#e2d6c8);background:var(--field,#f2e9dd);color:var(--ink,#2a1d2c)}
+#pws h3{margin:0 0 4px;font-size:20px}#pws .pws-sub{color:var(--mut,#74687a);font-size:14px;line-height:1.7;margin:0 0 6px}
+#pws label{display:block;color:var(--mut,#74687a);font-size:13px;margin:12px 0 4px}
+#pws input[type=password],#pws input[type=text]{width:100%;box-sizing:border-box;direction:ltr;text-align:left;font:inherit;font-size:17px;letter-spacing:1px;padding:11px 12px;border-radius:11px;border:1.5px solid var(--line,#e3d5c3);background:var(--field,#f2e9dd);color:var(--ink,#2a1d2c)}
 #pws input:focus{outline:none;border-color:var(--acc,#8a5a83)}
-#pws .pws-show{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:var(--mut,#7b6f7d);font-size:14px;cursor:pointer}#pws .pws-show input{width:18px;height:18px;margin:0}
+#pws .pws-show{display:flex;align-items:center;gap:8px;margin:12px 0 0;color:var(--mut,#74687a);font-size:14px;cursor:pointer}#pws .pws-show input{width:18px;height:18px;margin:0}
 #pws .pws-er{min-height:22px;margin:10px 0 0;color:#c4362b;font-weight:700;font-size:14px;line-height:1.6}
-#pws .pws-act{display:flex;gap:10px;margin-top:8px}#pws .pws-act button{flex:1;font:inherit;font-weight:700;font-size:16px;border-radius:12px;padding:12px;cursor:pointer;border:1.5px solid var(--line,#e2d6c8);background:none;color:var(--ink,#2a1d2c);text-decoration:none}
+#pws .pws-act{display:flex;gap:10px;margin-top:8px}#pws .pws-act button{flex:1;font:inherit;font-weight:700;font-size:16px;border-radius:12px;padding:12px;cursor:pointer;border:1.5px solid var(--line,#e3d5c3);background:none;color:var(--ink,#2a1d2c);text-decoration:none}
 #pws .pws-act button.p{background:#2a1d2c;border-color:#2a1d2c;color:#fff}#pws .pws-act button:disabled{opacity:.6}
 :where([data-theme=dark]) #pws .pws-act button.p{background:#b48aab;border-color:#b48aab;color:#2a1d2c}:where([data-theme=dark]) #pws .pws-er{color:#f1a5a0}`;
 export function initPwSelf(ctx){

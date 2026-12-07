@@ -118,7 +118,7 @@ const pk=p=>p[0]==="w"?((DIR[pv(p)]||{}).k||""):"";
 const ph=p=>p&&p[0]==="w"?AVA[pv(p)]||"":"";
 // ✅ (v299) حساب موثّق: الأدمن ومالك النظام فقط (whdir.vf، والقواعد ترفض كتابته لغيرهما). STA = الحالة التي كتبها كل شخص (ava.st)
 let STA={};
-const VFSVG=`<svg class="tzvf" viewBox="0 0 24 24" role="img" aria-label="حساب موثّق"><title>حساب موثّق</title><path fill="#1d9bf0" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg>`;
+const VFSVG=`<svg class="tzvf" viewBox="0 0 24 24" role="img" aria-label="حساب موثّق"><title>حساب موثّق</title><path fill="#3d7cc9" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg>`;
 const isVf=p=>!!p&&p[0]==="w"&&!!(DIR[pv(p)]&&DIR[pv(p)].vf===true);
 const vb=p=>isVf(p)?VFSVG:"";
 const stOf=p=>p&&p[0]==="w"?String(STA[pv(p)]||""):"";
@@ -325,9 +325,9 @@ const linkH=s=>{s=String(s==null?"":s);const P=scanLinks(s);if(P.length===1&&P[0
 const hitOf=m=>{const q=SRCH.q.toLowerCase();if(!q||!m||m.x)return false;return [m.t,m.fn].some(v=>typeof v==="string"&&v.toLowerCase().indexOf(q)>=0)};
 // مقتطف الرسالة (للرد وللملخّص)
 // 🎨 (v304) ملصقات المنصة (تصميمها خاص بتاسومة): الرسالة {sk: رقم الملصق}. القواعد تقبل أي رقم [a-z0-9]{1,16} والعرض من هذه القائمة فقط
-const STK=[["ok","✅","تم","#5d7a3a"],["thanks","🙏","شكراً جزيلاً","#8a5a83"],["hello","👋","السلام عليكم","#2f6f8f"],["morning","☀️","صباح الخير","#c98a1b"],["evening","🌙","مساء الخير","#3d3a6e"],
-  ["wait","⏳","لحظة من فضلك","#7a6a52"],["onway","🚚","في الطريق","#2a6f5f"],["arrived","📦","وصل الطلب","#8a5a2b"],["recv","🤝","تم الاستلام","#4d7a3a"],["urgent","⚠️","عاجل","#b5432f"],
-  ["great","👏","ممتاز","#9a6b12"],["noted","📝","تمت الملاحظة","#55606e"],["sorry","🙏","نعتذر عن التأخير","#7d4f6a"],["call","📞","سأتصل بك","#2d5c8a"],["star","🌟","عمل رائع","#a8781a"],["heart","❤️","شكراً لكم","#b03a52"]];
+const STK=[["ok","✅","تم","#6f7d45"],["thanks","🙏","شكراً جزيلاً","#8a5a83"],["hello","👋","السلام عليكم","#1c4f86"],["morning","☀️","صباح الخير","#d99a1c"],["evening","🌙","مساء الخير","#1c4f86"],
+  ["wait","⏳","لحظة من فضلك","#74687a"],["onway","🚚","في الطريق","#0f5357"],["arrived","📦","وصل الطلب","#8a5a00"],["recv","🤝","تم الاستلام","#6f7d45"],["urgent","⚠️","عاجل","#c4362b"],
+  ["great","👏","ممتاز","#8a5a00"],["noted","📝","تمت الملاحظة","#74687a"],["sorry","🙏","نعتذر عن التأخير","#8a5a83"],["call","📞","سأتصل بك","#1c4f86"],["star","🌟","عمل رائع","#b8720f"],["heart","❤️","شكراً لكم","#8a2218"]];
 const STKM=new Map(STK.map(s=>[s[0],s]));
 const skHtml=(id,big)=>{const s=STKM.get(String(id||""));if(!s)return `<span class="bcsk unk" data-noico>🎨<i>ملصق</i></span>`;return `<span class="bcsk${big?" big":""}" data-noico style="--sk:${s[3]}"><b>${s[1]}</b><i>${E(s[2])}</i></span>`};
 const skTxt=id=>{const s=STKM.get(String(id||""));return "🎨 "+(s?s[2]:"ملصق")};

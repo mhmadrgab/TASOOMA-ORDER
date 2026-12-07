@@ -14,11 +14,11 @@ const dur=ms=>!ms?"—":ms<H?`${Math.max(1,Math.round(ms/6e4))} دقيقة`:ms<4
 const dlvAt=r=>N(r.dlv)||N(r.rcv&&r.rcv.at);
 const reduce=()=>{try{return matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){return false}};
 const STYLE=`
-.dz{--dz-card:#fffaf3;--dz-ink:#2a1d2c;--dz-ink2:#5a4e5c;--dz-mut:#8b7f8c;--dz-grid:#e9dfd0;--dz-track:#ece2d4;--dz-s1:#8a5a83;--dz-s2:#00899e;
- --dz-r1:#00899e;--dz-r2:#8a5a83;--dz-r3:#6f7d45;--dz-r4:#2a78d6;--dz-new:#8a5a83;--dz-prep:#00899e;--dz-go:#2a78d6;--dz-done:#6f7d45;
- --dz-good:#6f7d45;--dz-warn:#fab219;--dz-bad:#d03b3b;--dz-goodt:#45512a;--dz-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px -14px rgba(60,45,10,.25);margin-bottom:16px}
-:where([data-theme=dark]) .dz{--dz-card:#1d1720;--dz-ink:#f3edf1;--dz-ink2:#cfc4d0;--dz-mut:#9a8e9c;--dz-grid:#2e2532;--dz-track:#2c2330;--dz-s1:#8a5a83;--dz-s2:#1b9fb3;
- --dz-r1:#1b9fb3;--dz-r2:#a06f97;--dz-r3:#a4b46e;--dz-r4:#3987e5;--dz-new:#a06f97;--dz-prep:#1b9fb3;--dz-go:#3987e5;--dz-done:#a4b46e;--dz-goodt:#6f7d45;--dz-shadow:0 1px 2px rgba(0,0,0,.4)}
+.dz{--dz-card:#fffaf3;--dz-ink:#2a1d2c;--dz-ink2:#74687a;--dz-mut:#74687a;--dz-grid:#ebe0d1;--dz-track:#ebe0d1;--dz-s1:#8a5a83;--dz-s2:#1d8a99;
+ --dz-r1:#1d8a99;--dz-r2:#8a5a83;--dz-r3:#6f7d45;--dz-r4:#3d7cc9;--dz-new:#8a5a83;--dz-prep:#1d8a99;--dz-go:#3d7cc9;--dz-done:#6f7d45;
+ --dz-good:#6f7d45;--dz-warn:#d99a1c;--dz-bad:#c4362b;--dz-goodt:#3f4a22;--dz-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px -14px rgba(58,42,8,.25);margin-bottom:16px}
+:where([data-theme=dark]) .dz{--dz-card:#1d1720;--dz-ink:#f3edf1;--dz-ink2:#e3d5c3;--dz-mut:#a498a7;--dz-grid:#282029;--dz-track:#282029;--dz-s1:#8a5a83;--dz-s2:#1d8a99;
+ --dz-r1:#1d8a99;--dz-r2:#8a5a83;--dz-r3:#a4b46e;--dz-r4:#3d7cc9;--dz-new:#8a5a83;--dz-prep:#1d8a99;--dz-go:#3d7cc9;--dz-done:#a4b46e;--dz-goodt:#6f7d45;--dz-shadow:0 1px 2px rgba(0,0,0,.4)}
 .dz-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:4px 0 12px}
 .dz-hd h2{margin:0;font-size:20px;display:flex;align-items:center;gap:8px;color:var(--dz-ink)}
 .dz-hd h2 small{font-size:13px;font-weight:600;color:var(--dz-mut)}

@@ -10,7 +10,7 @@
 html.app{background:#2a1d2c}
 #boot{display:none}
 html.aw body>*:not(#boot){visibility:hidden!important}
-html.app #boot,html.aw #boot,#boot.out{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(55% 40% at 50% 45%,#3b2842 0%,#2a1d2c 70%);transition:opacity .5s ease,visibility .5s}
+html.app #boot,html.aw #boot,#boot.out{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(55% 40% at 50% 45%,#3d2b40 0%,#2a1d2c 70%);transition:opacity .5s ease,visibility .5s}
 #boot.out{opacity:0;visibility:hidden}
 #boot svg{width:136px;height:136px;overflow:visible;opacity:0;transform:scale(.9);will-change:transform,opacity;animation:bw .6s cubic-bezier(.23,1,.32,1) forwards}
 #boot:before{content:"";position:absolute;left:50%;top:50%;width:240px;height:240px;margin:-150px 0 0 -120px;border-radius:50%;background:radial-gradient(closest-side,rgba(180,138,171,.28),rgba(180,138,171,0));opacity:0;will-change:transform,opacity;animation:bg 2.4s .5s ease-in-out infinite}
@@ -37,11 +37,11 @@ html.lite #boot .l{stroke-dasharray:none;animation:none;stroke-opacity:.3}html.l
 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة المستودع - تاسومة</title>
-<link rel="stylesheet" href="./fonts/ipsa.css">
+<link rel="stylesheet" href="./fonts/cairo.css">
 <style>
 :root{--bg:#ebe0d1;--card:#fffaf3;--ink:#2a1d2c;--mut:#74687a;--line:#e3d5c3;--acc:#8a5a83;--soft:#f6eee3;--field:#f2e9dd;--ring:rgba(138,90,131,.22);--new:#8a5a83;--prep:#1d8a99;--done:#6f7d45}
 :root[data-theme=dark]{--bg:#141015;--card:#1d1720;--ink:#f3edf1;--mut:#a498a7;--line:#382d3b;--acc:#b48aab;--soft:#261c28;--field:#282029;--ring:rgba(180,138,171,.25);--new:#b48aab;--prep:#4cc0d1;--done:#a4b46e}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Cairo",Tahoma,sans-serif}
 button,input,select{font:inherit;color:var(--ink)}
 input,select{background:var(--field);border:1.5px solid transparent;border-radius:11px;padding:10px 12px;min-width:0}
 input:focus,select:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px var(--ring)}
@@ -50,7 +50,7 @@ input:focus,select:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px 
 .br{display:flex;align-items:center;gap:12px}.lg1{height:46px}.lg2{height:38px}
 .hd h1{margin:0;color:#fff;font-size:18px}.hd small{display:block;color:#cfb1c8;font-size:13px}
 .stg{display:block}.stg-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px}.stg-nav::-webkit-scrollbar{display:none}.stg-nav button{flex:none;min-height:40px;background:none;border:0;color:var(--mut);border-radius:10px;padding:0 14px;cursor:pointer;font:inherit;font-size:15px;font-weight:600;white-space:nowrap}.stg-nav button:hover{color:var(--ink);background:var(--soft)}.stg-nav button.on{background:var(--acc);color:#fff;font-weight:700}:where([data-theme=dark]) .stg-nav button.on{color:#141015}.stg-body{min-width:0}
-.live{display:flex;align-items:center;gap:6px;color:#c3cf98;font-size:13px}.live i{width:9px;height:9px;border-radius:50%;background:#a4b46e;box-shadow:0 0 0 0 rgba(164,180,110,.6);animation:p 2s infinite}
+.live{display:flex;align-items:center;gap:6px;color:#b9c68a;font-size:13px}.live i{width:9px;height:9px;border-radius:50%;background:#a4b46e;box-shadow:0 0 0 0 rgba(164,180,110,.6);animation:p 2s infinite}
 @keyframes p{70%{box-shadow:0 0 0 8px rgba(164,180,110,0)}100%{box-shadow:0 0 0 0 rgba(164,180,110,0)}}
 main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
@@ -78,8 +78,8 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
 .rh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 18px;flex-wrap:wrap}
 .rh b{font-size:20px;direction:ltr;display:inline-block}.rh small{color:var(--mut);display:block}
 .chp{border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;background:var(--soft)}
-.rq.new .chp{background:#f2e5ee;color:#5f3a59}.rq.prep .chp{background:#d9ecf0;color:#0f5560}.rq.done .chp{background:#e3e7cf;color:#45512a}
-:where([data-theme=dark]) .rq.new .chp{background:#3d2b40;color:#e3c8dd}:where([data-theme=dark]) .rq.prep .chp{background:#12383f;color:#8bd3e0}:where([data-theme=dark]) .rq.done .chp{background:#2a301b;color:#b9c68a}
+.rq.new .chp{background:#f2e5ee;color:#5f3a59}.rq.prep .chp{background:#d9ecf0;color:#0f5357}.rq.done .chp{background:#e9ecd9;color:#3f4a22}
+:where([data-theme=dark]) .rq.new .chp{background:#3d2b40;color:#e3c8dd}:where([data-theme=dark]) .rq.prep .chp{background:#12383f;color:#8bd3e0}:where([data-theme=dark]) .rq.done .chp{background:#262a1b;color:#b9c68a}
 .kp{display:flex;gap:8px;padding:0 18px 12px;flex-wrap:wrap}.kp span{background:var(--soft);border-radius:10px;padding:4px 12px;font-size:14px}.kp b{font-size:17px}
 details{padding:0 18px}details summary{cursor:pointer;color:var(--acc);padding:6px 0;font-weight:500}
 .grp{columns:260px;column-gap:20px;padding:6px 0 12px}
@@ -105,11 +105,11 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}td.l{d
 .ch{display:inline-flex;align-items:stretch;margin:3px 0 3px 6px;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.ch i{font-style:normal;padding:3px 10px;background:var(--field);color:var(--mut)}.ch b{padding:3px 10px;background:var(--soft);color:var(--ink)}
 /* صنف غير متوفر (مشطوب) / مضاف من المستودع / كمية اتغيّرت */
 .ch.na{opacity:.55;border-color:#c4362b;border-style:dashed}.ch.na b,.ch.na i{text-decoration:line-through;text-decoration-color:#c4362b;text-decoration-thickness:2px}
-.ch.ad{border-color:#6f7d45}.ch em{font-style:normal;padding:3px 6px;background:#e7f4ec;color:#45512a;font-size:12px}.ch s{padding:3px 8px;color:#c4362b;font-size:12px;align-self:center}
+.ch.ad{border-color:#6f7d45}.ch em{font-style:normal;padding:3px 6px;background:#fffaf3;color:#3f4a22;font-size:12px}.ch s{padding:3px 8px;color:#c4362b;font-size:12px;align-self:center}
 .nam{color:#c4362b;font-size:13px;font-weight:700;margin-top:4px}
-.et tr.na td{background:#fdecea}.et tr.na input{text-decoration:line-through;color:#a33}.et tr.ad td:first-child{position:relative}.adm{position:absolute;inset-inline-start:-4px;top:-6px;font-size:13px}
+.et tr.na td{background:#fdecea}.et tr.na input{text-decoration:line-through;color:#8a2218}.et tr.ad td:first-child{position:relative}.adm{position:absolute;inset-inline-start:-4px;top:-6px;font-size:13px}
 .oqm{display:block;color:#c4362b;font-size:12px;margin-top:2px}.nab{white-space:nowrap}
-:where([data-theme=dark]) .et tr.na td{background:#3a1715}:where([data-theme=dark]) .ch em{background:#2a301b;color:#b9c68a}
+:where([data-theme=dark]) .et tr.na td{background:#40191a}:where([data-theme=dark]) .ch em{background:#262a1b;color:#b9c68a}
 .bx2{display:inline-block;width:24px;height:24px;border:2.5px solid #666;border-radius:6px;vertical-align:middle}.cm3{color:var(--mut);font-size:14px}
 .grp{columns:auto;column-gap:0;overflow-x:auto;padding:6px 0 12px}
 #pa{display:none}
@@ -527,7 +527,7 @@ function reqView(){
  const nNew=cnt("new"),nPrep=cnt("prep"),nGo=cnt("go");
  const hello=window.uiHello?uiHello(ROLE.name||"",nNew?`لديك ${nNew} طلب جديد بانتظارك 👀`:nPrep?`لا جديد، و${nPrep} طلب قيد التجهيز`:"لا توجد طلبات جديدة حالياً، كل شيء على ما يرام 👌",
   [["🆕",`${nNew} جديد`],["⏳",`${nPrep} قيد التجهيز`],["🚚",`${nGo} في الطريق`]]):"";
- return hello+dashView(R)+shortView()+`<div class="fl">${ROLE.admin||ROLE.v===true?`<button class="chip" data-wropen type="button" style="border-color:#b48aab">📊 التقرير الأسبوعي</button>`:""}${["all","new","prep","go","done","recv"].map(s=>`<button class="chip ${fs===s?"on":""}" data-s="${s}">${s==="all"?"الكل":LBL[s]} (<span data-tzn="chip:${s}">${cnt(s)}</span>)</button>`).join("")}${okTab("trf")?`<button class="chip" data-t="trf" type="button" style="border-color:#2a78d6">🔄 تحويلات الفروع (${nTr} مفتوحة) ←</button>`:""}</div><div class="fl fbar"><select id="fb"><option value="">كل الفروع</option>${BR.map(b=>`<option ${fb===b?"selected":""}>${b}</option>`).join("")}</select><span class="drg"><label>من <input id="fdf" data-st type="date" value="${fdf}"></label><label>إلى <input id="fdt" data-st type="date" value="${fdt}"></label>${fdf||fdt?`<button class="bt s" id="fdx" type="button" title="مسح التاريخ">✕</button>`:""}</span>${ALLREQ?"":`<button class="bt" id="oldreq" type="button" title="نعرض المفتوح وآخر ${DAYS} يوماً فقط، حتى تبقى اللوحة سريعة">📂 الطلبات الأقدم</button>`}</div>`+
+ return hello+dashView(R)+shortView()+`<div class="fl">${ROLE.admin||ROLE.v===true?`<button class="chip" data-wropen type="button" style="border-color:#b48aab">📊 التقرير الأسبوعي</button>`:""}${["all","new","prep","go","done","recv"].map(s=>`<button class="chip ${fs===s?"on":""}" data-s="${s}">${s==="all"?"الكل":LBL[s]} (<span data-tzn="chip:${s}">${cnt(s)}</span>)</button>`).join("")}${okTab("trf")?`<button class="chip" data-t="trf" type="button" style="border-color:#3d7cc9">🔄 تحويلات الفروع (${nTr} مفتوحة) ←</button>`:""}</div><div class="fl fbar"><select id="fb"><option value="">كل الفروع</option>${BR.map(b=>`<option ${fb===b?"selected":""}>${b}</option>`).join("")}</select><span class="drg"><label>من <input id="fdf" data-st type="date" value="${fdf}"></label><label>إلى <input id="fdt" data-st type="date" value="${fdt}"></label>${fdf||fdt?`<button class="bt s" id="fdx" type="button" title="مسح التاريخ">✕</button>`:""}</span>${ALLREQ?"":`<button class="bt" id="oldreq" type="button" title="نعرض المفتوح وآخر ${DAYS} يوماً فقط، حتى تبقى اللوحة سريعة">📂 الطلبات الأقدم</button>`}</div>`+
  (L.length?L.map(r=>`<article class="rq ${ST(r.st)}" data-tzi="rq:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${NUM(r.ts)}"><div class="rh"><div><b>${r.tr?trHead(r):E(r.brn)}</b>${r.tr?`<span class="tg" style="background:#e3f0fb;color:#1c4f86">🔄 تحويل${trWhere(r)?" · "+trWhere(r):""}</span>`:r.by==="wh"?`<span class="tg">📋 من المستودع${r.byn?" · "+E(r.byn)+(window.__tzVfN?window.__tzVfN(r.byn):""):""}</span>`:""}${r.edited?`<span class="tg">✏️ عدّله ${E(r.edn||"المستودع")}</span>`:""}${(()=>{const n=(Array.isArray(r.rows)?r.rows:[]).filter(x=>x&&x.na).length;return n?`<span class="tg" style="background:#fdecea;color:#8a2218">🚫 ${n} غير متوفر</span>`:""})()}<small>${r.tr?"تحويل":"طلب"} <bdi dir="ltr">${E(r.no)}</bdi> · ${ago(NUM(r.ts))}</small></div><span class="chp">${stLbl(r)}</span></div><div class="kp"><span><b>${NUM(r.codes)}</b> صنف</span><span><b>${NUM(r.pcs)}</b> قطعة</span>${r.bp&&r.bp.n?`<span>👤 طلبه: <b data-notr>${E(r.bp.n)}</b></span>`:r.dr?`<span>المسؤول: ${E(r.dr)}</span>`:""}${r.asg&&r.asg.drvn?`<span>🚚 ${E(r.asg.drvn)} · ${E(r.asg.carn||"")}</span>`:""}${r.prep&&Array.isArray(r.prep.names)&&r.prep.names.length?`<span>👷 ${E(r.prep.names.join("، "))} <button class="bt s" data-a="wk" data-id="${E(r.id)}" type="button" style="padding:1px 8px;font-size:12px">تعديل</button></span>`:(r.st!=="new"&&!r.tr&&hasWorkers()?`<span><button class="bt s" data-a="wk" data-id="${E(r.id)}" type="button" style="padding:1px 8px;font-size:12px">👷 من الذي جهّز؟</button></span>`:"")}${r.st==="go"&&NUM(r.eta)?`<span>${NUM(r.near)>NUM(r.dep)?"🔔 اقترب من الوصول":"🕒 متوقع"} ~${new Date(NUM(r.eta)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</span>`:""}${NUM(r.dlv)?`<span>وصل${new Date(NUM(r.dlv)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</span>`:""}</div>${rcvHtml(r)}${podHtml(r)}<details data-id="${E(r.id)}" ${openSet.has(r.id)||(r.st==="new"&&!openSet.has("-"+r.id))?"open":""}><summary>تفاصيل الطلب</summary>${r.gn?`<div class="gn">ملاحظات: ${E(r.gn)}</div>`:""}<div class="grp">${gHtml(r.rows)}</div></details><div class="rf">${rqBtn(r,"bt")}${r.st==="new"&&!r.tr?`<button class="bt g" data-a="prep" data-id="${E(r.id)}">بدء التجهيز</button>`:""}${r.st==="prep"&&!r.tr&&!NUM(r.pdn)?`<button class="bt g" data-a="pdn" data-id="${E(r.id)}">✅ تم التجهيز</button>`:""}${!isDn(r)?`<button class="bt p" data-a="done" data-id="${E(r.id)}">تم التسليم</button>`:r.st==="recv"?`<span class="off" style="align-self:center">${r.br===WHC?"🔒 المستودع أكّد الاستلام":"🔒 الفرع أكّد الاستلام"}</span>`:`${r.br===WHC&&r.st==="done"&&can("req")?`<button class="bt g" data-a="whrcv" data-id="${E(r.id)}">✅ استلمه المستودع</button>`:""}<button class="bt" data-a="new" data-id="${E(r.id)}">إعادة فتح</button>`}<button class="bt" data-a="edit" data-id="${E(r.id)}">✏️ تعديل</button><button class="bt" data-a="print" data-id="${E(r.id)}">🖨 طباعة</button>${ROLE.admin&&(r.st!=="recv"||ROLE.owner)?`<button class="bt r" data-a="del" data-id="${E(r.id)}">حذف</button>`:""}</div></article>`).join(""):'<div class="em">لا توجد طلبات مطابقة</div>');
 }
 // ⚙ الإعدادات: كل الصلاحيات والإعدادات في مكان واحد (16 نوفمبر 2026)

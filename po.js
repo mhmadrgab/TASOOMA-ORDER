@@ -17,19 +17,19 @@ const DAY=864e5;
 // المراحل بالترتيب (الحاوية من أمر الشراء لحد المستودع). pre = استلام مبدئي ثم wh = تأكيد الاستلام (للمالك و rcv بس)، x = ملغى
 export const STG=[
  ["new","أمر شراء جديد","📋","#8a5a83","أُنشئ أمر الشراء"],
- ["sent","أُرسل للمورد","📤","#7d6b91","وصل الأمر إلى المورد"],
- ["conf","أكّد المورد","🤝","#9a6b2f","أكّد المورد الأمر والسعر"],
- ["prod","قيد التجهيز عند المورد","🏭","#b7791f","يجهّز المورد البضاعة أو يصنّعها"],
- ["ready","جاهز للشحن","📦","#c46a1a","البضاعة جاهزة بانتظار الحاوية"],
- ["ship","تم الشحن (في البحر)","🚢","#0b6bdb","غادرت الحاوية ميناء التحميل"],
- ["port","وصل ميناء الوصول","⚓","#0a8fa3","وصلت الحاوية إلى الميناء في السعودية"],
- ["cust","التخليص الجمركي","🧾","#7b4bb3","الحاوية لدى الجمارك"],
- ["out","متجه إلى المستودع","🚚","#2f7d62","خرجت من الميناء في الطريق إلى المستودع"],
- ["pre","استلام مبدئي","📥","#b0653a","وصلت الحاوية المستودع وتنتظر المطابقة وتأكيد الاستلام"],// (v348) يكتبها من يستلم فقط، ومنها تأكيد الاستلام (wh) بالكميات
+ ["sent","أُرسل للمورد","📤","#1c4f86","وصل الأمر إلى المورد"],
+ ["conf","أكّد المورد","🤝","#8a5a00","أكّد المورد الأمر والسعر"],
+ ["prod","قيد التجهيز عند المورد","🏭","#b8720f","يجهّز المورد البضاعة أو يصنّعها"],
+ ["ready","جاهز للشحن","📦","#b8720f","البضاعة جاهزة بانتظار الحاوية"],
+ ["ship","تم الشحن (في البحر)","🚢","#3d7cc9","غادرت الحاوية ميناء التحميل"],
+ ["port","وصل ميناء الوصول","⚓","#1d8a99","وصلت الحاوية إلى الميناء في السعودية"],
+ ["cust","التخليص الجمركي","🧾","#3d7cc9","الحاوية لدى الجمارك"],
+ ["out","متجه إلى المستودع","🚚","#6f7d45","خرجت من الميناء في الطريق إلى المستودع"],
+ ["pre","استلام مبدئي","📥","#8a5a00","وصلت الحاوية المستودع وتنتظر المطابقة وتأكيد الاستلام"],// (v348) يكتبها من يستلم فقط، ومنها تأكيد الاستلام (wh) بالكميات
  ["wh","وصل المستودع","✅","#6f7d45","تم الاستلام في المستودع"]
 ];
 const SI={};STG.forEach((s,i)=>{SI[s[0]]=i});// (من غير Object.fromEntries: الموبايلات القديمة)
-const XST=["x","ملغى","❌","#e5372b"];
+const XST=["x","ملغى","❌","#c4362b"];
 const stOf=k=>k==="x"?XST:(STG[SI[k]]||STG[0]);
 export const CTY=[["tr","تركيا","🇹🇷"],["cn","الصين","🇨🇳"],["es","إسبانيا","🇪🇸"],["it","إيطاليا","🇮🇹"],["ot","أخرى","🌍"]];
 const ctyOf=k=>CTY.find(c=>c[0]===k)||CTY[4];
@@ -73,14 +73,14 @@ function expect(r){const a=agg(supDone(r.sup));if(a.avg==null)return null;const 
 // ---------- الشكل ----------
 const CSS=`
 /* (v330) الشكل الجديد: بادئة pq- خاصة بالمديول (الأسماء القصيرة القديمة كانت تتصادم مع أنماط صفحات أخرى) */
-.pq,#pom{--pq-ok:#4f7f57;--pq-bad:#c4362b;--pq-wn:#a8702a}
-[data-theme=dark] .pq,[data-theme=dark] #pom{--pq-ok:#8fc79a;--pq-bad:#f08c80;--pq-wn:#e2b071}
+.pq,#pom{--pq-ok:#6f7d45;--pq-bad:#c4362b;--pq-wn:#8a5a00}
+[data-theme=dark] .pq,[data-theme=dark] #pom{--pq-ok:#b9c68a;--pq-bad:#ec8070;--pq-wn:#f6c770}
 .pq button{font-family:inherit}
 .pq-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 16px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;font:inherit;font-weight:700;font-size:15px;line-height:1.3;cursor:pointer;text-decoration:none;white-space:nowrap}
 .pq-b.pq-pri{background:#8a5a83;border-color:#8a5a83;color:#fff}
-.pq-b.pq-grn{background:#5f6d38;border-color:#5f6d38;color:#fff}
+.pq-b.pq-grn{background:#6f7d45;border-color:#6f7d45;color:#fff}
 .pq-b.pq-dng{color:#c4362b}.pq-b.pq-dngf{background:#c4362b;border-color:#c4362b;color:#fff}
-[data-theme=dark] .pq-b.pq-dng{color:#f08c80}
+[data-theme=dark] .pq-b.pq-dng{color:#ec8070}
 .pq-b.pq-ico{min-width:44px;padding:8px}
 .pq-b:disabled{opacity:.6;cursor:progress}.pq-b[hidden],#pom [data-fs][hidden],#pom .it-sum[hidden]{display:none!important}
 .pq button:focus-visible,.pq a:focus-visible,.pq summary:focus-visible,#pom .pq-b:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -111,7 +111,7 @@ const CSS=`
 .pq-lt.on{border-color:#c4362b;box-shadow:0 0 0 3px color-mix(in srgb,#c4362b 18%,transparent)}
 /* الكارت */
 .pq-c{--c:#8a5a83;position:relative;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr) 150px 158px;gap:8px 20px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:10px;transition:border-color .18s ease,box-shadow .18s ease}
-.pq-c:hover{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 10px 24px -16px rgba(40,20,40,.5)}
+.pq-c:hover{border-color:color-mix(in srgb,var(--c) 55%,var(--line));box-shadow:0 10px 24px -16px rgba(42,29,44,.5)}
 .pq-c.pq-dim{opacity:.72}
 .pq-i{min-width:0;display:grid;gap:3px}
 .pq-n{display:flex;align-items:center;gap:8px;min-width:0}
@@ -151,7 +151,7 @@ const CSS=`
  .pq-a .pq-wait{text-align:start}
 }
 /* صفحة تفاصيل الأمر */
-#pov{display:none;position:fixed;inset:0;z-index:81;background:rgba(20,12,22,.5);overflow:hidden}
+#pov{display:none;position:fixed;inset:0;z-index:81;background:rgba(20,16,21,.5);overflow:hidden}
 #pov.on{display:block}
 #pov .pq-dk{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(1000px,100%);background:var(--bg);color:var(--ink);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.35)}
 #pov.pq-in .pq-dk{animation:pq-in .26s cubic-bezier(.16,1,.3,1) both}
@@ -198,7 +198,7 @@ html.lite #pov.pq-in .pq-dk{animation:none}html.lite .pq-c{transition:none}
 .pq-sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:14px}
 .pq-sc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 .pq-sc .pq-sh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.pq-sc .pq-sh b{font-size:17px;line-height:1.4}.pq-sc .pq-sh small{display:block;color:var(--mut);font-size:13px}
-.pq-sc .pq-pl{text-align:center;flex:none;border-radius:14px;padding:6px 14px;background:color-mix(in srgb,#5f6d38 15%,var(--card))}.pq-sc .pq-pl b{font-size:19px;display:block}.pq-sc .pq-pl small{font-size:13px}
+.pq-sc .pq-pl{text-align:center;flex:none;border-radius:14px;padding:6px 14px;background:color-mix(in srgb,#6f7d45 15%,var(--card))}.pq-sc .pq-pl b{font-size:19px;display:block}.pq-sc .pq-pl small{font-size:13px}
 .pq-sc .pq-dl{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .po-e{text-align:center;color:var(--mut);padding:40px 12px;border:1.5px dashed var(--line);border-radius:18px;line-height:1.8}.po-e .pq-b{margin-top:10px}
 .p-cy{display:inline-block;font-size:12px;font-weight:600;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:0 8px;vertical-align:middle}
@@ -208,7 +208,7 @@ html.lite #pov.pq-in .pq-dk{animation:none}html.lite .pq-c{transition:none}
 .pq-wz i{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:14px;background:var(--field);color:var(--mut)}
 .pq-wz span{min-width:0;line-height:1.35}.pq-wz small{display:block;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pom .pq-wz button.on{border-color:#8a5a83;color:var(--ink)}.pq-wz .on i{background:#8a5a83;color:#fff}
-#pom .pq-wz button.pq-ok1{border-color:color-mix(in srgb,#5f6d38 60%,var(--line))}.pq-wz .pq-ok1 i{background:#5f6d38;color:#fff}
+#pom .pq-wz button.pq-ok1{border-color:color-mix(in srgb,#6f7d45 60%,var(--line))}.pq-wz .pq-ok1 i{background:#6f7d45;color:#fff}
 #pom .pq-ft{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;flex-wrap:wrap;margin:18px -18px -18px;padding:12px 18px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);border-radius:0 0 20px 20px}
 .pq-ft .pq-sp{flex:1}
 .pq-wys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
@@ -225,27 +225,27 @@ html.lite #pov.pq-in .pq-dk{animation:none}html.lite .pq-c{transition:none}
 .po-t th,.po-t td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
 .po-t th{font-size:13px;color:var(--mut);font-weight:600}
 .po-t td.n{font-variant-numeric:tabular-nums}
-.po-t .pl{background:color-mix(in srgb,#2f7d62 14%,transparent);color:var(--ink);border-radius:999px;padding:2px 10px;font-weight:700}
+.po-t .pl{background:color-mix(in srgb,#6f7d45 14%,transparent);color:var(--ink);border-radius:999px;padding:2px 10px;font-weight:700}
 .po-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line);min-width:120px}
 .po-bar i{display:block;height:100%}
 .po-lg{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mut);margin-top:8px}.po-lg span{display:inline-flex;align-items:center;gap:5px}.po-lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
 #pom{display:none;position:fixed;inset:0;z-index:82;background:rgba(0,0,0,.55);overflow:auto;padding:16px}
 #pom.on{display:block}
 #pom>.mk.wide{max-width:860px}
-#pom .it-tb input.catw{box-shadow:inset 0 0 0 2px #e8a317;background:color-mix(in srgb,#e8a317 12%,var(--field,#f2e9dd))}
-.po-acy{color:#4a5a24;font-weight:800}.po-acn{color:#9a4a3c;font-weight:700}[data-theme=dark] .po-acy{color:#c7d89a}[data-theme=dark] .po-acn{color:#f0a493}
+#pom .it-tb input.catw{box-shadow:inset 0 0 0 2px #d99a1c;background:color-mix(in srgb,#d99a1c 12%,var(--field,#f2e9dd))}
+.po-acy{color:#3f4a22;font-weight:800}.po-acn{color:#8a2218;font-weight:700}[data-theme=dark] .po-acy{color:#b9c68a}[data-theme=dark] .po-acn{color:#f1a5a0}
 #pom .it-sum{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:8px 0 2px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc,#8a5a83) 10%,transparent);border:1px solid color-mix(in srgb,var(--acc,#8a5a83) 30%,transparent);font-size:14px}
 .it-sum b{font-size:20px;font-variant-numeric:tabular-nums;color:var(--ink,#2a1d2c)}
 .po-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 10px}
 .po-sum>div{background:color-mix(in srgb,var(--acc,#8a5a83) 9%,transparent);border-radius:10px;padding:8px 6px;text-align:center}
-.po-sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.po-sum small{color:var(--mut,#7a6a72);font-size:12px}
+.po-sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.po-sum small{color:var(--mut,#74687a);font-size:12px}
 .po-sum>div:first-child{background:color-mix(in srgb,var(--acc,#8a5a83) 20%,transparent)}
 .po-bycode{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.po-bycode span{border:1px solid color-mix(in srgb,var(--acc,#8a5a83) 30%,transparent);border-radius:99px;padding:3px 10px;font-size:13px}
 .po-bycode b{font-variant-numeric:tabular-nums}
 .po-t tr.po-st td{background:color-mix(in srgb,var(--acc,#8a5a83) 7%,transparent);font-weight:700;font-size:13px}
 .po-t tr.po-gt td{background:color-mix(in srgb,var(--acc,#8a5a83) 16%,transparent);font-weight:800;font-size:15px;border-top:2px solid var(--acc,#8a5a83)}
 @media (max-width:480px){.po-sum{grid-template-columns:repeat(2,1fr)}}
-.it-w{margin-top:8px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#e8a317 14%,transparent);font-size:13px;line-height:1.6}#pom .it-w[hidden]{display:none}
+.it-w{margin-top:8px;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#d99a1c 14%,transparent);font-size:13px;line-height:1.6}#pom .it-w[hidden]{display:none}
 #pom>.mk{max-width:600px;margin:4vh auto;transition:max-width .25s ease;background:var(--card);color:var(--ink);border-radius:20px;padding:18px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 #pom h3{margin:0 0 12px;font-size:20px}
 #pom label{display:block;font-size:14px;color:var(--mut);margin:12px 0 5px}
@@ -263,7 +263,7 @@ html.lite #pov.pq-in .pq-dk{animation:none}html.lite .pq-c{transition:none}
 #pom .sl b{font-size:16px}#pom .sl small{color:var(--mut);font-size:13px;display:block}
 #pom .sl .sp{flex:1;min-width:150px}
 #pom .sl a,#pom .sl button{font:inherit;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 10px;cursor:pointer;text-decoration:none}
-#pom .warn{background:color-mix(in srgb,#e8740c 14%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;margin-top:10px}
+#pom .warn{background:color-mix(in srgb,#b8720f 14%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;margin-top:10px}
 #pom .it{margin-top:14px}
 #pom .it-bx{border:1.5px solid #8a5a83;border-radius:14px;padding:10px 8px;margin-top:8px}
 #pom .it-tw{overflow-x:auto}
@@ -309,8 +309,8 @@ export const poCount=()=>{if(!X)return 0;const L=[...A.values()];
 // ---------- الصفحة (v330: إعادة هيكلة الواجهة، طلب محمد: «أبسط وأكثر احترافية ومريحة للعين») ----------
 // القائمة: خط الرحلة (مورد ← بحر ← ميناء ← طريق ← مستودع) أرقام وتصفية معاً، وكارت قصير لكل أمر بزر واحد هو الخطوة التالية.
 // باقي المعلومات والأزرار في «تفاصيل الأمر» (#pov). المراحل العشر STG كما هي، وPH تجميع للعرض فقط.
-const PH=[["psup","عند المورد","🏭","#8a5a83",["new","sent","conf","prod","ready"]],["sea","في البحر","🚢","#2f7391",["ship"]],["port","الميناء والجمارك","⚓","#a8702a",["port","cust"]],["out","متجهة للمستودع","🚚","#6f7d45",["out"]],["pre","بانتظار التأكيد","📥","#b0653a",["pre"]],["whm","وصلت هذا الشهر","✅","#4f7f57",["wh"]]];
-const phCol=k=>{if(k==="x")return "#8d8189";const p=PH.find(x=>x[4].indexOf(k)>=0);return p?p[3]:"#8a5a83"};
+const PH=[["psup","عند المورد","🏭","#8a5a83",["new","sent","conf","prod","ready"]],["sea","في البحر","🚢","#1c4f86",["ship"]],["port","الميناء والجمارك","⚓","#8a5a00",["port","cust"]],["out","متجهة للمستودع","🚚","#6f7d45",["out"]],["pre","بانتظار التأكيد","📥","#8a5a00",["pre"]],["whm","وصلت هذا الشهر","✅","#6f7d45",["wh"]]];
+const phCol=k=>{if(k==="x")return "#a498a7";const p=PH.find(x=>x[4].indexOf(k)>=0);return p?p[3]:"#8a5a83"};
 const dn=n=>{n=Math.abs(Math.round(n));const r=n%100;return n===1?"يوم واحد":n===2?"يومين":r>=3&&r<=10?n+" أيام":n+" يوماً"};
 const monStart=()=>{const m=new Date();m.setDate(1);m.setHours(0,0,0,0);return m.getTime()};
 const isLate=r=>{if(!isOpen(r)||r.st==="pre")return 0;const e=expect(r);return e?e.late:0};
@@ -422,7 +422,7 @@ function statsView(L){
  const bySup=new Map();done.forEach(r=>{const k=r.sup||r.supn;if(!bySup.has(k))bySup.set(k,[]);bySup.get(k).push(r)});
  const sups=[...bySup.entries()].map(([k,rs])=>({k,n:(S.get(k)||{}).n||rs[0].supn,cty:(S.get(k)||{}).cty||rs[0].cty,a:agg(rs)})).sort((a,b)=>(a.a.avg||0)-(b.a.avg||0));
  const ctys=CTY.map(c=>({c,a:agg(done.filter(r=>(r.cty||"ot")===c[0]))})).filter(x=>x.a.n);
- const COL={prep:"#8a5a83",sea:"#2f7391",port:"#c08a3e",inland:"#6f7d45"};
+ const COL={prep:"#8a5a83",sea:"#1c4f86",port:"#b8720f",inland:"#6f7d45"};
  const bar=a=>{const t=(a.prep||0)+(a.sea||0)+(a.port||0)+(a.inland||0);if(!t)return "";return `<div class="po-bar" title="عند المورد ${dd(a.prep)} · في البحر ${dd(a.sea)} · الميناء والجمارك ${dd(a.port)} · الطريق للمستودع ${dd(a.inland)}">${["prep","sea","port","inland"].map(k=>a[k]?`<i style="width:${(a[k]/t*100).toFixed(1)}%;background:${COL[k]}"></i>`:"").join("")}</div>`};
  const lg=`<div class="po-lg"><span><i style="background:${COL.prep}"></i>عند المورد حتى الشحن</span><span><i style="background:${COL.sea}"></i>في البحر</span><span><i style="background:${COL.port}"></i>الميناء والجمارك</span><span><i style="background:${COL.inland}"></i>الطريق للمستودع</span></div>`;
  const recent=done.slice().sort((a,b)=>N(b.rcv&&b.rcv.at)-N(a.rcv&&a.rcv.at)).slice(0,40);

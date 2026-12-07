@@ -78,8 +78,8 @@ export function catSheet(){
  const dc=g("dc"),dz=g("dz"),DC0=dc?dc.innerHTML:"",DZ0=dz?dz.innerHTML:"";
  let dk=g("dk");if(!dk){dk=document.createElement("datalist");dk.id="dk";document.body.appendChild(dk)}
  const fillDk=()=>{dk.innerHTML=[...CAT.codes.values()].map(o=>`<option value="${E(o.c)}"${o.n?` label="${E(o.n)}"`:""}>`).join("")};fillDk();
- if(!g("cat-css")){const s=document.createElement("style");s.id="cat-css";s.textContent=`#rs input.catw{box-shadow:inset 0 0 0 2px #e8a317!important;background:color-mix(in srgb,#e8a317 12%,var(--field,#fff))!important}
-#catn{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#e8a317 14%,transparent);color:var(--ink,#2a1d2c);font-size:14px;line-height:1.6}
+ if(!g("cat-css")){const s=document.createElement("style");s.id="cat-css";s.textContent=`#rs input.catw{box-shadow:inset 0 0 0 2px #d99a1c!important;background:color-mix(in srgb,#d99a1c 12%,var(--field,#fff))!important}
+#catn{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#d99a1c 14%,transparent);color:var(--ink,#2a1d2c);font-size:14px;line-height:1.6}
 #catn[hidden]{display:none}`;document.head.appendChild(s)}
  const tb=g("rs").closest("table"),host=tb&&tb.parentNode;if(host&&!g("catn")){const n=document.createElement("div");n.id="catn";n.hidden=true;n.setAttribute("role","status");host.parentNode.insertBefore(n,host.nextSibling)}
  const inp=(i,k)=>document.querySelector(`#rs input[data-i="${i}"][data-k="${k}"]`);
@@ -218,7 +218,7 @@ export function catAdminView(){
  .cat-au{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,#6f7d45 10%,transparent)}.cat-au>div{display:grid;gap:3px;min-width:0;flex:1 1 240px}.cat-au small{font-size:13px;line-height:1.6}.cat-au .cat-rq{color:var(--ink,#2a1d2c)}
  .cat-up{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0}.cat-up label{cursor:pointer}
  .cat-pv{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:12px}.cat-pv h4{margin:0 0 8px}.cat-pv h4 small{color:var(--mut);font-weight:500;margin-inline-start:6px}
- .cat-w{margin-top:10px;background:color-mix(in srgb,#e8a317 14%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.7}.cat-w.ok{background:color-mix(in srgb,#6f7d45 14%,transparent)}.cat-w.bad{background:color-mix(in srgb,#c4362b 14%,transparent)}</style>`;
+ .cat-w{margin-top:10px;background:color-mix(in srgb,#d99a1c 14%,transparent);border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.7}.cat-w.ok{background:color-mix(in srgb,#6f7d45 14%,transparent)}.cat-w.bad{background:color-mix(in srgb,#c4362b 14%,transparent)}</style>`;
 }
 const redraw=()=>{if(X&&X.redraw)X.redraw()};
 async function onFile(f){

@@ -14,11 +14,11 @@ const CSS=`
 .tzh h2{margin:0 0 4px;font-size:22px}.tzh-sub{color:var(--mut);font-size:14px;margin:0 0 14px;line-height:1.7}
 .tzh-card{background:var(--card);border-radius:18px;padding:18px;margin:0 0 14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
 .tzh-top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}.tzh-top b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.tzh-top span{color:var(--mut);font-size:14px}
-.tzh-top em{font-style:normal;font-weight:800;font-size:13px;border-radius:999px;padding:3px 12px;margin-inline-start:auto;background:#e5ecd0;color:#45512a}
-.tzh-card.w .tzh-top em{background:#fff1d6;color:#8a5a00}.tzh-card.r .tzh-top em{background:#fbe3e0;color:#9b2a1f}
+.tzh-top em{font-style:normal;font-weight:800;font-size:13px;border-radius:999px;padding:3px 12px;margin-inline-start:auto;background:#e9ecd9;color:#3f4a22}
+.tzh-card.w .tzh-top em{background:#fff1d6;color:#8a5a00}.tzh-card.r .tzh-top em{background:#f2e9dd;color:#8a2218}
 .tzh-bar{height:14px;border-radius:8px;background:var(--soft,#f6eee3);overflow:hidden}.tzh-bar i{display:block;height:100%;border-radius:8px;background:#6f7d45;min-width:6px}
 .tzh-card.w .tzh-bar i{background:#d99a1c}.tzh-card.r .tzh-bar i{background:#c4362b}
-.tzh-msg{margin:12px 0 0;font-size:15px;line-height:1.8}.tzh-card.r .tzh-msg{color:#9b2a1f;font-weight:700}
+.tzh-msg{margin:12px 0 0;font-size:15px;line-height:1.8}.tzh-card.r .tzh-msg{color:#8a2218;font-weight:700}
 .tzh-facts{display:flex;gap:8px 22px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:var(--mut);font-size:14px}.tzh-facts b{color:var(--ink);font-variant-numeric:tabular-nums}
 .tzh-card h3{margin:0 0 4px;font-size:16px}.tzh-card>small{display:block;color:var(--mut);font-size:13px;line-height:1.7;margin-bottom:10px}
 .tzh-plan{display:flex;gap:8px;flex-wrap:wrap}.tzh-plan button{flex:1 1 180px;font:inherit;text-align:start;border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:14px;padding:10px 14px;cursor:pointer}
@@ -27,10 +27,10 @@ const CSS=`
 .tzh-row span small{display:block;color:var(--mut);font-size:12px}.tzh-row i{height:8px;border-radius:6px;background:var(--soft,#f6eee3);overflow:hidden}.tzh-row u{display:block;height:100%;border-radius:6px;background:var(--acc,#8a5a83);opacity:.75}
 .tzh-row em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tzh-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:13px}.tzh-foot button{font:inherit;font-weight:700;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;cursor:pointer}.tzh-foot button:disabled{opacity:.6}
-.tzh-err{color:#9b2a1f;font-weight:700}
+.tzh-err{color:#8a2218;font-weight:700}
 .tzh-er{padding:9px 0;font-size:13px}.tzh-er+.tzh-er{border-top:1px solid var(--line)}.tzh-er b{display:block;font-size:14px;font-family:ui-monospace,Consolas,monospace;word-break:break-word;text-align:left;user-select:all}.tzh-er span{display:block;color:var(--mut);margin-top:3px;line-height:1.7}
 @media (max-width:640px){.tzh-row{grid-template-columns:1fr auto}.tzh-row i{display:none}.tzh-top b{font-size:26px}}
-:where([data-theme=dark]) .tzh-top em{background:#2a301b;color:#b9c68a}:where([data-theme=dark]) .tzh-card.w .tzh-top em{background:#3a2a08;color:#f6c770}:where([data-theme=dark]) .tzh-card.r .tzh-top em{background:#40191a;color:#f1a5a0}:where([data-theme=dark]) .tzh-card.r .tzh-msg,:where([data-theme=dark]) .tzh-err{color:#f1a5a0}
+:where([data-theme=dark]) .tzh-top em{background:#262a1b;color:#b9c68a}:where([data-theme=dark]) .tzh-card.w .tzh-top em{background:#3a2a08;color:#f6c770}:where([data-theme=dark]) .tzh-card.r .tzh-top em{background:#40191a;color:#f1a5a0}:where([data-theme=dark]) .tzh-card.r .tzh-msg,:where([data-theme=dark]) .tzh-err{color:#f1a5a0}
 `;
 export function initHealth(ctx){
  X=ctx;H=null;err="";busy=false;PLAN=8192;/* (21 نوفمبر 2026) الاشتراك صار Pro: الافتراضي 8 جيجا ما لم يُحفظ غيره في cfg/plan */

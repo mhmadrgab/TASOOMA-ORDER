@@ -30,17 +30,17 @@ const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
 const CSS=`.mp{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:6px}
 .mp .mt{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#f3edf1;border:1px solid var(--line,#e3d5c3)}
 .mp .mt img{width:100%;height:100%;object-fit:cover;display:block}
-.mp .mt.pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;background:#fbf3f2}
+.mp .mt.pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;text-align:center;background:#fffaf3}
 .mp .mt.pdf i{font-style:normal;font-size:28px;line-height:1}.mp .mt.pdf span{font-size:12px;line-height:1.3;word-break:break-all;color:var(--ink,#2a1d2c);max-height:3.9em;overflow:hidden}
 .mp .mt.pdf small{font-size:11px;color:var(--mut,#74687a)}
 .mp .mt b{position:absolute;top:4px;inset-inline-start:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:8px;padding:1px 6px}
 .mp .mt button{position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:26px;padding:0;cursor:pointer}
-.mp .ma{aspect-ratio:1;border-radius:12px;border:2px dashed var(--line,#d9d4cb);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:var(--mut,#74687a);font-size:13px;text-align:center;padding:6px;background:transparent;font-family:inherit}
+.mp .ma{aspect-ratio:1;border-radius:12px;border:2px dashed var(--line,#e3d5c3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;color:var(--mut,#74687a);font-size:13px;text-align:center;padding:6px;background:transparent;font-family:inherit}
 .mp .ma.cam{border-style:solid;border-color:var(--acc,#8a5a83);color:var(--acc,#8a5a83);font-weight:700}
 .mp .ma i{font-style:normal;font-size:24px}
 .mp .ma.wait{cursor:progress;opacity:.7}
 .mp-h{font-size:13px;color:var(--mut,#74687a);margin-top:4px}
-:where([data-theme=dark]) .mp .mt{background:#282029}:where([data-theme=dark]) .mp .mt.pdf{background:#2e2427}`;
+:where([data-theme=dark]) .mp .mt{background:#282029}:where([data-theme=dark]) .mp .mt.pdf{background:#282029}`;
 function css(){if(!document.getElementById("mp-css")){const s=document.createElement("style");s.id="mp-css";s.textContent=CSS;document.head.appendChild(s)}}
 let SEQ=0;
 export const kbText=n=>{n=+n||0;return n>=1048576?(n/1048576).toFixed(1)+" MB":Math.max(1,Math.round(n/1024))+" KB"};
@@ -150,7 +150,7 @@ function upBar(){
  UPN++;window.__tzUp=UPN;if(UPN===1)addEventListener("beforeunload",upLeave);
  let el=document.getElementById("tzupb");
  if(!el){el=document.createElement("div");el.id="tzupb";el.setAttribute("role","status");
-  el.style.cssText="position:fixed;z-index:99988;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));margin:0 auto;max-width:420px;background:#2a1d2c;color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);font:600 14px/1.5 'IBM Plex Sans Arabic',Tahoma,sans-serif;pointer-events:none";
+  el.style.cssText="position:fixed;z-index:99988;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));margin:0 auto;max-width:420px;background:#2a1d2c;color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);font:600 14px/1.5 'Cairo',Tahoma,sans-serif;pointer-events:none";
   el.innerHTML='<div style="display:flex;gap:10px;justify-content:space-between"><span>جارٍ رفع ملف كبير، لا تُغلق الصفحة</span><b dir="ltr" data-notr></b></div><div style="height:6px;border-radius:4px;background:rgba(255,255,255,.2);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:0;background:#b48aab"></i></div>';
   document.body.appendChild(el)}
  const set=r=>{const p=Math.floor(r*100)+"%",b=el.querySelector("b"),i=el.querySelector("i");if(b)b.textContent=p;if(i)i.style.width=p};

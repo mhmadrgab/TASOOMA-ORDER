@@ -1,5 +1,21 @@
 /* i18n-en.js — قاموس الترجمة الإنجليزية (مفتاح: النص العربي الفصيح كما يظهر في المنصة). يُحمَّل فقط عند اختيار English. */
 export default {
+/* (v393) نسخ بلا إيموجي للنصوص التي صار لإيموجيها أيقونة مرسومة */
+"فُتح القسم":"Section unlocked",
+"أُلغي «خاص» عن القسم":"“Private” removed from the section",
+"أصنافك المهمة":"Your key items",
+"أضف":"Add",
+"أصناف مهمة نفدت من فروع تبيعها":"Key items sold out at branches that sell them",
+"أصناف مهمة ستنفد قريباً":"Key items about to run out",
+"حُوّلت إلى":"Forwarded to",
+"الطلب المقترح لفرعك":"Suggested order for your branch",
+"قاموسي (":"My dictionary (",
+"اختر صوراً":"Choose images",
+"لا شيء لليوم. يومك فاضي":"Nothing for today. Your day is clear",
+"لا شيء لليوم. يومك فارغ":"Nothing for today. Your day is clear",
+"نظام الشركة":"Company system",
+"آخر ما وصل":"Latest arrivals",
+"الرفع اليدوي وأدوات الإدارة":"Manual upload and admin tools",
 /* (v390) روابط التتبّع في استوديو التسويق */
 "رابط تتبّع جديد":"New tracking link",
 "روابط التتبّع":"Tracking links",

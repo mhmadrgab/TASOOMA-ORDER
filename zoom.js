@@ -28,7 +28,7 @@ const CSS=`#zbx{display:none;position:fixed;inset:0;z-index:95;background:rgba(0
 #zbx .zd .zt2{width:46px;height:46px;border-radius:8px;opacity:.5;cursor:pointer;border:2px solid transparent;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none;padding:0}
 #zbx .zd .zt2.on{opacity:1;border-color:#fff}
 #zbx .zpdf em{font-style:normal;font-weight:800;font-size:12px;letter-spacing:.5px;background:#2a1d2c;color:#fff;border-radius:8px;padding:3px 10px}
-#zbx .zs{color:#fff;font-size:14px;min-height:1.4em;text-align:center}#zbx .zs.er{color:#ffb4a8}
+#zbx .zs{color:#fff;font-size:14px;min-height:1.4em;text-align:center}#zbx .zs.er{color:#f1a5a0}
 #zbx .zb button:disabled{opacity:.6;cursor:progress}
 img[data-zoom]{cursor:zoom-in}`;
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

@@ -15,9 +15,9 @@ let X=null,AV=null,META=null,SUG=null,GEN=0,MO=null,TM=0,wired=false;
 const LV=[["a0","غير متوفر","غير متوفر في المستودع"],["a1","كمية قليلة","كمية قليلة في المستودع"],["a2","متوفر","متوفر في المستودع"]];
 const CSS=`#rs td{position:relative}
 #rs .avb{position:absolute;bottom:2px;inset-inline-end:4px;font-size:11px;line-height:1;font-weight:800;border-radius:6px;padding:2px 5px;pointer-events:none;white-space:nowrap;z-index:1}
-#rs .avb.a2{background:#e3f1d8;color:#3d5a1e}#rs .avb.a1{background:#fdecc8;color:#7a4b00}#rs .avb.a0{background:#fbe0dc;color:#9b2a1e}
+#rs .avb.a2{background:#e9ecd9;color:#3f4a22}#rs .avb.a1{background:#fff1d6;color:#8a5a00}#rs .avb.a0{background:#f8d9d5;color:#8a2218}
 #stkn{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:var(--soft,#f6eee3);color:var(--ink,#2a1d2c);font-size:14px;line-height:1.7}
-#stkn[hidden]{display:none}#stkn b{font-weight:800}#stkn .g{color:#4b6b25}#stkn .y{color:#946000}#stkn .r{color:#b0392b}#stkn small{display:block;color:var(--mut);font-size:12px}
+#stkn[hidden]{display:none}#stkn b{font-weight:800}#stkn .g{color:#6f7d45}#stkn .y{color:#8a5a00}#stkn .r{color:#c4362b}#stkn small{display:block;color:var(--mut);font-size:12px}
 #sgb{display:inline-flex;align-items:center;gap:6px}#sgb i{font-style:normal;background:#8a5a83;color:#fff;border-radius:999px;font-size:12px;line-height:20px;min-width:22px;padding:0 6px;text-align:center}
 #stsg{display:none;position:fixed;inset:0;z-index:88;background:rgba(0,0,0,.55);padding:14px;align-items:center;justify-content:center}#stsg.on{display:flex}
 #stsg .sgp{width:100%;max-width:640px;max-height:calc(100dvh - 28px);display:flex;flex-direction:column;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border-radius:20px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.4)}
@@ -33,7 +33,7 @@ const CSS=`#rs td{position:relative}
 #stsg .sgf{display:flex;gap:8px;padding:12px 18px 14px;border-top:1px solid var(--line,#e3d5c3);background:var(--soft,#f6eee3)}
 #stsg .sgf .ok{flex:1;background:#2a1d2c;color:#fff;border-color:#2a1d2c}#stsg .sgf .ok:disabled{opacity:.5}
 @media (max-width:520px){#stsg{padding:0}#stsg .sgp{max-height:100dvh;height:100dvh;border-radius:0}#stsg .sgr{grid-template-columns:24px 1fr 64px}#stsg .sgr em{grid-column:2;text-align:start}}
-:where([data-theme=dark]) #rs .avb.a2{background:#2c3a1f;color:#bfe39b}:where([data-theme=dark]) #rs .avb.a1{background:#3d2f12;color:#f3cf7e}:where([data-theme=dark]) #rs .avb.a0{background:#3d1d19;color:#f2a497}
+:where([data-theme=dark]) #rs .avb.a2{background:#3f4a22;color:#b9c68a}:where([data-theme=dark]) #rs .avb.a1{background:#3a2a08;color:#f6c770}:where([data-theme=dark]) #rs .avb.a0{background:#40191a;color:#f1a5a0}
 @media print{#rs .avb,#stkn,#sgb,#stsg{display:none!important}}`;
 const cssOn=()=>{if(!g("brs-css")){const s=document.createElement("style");s.id="brs-css";s.textContent=CSS;document.head.appendChild(s)}};
 // ---------- التحميل ----------

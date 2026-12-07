@@ -95,23 +95,23 @@ const waNum=p=>{let d=toEn(p).replace(/\D/g,"");if(d.startsWith("00"))d=d.slice(
 const telBtn=d=>d&&d.phone?`<a class="bt s" href="tel:${E(toEn(d.phone).replace(/[^\d+]/g,""))}">📞 اتصال</a>`:"";
 const isImg=s=>typeof s==="string"&&/^data:image\/(png|jpe?g|webp);base64,/.test(s);
 const CSS=`
-.rt-box{border:1.5px solid #c9b5c5;background:color-mix(in srgb,#b48aab 9%,var(--card,#fff));border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.rt-box{border:1.5px solid #cfb1c8;background:color-mix(in srgb,#b48aab 9%,var(--card,#fff));border-radius:14px;padding:12px 14px;margin:0 0 14px}
 .rt-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}.rt-hd>b{font-size:15.5px}.rt-hd .bt{margin-inline-start:auto}
 .rt-th{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);margin:0}.rt-th input{width:64px!important;min-width:0!important;padding:4px 6px!important;height:auto!important;margin:0!important;text-align:center}
-.rt-i{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;border-top:1px dashed #d8c8d4}
+.rt-i{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;border-top:1px dashed #e3c8dd}
 .rt-a{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px}.rt-a b{font-size:14.5px}.rt-a small{color:var(--mut);font-size:12.5px;line-height:1.7}
-.rt-a em{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:#fff4dc;color:#8a5a00;margin-inline-start:4px}.rt-a em.ok{background:#e8f1dc;color:#4f5d2a}
-.rt-d{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}.rt-d small{font-weight:500;color:var(--mut)}.rt-d b{background:#efe6ee;color:#5d3a59;border-radius:99px;padding:2px 9px;font-size:13px}
+.rt-a em{font-style:normal;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:#fff1d6;color:#8a5a00;margin-inline-start:4px}.rt-a em.ok{background:#e9ecd9;color:#3f4a22}
+.rt-d{display:flex;align-items:center;gap:6px;font-weight:700;white-space:nowrap}.rt-d small{font-weight:500;color:var(--mut)}.rt-d b{background:#f6eee3;color:#5f3a59;border-radius:99px;padding:2px 9px;font-size:13px}
 .rt-n{margin:8px 0 0;font-size:12px}
-[data-theme=dark] .rt-box{background:color-mix(in srgb,#b48aab 12%,var(--card,#2a1d2c));border-color:#5a4458}[data-theme=dark] .rt-d b{background:#4a3448;color:#ecd9e6}
+[data-theme=dark] .rt-box{background:color-mix(in srgb,#b48aab 12%,var(--card,#2a1d2c));border-color:#5f3a59}[data-theme=dark] .rt-d b{background:#3d2b40;color:#f2e5ee}
 @media(max-width:560px){.rt-i .bt{width:100%}.rt-hd .bt{margin-inline-start:0}}
 .asgt td.ag-pc small{display:none}
 /* 📦 (v259) تعيين التوصيلات على الكمبيوتر: أسماء خلايا خاصة (ag-) لأن .br و.sc كانت بتاخد ستايل من أماكن تانية (خط تحت الفرع، وحد سميك فوق السيارة) */
 .asgt td{vertical-align:middle}.asgt td.ag-br{font-weight:800;min-width:190px;line-height:1.5}.asgt td.ag-br>span{display:block}.asgt td.ag-br b{font-weight:800}
-.asgt td.ag-br .ag-tr{font-size:12px;font-weight:700;color:#1c4f86;margin-bottom:2px}.asgt td.ag-br .ag-tr em{font-style:normal;margin-inline-start:6px;padding:1px 8px;border-radius:99px;background:#f6ecd8;color:#7a5a12}.asgt td.ag-br .ag-tr em.ok{background:#e6efd9;color:#4a5a24}
+.asgt td.ag-br .ag-tr{font-size:12px;font-weight:700;color:#1c4f86;margin-bottom:2px}.asgt td.ag-br .ag-tr em{font-style:normal;margin-inline-start:6px;padding:1px 8px;border-radius:99px;background:#fff1d6;color:#8a5a00}.asgt td.ag-br .ag-tr em.ok{background:#e9ecd9;color:#3f4a22}
 .asgt td.ag-br>span:not(.ag-tr){font-size:14px}.asgt td.ag-no{white-space:nowrap;color:var(--mut);font-size:13px}.asgt td.ag-pc{white-space:nowrap;font-weight:800}
 .asgt td.ag-sd select,.asgt td.ag-sc select{width:100%;min-width:130px}.asgt td.ag-as .pill{white-space:nowrap;display:inline-block}.asgt td.ag-bt2{white-space:nowrap}
-[data-theme=dark] .asgt td.ag-br .ag-tr{color:#8fb8ea}[data-theme=dark] .asgt td.ag-br .ag-tr em{background:#3d3420;color:#e7cf8f}[data-theme=dark] .asgt td.ag-br .ag-tr em.ok{background:#2f3a22;color:#c7d89a}
+[data-theme=dark] .asgt td.ag-br .ag-tr{color:#9cc7f0}[data-theme=dark] .asgt td.ag-br .ag-tr em{background:#3a2a08;color:#f6c770}[data-theme=dark] .asgt td.ag-br .ag-tr em.ok{background:#262a1b;color:#b9c68a}
 @media(max-width:1100px){/* (v259) الكروت لحد 1100 (اللابتوب الصغير والتابلت: الجدول كان بيحتاج تمرير جانبي ويقص «إلغاء») · 📦 (v235) تعيين التوصيلات على الموبايل: كل طلب كارت (كان الجدول بيتزنق والأعمدة بتتقطع من الشمال) */
 .tw:has(>.asgt){overflow:visible}
 .asgt{min-width:0!important;width:100%;display:block}.asgt thead{display:none}.asgt tbody{display:block}
@@ -127,12 +127,12 @@ const CSS=`
 .fm{display:none;position:fixed;inset:0;z-index:76;background:rgba(0,0,0,.55);overflow:auto;padding:18px}.fm.on{display:block}
 .fk{max-width:560px;margin:4vh auto;background:var(--card);border-radius:18px;padding:20px 22px}.fk h3{margin:0 0 4px}.fk label{display:block;color:var(--mut);font-size:13px;margin:12px 0 4px}.fk input,.fk select{width:100%}.fk .bt{width:auto}
 .al{background:#f8d9d5;color:#8a2218;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-size:15px}.al.w{background:#f2e5ee;color:#5f3a59}
-.tr{background:var(--card);border-radius:16px;padding:14px 18px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-inline-start:6px solid #6a56c9}
+.tr{background:var(--card);border-radius:16px;padding:14px 18px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-inline-start:6px solid #3d7cc9}
 .tr h4{margin:0 0 4px;font-size:17px}.tr .st1 .st-x{font:inherit;font-size:12px;line-height:1;border:0;border-radius:50%;width:22px;height:22px;margin-inline-start:4px;padding:0;cursor:pointer;background:rgba(196,54,43,.12);color:#c4362b;vertical-align:middle}.st1 .st-x:hover{background:#c4362b;color:#fff}
-.st1{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.tr .st1 span{background:var(--soft);border-radius:10px;padding:4px 10px;font-size:14px}.tr .st1 span.ok{background:#e3e7cf;color:#45512a}
-.pill{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#e3e7cf;color:#45512a}.pill.off2{background:#f8d9d5;color:#8a2218}.pill.go{background:#e4def7;color:#44348a}
+.st1{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.tr .st1 span{background:var(--soft);border-radius:10px;padding:4px 10px;font-size:14px}.tr .st1 span.ok{background:#e9ecd9;color:#3f4a22}
+.pill{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;background:#e9ecd9;color:#3f4a22}.pill.off2{background:#f8d9d5;color:#8a2218}.pill.go{background:#f2e5ee;color:#1c4f86}
 .fl2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.sub{margin:22px 0 8px;font-size:18px}
-:where([data-theme=dark]) .al{background:#40191a;color:#f1a5a0}:where([data-theme=dark]) .al.w{background:#3d2b40;color:#e3c8dd}:where([data-theme=dark]) .pill{background:#2a301b;color:#b9c68a}:where([data-theme=dark]) .pill.go{background:#2a2450;color:#c3b8f5}
+:where([data-theme=dark]) .al{background:#40191a;color:#f1a5a0}:where([data-theme=dark]) .al.w{background:#3d2b40;color:#e3c8dd}:where([data-theme=dark]) .pill{background:#262a1b;color:#b9c68a}:where([data-theme=dark]) .pill.go{background:#14304d;color:#9cc7f0}
 @media print{.fm{display:none!important}}
 `;
 export const cars=()=>CARS;
@@ -175,7 +175,7 @@ function farOf(s,tid){
  const p={lat:med(o.map(x=>x.lat)),lng:med(o.map(x=>x.lng))},k=km2r(p,{lat:+s.lat,lng:+s.lng});return k>FAR_KM?{km:k}:null;
 }
 const farTxt=k=>k<1?Math.round(k*1000)+" متر":(Math.round(k*10)/10)+" كم";
-const farTag=(s,tid)=>{const x=farOf(s,tid);return !x?"":x.none?' <span class="pill" style="background:#f1efe9;color:#74687a" title="لم يسجّل جوال السائق موقع التسليم">📍 بدون موقع</span>':` <span class="pill" style="background:#fdecea;color:#c0392b" title="موقع التسليم بعيد عن موقع الفرع المعروف">⚠️ سُلِّم على بعد ${farTxt(x.km)} من الفرع</span>`};
+const farTag=(s,tid)=>{const x=farOf(s,tid);return !x?"":x.none?' <span class="pill" style="background:#f6eee3;color:#74687a" title="لم يسجّل جوال السائق موقع التسليم">📍 بدون موقع</span>':` <span class="pill" style="background:#fdecea;color:#c4362b" title="موقع التسليم بعيد عن موقع الفرع المعروف">⚠️ سُلِّم على بعد ${farTxt(x.km)} من الفرع</span>`};
 // الوقت المتوقع لرحلة قصيرة: من رحلات قبل كده لنفس المشوار، ولو أول مرة نقدّره من المسافة (35 كم/س + 5 دقائق تسليم)
 function legMs(prev,code,pp){if(pp[prev+">"+code])return pp[prev+">"+code]*6e4;const k=kmBetween(geoPt(prev),geoPt(code));if(k!==null)return (k/35*60+5)*6e4;const a=geoPt(code);return a&&a.avg?a.avg*6e4:null}
 // المكان اللي السائق أنهى فيه الرحلة: تطبيق السائق يسجّل loc بنفس وقت الإنهاء (end) بالظبط.
@@ -258,14 +258,14 @@ const lastSig=t=>{const lv=LV[t.drv];return Math.max(N(t.loc&&t.loc.ts),lv&&lv.t
 const sigOff=t=>t.st==="active"&&Date.now()-(lastSig(t)||N(t.start))>SIGMS;
 // (v227) رحلة خارجية (شركة شحن / سيارة مؤجّرة) لم يصل منها أي موقع: السائق لم يفتح الرابط أو لم يسمح بالموقع. ليست «انقطاعاً»، فلا تُعرض بالأحمر ولا في شريط التنبيه
 const noTrack=t=>!!t.ext&&t.st==="active"&&!lastSig(t);
-const sigPill=t=>noTrack(t)?`<span class="pill" style="background:#f1efe9;color:#74687a" title="السائق الخارجي لم يفتح رابط الرحلة أو لم يسمح بالموقع، فلا يصل مكانه. التسليم يُسجَّل من الرابط كالمعتاد.">🔗 بلا تتبع</span>`:sigOff(t)?`<span class="pill" style="background:#fdecea;color:#c0392b">📵 انقطع الاتصال ${ago(lastSig(t)||t.start)}</span>`:`<span class="pill" style="background:#e8f7ee;color:#1f7a44">🟢 متصل</span>`;
+const sigPill=t=>noTrack(t)?`<span class="pill" style="background:#f6eee3;color:#74687a" title="السائق الخارجي لم يفتح رابط الرحلة أو لم يسمح بالموقع، فلا يصل مكانه. التسليم يُسجَّل من الرابط كالمعتاد.">🔗 بلا تتبع</span>`:sigOff(t)?`<span class="pill" style="background:#fdecea;color:#c4362b">📵 انقطع الاتصال ${ago(lastSig(t)||t.start)}</span>`:`<span class="pill" style="background:#fffaf3;color:#6f7d45">🟢 متصل</span>`;
 function sigBanner(){return TR.filter(t=>sigOff(t)&&!noTrack(t)).map(t=>{const l=lastSig(t);return l?`<div class="al">📵 <b>${E(t.drvn)}</b>: لا تصل إشارة من جواله ${ago(l)} (آخر إشارة ${hm(l)}). غالباً انقطع الإنترنت عنده أو أُغلق التطبيق، والمكان على الخريطة هو آخر مكان وصل.</div>`
   :`<div class="al">📵 <b>${E(t.drvn)}</b>: لم يصل أي موقع من جواله منذ بداية الرحلة (${hm(t.start)}). تأكد أن تطبيق التتبع يعمل والإنترنت متاح عنده.</div>`}).join("")}
 function paintSig(){const b=document.getElementById("flsig");if(b)b.innerHTML=sigBanner();document.querySelectorAll("[data-sig]").forEach(el=>{const t=TR.find(x=>x.id===el.dataset.sig);if(t)el.innerHTML=sigPill(t)})}
 function liveStop(){if(LVU){LVU();LVU=null}if(LVT){clearInterval(LVT);LVT=null}LV={}}
 function attachLive(){
  const slot=g("flmap-slot");if(!slot)return;liveListen();
- if(!LM.host){LM.host=document.createElement("div");LM.host.className="tz-map";LM.host.innerHTML=`<div class="tz-mapc"></div><div class="tz-bar"><button class="bt s" data-fl="mfit" type="button">⤢ أظهر الكل</button><button class="bt s" data-fl="mwh" type="button">🏭 المستودع</button><button class="bt s" data-fl="mbig" type="button">${mbig()?"تصغير الخريطة":"تكبير الخريطة"}</button><span class="tz-fw"></span><span class="tzm-sp"></span><span class="tzm-k"><i style="background:#6a56c9"></i>سائق</span><span class="tzm-k"><i style="background:#8a5a83;border-radius:3px"></i>المستودع</span><span class="tzm-k"><i style="background:#b48aab"></i>فرع متجه إليه</span><span class="tzm-k"><i style="background:#fff;border-color:#8a5a83"></i>فرع</span></div>`;
+ if(!LM.host){LM.host=document.createElement("div");LM.host.className="tz-map";LM.host.innerHTML=`<div class="tz-mapc"></div><div class="tz-bar"><button class="bt s" data-fl="mfit" type="button">⤢ أظهر الكل</button><button class="bt s" data-fl="mwh" type="button">🏭 المستودع</button><button class="bt s" data-fl="mbig" type="button">${mbig()?"تصغير الخريطة":"تكبير الخريطة"}</button><span class="tz-fw"></span><span class="tzm-sp"></span><span class="tzm-k"><i style="background:#3d7cc9"></i>سائق</span><span class="tzm-k"><i style="background:#8a5a83;border-radius:3px"></i>المستودع</span><span class="tzm-k"><i style="background:#b48aab"></i>فرع متجه إليه</span><span class="tzm-k"><i style="background:#fff;border-color:#8a5a83"></i>فرع</span></div>`;
   if(mbig())LM.host.classList.add("tz-big")}
  if(LM.host.parentNode!==slot)slot.appendChild(LM.host);
  if(LM.map){LM.map.invalidateSize();paintLive();return}
@@ -318,7 +318,7 @@ function paintLive(){
   const lv=LV[t.drv],loc=lv&&lv.trip===t.id&&N(lv.ts)>N(t.loc&&t.loc.ts)&&okPt(lv)?{...lv,src:"bg"}:t.loc;
   if(!okPt(loc))return;
   const old=sigOff(t),nx=rem[0],rr=RT[t.id]&&RT[t.id].r,nxs=rr&&rr.legs&&rr.legs[0];
-  const pop=`<b>🚚 ${E(t.drvn)}</b><br>${E(t.carn)}<br>سلّم ${done} من ${st.length}${nx?`<br>متجه إلى <b><bdi dir="ltr">${E(nx.fr&&!nx.pk?(nx.frn||nx.fr)+" (استلام)":nx.brn)}</bdi></b>${eta(nx)?` · متوقع ~${hm(eta(nx))}`:""}`:"<br>أنهى التوصيلات"}${nx&&nxs?`<br>🚦 مع الزحام حالياً: يصل خلال ~${Math.max(1,Math.round(nxs/60))} د${rr.delay>60?` (منهم ${Math.round(rr.delay/60)} د زحام)`:""}`:""}${lv&&lv.trip===t.id&&N(lv.spd)>0?`<br>🏎 ${N(lv.spd)} كم/س`:""}<br><span style="color:#74687a">آخر مكان: ${ago(loc.ts)} (${hm(loc.ts)})${loc.src==="bg"?" · من التطبيق":""}</span>${old?`<br><b style="color:#c0392b">📵 انقطع الاتصال: غالباً انقطع الإنترنت عند السائق</b>`:""}`;
+  const pop=`<b>🚚 ${E(t.drvn)}</b><br>${E(t.carn)}<br>سلّم ${done} من ${st.length}${nx?`<br>متجه إلى <b><bdi dir="ltr">${E(nx.fr&&!nx.pk?(nx.frn||nx.fr)+" (استلام)":nx.brn)}</bdi></b>${eta(nx)?` · متوقع ~${hm(eta(nx))}`:""}`:"<br>أنهى التوصيلات"}${nx&&nxs?`<br>🚦 مع الزحام حالياً: يصل خلال ~${Math.max(1,Math.round(nxs/60))} د${rr.delay>60?` (منهم ${Math.round(rr.delay/60)} د زحام)`:""}`:""}${lv&&lv.trip===t.id&&N(lv.spd)>0?`<br>🏎 ${N(lv.spd)} كم/س`:""}<br><span style="color:#74687a">آخر مكان: ${ago(loc.ts)} (${hm(loc.ts)})${loc.src==="bg"?" · من التطبيق":""}</span>${old?`<br><b style="color:#c4362b">📵 انقطع الاتصال: غالباً انقطع الإنترنت عند السائق</b>`:""}`;
   const car=moveCar(t,loc,`<div class="tz-d${old?" old":""}"><b>🚚<i class="tz-hd"></i></b><span>${old?"📵 ":""}${E(t.drvn)}</span></div>`,pop,old);fit.push(loc);
   // 🛰 الطريق اللي مشي فيه من أول الرحلة (خط خفيف ورا العربية)، يتحدّث كل دقيقتين
   {const tc=TRAILC[t.id];if(!tc||Date.now()-tc.at>12e4){TRAILC[t.id]={at:Date.now(),pts:tc&&tc.pts||null};loadTrail(t.id).then(p=>{TRAILC[t.id]={at:Date.now(),pts:p};if(p&&LM.map)paintLive()})}
@@ -408,7 +408,7 @@ function tripMapM(id){
    n++;add(dl,`<div class="tz-s"><b>${n}</b><span>${hm(s.arr)}</span></div>`,`<b>✔ ${n}. <bdi dir="ltr">${E(s.brn)}</bdi></b><br>سُلِّم ${hm(s.arr)}${s.rcvr?"<br>استلم: "+E(s.rcvr):""}${Number.isFinite(+s.lat)?"":"<br>(مكان الفرع، لم يسجّل الجوال مكان التسليم)"}`,400);if(okPt(dl)){route.push(dl);tl.push({t:N(s.arr),n:String(s.brn||"")})}});
   const e=endPt(t);let endLine=null;
   if(t.st==="active"&&okPt(t.loc)){add(t.loc,`<div class="tz-d"><b>🚚</b><span>حالياً</span></div>`,`<b>🚚 ${E(t.drvn)} حالياً</b><br>آخر مكان: ${ago(t.loc.ts)} (${hm(t.loc.ts)})`,1000);route.push(t.loc);tl.push({t:N(t.loc.ts),n:"المكان الحالي"})}
-  if(route.length>1){const pl=L.polyline(route.map(p=>[+p.lat,+p.lng]),{color:"#6a56c9",weight:4,opacity:.6,dashArray:"6 6"}).addTo(M);
+  if(route.length>1){const pl=L.polyline(route.map(p=>[+p.lat,+p.lng]),{color:"#3d7cc9",weight:4,opacity:.6,dashArray:"6 6"}).addTo(M);
    // المسار على الطريق الحقيقي (TomTom) بدل الخطوط المستقيمة، لو اتحسب
    // رحلة خلصت: المسار بيكمل لحد مكان الإنهاء، ومعاه ▶️ إعادة الرحلة (replayUI)
    const fin=t.st==="done"&&okPt(e),rp=fin?[...route,e]:route,tl2=fin?[...tl,{t:N(t.end),n:"نهاية الرحلة"}]:tl;
@@ -417,7 +417,7 @@ function tripMapM(id){
   const named=route.map((p,i)=>({lat:+p.lat,lng:+p.lng,n:tl[i]?tl[i].n:""}));
   loadTrail(t.id).then(tr=>{if(!tr||tr.length<2||MM!==M)return;M._trail=true;
    L.polyline(tr.map(p=>[p.lat,p.lng]),{color:"#8a5a83",weight:5,opacity:.9,lineJoin:"round"}).addTo(M);
-   M.eachLayer(l=>{if(l instanceof L.Polyline&&l.options.color==="#6a56c9")l.setStyle({dashArray:"6 8",opacity:.35,weight:3})});
+   M.eachLayer(l=>{if(l instanceof L.Polyline&&l.options.color==="#3d7cc9")l.setStyle({dashArray:"6 8",opacity:.35,weight:3})});
    if(endLine){M.removeLayer(endLine);endLine=null}
    const nt=g("tzmn");if(nt)nt.innerHTML=`<b style="color:#8a5a83">━ الطريق الفعلي</b> كما سجّله جوال السائق (${tr.length} نقطة · ${trailKm(tr).toFixed(1)} كم)${tr.length&&N(t.start)?` · من ${hm(tr[0].t)} إلى ${hm(tr[tr.length-1].t)}`:""}. الخط المتقطّع الخفيف = المسار المحسوب.`;
    try{M.fitBounds(tr.map(p=>[p.lat,p.lng]).concat(pts.filter(okPt).map(p=>[+p.lat,+p.lng])),{padding:[36,36],maxZoom:16})}catch(e){}
@@ -426,7 +426,7 @@ function tripMapM(id){
   const rest=[];wt.forEach(s=>{const [pk,dl]=[s.fr&&!s.pk?geoPt(String(s.fr)):null,geoPt(bc(s.brn))];
    if(okPt(pk)){add(pk,`<div class="tz-s wait"><b>📦</b></div>`,`<b>📦 سيستلم من</b> <bdi dir="ltr">${E(s.frn||s.fr)}</bdi>`,200);rest.push(pk)}
    add(dl,`<div class="tz-s wait"><b>⏳</b><span><bdi dir="ltr">${E(bc(s.brn))}</bdi></span></div>`,`<b>⏳ <bdi dir="ltr">${E(s.brn)}</bdi></b><br>${t.st==="active"?"لم يصل بعد":"لم يُسلَّم في هذه الرحلة"}`,200);if(okPt(dl))rest.push(dl)});
-  if(rest.length&&route.length&&t.st==="active")L.polyline([route[route.length-1],...rest].map(p=>[+p.lat,+p.lng]),{color:"#6a56c9",weight:3,opacity:.6,dashArray:"8 8"}).addTo(M);
+  if(rest.length&&route.length&&t.st==="active")L.polyline([route[route.length-1],...rest].map(p=>[+p.lat,+p.lng]),{color:"#3d7cc9",weight:3,opacity:.6,dashArray:"8 8"}).addTo(M);
   if(t.st==="done"&&okPt(e)){add(e,`<div class="tz-s end"><b>🏁</b><span>${hm(t.end)}</span></div>`,`<b>🏁 إنهاء الرحلة</b><br>${hm(t.end)}`,700);if(route.length)endLine=L.polyline([route[route.length-1],e].map(p=>[+p.lat,+p.lng]),{color:"#c4362b",weight:3,opacity:.7,dashArray:"4 6"}).addTo(M)}
   if(!pts.length){const el=g("tzmm");if(el)el.insertAdjacentHTML("beforeend",'<div class="off" style="position:absolute;inset:auto 0 10px;text-align:center;z-index:999">لا توجد أماكن مسجّلة لهذه الرحلة</div>')}
   return pts;
@@ -540,7 +540,7 @@ export function view(){
  <h3 class="sub" style="margin-top:4px">🚚 على الطريق حالياً</h3>
  ${act.length||okPt(geoPt("WH"))||Object.keys((GEOD&&GEOD.br)||{}).length?(setTimeout(attachLive,0),'<div id="flmap-slot"></div>'):""}
  ${act.length?act.map(t=>{const st=Array.isArray(t.stops)?t.stops:[],ol=odoLegs(t).leg;let p=N(t.start);const done=st.filter(s=>s.arr).length;
-  return `<div class="tr"><h4>${E(t.drvn)} — ${E(t.carn)} <span class="pill go">في رحلة</span>${t.ext?` <span class="pill" style="background:#efe7fb;color:#5b3fb0">${t.ext.t==="ship"?"🚚 شركة شحن":"🚐 خارجي"}${N(t.ext.cost)?" · "+fmt(t.ext.cost):""}</span>`:""} <span data-sig="${E(t.id)}">${sigPill(t)}</span></h4><div class="off" style="font-size:14px">بدأ ${hm(t.start)} · منذ ${dur(Date.now()-N(t.start))} · سلّم ${done} من ${st.length}${okPt(t.loc)?` · <a href="#" data-fl="tmap" data-id="${E(t.id)}">📍 مكانه (${ago(t.loc.ts)})</a>`:" · <span>لا يوجد موقع مسجّل بعد</span>"}</div>
+  return `<div class="tr"><h4>${E(t.drvn)} — ${E(t.carn)} <span class="pill go">في رحلة</span>${t.ext?` <span class="pill" style="background:#f2e5ee;color:#3d7cc9">${t.ext.t==="ship"?"🚚 شركة شحن":"🚐 خارجي"}${N(t.ext.cost)?" · "+fmt(t.ext.cost):""}</span>`:""} <span data-sig="${E(t.id)}">${sigPill(t)}</span></h4><div class="off" style="font-size:14px">بدأ ${hm(t.start)} · منذ ${dur(Date.now()-N(t.start))} · سلّم ${done} من ${st.length}${okPt(t.loc)?` · <a href="#" data-fl="tmap" data-id="${E(t.id)}">📍 مكانه (${ago(t.loc.ts)})</a>`:" · <span>لا يوجد موقع مسجّل بعد</span>"}</div>
   <div class="st1">${(()=>{let prev="WH";return st.map((s,si)=>{const c=bc(s.brn);if(s.arr){const l=N(s.arr)-p;p=N(s.arr);prev=c;return `<span class="ok">✔ ${E(s.brn)} ${hm(s.arr)} (${dur(l)}${ol[s.rid]!==undefined?" · "+fmt(ol[s.rid])+" كم":""})${farTag(s,t.id)}</span>`}
    // الوقت المتوقع الأحدث: اللي على الطلب (تطبيق السائق بيحدّثه وهو ماشي)، وإلا اللي على الرحلة
    const rq=X.R().find(r=>r.id===s.rid),eta=N(rq&&rq.eta)||N(s.eta);

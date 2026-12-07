@@ -242,7 +242,7 @@ function payRow(A, d, P) {
   const p = P.get(dealKey(d)), paid = d.st === "paid", fin = A.role.fin && !A.role.ro;
   return `<article class="ms-py ${paid ? "paid" : "wait"}" data-mkq="dopen" data-mki="${E(d.id)}" tabindex="0" role="button">
   <div class="st">${paid ? `<b>✔ تم السداد</b><small>${ago(d.pd && d.pd.at, A.now)}</small>` : `<b>⏳ بانتظار التحويل</b><small>${ago(d.ap && d.ap.at, A.now)}</small>`}</div>
-  <div class="nm"><b data-notr>${E(d.n)}</b><span>${tyChip(A, d)}<span class="ms-ws" style="--wc:#c06c95">${E(lab(PF, d.pf))}</span></span><small><span data-notr>${E(cname(A, d.c))}</span> · ${paid ? `حوّله <span data-notr>${E(d.pd && d.pd.n || "")}</span>${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}` : `اعتمده <span data-notr>${E(d.ap && d.ap.n || "")}</span>`}</small></div>
+  <div class="nm"><b data-notr>${E(d.n)}</b><span>${tyChip(A, d)}<span class="ms-ws" style="--wc:#8a5a83">${E(lab(PF, d.pf))}</span></span><small><span data-notr>${E(cname(A, d.c))}</span> · ${paid ? `حوّله <span data-notr>${E(d.pd && d.pd.n || "")}</span>${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}` : `اعتمده <span data-notr>${E(d.ap && d.ap.n || "")}</span>`}</small></div>
   <div class="amo"><b>${money(d.amt)}</b><small>ريال</small></div>
   <div class="pl">${p ? partyLine(p) : ""}</div>
   <div class="ac">${!paid && fin ? btn("pay", "💸 سدّد الآن", {c: "p", i: d.id}) : ""}</div></article>`;
@@ -398,7 +398,7 @@ function calView(A, c) {
 }
 // 🤝 المؤثرون (مراحل)
 function dCard(A, d) {
-  return `<article class="ms-kc inf ${d.st}" data-mkq="dopen" data-mki="${E(d.id)}" tabindex="0" role="button"><div class="k1">${tyChip(A, d)}<span class="ms-ws" style="--wc:#c06c95">${E(lab(PF, d.pf))}</span>${d.h ? `<bdi dir="ltr" class="ms-mu" data-notr>${E(d.h)}</bdi>` : ""}</div>
+  return `<article class="ms-kc inf ${d.st}" data-mkq="dopen" data-mki="${E(d.id)}" tabindex="0" role="button"><div class="k1">${tyChip(A, d)}<span class="ms-ws" style="--wc:#8a5a83">${E(lab(PF, d.pf))}</span>${d.h ? `<bdi dir="ltr" class="ms-mu" data-notr>${E(d.h)}</bdi>` : ""}</div>
   <b data-notr>${E(d.n)}</b><div class="amt">${money(d.amt)} <small>ريال</small></div>${d.st === "paid" ? `<div class="ms-paid sm">✔ تم السداد</div>` : ""}<small class="dl" data-notr>${E(d.dl)}</small>
   <div class="k2">${d.dt ? `<span class="ms-du">موعد النشر ${E(dm(d.dt))}</span>` : ""}${counters(A, d)}${d.rs && N(d.rs.v) ? `<span class="ms-ct ok">👁 ${big(d.rs.v)}</span>` : ""}<span class="ms-sp"></span>${d.by ? av(A, d.by.e) : ""}</div></article>`;
 }
@@ -509,7 +509,7 @@ function lkBox(A, k, x, add) {
 }
 function dealDrawer(A, d) {
   const ro = A.role.ro, mine = d.by && d.by.e === A.me, mg = A.role.mgr, fin = A.role.fin, ib = A.IBC.get(d.id), canIb = mg || fin || mine, steps = [["pend", "بانتظار الاعتماد"], ["ok", "بانتظار التحويل"], ["paid", "تم التحويل"]], cur = d.st === "paid" ? 2 : d.st === "ok" ? 1 : 0, off = d.st === "no" || d.st === "x";
-  const head = `<div class="msd-top">${tyChip(A, d)}<span class="ms-ws" style="--wc:#c06c95">${E(lab(PF, d.pf))}</span><span class="cn" data-notr>${E(cname(A, d.c))}</span><span class="ms-sp"></span><button type="button" class="ms-ib" data-mkq="dx" aria-label="إغلاق">✕</button></div>
+  const head = `<div class="msd-top">${tyChip(A, d)}<span class="ms-ws" style="--wc:#8a5a83">${E(lab(PF, d.pf))}</span><span class="cn" data-notr>${E(cname(A, d.c))}</span><span class="ms-sp"></span><button type="button" class="ms-ib" data-mkq="dx" aria-label="إغلاق">✕</button></div>
   <h3><span data-notr>${E(d.n)}</span>${d.h ? ` <bdi dir="ltr" class="ms-mu" data-notr>${E(d.h)}</bdi>` : ""}</h3>${off ? `<div class="ms-nt ret"><b>${d.st === "no" ? "↩️ رُفض الاتفاق" : "⛔ أُلغي الاتفاق"}</b><p data-notr>${E(d.ap && d.ap.note || "")}</p>${stamp(A, d.ap, "")}</div>` : `<ol class="ms-stp">${steps.map((k, i) => `<li class="${i < cur || d.st === "paid" ? "dn" : i === cur ? "on" : ""}"><i></i>${k[1]}</li>`).join("")}</ol>`}`;
   const acts = ro ? "" : [mg && d.st === "pend" ? btn("dok", "✓ اعتماد الاتفاق", {c: "ok", i: d.id}) + btn("dno", "رفض", {i: d.id}) : "", fin && d.st === "ok" ? btn("pay", "💸 بيانات التحويل وتسجيله", {c: "p", i: d.id}) : "",
     (mine || mg) && (d.st === "pend" || d.st === "no") ? btn("dedit", d.st === "no" ? "تصحيح وإعادة الإرسال" : "✏️ تعديل", {c: d.st === "no" ? "p" : "", i: d.id}) : "", mg && d.st === "ok" ? btn("dxl", "إلغاء الاتفاق", {i: d.id}) : "",

@@ -13,8 +13,8 @@ const CSS=`
 .xk .row{display:flex;gap:10px;margin-top:16px}.xk .row .b{flex:1}
 .xk table{width:100%;border-collapse:collapse;font-size:14px}.xk th{text-align:right;color:var(--mut);font-weight:500;padding:4px;border-bottom:2px solid var(--acc);font-size:13px}.xk td{padding:5px 4px;border-bottom:1px solid var(--line)}.xk td input{padding:6px;text-align:center;width:64px;font-weight:700}
 .mr{flex-wrap:wrap}.rcvb{background:var(--btn);color:var(--btnink);border:0;border-radius:10px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
-.chp.recv{background:#e3e7cf;color:#45512a}.chp.go{background:#e4def7;color:#44348a}.rcn{font-size:13px;color:#8a2218;font-weight:700}.gon{font-size:13px;color:#44348a;font-weight:700;width:100%}
-:where([data-theme=dark]) .chp.recv{background:#2a301b;color:#b9c68a}:where([data-theme=dark]) .chp.go{background:#2a2450;color:#c3b8f5}:where([data-theme=dark]) .gon{color:#c3b8f5}
+.chp.recv{background:#e9ecd9;color:#3f4a22}.chp.go{background:#f2e5ee;color:#1c4f86}.rcn{font-size:13px;color:#8a2218;font-weight:700}.gon{font-size:13px;color:#1c4f86;font-weight:700;width:100%}
+:where([data-theme=dark]) .chp.recv{background:#262a1b;color:#b9c68a}:where([data-theme=dark]) .chp.go{background:#14304d;color:#9cc7f0}:where([data-theme=dark]) .gon{color:#9cc7f0}
 `;
 function ui(){
  if(g("cx-css"))return;

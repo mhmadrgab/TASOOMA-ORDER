@@ -73,7 +73,7 @@ export function parseQuick(s,dir,now){
 }
 // ---------- التنسيق ----------
 const CSS=`
-.tkx,#tkm{--tk-a:#8a5a83;--tk-o:#5d7a34;--tk-r:#b03a2e;--tk-w:#b36b1e;--tk-s:rgba(138,90,131,.08)}.tkx{display:block;max-width:1180px;margin:0 auto}
+.tkx,#tkm{--tk-a:#8a5a83;--tk-o:#6f7d45;--tk-r:#c4362b;--tk-w:#b8720f;--tk-s:rgba(138,90,131,.08)}.tkx{display:block;max-width:1180px;margin:0 auto}
 .tkx .b,#tkm .b{font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 16px;min-height:0;line-height:1.3;transition:transform .12s,box-shadow .12s}
 .tkx .b:hover,#tkm .b:hover{box-shadow:0 4px 12px rgba(0,0,0,.08)}.tkx .b.p,#tkm .b.p{background:var(--tk-a);border-color:var(--tk-a);color:#fff}.tkx .b:disabled,#tkm .b:disabled{opacity:.55;cursor:default}
 #tkm textarea,#tkm input,#tkm select{font:inherit}
@@ -81,7 +81,7 @@ const CSS=`
 .tkx-seg{display:inline-flex;background:var(--tk-s);border-radius:11px;padding:3px;gap:2px}
 .tkx-seg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:9px;font-size:14px;font-weight:700;color:var(--mut);white-space:nowrap}
 .tkx-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.tkx-add{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 10px;margin:0 0 6px;box-shadow:0 2px 10px rgba(60,30,60,.05)}
+.tkx-add{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 6px 6px 10px;margin:0 0 6px;box-shadow:0 2px 10px rgba(61,43,64,.05)}
 .tkx-add:focus-within{border-color:var(--tk-a);box-shadow:0 0 0 3px rgba(138,90,131,.15)}
 .tkx-add .pl{width:26px;height:26px;border-radius:50%;background:var(--tk-a);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto}
 .tkx-add input{flex:1;min-width:0;border:0!important;background:transparent!important;box-shadow:none!important;font-size:15px;padding:8px 2px!important;outline:0}
@@ -90,7 +90,7 @@ const CSS=`
 .tkx-qp span{background:var(--tk-s);color:var(--ink);border-radius:999px;padding:1px 9px}
 .tkx-sl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0 0 12px}
 .tkx-sl button{all:unset;cursor:pointer;box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;transition:transform .15s,box-shadow .15s}
-.tkx-sl button:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(60,30,60,.08)}
+.tkx-sl button:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(61,43,64,.08)}
 .tkx-sl button.on{border-color:transparent;box-shadow:inset 0 0 0 2px var(--c)}
 .tkx-sl i{grid-row:1/3;width:32px;height:32px;border-radius:50%;background:var(--c);color:#fff;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:15px}
 .tkx-sl b{font-size:22px;font-weight:800;line-height:1.1;text-align:end;font-variant-numeric:tabular-nums}
@@ -108,8 +108,8 @@ const CSS=`
 .tkx-ls{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .tk-r{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);position:relative}
 .tk-r:last-child{border-bottom:0}.tk-r:hover{background:var(--tk-s)}
-.tk-c{all:unset;cursor:pointer;flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--pc,#b9aab6);margin-top:1px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;transition:background .15s,transform .15s}
-.tk-c:hover{transform:scale(1.08)}.tk-c::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc,#b9aab6);transform:scale(0);transition:transform .15s}
+.tk-c{all:unset;cursor:pointer;flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--pc,#a498a7);margin-top:1px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;transition:background .15s,transform .15s}
+.tk-c:hover{transform:scale(1.08)}.tk-c::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--pc,#a498a7);transform:scale(0);transition:transform .15s}
 .tk-c:hover::after{transform:scale(1)}.tk-r.done .tk-c{background:var(--pc,var(--tk-a));border-color:var(--pc,var(--tk-a))}
 .tk-r.done .tk-c::after{content:"✓";background:none;color:#fff;font-size:12px;font-weight:900;width:auto;height:auto;transform:none}
 .tk-r.p1{--pc:var(--tk-a)}.tk-r.p2{--pc:var(--tk-w)}.tk-r.p3{--pc:var(--tk-r)}
@@ -119,9 +119,9 @@ const CSS=`
 .tk-m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:13px;color:var(--mut);align-items:center}
 .tk-m .du.late{color:var(--tk-r);font-weight:800}.tk-m .du.today{color:var(--tk-a);font-weight:800}
 .tk-m .tktg{color:var(--tk-o);font-weight:700}.tk-m .ln{background:var(--tk-s);border-radius:6px;padding:0 6px;color:var(--ink)}
-.tk-av{display:inline-flex}.tk-av span{width:22px;height:22px;border-radius:50%;background:#e8dbe5;color:#5b3756;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--card);margin-inline-start:-6px}
-.tk-av span:first-child{margin-inline-start:0}.tk-av span.tm{background:#e3ead8;color:#3f5a20}
-.tk-sx{flex:0 0 auto;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#fff1dc;color:#8a5212;align-self:center}
+.tk-av{display:inline-flex}.tk-av span{width:22px;height:22px;border-radius:50%;background:#f2e9dd;color:#5f3a59;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--card);margin-inline-start:-6px}
+.tk-av span:first-child{margin-inline-start:0}.tk-av span.tm{background:#e9ecd9;color:#3f4a22}
+.tk-sx{flex:0 0 auto;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:#fff1d6;color:#8a5a00;align-self:center}
 .tkx-e{padding:28px 14px;text-align:center;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:16px}
 .tkx-e b{display:block;font-size:30px;margin-bottom:6px;color:var(--tk-o)}
 .tkx-bd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
@@ -146,7 +146,7 @@ const CSS=`
 .tkx-cg .dy s.done{opacity:.55;text-decoration:line-through}.tkx-cg .dy s.p2{--pc:var(--tk-w)}.tkx-cg .dy s.p3{--pc:var(--tk-r)}
 .tkx-cg .dy em{font-style:normal;font-size:11px;color:var(--mut)}
 .tkx-cd{margin-top:14px}
-#tkm{position:fixed;inset:0;z-index:79;display:none;align-items:center;justify-content:center;background:rgba(20,12,20,.45);padding:16px}
+#tkm{position:fixed;inset:0;z-index:79;display:none;align-items:center;justify-content:center;background:rgba(20,16,21,.45);padding:16px}
 #tkm.on{display:flex}#tkm>div{background:var(--card);color:var(--ink);border-radius:20px;width:min(640px,100%);max-height:92vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,.3);box-sizing:border-box;padding:16px 18px}
 #tkm .tp{display:flex;gap:10px;align-items:center;margin:0 0 6px}
 #tkm .tp input{flex:1;min-width:0;font-size:20px;font-weight:700;border:0!important;background:transparent!important;box-shadow:none!important;padding:6px 2px!important;outline:0}
@@ -179,8 +179,8 @@ const CSS=`
 #tkm .mt{font-size:12px;color:var(--mut);margin:12px 2px 0}
 #tkm .ft{display:flex;gap:8px;align-items:center;margin-top:14px;position:sticky;bottom:-16px;background:var(--card);padding:10px 0 2px}
 #tkm .ft .sp{flex:1}#tkm .ft .del{color:var(--tk-r)}
-[data-theme=dark] .tkx,[data-theme=dark] #tkm{--tk-s:rgba(214,176,208,.1)}[data-theme=dark] .tk-sx{background:#4a3519;color:#f2d1a0}
-[data-theme=dark] .tk-av span{background:#4b3247;color:#f1d9ec;border-color:var(--card)}[data-theme=dark] .tk-av span.tm{background:#33402a;color:#d4e4bf}
+[data-theme=dark] .tkx,[data-theme=dark] #tkm{--tk-s:rgba(207,177,200,.1)}[data-theme=dark] .tk-sx{background:#3a2a08;color:#fff1d6}
+[data-theme=dark] .tk-av span{background:#3d2b40;color:#e3c8dd;border-color:var(--card)}[data-theme=dark] .tk-av span.tm{background:#262a1b;color:#d3dcae}
 [data-theme=dark] .tk-r.done .tk-t{text-decoration-color:rgba(255,255,255,.3)}
 @media (max-width:1024px){.tkx-sl{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:720px){
@@ -278,7 +278,7 @@ function emptyHtml(){
  return `<div class="tkx-e"><b>✓</b>${E(msg)}<br><small>اكتب مهمة في الخانة بالأعلى واضغط Enter</small></div>`;
 }
 function boardHtml(L){
- const cols=[["todo","لم تبدأ","#b9aab6"],["doing","جارية","#b36b1e"],["done","منتهية","#5d7a34"]];
+ const cols=[["todo","لم تبدأ","#a498a7"],["doing","جارية","#b8720f"],["done","منتهية","#6f7d45"]];
  const A=filt(all());
  return `<div class="tkx-bd">${cols.map(([s,n,c])=>{const a=A.filter(t=>t.st===s&&(s==="done"||inList(t,V.l==="done"?"all":V.l))).sort(s==="done"?(x,y)=>N(y.dt)-N(x.dt):sortT).slice(0,s==="done"?30:200);
   return `<div class="tkx-col" data-tkcol="${s}"><h4><i style="--c:${c}"></i>${n} <b>${a.length}</b></h4>${a.map(t=>`<div class="tk-k p${N(t.pr)}" draggable="${canAct(t)}" data-id="${E(t.id)}" data-tzi="tk:${E(t.id)}" data-tzs="${E(t.st)}" data-tzt="${N(t.ts)}">
@@ -300,7 +300,7 @@ export function tkView(){
  if(!X)return "";
  const A=all(),cnt=l=>A.filter(t=>inList(t,l)).length,tags=[...new Set(A.reduce((a,t)=>a.concat(t.tg||[]),[]))].sort();
  const L=filt(A.filter(t=>inList(t,V.l))),dirL=[...DIR.values()].filter(p=>p.e!==me()).sort((a,b)=>a.n.localeCompare(b.n,"ar")),SV=getSV(),curSV=JSON.stringify([V.l,V.who,V.tag,V.pr,V.mode]);
- const col={today:"#8a5a83",up:"#b36b1e",late:"#b03a2e",mine:"#5d7a34",all:"#6b5a68",done:"#8f8a8e"};
+ const col={today:"#8a5a83",up:"#b8720f",late:"#c4362b",mine:"#6f7d45",all:"#74687a",done:"#a498a7"};
  const opt=(v,n,cur)=>`<option value="${E(v)}"${v===cur?" selected":""}>${E(n)}</option>`,whoOpts=dirL.map(p=>opt(p.e,p.n,V.who)).join("");
  return `<div class="tkx">
  <div class="tkx-hd"><h2>✅ المهام والتذكيرات</h2><div class="tkx-seg" role="tablist">${[["list","☰ قائمة"],["board","▦ لوحة"],["cal","📅 تقويم"]].map(([k,n])=>`<button type="button" data-tk="mode" data-v="${k}" class="${V.mode===k?"on":""}">${n}</button>`).join("")}</div></div>

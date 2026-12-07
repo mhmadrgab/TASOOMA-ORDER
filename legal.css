@@ -1,11 +1,11 @@
 /* صفحات سياسة الخصوصية والشروط والأحكام (privacy.html / terms.html) */
-:root{--bg:#ebe0d1;--card:#fffaf3;--ink:#2a1d2c;--acc:#8a5a83;--soft:#f3e9f1;--olive:#6f7d45;--olsoft:#eef1e2;--mut:#6b5d6c;--line:#e0d2bf}
+:root{--bg:#ebe0d1;--card:#fffaf3;--ink:#2a1d2c;--acc:#8a5a83;--soft:#fffaf3;--olive:#6f7d45;--olsoft:#f6eee3;--mut:#74687a;--line:#e3d5c3}
 /* 🌙 المظهر من اختيار المنصة (سكريبت أول الصفحة يضع data-theme)، وإلا حسب الجهاز */
-:root[data-theme=dark]{--bg:#1d151e;--card:#2a1f2c;--ink:#f3edf1;--acc:#c9a3c2;--soft:#34263a;--olive:#a4b46e;--olsoft:#2b3020;--mut:#b9a9ba;--line:#3f3042}
-@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#1d151e;--card:#2a1f2c;--ink:#f3edf1;--acc:#c9a3c2;--soft:#34263a;--olive:#a4b46e;--olsoft:#2b3020;--mut:#b9a9ba;--line:#3f3042}}
+:root[data-theme=dark]{--bg:#1d1720;--card:#261c28;--ink:#f3edf1;--acc:#cfb1c8;--soft:#3d2b40;--olive:#a4b46e;--olsoft:#262a1b;--mut:#a498a7;--line:#3d2b40}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#1d1720;--card:#261c28;--ink:#f3edf1;--acc:#cfb1c8;--soft:#3d2b40;--olive:#a4b46e;--olsoft:#262a1b;--mut:#a498a7;--line:#3d2b40}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.9 "IBM Plex Sans Arabic","Segoe UI",Tahoma,"Noto Naskh Arabic","Geeza Pro",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.9 "Cairo","Segoe UI",Tahoma,"Noto Naskh Arabic","Geeza Pro",system-ui,sans-serif}
 .top{background:#2a1d2c;color:#f3edf1;padding:22px 16px 26px;border-bottom:3px solid #8a5a83}
 .top .in,.wrap{max-width:880px;margin:0 auto}
 .brand{display:flex;align-items:center;gap:10px;font-size:14px;opacity:.9}

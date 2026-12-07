@@ -21,17 +21,17 @@ const svg=k=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 const CSS=`
 #bnv,#bnv-veil,#bnv-btn{display:none}
 .lock #bnv{display:flex}
-#bnv{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:60;width:236px;flex-direction:column;background:#2a1d2c;color:#e9dfe8;padding:16px 10px 12px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
+#bnv{position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:60;width:236px;flex-direction:column;background:#2a1d2c;color:#f2e9dd;padding:16px 10px 12px;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain}
 #bnv .bnv-h{display:flex;align-items:center;gap:10px;padding:2px 8px 14px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:10px}
-#bnv .bnv-h b{display:block;font-size:15px;color:#fff;line-height:1.3}#bnv .bnv-h small{display:block;font-size:12px;color:#b9a6b6}
+#bnv .bnv-h b{display:block;font-size:15px;color:#fff;line-height:1.3}#bnv .bnv-h small{display:block;font-size:12px;color:#a498a7}
 #bnv .bnv-lg{width:34px;height:34px;border-radius:10px;background:#8a5a83;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
-#bnv .bnv-g{font-size:12px;color:#a8939f;letter-spacing:0;padding:12px 10px 4px}
-#bnv button.bnv-i{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:12px;background:none;color:#e9dfe8;font:inherit;font-size:15px;font-weight:600;text-align:start;cursor:pointer}
+#bnv .bnv-g{font-size:12px;color:#a498a7;letter-spacing:0;padding:12px 10px 4px}
+#bnv button.bnv-i{position:relative;display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:12px;background:none;color:#f2e9dd;font:inherit;font-size:15px;font-weight:600;text-align:start;cursor:pointer}
 #bnv button.bnv-i:hover{background:rgba(255,255,255,.07)}
 #bnv button.bnv-i.on{background:#8a5a83;color:#fff}
-#bnv button.bnv-i:focus-visible{outline:2px solid #c9a3c2;outline-offset:2px}
+#bnv button.bnv-i:focus-visible{outline:2px solid #cfb1c8;outline-offset:2px}
 #bnv .bnv-i span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bnv .bnv-n{min-width:20px;padding:0 6px;border-radius:999px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;font-style:normal}
+#bnv .bnv-n{min-width:20px;padding:0 6px;border-radius:999px;background:#c4362b;color:#fff;font-size:12px;font-weight:700;line-height:20px;text-align:center;font-style:normal}
 #bnv .bnv-sp{flex:1}
 #bnv .bnv-x{display:none;margin-inline-start:auto;width:36px;height:36px;border:0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;cursor:pointer;place-items:center;flex:none}
 #bnv .bnv-f{border-top:1px solid rgba(255,255,255,.1);padding-top:8px;margin-top:8px}
@@ -42,7 +42,7 @@ const CSS=`
  #bnv{transform:translateX(105%);transition:transform .22s cubic-bezier(.16,1,.3,1);box-shadow:none;width:min(280px,84vw)}
  html[dir="ltr"] #bnv{transform:translateX(-105%)}
  html.bnv-open #bnv{transform:none;box-shadow:0 0 40px rgba(0,0,0,.35)}
- html.bnv-open #bnv-veil{display:block;position:fixed;inset:0;z-index:59;background:rgba(20,12,20,.45)}
+ html.bnv-open #bnv-veil{display:block;position:fixed;inset:0;z-index:59;background:rgba(20,16,21,.45)}
 }
 html.lite #bnv{transition:none}
 @media (prefers-reduced-motion:reduce){#bnv{transition:none}}
