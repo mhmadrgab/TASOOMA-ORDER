@@ -20,8 +20,11 @@ export const today=()=>{const d=new Date();return d.getFullYear()+"-"+Z(d.getMon
 export const ymAdd=(ym,n)=>{const a=String(ym).split("-"),k=+a[0]*12+(+a[1]-1)+n;return Math.floor(k/12)+"-"+Z(k%12+1)};
 export const r2=v=>Math.round(N(v)*100)/100;
 // المرحلة التالية بعد الاعتماد
+// 🩺 (v397) إجازات لا تمر على المالية أبداً (محمد: «الإجازة المرضية مش عايزها تعدي على قسم المالية لأنها لا تحتاج لصرف أي شيء»)
+export const NOFIN=["sk"];
+export const noFin=d=>!!d&&d.k==="lv"&&NOFIN.indexOf(d.t)>=0;
 export function nextOf(d,nv,nf){
- const v=nv===undefined?d.nv:nv,f=nf===undefined?d.nf:nf;
+ const v=nv===undefined?d.nv:nv,f=noFin(d)?false:nf===undefined?d.nf:nf;
  if(d.st==="sup")return "hr";
  if(d.st==="hr")return d.k==="adv"?"fin":v?"vf":f?"fin":"ok";
  if(d.st==="vf")return "visa";
@@ -33,7 +36,7 @@ export function nextOf(d,nv,nf){
 export function track(d){
  const L=d.self?["hr"]:["sup","hr"];// 🙋 (v361) طلب «لنفسي» يبدأ عند الموارد البشرية
  if(d.k==="lv"&&(d.nv===true||(d.nv===undefined&&d.dst==="out"))){if(d.vp||["visa","fin","ok","back"].indexOf(d.st)<0||(Array.isArray(d.h)&&d.h.some(x=>x.f==="vf")))L.push("vf");L.push("visa")}
- if(d.k==="adv"||d.nf!==false)L.push("fin");
+ if(d.k==="adv"||(d.nf!==false&&!(noFin(d)&&d.st!=="fin")))L.push("fin");// مرضية وصلت للمالية قبل v397 تُعرض كما هي
  L.push("ok");
  const h=Array.isArray(d.h)?d.h:[],fin=d.st==="ok"||d.st==="back"||d.st==="end",cur=d.st==="fix"?d.fx:(d.st==="no"||d.st==="x")?((eff(h).pop()||{}).f||L[0]):fin?"":d.st;
  const at=cur==="fix"?L[0]:cur,ci=at?L.indexOf(at):L.length;

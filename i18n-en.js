@@ -507,6 +507,7 @@ export default {
 "موظفاً":"employees",
 "نموذج بيانات الموظفين: الكل في «الإدارة»، ويمكن تغيير القسم أمام كل موظف. يُحفظ الاسم والمسمى والجوال وتاريخ المباشرة ورقم الهوية وتاريخا انتهاء الهوية والجواز فقط، ولا يُحفظ غيرها (الاسم الإنجليزي والجنسية والبنك والآيبان وغيرها).":"Employee data form: everyone goes to «Management»; you can change the department next to each employee. Only the name, job title, mobile, start date, ID number and the ID and passport expiry dates are saved; nothing else is kept (English name, nationality, bank, IBAN and the rest).",
 "المباشرة":"Start date",
+"الإجازة المرضية لا تمر على المالية":"Sick leave does not go to Finance",
 "الهوية":"ID",
 "تأكد من الفرع أمام كل موظف. الرقم الوظيفي ورقم الإقامة والتواريخ تُضاف بعد ذلك من «تعديل».":"Check the branch next to each employee. The employee number, residence ID and dates are added afterwards from «Edit».",
 "من عليهم «موجود» لهم ملف بنفس الاسم والفرع، ولن يُضافوا إلا لو علّمتهم.":"Those marked «Exists» already have a file with the same name and branch, and will only be added if you tick them.",
