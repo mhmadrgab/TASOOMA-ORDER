@@ -110,12 +110,31 @@ export const telOk=t=>!t||/^\+?\d{5,15}$/.test(t);
 export function staffRows(lines){
  const R=(lines||[]).map(l=>String(l).split("\t").map(c=>c.replace(/\s+/g," ").trim()));let h=-1,H=null;
  for(let i=0;i<R.length&&i<60;i++){const r=R[i],b=r.findIndex(c=>/^(اسم )?الفرع$/.test(c)),m=r.findIndex(c=>/مدير|^الاسم$|^اسم الموظف$|^الموظف$/.test(c));if(b>=0&&m>=0){h=i;H={b,m};break}}
- if(!H)return null;const r=R[h],tel=[];r.forEach((c,i)=>{if(/رقم|جوال|هاتف|تواصل|موبايل/.test(c)&&!/وظيفي|اقامة|إقامة|هوية/.test(c))tel.push(i)});
+ if(!H)return formRows(R);const r=R[h],tel=[];r.forEach((c,i)=>{if(/رقم|جوال|هاتف|تواصل|موبايل/.test(c)&&!/وظيفي|اقامة|إقامة|هوية/.test(c))tel.push(i)});
  const s=r.findIndex(c=>/بديل/.test(c)),w=r.findIndex(c=>/ساعات|الدوام/.test(c)),jb=r.findIndex(c=>/^الوظيفة$|^المسمى/.test(c));
  const mp=tel.find(i=>i>H.m&&(s<0||i<s)),sp=s>=0?tel.find(i=>i>s):undefined,at=(x,i)=>i!==undefined&&i>=0?(x[i]||""):"",out=[];
  for(let i=h+1;i<R.length;i++){const x=R[i],b=at(x,H.b);if(!b)continue;const hrs=at(x,w),nt=hrs?"ساعات العمل: "+hrs:"";
   if(at(x,H.m))out.push({n:at(x,H.m).slice(0,60),bn:b,job:(at(x,jb)||(r[H.m].indexOf("مدير")>=0?"مدير فرع":"")).slice(0,40),mob:telOf(at(x,mp)),raw:at(x,mp),nt});
   if(s>=0&&at(x,s))out.push({n:at(x,s).slice(0,60),bn:b,job:"موظف بديل",mob:telOf(at(x,sp)),raw:at(x,sp),nt})}
+ return out.slice(0,400);
+}
+// 📝 (v396) شكل ثانٍ: ردود نموذج «بيانات الموظفين» (صف لكل موظف، بلا عمود فرع). محمد: «المرة السابقة كان الشيت أعمدته مختلفة».
+// الرأس = عمود «الاسم/الإسم …» (لا الإنجليزي) + عمود واحد على الأقل من الجوال/المسمى/المباشرة/الهوية. الكل في «الإدارة» 000 (يُغيَّر من القائمة).
+// يُحفظ ما له خانة في الملف فقط: الاسم، المسمى، الجوال، تاريخ المباشرة hd، رقم الهوية iqn، انتهاء الهوية iq، انتهاء الجواز ps، الملاحظات nt.
+// الإنجليزي والجنسية والميلاد والإيميل والحالة والقسم والمدير ورقم الجواز والبنك والآيبان لا تُقرأ أصلاً.
+export function xlDate(v){const s=String(v==null?"":v).trim();if(!s)return "";let m;const p=n=>(n<10?"0":"")+n,ok=(y,mo,d)=>{const t=new Date(Date.UTC(y,mo-1,d));return t.getUTCFullYear()===y&&t.getUTCMonth()===mo-1&&t.getUTCDate()===d?y+"-"+p(mo)+"-"+p(d):""};
+ if(/^\d{4,5}(\.\d+)?$/.test(s)){const n=Math.floor(Number(s));if(n<20000||n>80000)return "";const t=new Date(Date.UTC(1899,11,30)+n*864e5);return ok(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())}
+ if((m=/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/.exec(s)))return ok(+m[1],+m[2],+m[3]);
+ if((m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/.exec(s))){const a=+m[1],b=+m[2];if(a>12&&b<=12)return ok(+m[3],b,a);if(b>12&&a<=12)return ok(+m[3],a,b);return ""}// يوم/شهر غير واضح (3/4) = فارغ، يُكتب من «تعديل»
+ return ""}
+function formRows(R){let h=-1,C=null;
+ for(let i=0;i<R.length&&i<30;i++){const r=R[i],f=re=>r.findIndex(c=>re.test(c)),n=r.findIndex(c=>/^(ال)?[اإ]سم/.test(c)&&!/نجليز|english|بنك/i.test(c));if(n<0)continue;
+  const c={n,mob:f(/جوال|هاتف|موبايل/),job:f(/المسمى|^الوظيفة$/),hd:f(/تاريخ.*(المباشرة|التعيين)/),iqn:r.findIndex(c=>/رقم.*(هوية|إقامة|اقامة)/.test(c)&&!/انتهاء|إنتهاء/.test(c)),iq:r.findIndex(c=>/(انتهاء|إنتهاء).*(هوية|إقامة|اقامة)/.test(c)),ps:f(/(انتهاء|إنتهاء).*جواز/),nt:f(/ملاحظ/)};
+  if(c.mob>=0||c.job>=0||c.hd>=0||c.iqn>=0){h=i;C=c;break}}
+ if(!C)return null;const at=(x,i)=>i>=0?(x[i]||""):"",out=[];
+ for(let i=h+1;i<R.length;i++){const x=R[i],n=at(x,C.n);if(!n)continue;let iqn=at(x,C.iqn).replace(/[‎‏‪-‮⁦-⁩\s]/g,"").replace(/[٠-٩]/g,d=>String(d.charCodeAt(0)-1632));if(/^\d+(\.\d+)?(e\+?\d+)?$/i.test(iqn)){const v=Number(iqn);iqn=isFinite(v)&&v===Math.round(v)?String(v):""}if(!/^[12]\d{9}$/.test(iqn))iqn="";
+  const o={n:n.slice(0,60),bn:"",br0:"000",job:at(x,C.job).slice(0,40),mob:telOf(at(x,C.mob)),raw:at(x,C.mob),nt:at(x,C.nt).slice(0,400)},hd=xlDate(at(x,C.hd)),iq=xlDate(at(x,C.iq)),ps=xlDate(at(x,C.ps));
+  if(hd)o.hd=hd;if(iqn)o.iqn=iqn;if(iq)o.iq=iq;if(ps)o.ps=ps;out.push(o)}
  return out.slice(0,400);
 }
 // اسم الفرع بالعربي ← رقمه، من قاموس «اسأل» (stock.js ALIAS) ونفس تطبيعه. الأطول تطابقاً يغلب (جدة - الأجاويد ← الأجاويد لا جدة)،
