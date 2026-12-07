@@ -765,6 +765,14 @@ export function itemReport(D,C,code,o){
    thru=s.sold+Math.max(0,s.on)>0&&s.sold>=0?s.sold/(s.sold+Math.max(0,s.on)):null,ip=idl.get(s.ti)||0;
   const st=isWh?"wh":s.on<=0&&s.sold>0?"out":c.need>0||give.get(s.ti)>0?"low":ip>0&&s.sold<=0?"idle":cover!=null&&cover>365&&s.on>=stl?"over":s.on<=0&&s.sold<=0?"none":"ok";
   return {ti:s.ti,isWh,on:s.on,sold:s.sold,rc:s.rc||0,thru,cover,need:c.need,idle:c.idle,give:give.get(s.ti)||0,unmet:unmet.get(s.ti)||0,tin:tin.get(s.ti)||0,tout:tout.get(s.ti)||0,idlePcs:ip,st}});
+ // (v395) أين: حالة كل لون ومقاس داخل كل فرع، من نفس سطور النواقص والتحويلات والراكد
+ const PX=itemPivot(D,C,code,{cl:o.cl,z:o.z,period:o.period,rows:"var",cols:"store"}),lk=(ki,ti)=>ki*1000+ti,g2=new Map(),u2=new Map(),i2=new Map(),o2=new Map(),d2=new Map(),ordA={out:0,low:1,idle:2,over:3,nos:4,ok:5,none:6};
+ SH.forEach(l=>{if(l.give>0)add(g2,lk(l.ki,l.ti),l.give);const u=Math.max(0,l.need-l.give);if(u>0&&l.sold>0)add(u2,lk(l.ki,l.ti),u)});TR.forEach(l=>{add(i2,lk(l.ki,l.dst),l.n);add(o2,lk(l.ki,l.src),l.n)});ST.forEach(l=>add(d2,lk(l.ki,l.ti),l.on));
+ stores.forEach(s=>{s.det=[];if(s.isWh)return;PX.rows.forEach(r=>{const ki=r.k,x=PX.cell(ki,s.ti),k=lk(ki,s.ti),on=x?x.on:0,sold=x?x.sold:0,give=g2.get(k)||0,un=u2.get(k)||0,tin=i2.get(k)||0,tout=o2.get(k)||0,ip=d2.get(k)||0;
+   if(!x&&!give&&!un&&!tin&&!tout&&!ip)return;const w=wh===undefined?null:PX.cell(ki,wh),rate=days?sold/days:0,cover=rate>0?Math.max(0,on)/rate:null;
+   const st=on<=0&&sold>0?"out":(x&&x.need>0)||give>0?"low":ip>0&&sold<=0?"idle":cover!=null&&cover>365&&on>0?"over":on>0&&sold<=0?"nos":on<=0&&sold<=0?"none":"ok";
+   s.det.push({ki,on,sold,cover,wh:w?w.on:0,give,unmet:un,tin,tout,idlePcs:ip,st})});
+  s.det.sort((p,r)=>ordA[p.st]-ordA[r.st]||r.sold-p.sold||r.on-p.on||cmpK(D.k[p.ki],D.k[r.ki]))});
  // الشراء: من reorder لنفس الكود (وبفلتر اللون والمقاس لو حُدّدا)
  const RO=reorder(D,C,{period:o.period,days:days||1,horizon:o.horizon,alert:o.alert,q:code}),B=RO?RO.rows.find(r=>r.code===code):null;let buy=0;if(B)B.vars.forEach(v=>{if(ids.has(v.ki))buy+=v.qty});
  const cnt=k=>stores.filter(s=>s.st===k).length;

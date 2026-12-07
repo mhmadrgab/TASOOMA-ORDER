@@ -5111,6 +5111,13 @@ export default {
 "لا أصناف لهذا الفرع بهذه الشروط.":"No items for this branch with these filters.",
 "قطعة في الفرع":"pieces at the branch",
 "رصيده صفر":"zero stock",
+/* (v395) أين الزائد والناقص */
+"اضغط على أي فرع لترى أين الزائد والناقص باللون والمقاس، أو اضغط على حالة لعرض فروعها فقط.":"Click any branch to see where the surplus and shortage are by colour and size, or click a status to show only its branches.",
+"اضغط لترى الألوان والمقاسات":"Click to see colours and sizes",
+"الحالة وأين":"Status & where",
+"أين (اللون والمقاس)":"Where (colour & size)",
+"لم يُبع":"Unsold",
+"تحت كل حالة أهم الألوان والمقاسات المقصودة. «زائد» = رصيده يكفي أكثر من سنة بمعدل بيعه. «لم يُبع» = عنده رصيد ولم يبع منه. «نسبة ما بيع» = المبيعات ÷ (المبيعات + الرصيد). «يكفي» = الرصيد ÷ معدل البيع اليومي. «المقترح» من قواعد النواقص والتحويلات والراكد نفسها.":"Under each status are the main colours and sizes concerned. “Surplus” = stock covers more than a year at its sales rate. “Unsold” = has stock and sold none. “Sell-through” = sales ÷ (sales + stock). “Covers” = stock ÷ daily sales rate. “Suggested” comes from the same shortage, transfer and stale rules.",
 "لم أفهم من سؤالك:":"I did not understand this part of your question:",
 "— لم يدخل في الحساب.":"— it was not used in the calculation.",
 "«المستلم» غير متاح: عمود":"“Received” is not available: the column",
