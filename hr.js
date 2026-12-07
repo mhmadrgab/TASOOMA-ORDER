@@ -6,6 +6,7 @@
 import {collection,doc,getDoc as fbGet,getDocs,setDoc as fbSet,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch as fbBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
+import {hpDoc,hpCss} from "./hrprint.js";// 🖨 (v399) قالب الطباعة بالألوان
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
 import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON} from "./hrcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
@@ -547,10 +548,17 @@ function csv(){
  const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="tasooma-hr-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 function printForm(d){
- const p=d.k==="adv"?plan(d):null,x=finSee()?FX.get(d.id):null,TR=(t,v)=>v?`<tr><td style="width:32%;color:#444;border:1px solid #999;padding:2mm 3mm">${t}</td><td style="border:1px solid #999;padding:2mm 3mm"><b>${v}</b></td></tr>`:"";
- const sg=(k,t)=>{const e=eff(d.h).filter(h=>h.s==="ok"&&h.f===k).pop();return `<td style="border:1px solid #999;padding:3mm;height:26mm;vertical-align:top;text-align:center"><span style="color:#444">${t}</span><br>${e?`<b>${E(e.n)}</b><br><small dir="ltr">${E(dtm(e.at))}</small>`:""}</td>`};
- printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>${d.k==="lv"?"نموذج طلب إجازة":d.k==="rs"?"نموذج طلب استقالة":"نموذج طلب سلفة"}</h2><div dir="ltr">${E(d.no)}</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5pt;margin-bottom:6mm">${TR("الموظف",`<span data-notr>${E(d.en)}</span>`)}${TR("الوظيفة / الرقم الوظيفي",E([d.job,d.eno].filter(Boolean).join(" / ")))}${TR("الفرع",E(d.brn))}${d.k==="rs"?TR("آخر يوم عمل",E(dmy(d.to)))+TR("تاريخ التقديم",E(dtm(d.ts).slice(0,10)))+TR("فترة الإشعار",dN(Math.max(0,notice(d)))):d.k==="lv"?TR("نوع الإجازة",E(LT[d.t]))+TR("المدة",dN(N(d.days)))+TR("من / إلى",E(dmy(d.from)+" — "+dmy(d.to)))+TR("المكان",d.dst==="out"?"خارج المملكة"+(d.city?" · "+E(d.city):""):"داخل المملكة")+TR("يغطي مكانه",E(d.sub||""))+(d.vs?TR("التأشيرة",(d.vs.kind==="multi"?"متعددة":d.vs.kind==="has"?"سارية":"مفردة")+(d.vs.no?" · "+E(d.vs.no):"")+" · العودة قبل "+E(dmy(d.vs.until))):""):TR("المبلغ المطلوب",mny(d.amt)+" ريال")+(d.ap?TR("المبلغ المعتمد",mny(p.amt)+" ريال"):"")+TR("السداد",mN(p.ins)+" · القسط "+mny(p.m)+" ريال")+TR("من / إلى",E(mName(p.fm)+" — "+mName(p.to)))}${TR("السبب",d.why?`<span data-notr>${E(d.why)}</span>`:"")}${TR("الحالة",E(STL[d.st]||""))}${x&&!isBr()?TR("الصافي المصروف",mny(x.net)+" ريال · "+E(PAY[x.pay]||"")+" · "+E(dmy(x.dt))+(x.ref?" · "+E(x.ref):"")):""}</table>
- <table style="width:100%;border-collapse:collapse;font-size:10.5pt;table-layout:fixed"><tr><td style="border:1px solid #999;padding:3mm;height:26mm;vertical-align:top;text-align:center"><span style="color:#444">توقيع الموظف</span></td>${sg("sup","مشرف الفروع")}${sg("hr","الموارد البشرية")}${d.nv&&d.vp?sg("vf","سداد الرسوم"):""}${d.nv?sg("visa","التأشيرات"):""}${d.nf===false?"":sg("fin","المالية")}</tr></table></div>`);
+ // 🖨 (v399) نفس المحتوى بقالب الألوان (hrprint.js): رأس بالشعار، أقسام، توقيعات بأسماء أصحابها وتواريخها
+ const p=d.k==="adv"?plan(d):null,x=finSee()&&!isBr()?FX.get(d.id):null,F=(l,v,w,nt)=>({l,v,w,nt});
+ const sg=(k,t)=>{const e=eff(d.h).filter(h=>h.s==="ok"&&h.f===k).pop();return {t,n:e?e.n:"",d:e?dtm(e.at):""}};
+ const det=d.k==="rs"?[F("آخر يوم عمل",dmy(d.to)),F("تاريخ التقديم",dtm(d.ts).slice(0,10)),F("فترة الإشعار",Math.max(0,notice(d))+" يوماً")]
+  :d.k==="lv"?[F("نوع الإجازة",LT[d.t]||""),F("المدة",N(d.days)+" يوماً"),F("من",dmy(d.from)),F("إلى",dmy(d.to)),F("المكان",d.dst==="out"?"خارج المملكة"+(d.city?" · "+d.city:""):"داخل المملكة"),F("يغطي مكانه",d.sub||"",0,1)].concat(d.vs?[F("التأشيرة",(d.vs.kind==="multi"?"متعددة":d.vs.kind==="has"?"سارية":"مفردة")+(d.vs.no?" · "+d.vs.no:"")+" · العودة قبل "+dmy(d.vs.until),1)]:[])
+  :[F("المبلغ المطلوب",mny(d.amt)+" ريال")].concat(d.ap?[F("المبلغ المعتمد",mny(p.amt)+" ريال")]:[]).concat([F("السداد",mN(p.ins)+" · القسط "+mny(p.m)+" ريال"),F("من / إلى",mName(p.fm)+" — "+mName(p.to))]);
+ const secs=[{t:"بيانات الموظف",f:[F("الموظف",d.en,0,1),F("الفرع أو القسم",d.brn,0,1),F("الوظيفة",d.job||"",0,1),F("الرقم الوظيفي",d.eno||"")]},
+  {t:d.k==="lv"?"تفاصيل الإجازة":d.k==="rs"?"تفاصيل الاستقالة":"تفاصيل السلفة",f:det,ar:[{l:d.k==="rs"?"سبب الاستقالة":"السبب",v:d.why||"",n:2,nt:1}]}];
+ if(x){const ln=(x.ln||[]).map(r=>[r.t,mny(r.a)]);secs.push({t:d.k==="rs"?"المخالصة النهائية":"التصفية والصرف",tb:{h:["البند","المبلغ (ريال)"],cw:["70%","30%"],num:[1],rows:ln,foot:["الصافي",mny(x.net)]},f:[F("طريقة الصرف",PAY[x.pay]||""),F("تاريخ الصرف",dmy(x.dt)),F("رقم السند أو التحويل",x.ref||"")]})}
+ const sigs=[{t:"توقيع الموظف"}].concat(d.self?[]:[sg("sup","مشرف الفروع")],[sg("hr","الموارد البشرية")],d.nv&&d.vp?[sg("vf","سداد الرسوم")]:[],d.nv?[sg("visa","التأشيرات")]:[],d.nf===false?[]:[sg("fin","المالية")]);
+ hpCss();printStmt(hpDoc({title:d.k==="lv"?"نموذج طلب إجازة":d.k==="rs"?"نموذج طلب استقالة":"نموذج طلب سلفة",code:d.k==="lv"?"HR-01":d.k==="adv"?"HR-02":"HR-03",no:d.no,date:dtm(d.ts).slice(0,10),logo:X.logo,tags:[STL[d.st]||""].filter(Boolean),secs,sigs,printed:dtm(Date.now())}));
 }
 async function onClick(e){
  const t=e.target.closest&&e.target.closest("[data-hr]");if(!t||!X)return;
