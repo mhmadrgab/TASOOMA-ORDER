@@ -13,7 +13,7 @@
 //   (v190) عمود المستلم (RECEIVED_QTY / RCVD_QTY) يُحفظ ويُعرض لو فيه استلام لعشرين كوداً فأكثر (D.rc، من أول السنة، للعرض فقط). تقرير قديم كان فيه كود واحد برقم مكرر: لا يُعتمد. الخانة الرابعة في لقطة الكميات صارت مورد السطر (rv:1).
 // دوال القاعدة (doc, getDoc, setDoc, writeBatch) تمرّرها اللوحة في initStock({fb}): الملف نفسه بلا import
 // (v372) المحرك النقي (القراءة، الضغط، الحساب، فهم السؤال) في stkcore.js، والتصميم في stkcss.js. stock.js يعيد تصدير كل ما في المحرك كما كان.
-import {ALIAS,DEF,ENV,IMP_MAX,N,SEP,addDays,arDig,askReset,askToday,attrCard,availability,branchStock,codeStatus,impList,impParse,planOnly,todayPlan,avgMonths,cmpCodes,cmpK,cmpPeriods,cmpStores,codeCard,codeShare,codeWhere,covOf,coverage,cvAdd,cvDates,dIx,dayPlan,daysOf,dim,distWeights,distribute,eachCell,exSet,freshOf,gun,gz,histPick,histPut,histPutC,histRows,histRowsC,histSnap,histStats,histThin,itemPivot,itemReport,loadMonth,loadQ,minOf,mnyK,monthDoc,months,near,newData,nmIdx,nmStem,normAr,num,p2,packQ,parseAsk,parts,priList,priParse,priRank,pubData,purchLog,purchStat,quality,r2,rankBy,rcFlat,rcOf,rcvMap,readFile,reconcile,reorder,salesOverview,salesQuery,sellBuy,setEnv,shortages,sizeOnly,soldMap,soldOf,soldReset,stale,stkFlow,stkReport,storeCard,thruOf,transfers,transitMap,valMerge,valPack,valStats,valTxMap,valUnpack,vendorCard,way,weekSeries,whoHas,wkey,ymd,zk} from "./stkcore.js";
+import {ALIAS,mergeQ,DEF,ENV,IMP_MAX,N,SEP,addDays,arDig,askReset,askToday,attrCard,availability,branchStock,codeStatus,impList,impParse,planOnly,todayPlan,avgMonths,cmpCodes,cmpK,cmpPeriods,cmpStores,codeCard,codeShare,codeWhere,covOf,coverage,cvAdd,cvDates,dIx,dayPlan,daysOf,dim,distWeights,distribute,eachCell,exSet,freshOf,gun,gz,histPick,histPut,histPutC,histRows,histRowsC,histSnap,histStats,histThin,itemPivot,itemReport,loadMonth,loadQ,minOf,mnyK,monthDoc,months,near,newData,nmIdx,nmStem,normAr,num,p2,packQ,parseAsk,parts,priList,priParse,priRank,pubData,purchLog,purchStat,quality,r2,rankBy,rcFlat,rcOf,rcvMap,readFile,reconcile,reorder,salesOverview,salesQuery,sellBuy,setEnv,shortages,sizeOnly,soldMap,soldOf,soldReset,stale,stkFlow,stkReport,storeCard,thruOf,transfers,transitMap,valMerge,valPack,valStats,valTxMap,valUnpack,vendorCard,way,weekSeries,whoHas,wkey,ymd,zk} from "./stkcore.js";
 export * from "./stkcore.js";
 import {CSS} from "./stkcss.js";
 const FB=()=>X&&X.fb?Promise.resolve(X.fb):Promise.reject(new Error("nofb"));
@@ -33,9 +33,10 @@ async function load(){
   try{const c=await fb.getDoc(fb.doc(X.db,"stk","cfg"));if(c.exists())CFG=Object.assign({},DEF,c.data())}catch(e){}
   try{const c=await fb.getDoc(fb.doc(X.db,"stk","sent"));SENT=c.exists()&&Array.isArray(c.data().l)?c.data().l:[]}catch(e){SENT=[]}
   try{const c=await fb.getDoc(fb.doc(X.db,"stk","lex"));lexFromDb(c.exists()?c.data():null)}catch(e){}// (v197) القاموس المشترك
+  try{const c=await fb.getDoc(fb.doc(X.db,"stk","sched"));SCHED=c.exists()?c.data():null}catch(e){}// ⚡ (v401) مواعيد السحب
   await loadPub();if(!X.ro&&rpcC())tabStatus();// 🗄 (v234) حالة جداول قاعدة البيانات (من غير انتظار)
   DATA=newData();soldReset();
-  if(META&&META.q&&N(META.q.parts)>0){const z=await getParts(fb,"q",N(META.q.parts));if(z)loadQ(DATA,JSON.parse(await gun(z)))}
+  if(META&&META.q&&N(META.q.parts)>0){const z=await getParts(fb,"q",N(META.q.parts));if(z){loadQ(DATA,JSON.parse(await gun(z)));QD=null;await qdFetch(fb)}}// ⚡ (v401) ومعها «آخر العمليات»
   }catch(e){if(!DATA)DATA=newData();REP=[{kind:"r",t:"تعذّر تحميل بيانات المخزون. تأكد من الإنترنت ومن لصق القواعد الجديدة، ثم أعد فتح القسم."}];UI.tab="up"}
  LOADED=true;
  LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);
@@ -1242,6 +1243,36 @@ function recHtml(){
  <div class="tw"><table class="stk-t"><thead><tr><th>الفرع</th><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">ملف الكميات</th><th class="n">ملفات التاريخ</th></tr></thead><tbody>${r.diff.slice(0,25).map(l=>`<tr><td>${sn(l.ti)}</td>${kCells(l.ki)}<td class="n">${fmt(l.snap)}</td><td class="n z">${fmt(l.daily)}</td></tr>`).join("")}</tbody></table></div><button class="bt s" type="button" data-sk="recx" style="margin-top:8px">⬇️ إكسل (أكبر 300 فرق)</button>`;
 }
 /* 🔌 (v391) «الربط مع النظام»: ما يصل من نظام الشركة (Prism)، ومن أين يأتي، وأين يظهر في المنصة؛ والرفع اليدوي احتياط مطوي تحت */
+// ⚡ (v401) مواعيد السحب (stk/sched) و«آخر العمليات» (stk/qd): الأكواد اللي اتحرّكت من آخر لقطة كاملة، تُدمج فوق اللقطة وتُقرأ كل دقيقة والقسم مفتوح
+let SCHED=null,QD=null,LIVET=0,LIVEDIRTY=false;
+const SCH0={full:60,live:0,from:9,to:24};
+const schOf=()=>{const s=SCHED||{},o=Object.assign({},SCH0);if([30,60,120].indexOf(N(s.full))>=0)o.full=N(s.full);if([0,1,5,15].indexOf(N(s.live))>=0)o.live=N(s.live);if(N(s.from)>=0&&N(s.to)<=24&&N(s.from)<N(s.to)&&s.to!==undefined){o.from=N(s.from);o.to=N(s.to)}return o};
+async function qdApply(d){
+ if(!d||!d.z||!META||!META.q||N(d.base)!==N(META.q.at)||!DATA||!DATA.has)return false;
+ if(QD&&QD.at===N(d.at))return false;
+ const P=JSON.parse(await gun(d.z));if(!P||!P.q||!Array.isArray(P.c))return false;
+ mergeQ(DATA,P.q,P.c);soldReset();QD={at:N(d.at),n:N(d.n),base:N(d.base)};return true}
+async function qdFetch(fb){try{const s=await fb.getDoc(fb.doc(X.db,"stk","qd"));const d=s.exists()?s.data():null;if(d&&META&&META.q&&N(d.base)===N(META.q.at)&&!d.z)QD={at:N(d.at),n:0,base:N(d.base)};return await qdApply(d)?d:null}catch(e){return null}}
+const typing=()=>{const a=document.activeElement;return !!(a&&ROOT&&ROOT.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))};
+async function liveTick(){
+ if(!X||!LOADED||LOADING||BUSY||!ROOT||!ROOT.isConnected||document.hidden)return;
+ if(LIVEDIRTY&&!typing()){LIVEDIRTY=false;paint()}
+ try{const fb=await FB();
+  if(UI.tab==="up"){try{const c=await fb.getDoc(fb.doc(X.db,"stk","sched"));const n=c.exists()?c.data():null;if(JSON.stringify(n)!==JSON.stringify(SCHED)){SCHED=n;if(typing()||UI.sch)LIVEDIRTY=true;else paint()}}catch(e){}}// تغيّرت من جهاز آخر: يُعاد رسم الكارت
+  if(!DATA||!DATA.has)return;
+  const s=await fb.getDoc(fb.doc(X.db,"stk","qd"));const d=s.exists()?s.data():null;if(!d)return;
+  if(META&&META.q&&N(d.base)>N(META.q.at)){LOADED=false;QD=null;load();return}// لقطة كاملة أحدث وصلت: تُحمَّل كلها من جديد
+  if(!d.z){if(META&&META.q&&N(d.base)===N(META.q.at))QD={at:N(d.at),n:0,base:N(d.base)};return}
+  if(await qdApply(d)){if(typing())LIVEDIRTY=true;else paint()}
+ }catch(e){}}
+function liveStart(){if(!LIVET&&typeof setInterval==="function")LIVET=setInterval(liveTick,60000)}
+async function schSave(){
+ if(!X||X.ro)return;const v=Object.assign(schOf(),UI.sch||{});
+ if([30,60,120].indexOf(v.full)<0||[0,1,5,15].indexOf(v.live)<0||!(v.from>=0&&v.to<=24&&v.from<v.to)){if(X.toast)X.toast("ساعة البداية يجب أن تكون قبل ساعة النهاية");return}
+ const doc={v:1,full:v.full,live:v.live,from:v.from,to:v.to,at:Date.now(),by:by()};
+ try{const fb=await FB();await fb.setDoc(fb.doc(X.db,"stk","sched"),doc);SCHED=doc;UI.sch=null;if(X.toast)X.toast("✅ حُفظت المواعيد، ويعمل بها برنامج الربط خلال دقيقة");paint(false)}
+ catch(e){if(X.toast)X.toast(e&&e.code==="permission-denied"?"تعذّر الحفظ: الصق القواعد الجديدة في Supabase":"تعذّر حفظ المواعيد، حاول مرة أخرى")}}
+const hh=h=>h===0||h===24?"12 ص":h<12?h+" ص":h===12?"12 م":(h-12)+" م";
 let LNK=0,LCAT=null,LVM=null,LMO=false;// LNK: 0 لم يُحمَّل، 1 جاري، 2 تم
 async function lnkLoad(){if(LNK||!X)return;LNK=1;
  try{const fb=await FB();
@@ -1259,10 +1290,27 @@ function lnFrac(cv,ym){const a=ym+"-01",y=+ym.slice(0,4),m=+ym.slice(5,7),last=y
 function lnFracD(cv,ym){const y=+ym.slice(0,4),m=+ym.slice(5,7),n=new Date(y,m,0).getDate(),yd=addDays(dts(Date.now()).slice(0,10),-1),b=yd.slice(0,7)===ym?+yd.slice(8,10):yd<ym?0:n;if(b<1)return 0;
  let got=0;for(let k=1;k<=b;k++)if((cv||[]).some(r=>Array.isArray(r)&&N(r[0])<=k&&k<=N(r[1])))got++;return got/b}
 // موعد تحديث الكميات: كل ساعة من 9 ص حتى 12 م
-const lnNextQ=()=>{const n=new Date(),h=n.getHours();return h>=9&&h<23?p2(h+1)+":00":"09:00"};
-const lnLateQ=t=>{if(!t)return false;const age=(Date.now()-N(t))/6e4,h=new Date().getHours();return h>=10&&h<=23?age>95:age>12*60};
+const lnNextQ=t=>{const s=schOf(),n=Date.now(),x=new Date(N(t)+s.full*6e4),h=x.getHours();if(!t||x.getTime()<=n)return new Date(n).getHours()>=s.from&&new Date(n).getHours()<s.to?"خلال دقيقة":p2(s.from%24)+":00";return h>=s.from&&h<s.to?p2(h)+":"+p2(x.getMinutes()):p2(s.from%24)+":00"};
+const lnLateQ=t=>{if(!t)return false;const s=schOf(),age=(Date.now()-N(t))/6e4,h=new Date().getHours();return h>=s.from+1&&h<s.to?age>s.full*1.5+35:age>12*60};
 const lnLateN=t=>!!t&&(Date.now()-N(t))/36e5>27;
 function lnPill(t,late,lbl){return t?`<span class="stl-p ${late?"late":"ok"}">${late?"⚠️ متأخر · ":"✓ "}<span>${E(lbl||lnAgo(t))}</span></span>`:`<span class="stl-p no">لم يصل بعد</span>`}
+// ⏱ (v401) كارت المواعيد: من المنصة، ويغيّرها الأدمن ومالك النظام (stk/sched)
+function schCard(q){
+ const s=schOf(),v=Object.assign({},s,UI.sch||{}),ed=!X.ro,ch=!!UI.sch&&["full","live","from","to"].some(k=>v[k]!==s[k]);
+ const fullT=m=>m===30?"كل نصف ساعة":m===60?"كل ساعة":"كل ساعتين",liveT=m=>!m?"متوقف":m===1?"كل دقيقة":m===5?"كل 5 دقائق":"كل 15 دقيقة";
+ const sel=(k,L,lb)=>`<select data-sch="${k}" aria-label="${lb}">${L.map(o=>`<option value="${o[0]}"${v[k]===o[0]?" selected":""}>${o[1]}</option>`).join("")}</select>`;
+ const H=[];for(let i=0;i<=24;i++)H.push([i,hh(i)]);
+ const row=(t,val,sub)=>`<div><span>${t}${sub?`<em>${sub}</em>`:""}</span>${val}</div>`;
+ return `<div class="stk-card stl-sch"><h3>⏱ المواعيد</h3>
+  ${row("الكميات والرصيد كاملة",ed?sel("full",[[30,fullT(30)],[60,fullT(60)],[120,fullT(120)]],"الكميات والرصيد كاملة"):`<small>${fullT(s.full)}</small>`)}
+  ${row("آخر العمليات فقط",ed?sel("live",[[0,liveT(0)],[1,liveT(1)],[5,liveT(5)],[15,liveT(15)]],"آخر العمليات فقط"):`<small>${liveT(s.live)}</small>`,"الأكواد التي بيعت أو حُوّلت أو استُلمت أو سُوّيت")}
+  ${row("ساعات العمل",ed?`<span class="stl-hr">من ${sel("from",H.slice(0,24),"من")} إلى ${sel("to",H.slice(1),"إلى")}</span>`:`<small>من ${hh(s.from)} إلى ${hh(s.to)}</small>`)}
+  ${ch?`<div class="stl-sv"><button class="bt s" type="button" data-sk="schsave">💾 احفظ المواعيد</button><button class="bt s" type="button" data-sk="schundo">تراجع</button></div>`:""}
+  ${row("المبيعات اليومية والمشتريات"+(X.sv?" والمبيعات بالريال":""),"<small>كل ليلة الساعة 2 ص</small>")}
+  ${row("كتالوج الأصناف","<small>كل ليلة إذا تغيّر</small>")}
+  ${QD&&QD.at&&QD.n?row("آخر العمليات وصلت",`<b class="stl-p nx" data-notr>${E(lnAgo(QD.at))} · ${fmt(QD.n)} كود</b>`):""}
+  ${q&&q.auto?row("تحديث الكميات القادم",`<b class="stl-p nx" data-notr dir="ltr">${lnNextQ(q.at)}</b>`):""}
+  ${ed?`<p class="stl-nt">يعمل بها برنامج الربط خلال دقيقة من الحفظ. تحديث آخر العمليات يقرأ من نظام الشركة الأكواد المتحرّكة فقط، واللقطة الكاملة تصحّح أي فرق.</p>`:""}</div>`}
 function vUp(){
  if(!LNK)setTimeout(lnkLoad,0);
  const q=META&&META.q,d=META&&META.d?META.d:{},yall=Object.keys(d).sort(),yms=yall.filter(ym=>N(d[ym].sold)!==0||N(d[ym].dmax)>0&&!d[ym].rv),has=DATA&&DATA.has,FR=fullR(),Q=has?quality(DATA):null;
@@ -1278,10 +1326,10 @@ function vUp(){
  const fr=(a,b)=>a&&b?"من "+E(a)+" إلى "+E(b):"—";
  // الحالة والمواعيد
  const st=!auto?["no","الربط لم يرسل بيانات بعد","تُعرض هنا البيانات فور وصول أول إرسال من برنامج الربط. إلى ذلك الحين يعمل الرفع اليدوي تحت كما كان."]:late?["late","الربط متأخر","لم تصل بعض البيانات في موعدها. تأكد أن جهاز المدير يعمل ومتصل بالشبكة (Radmin)."]:["ok","متصل ويعمل","البيانات تصل تلقائياً من نظام الشركة، ولا حاجة لرفع ملفات."];
- const last=Math.max(q?N(q.at):0,dAt,X.sv?vAt:0);
+ const last=Math.max(q?N(q.at):0,dAt,X.sv?vAt:0,QD&&QD.n?QD.at:0);
  const hero=`<div class="stl-hero"><div class="stk-card stl-st"><div class="stl-r"><span class="stl-dot ${st[0]}"></span><h3>${st[1]}</h3>${last?`<span class="stl-p ${st[0]==="ok"?"ok":"no"}">آخر وصول <span>${E(lnAgo(last))}</span></span>`:""}</div><p>${st[2]}</p>
   <div class="stl-flow"><div><b>🗄 نظام الشركة</b><small data-notr>Retail Pro Prism</small><small>قراءة فقط</small></div><span>←</span><div><b>💻 برنامج الربط</b><small>على جهاز المدير</small></div><span>←</span><div class="me"><b>☁️ المنصة</b><small>تحليل المخزون والفروع</small></div></div></div>
-  <div class="stk-card stl-sch"><h3>⏱ المواعيد</h3><div><span>الكميات والرصيد</span><small>كل ساعة من 9 ص إلى 12 م</small></div><div><span>المبيعات اليومية والمشتريات${X.sv?" والمبيعات بالريال":""}</span><small>كل ليلة الساعة 2 ص</small></div><div><span>كتالوج الأصناف</span><small>كل ليلة إذا تغيّر</small></div>${q&&q.auto?`<div><span>تحديث الكميات القادم</span><b class="stl-p nx" data-notr dir="ltr">${lnNextQ()}</b></div>`:""}</div></div>`;
+  ${schCard(q)}</div>`;
  // البيانات التي تُسحب
  const sQ=card("📦","الرصيد والكميات",q?lnPill(q.at,lq):lnPill(0),q?fmt(q.on):"—","قطعة"+(has?" في "+fmt(DATA.st.length)+" مخزناً":""),
   q?[["الأصناف (كود ولون ومقاس)",fmt(q.skus)],["السطور",fmt(q.rows)],["المباع من أول السنة",fmt(q.sold)],q.rc?["المستلم من أول السنة",fmt(q.rc)]:null,["آخر وصول",E(lnDay(q.at))]]:[],
@@ -1319,6 +1367,7 @@ function vUp(){
  if(X.sv&&vAt)ev.push([vAt,"💰","المبيعات بالريال",vy.filter(y=>Math.abs(N(VM.y[y].at)-vAt)<36e5).join(" · ")+(vAuto?" · من برنامج الربط":" · رفع يدوي")]);
  if(LCAT&&LCAT.at)ev.push([N(LCAT.at),"🏷","كتالوج الأصناف",fmt(N(LCAT.n))+" كود"]);
  if(PUB&&PUB.at)ev.push([N(PUB.at),"📤","النشر للفروع",fmt(N(PUB.n))+" سطراً"]);
+ if(QD&&QD.at&&QD.n)ev.push([QD.at,"⚡","آخر العمليات",fmt(QD.n)+" كود تحرّك منذ آخر لقطة كاملة"]);
  ev.sort((a,b)=>b[0]-a[0]);
  const log=`<div class="stk-card stl-log"><h3>🕘 آخر ما وصل</h3>${ev.length?ev.map(e=>`<div><span data-notr dir="ltr">${E(lnDay(e[0]))}</span><em>${e[1]}</em><p><b>${e[2]}</b><small data-notr>${E(e[3])}</small></p></div>`).join(""):`<p>لم يصل شيء بعد.</p>`}</div>`;
  // الجودة والمطابقة (كما كانت)
@@ -2456,6 +2505,8 @@ function wire(){
   else if(a==="gopur"&&UI.a){const q=UI.a,P=askP();UI.code=q.code;UI.cl=q.cl;UI.sz=q.z;if(P){UI.pf=P.from;UI.pt=P.to}UI.tab="pur";paint(false);window.scrollTo(0,0)}
   else if(a==="recon")doRecon();
   else if(a==="pub")publish(false);
+  else if(a==="schsave")schSave();
+  else if(a==="schundo"){UI.sch=null;paint(false)}
   else if(a==="lman"){UI.man=!LMO;paint(false)}
   else if(a==="tabs")tabAll();
   else if(a==="recx"||a==="qx"){const X1=xOther(a==="recx"?"rec":t.dataset.k);if(X1){const keep=LASTX;LASTX=X1;csv();LASTX=keep}}
@@ -2470,6 +2521,7 @@ function wire(){
   else if(a==="ova"){const ty=g("stk-ot").value,k=String(ty==="c"?g("stk-oc").value:g("stk-ov").value).trim(),mn=N(g("stk-om").value);if(!k||mn<1){if(X.toast)X.toast(ty==="c"?"اكتب الكود":"اختر المورد");return}
    CFG.ov=(CFG.ov||[]).filter(o=>!(o.t===ty&&o.k===k)).concat([{t:ty,k:k.slice(0,60),min:Math.min(9999,mn)}]);paint()}});
  const set=t=>{const af=t.dataset.af;
+  if(t.dataset.sch!==undefined){const k=t.dataset.sch;if(["full","live","from","to"].indexOf(k)<0)return false;UI.sch=Object.assign(schOf(),UI.sch||{});UI.sch[k]=Math.round(N(t.value));return true}// ⏱ (v401) المواعيد قبل الحفظ
   // (v187) توزيع حاوية: خانة في الجدول (تعديل يد)، سطر صنف، قاعدة، مستوى فرع
   if(t.dataset.dsb!==undefined){UI.dsel=UI.dsel||{};UI.dsel[String(t.dataset.dsb).slice(0,3)]=!!t.checked;return true}
   if(t.dataset.nq!==undefined&&UI.nrx){UI.nrx.q=UI.nrx.q||{};UI.nrx.q[t.dataset.nq]=t.value===""?0:Math.max(0,Math.min(99999,Math.round(N(t.value))));return true}
@@ -2533,8 +2585,9 @@ export function stockMount(host){
  if(!X||!host)return;if(!ROOT){ROOT=document.createElement("div");ROOT.id="stk";wire();paint()}
  if(ROOT.parentNode!==host)host.appendChild(ROOT);
  if(!LOADED&&!LOADING)load();
+ liveStart();// ⚡ (v401) آخر العمليات كل دقيقة
 }
-export function stopStock(){orbKill();un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;LNK=0;LCAT=null;LVM=null;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
+export function stopStock(){orbKill();if(LIVET){clearInterval(LIVET);LIVET=0}SCHED=null;QD=null;LIVEDIRTY=false;un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;LNK=0;LCAT=null;LVM=null;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
 // 🧭 (v226، طلب محمد: «خلي الأقسام تحت المديول في القائمة الجانبية») الأقسام المتاحة الآن، والمفتوح، والانتقال من القائمة
 export const stockTabs=()=>{if(!X)return [];const has=!!(DATA&&DATA.has);return SECS.filter(x=>secTabs(x,has).length).map(x=>[x[0],x[1],x[2]])};
 export const stockTab=()=>secOf(DATA&&DATA.has?UI.tab:"up")[0];

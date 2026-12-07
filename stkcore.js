@@ -153,6 +153,17 @@ export function loadQ(D,P){// P = {st,vn,k,r}
  D.rc=new Map();const RC=P.rc||[];for(let i=0;i+2<RC.length;i+=3){const key=km[RC[i]]*1000+sm[RC[i+1]];D.rc.set(key,(D.rc.get(key)||0)+RC[i+2])}D.hasRc=D.rc.size>0;
  D.vx=new Map();const V=P.vs||[];for(let i=0;i+4<V.length;i+=5){const key=km[V[i]]*1000+sm[V[i+1]];let a=D.vx.get(key);if(!a){a=[];D.vx.set(key,a)}a.push(V[i+2]>=0&&vm[V[i+2]]!==undefined?vm[V[i+2]]:-1,V[i+3],V[i+4])}
 }
+// ⚡ (v401) «آخر العمليات بس»: P بنفس شكل packQ لأكواد كاملة اتحرّكت بعد آخر لقطة، codes = الأكواد نفسها.
+// سطور هذه الأكواد القديمة كلها (كل الألوان والمقاسات والفروع والمستلم والمورد الثاني) تُشال، ثم تُحمَّل سطورها الجديدة. التطبيق مرتين = نفس النتيجة.
+export function mergeQ(D,P,codes){
+ for(const c of codes||[]){const a=D.code.get(c);if(!a)continue;for(const ki of a){delete D.q[ki];for(let t=0;t<D.st.length;t++){const key=ki*1000+t;D.rc.delete(key);D.vx.delete(key)}}}
+ if(P.nm&&typeof P.nm==="object")for(const c in P.nm)D.nm[c]=P.nm[c];
+ const sm=P.st.map(s=>dIx(D,D.st,D.sti,s)),vm=P.vn.map(v=>dIx(D,D.vn,D.vni,v)),km=P.k.map(x=>dKey(D,x[0],x[1],x[2],x[3]>=0?vm[x[3]]:-1));
+ for(const row of P.r){const a=[],ki=km[row[0]],kv=D.k[ki][3];for(let j=1;j<row.length;j+=4)a.push(sm[row[j]],row[j+1],row[j+2],P.rv?(row[j+3]>=0&&vm[row[j+3]]!==undefined?vm[row[j+3]]:-1):kv);D.q[ki]=a}
+ const RC=P.rc||[];for(let i=0;i+2<RC.length;i+=3){const key=km[RC[i]]*1000+sm[RC[i+1]];D.rc.set(key,(D.rc.get(key)||0)+RC[i+2])}D.hasRc=D.rc.size>0;
+ const V=P.vs||[];for(let i=0;i+4<V.length;i+=5){const key=km[V[i]]*1000+sm[V[i+1]];let a=D.vx.get(key);if(!a){a=[];D.vx.set(key,a)}a.push(V[i+2]>=0&&vm[V[i+2]]!==undefined?vm[V[i+2]]:-1,V[i+3],V[i+4])}
+ D.has=true;
+}
 export function loadMonth(D,ym,P,keep){// يضيف صفوف الشهر (keep = الصفوف القديمة الباقية بعد حذف أيام الفترة)
  const sm=P.st.map(s=>dIx(D,D.st,D.sti,s)),km=P.k.map(x=>dKey(D,x[0],x[1],x[2],null)),r=keep?keep.slice():[];
  for(let i=0;i<P.r.length;i+=5)r.push(km[P.r[i]],sm[P.r[i+1]],P.r[i+2],P.r[i+3],P.r[i+4]);D.d[ym]=r;
