@@ -7,6 +7,11 @@ export const LHINT={mr:5,de:5,nb:3,hj:15};
 // المستند المطلوب عادةً مع كل نوع
 export const LDOC={sk:"التقرير الطبي",mr:"عقد الزواج",de:"شهادة الوفاة",nb:"شهادة الميلاد",hj:"تصريح الحج",ex:"جدول الاختبارات"};
 export const STG=["sup","hr","vf","visa","fin"];
+// 🚪 (v398) أنواع الطلبات، والاستقالة: فترة الإشعار المعتادة 30 يوماً من يوم التقديم حتى آخر يوم عمل
+export const KN={lv:"إجازة",adv:"سلفة",rs:"استقالة"};
+export const NOTICE=30;
+const ymdOf=t=>{const d=new Date(N(t));return d.getFullYear()+"-"+Z(d.getMonth()+1)+"-"+Z(d.getDate())};
+export const notice=(d,asOf)=>d&&isDate(d.to)?diffD(asOf||(d.ts?ymdOf(d.ts):today()),d.to):0;
 export const SN={sup:"مشرف الفروع",hr:"الموارد البشرية",vf:"رسوم التأشيرة",visa:"التأشيرات",fin:"المالية",ok:"تم"};
 export const SK={sup:"hs",hr:"hr",vf:"hf",visa:"hv",fin:"hf"};
 export const STL={sup:"عند مشرف الفروع",hr:"عند الموارد البشرية",vf:"عند المالية لسداد رسوم التأشيرة",visa:"عند مسؤول التأشيرات",fin:"عند المالية",ok:"مكتمل",fix:"مُعاد للفرع للاستكمال",no:"مرفوض",x:"ملغي",back:"عاد إلى العمل",end:"سُدِّدت بالكامل"};
@@ -26,7 +31,7 @@ export const noFin=d=>!!d&&d.k==="lv"&&NOFIN.indexOf(d.t)>=0;
 export function nextOf(d,nv,nf){
  const v=nv===undefined?d.nv:nv,f=noFin(d)?false:nf===undefined?d.nf:nf;
  if(d.st==="sup")return "hr";
- if(d.st==="hr")return d.k==="adv"?"fin":v?"vf":f?"fin":"ok";
+ if(d.st==="hr")return d.k==="adv"||d.k==="rs"?"fin":v?"vf":f?"fin":"ok";
  if(d.st==="vf")return "visa";
  if(d.st==="visa")return f?"fin":"ok";
  if(d.st==="fin")return "ok";
@@ -90,6 +95,13 @@ export function checks(d,f,L,advs){
    o.push({k:"pass",t:"الجواز والإقامة ساريان حتى العودة",s:!ps&&!iq?"n":bad?"r":near?"a":"g",d:!ps&&!iq?"لا تواريخ في ملفه":[ps?"الجواز حتى "+dmy(ps):"",iq?"الإقامة حتى "+dmy(iq):""].filter(Boolean).join(" · ")})}
   const ov=overlaps(d,L);o.push({k:"cov",t:"لا تعارض مع زملائه في الفرع",s:ov.length?"a":"g",d:ov.length?ov.map(x=>x.en+" "+dmy(x.from)+" ← "+dmy(x.to)).slice(0,3).join("، "):"لا إجازات متقاطعة"});
   const od=(advs||[]).filter(x=>sameEmp(x,d)&&x.st==="ok");o.push({k:"adv",t:"السلف القائمة مراجَعة",s:od.length?"a":"g",d:od.length?"عليه سلفة قائمة، تُراعى في التصفية":"لا سلف قائمة"});
+ }else if(d.k==="rs"){// 🚪 (v398)
+  const od=(advs||[]).filter(x=>sameEmp(x,d)&&x.st==="ok"),nd=notice(d),y=f&&isDate(f.hd)?svcYears(f.hd,d.to):-1;
+  o.push({k:"id",t:"مربوط بملف الموظف",s:d.emp?"g":"r",d:d.emp?"يُقفل ملفه تلقائياً بعد آخر يوم عمل":"اربطه بملفه أولاً، فلا يُعتمد بدونه"});
+  o.push({k:"ntc",t:"فترة الإشعار "+NOTICE+" يوماً",s:nd>=NOTICE?"g":"a",d:nd>=NOTICE?nd+" يوماً من التقديم حتى آخر يوم":"فقط "+Math.max(0,nd)+" يوماً من التقديم حتى آخر يوم"});
+  o.push({k:"doc",t:"خطاب الاستقالة مرفق",s:"n",d:"راجع المرفقات"});
+  o.push({k:"adv",t:"السلف القائمة مراجَعة",s:od.length?"a":"g",d:od.length?"عليه سلفة قائمة، تُخصم في المخالصة":"لا سلف قائمة"});
+  o.push({k:"svc",t:"سنوات الخدمة لمكافأة نهاية الخدمة",s:y<0?"n":"g",d:y<0?"لا تاريخ تعيين في ملفه":"سنوات الخدمة حتى آخر يوم "+y});
  }else{
   const p=plan(d),od=(advs||[]).filter(x=>x.id!==d.id&&sameEmp(x,d)&&["hr","fin","ok"].indexOf(x.st)>=0),y=f&&isDate(f.hd)?svcYears(f.hd,today()):-1;
   o.push({k:"id",t:"بيانات الموظف مطابقة لملفه",s:d.emp?"g":"a",d:d.emp?"مربوط بملفه":"غير مربوط بملف بعد"});
