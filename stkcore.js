@@ -1185,9 +1185,16 @@ export const impList=C=>{for(const o of (C&&C.ov)||[])if(o&&o.t==="imp")return i
 export const impSet=C=>new Set(impList(C));
 // نسبة التوفر: من كل (صنف × فرع) باعه الفرع من أول السنة، كم منها رصيده (مع ما في الطريق) أكبر من صفر
 export function availability(D,C,o){
- o=o||{};const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),by=new Map();let sell=0,out=0;
- for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh||ex.has(ti)||!(a[j+2]>0)||!okB(ti))continue;let b=by.get(ti);if(!b){b={sell:0,out:0};by.set(ti,b)}b.sell++;sell++;if(a[j+1]+way(ki,ti)<=0){b.out++;out++}}}
+ o=o||{};const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),by=new Map(),only=o.only||null;let sell=0,out=0;
+ for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a||(only&&!only.has(D.k[ki][0])))continue;for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh||ex.has(ti)||!(a[j+2]>0)||!okB(ti))continue;let b=by.get(ti);if(!b){b={sell:0,out:0};by.set(ti,b)}b.sell++;sell++;if(a[j+1]+way(ki,ti)<=0){b.out++;out++}}}
  return {sell,out,pct:sell?1-out/sell:1,by};
+}
+// (v400) حصر خطة اليوم في أكواد يختارها المستخدم: نفس سطور dayPlan لهذه الأكواد فقط، ومجاميع كل فرع تُعاد بنفس تعريفها
+export function planOnly(D,PL,only){
+ const days=PL.days>0?PL.days:1,ok=l=>only.has(D.k[l.ki][0]),need=[],tr=[];
+ for(const b of PL.need){const lines=b.lines.filter(ok);if(!lines.length)continue;let pcs=0,zero=0,lost=0;for(const l of lines){pcs+=l.give;if(l.on+(l.way||0)<=0){zero++;lost+=Math.max(0,l.sold)/days}}need.push({ti:b.ti,lines,n:lines.length,pcs,zero,lost,srcs:0,sure:0})}
+ for(const b of PL.tr){const lines=b.lines.filter(ok);if(!lines.length)continue;let pcs=0,zero=0,lost=0,sure=0;const srcs=new Set(),seen=new Set();for(const l of lines){pcs+=l.n;srcs.add(l.src);if(l.sure)sure+=l.n;if(!seen.has(l.ki)){seen.add(l.ki);if(l.ton+(l.tway||0)<=0){zero++;lost+=Math.max(0,l.tsold)/days}}}tr.push({ti:b.ti,lines,n:lines.length,pcs,zero,lost,srcs:srcs.size,sure})}
+ return {need,tr,days:PL.days,codes:(PL.codes||[]).filter(c=>only.has(c.code))};
 }
 /* يصنّف ناتج dayPlan إلى المشكلات الأربع:
    a = المستودع عنده والفرع ناقص (يُرسل من المستودع)   b = المستودع خالٍ والصنف عند فرع (تحويل بين الفروع)
@@ -1209,7 +1216,7 @@ export function todayPlan(D,C,PL,o){
  for(const b of PL.tr)for(const l of b.lines)add(l.part?"c":"b",l.dst,l.ki,l.ton,l.tway||0,l.tsold,l.n,l.src,{fon:l.fon,fsold:l.fsold,sure:!!l.sure,rich:!!l.rich});
  const DM=new Map();for(const c of PL.codes||[])if(c.unmet>0)DM.set(c.code,{code:c.code,vi:c.vi,sold:c.sold,on:c.on,unmet:c.unmet,pcs:c.unmetPcs,lost:N(c.us)/days,imp:IM.has(c.code)});
  // صنف رصيده صفر في المستودع وفي كل الفروع، وفرع كان يبيعه: لا تراه transfers (لا شيء يُحوَّل)، وحله الشراء
- for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a)continue;let w=way(ki,wh),any=false;for(let j=0;j<a.length;j+=4){if(a[j]===wh)w+=a[j+1];else if(a[j+1]>0&&!ex.has(a[j]))any=true}if(w>0||any)continue;
+ for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a||(o.only&&!o.only.has(D.k[ki][0])))continue;let w=way(ki,wh),any=false;for(let j=0;j<a.length;j+=4){if(a[j]===wh)w+=a[j+1];else if(a[j+1]>0&&!ex.has(a[j]))any=true}if(w>0||any)continue;
   for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh||ex.has(ti)||!okB(ti)||a[j+1]+way(ki,ti)>0)continue;const sold=soldOf(P,ki,ti,a[j+2]);if(!(sold>0||(P&&a[j+2]>0)))continue;const code=D.k[ki][0];
    let e=DM.get(code);if(!e){e={code,vi:D.k[ki][3],sold:0,on:0,unmet:0,pcs:0,lost:0,imp:IM.has(code)};DM.set(code,e)}e.unmet++;e.sold+=Math.max(0,sold);e.pcs+=minOf(C,D,ki);e.lost+=Math.max(0,sold)/days}}
  const d=[...DM.values()].sort((p,r)=>(r.imp?1:0)-(p.imp?1:0)||r.lost-p.lost||r.sold-p.sold||(p.code<r.code?-1:1));
