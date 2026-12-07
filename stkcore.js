@@ -242,6 +242,21 @@ export function transitMap(D,reqs,since,whName){
  return {m,n,pcs};
 }
 // نواقص الفروع: رصيد الفرع أقل من الحد والمستودع عنده. المقترح = ما يكمل الحد، ويُوزَّع رصيد المستودع على الأعلى مبيعاً أولاً
+/* (v394) رصيد فرع واحد: كل (كود، لون، مقاس) له سجل في الفرع أو باعه، ومع بحث بالكود كل مقاسات الكود حتى ما لم يدخل الفرع قط.
+   لا حد نواقص ولا شرط أن يكون في المستودع. zero=false يخفي ما رصيده (مع ما في الطريق) صفر. */
+export function branchStock(D,C,o){
+ o=o||{};const out=[],ti=o.store?D.sti.get(o.store):undefined;if(ti===undefined)return out;
+ const wh=D.sti.get(C.wh),ex=exSet(C,D),P=o.period?soldMap(D,o.period.from,o.period.to):null,fv=o.vendor?D.vn.indexOf(o.vendor):-2,q=String(o.q||"").trim().toLowerCase();
+ for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a)continue;const x=D.k[ki];if(q&&x[0].toLowerCase().indexOf(q)<0)continue;
+  let on=0,ytd=0,vi=-1,has=false,w=wh===undefined?0:way(ki,wh),oth=0,va=-1;
+  for(let j=0;j<a.length;j+=4){const t=a[j];if(va<0&&a[j+3]>=0)va=a[j+3];if(t===ti){on=a[j+1];ytd=a[j+2];vi=a[j+3];has=true}else if(t===wh)w+=a[j+1];else if(!ex.has(t)&&a[j+1]>0)oth+=a[j+1]}
+  const wy=way(ki,ti),sold=soldOf(P,ki,ti,ytd);
+  if(!q&&!has&&sold<=0&&wy<=0)continue;
+  if(!o.zero&&on+wy<=0)continue;
+  if(fv!==-2&&!(has?vHit(D,ki,ti,vi,fv):va===fv))continue;
+  out.push({ki,ti,vi:has?vi:va,on,way:wy,sold,ytd,wh:Math.max(0,w),oth,has})}
+ return out;
+}
 export function shortages(D,C,o){
  o=o||{};const wh=D.sti.get(C.wh),ex=exSet(C,D),out=[],P=o.period?soldMap(D,o.period.from,o.period.to):null,fs=o.store?D.sti.get(o.store):undefined,fv=o.vendor?D.vn.indexOf(o.vendor):-2,q=String(o.q||"").trim().toLowerCase();
  const om=o.min!=null&&o.min!=="",dys=daysOf(o),cov=covOf(C);
