@@ -365,26 +365,29 @@ html.tz-en .tzn-i::before{right:auto;left:-12px;border-radius:0 4px 4px 0}
 @keyframes tzn-gin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes tzn-gfd{from{opacity:0}}
 /* أقسام «الإعدادات» تنفتح تحته */
-.tzn-sub{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--duration-fast) var(--ease-smooth-out),visibility 0s var(--duration-fast)}
-.tzn-sub>div{position:relative;min-height:0;overflow:hidden;padding-inline-start:30px}
+.tzn-sub{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--tzn-dur) var(--ease-smooth-out),visibility 0s var(--tzn-dur)}
+.tzn-sub>div{position:relative;min-height:0;overflow:hidden;padding-inline-start:30px;opacity:0;transform:translateY(-6px);transition:opacity var(--duration-quick) var(--ease-out),transform var(--tzn-dur) var(--ease-smooth-out)}
+.tzn-sub.op>div{opacity:1;transform:none;transition:opacity var(--duration-fast) var(--ease-out) 60ms,transform var(--tzn-dur) var(--ease-smooth-out)}/* ⚡ (v403) الأقسام تنزلق وتظهر بنعومة بدل الظهور المفاجئ */
 .tzn-sub>div::before{content:"";position:absolute;top:6px;bottom:8px;inset-inline-start:23px;width:1px;background:rgba(255,255,255,.14)}
-.tzn-sub.op{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows var(--duration-fast) var(--ease-smooth-out),visibility 0s}/* (v402) كل مديول له أقسام: تنفتح بـ op */
+.tzn-sub.op{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows var(--tzn-dur) var(--ease-smooth-out),visibility 0s}/* (v402) كل مديول له أقسام: تنفتح بـ op */
 .tzn-sub button{position:relative;display:block;width:100%;min-height:34px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--tzn-mut);font:inherit;font-size:14px;font-weight:500;text-align:start;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
  transition:background-color var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out)}
 .tzn-sub button:hover{background:var(--tzn-hov);color:#fff}
-.tzn-sub button.on{color:#fff;font-weight:700}
+.tzn-sub button.on{color:#fff;font-weight:700;background:rgba(255,255,255,.07)}
 .tzn-sub button.on::before{content:"";position:absolute;top:50%;inset-inline-start:-10px;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#cfb1c8;box-shadow:0 0 0 3px var(--tzn-bg2)}
 @media (pointer:coarse){.tzn-sub button{min-height:44px}}
 /* 🗂 (v402) اسم المجموعة زر يطويها ويفتحها (وعدّادها يظهر وهي مطوية)، والسهم بجانب المديول يفتح أقسامه ويطويها */
 button.tzn-gl{width:100%;margin:0;border:0;border-radius:8px;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--tzn-mut);text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.tzn-gl:hover{color:#fff}
+button.tzn-gl:hover{color:#fff;background:rgba(255,255,255,.04)}
+button.tzn-gl:active .tzn-gc{transform:scale(.85)}.tzn-g.gx button.tzn-gl:active .tzn-gc{transform:rotate(180deg) scale(.85)}
 button.tzn-gl:focus-visible{outline:2px solid #cfb1c8;outline-offset:-2px}
 .tzn-gn{flex:none;order:3;min-width:18px;height:17px;padding:0 5px;border-radius:999px;background:#c4362b;color:#fff;font-size:11px;font-weight:800;line-height:17px;text-align:center;font-variant-numeric:tabular-nums}
 .tzn-gn:empty{display:none}
 .tzn-gc{flex:none;order:4;display:grid;place-items:center;width:16px;height:16px;opacity:.75;transition:transform var(--duration-fast) var(--ease-smooth-out)}
 .tzn-g.gx .tzn-gc{transform:rotate(180deg)}
 .tzn-gb{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--tzn-dur) var(--ease-smooth-out),visibility 0s}
-.tzn-gb>div{min-height:0;overflow:hidden;margin-inline:-12px;padding-inline:12px}
+.tzn-gb>div{min-height:0;overflow:hidden;margin-inline:-12px;padding-inline:12px;transition:opacity var(--duration-fast) var(--ease-out) 40ms}
+.tzn-g.gx .tzn-gb>div{opacity:0;transition:opacity var(--duration-quick) var(--ease-out)}
 .tzn-g.gx .tzn-gb{grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--tzn-dur) var(--ease-smooth-out),visibility 0s var(--tzn-dur)}
 .tzn-ex{flex:none;display:grid;place-items:center;width:26px;height:26px;margin-inline-end:-6px;border-radius:8px;color:var(--tzn-mut);transform:rotate(180deg);transition:transform var(--duration-fast) var(--ease-smooth-out),background-color var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out)}
 .tzn-i[aria-expanded="true"] .tzn-ex{transform:none}
@@ -392,8 +395,8 @@ button.tzn-gl:focus-visible{outline:2px solid #cfb1c8;outline-offset:-2px}
 .tzn-i.on .tzn-ex{color:#f2e5ee}
 @media (pointer:coarse){.tzn-ex{width:34px;height:34px}}
 @media (min-width:1025px){html.tzn-col .tzn-gn,html.tzn-col .tzn-gc,html.tzn-col .tzn-ex{display:none}html.tzn-col button.tzn-gl{cursor:default}html.tzn-col .tzn-g.gx .tzn-gb{grid-template-rows:1fr;visibility:visible}}
-html.lite .tzn-gb,html.lite .tzn-gc,html.lite .tzn-ex{transition:none!important}
-@media (prefers-reduced-motion:reduce){.tzn-gb,.tzn-gc,.tzn-ex{transition:none!important}}
+html.lite .tzn-gb,html.lite .tzn-gb>div,html.lite .tzn-sub>div,html.lite .tzn-gc,html.lite .tzn-ex{transition:none!important}
+@media (prefers-reduced-motion:reduce){.tzn-gb,.tzn-gb>div,.tzn-sub>div,.tzn-gc,.tzn-ex{transition:none!important}}
 /* --- أسفل القائمة: المظهر، اللغة، النسخة الاحتياطية، الخروج، الطيّ --- */
 .tzn-ft{flex:none;position:relative;display:flex;flex-direction:column;gap:7px;padding:10px 12px 12px;border-top:1px solid var(--tzn-line)}
 .tzn .tzth{--th-bg:rgba(0,0,0,.26);--th-ink:#a498a7;--th-on:rgba(255,255,255,.13);--th-on-ink:#fff;--th-h:32px}

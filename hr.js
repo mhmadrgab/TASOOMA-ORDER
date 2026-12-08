@@ -146,7 +146,7 @@ const onVis=()=>{if(X&&!OLD&&!document.hidden)pull()};
 const noFn=e=>/PGRST202|Could not find the function/i.test(String(e&&e.code||"")+" "+String(e&&e.message||""));
 function start(){
  if(ON||!X)return;ON=true;
- pull();PI=setInterval(()=>{if(X&&!OLD&&!document.hidden)pull()},30000);document.addEventListener("visibilitychange",onVis);
+ pull();let PN=0;PI=setInterval(()=>{if(!X||OLD||document.hidden)return;PN++;if(X.active&&!X.active()&&PN%3)return;pull()},30000);/* ⚡ (v403) القسم مقفول: كل 90 ثانية بدل 30 (للعدّاد فقط) */document.addEventListener("visibilitychange",onVis);
  if(!isBr()&&!hrRole())return;// حساب بلا دور في القسم: طلباته فقط
  if(!isBr()&&(own()||P("hr")))needPb();// ⏳ (v364) عدّاد فترات التجربة يحتاج ملفات الموظفين من البداية (hrfile فقط، الأرشيف يبقى عند فتح التبويب)
  if(!isBr()&&own()){STON=true;UN.push(onSnapshot(collection(X.db,"staff"),s=>{ST=s.docs.map(d=>Object.assign({id:d.id},d.data()));if(UI.tab==="flow"||UI.tab==="q")paint()},()=>{}))}

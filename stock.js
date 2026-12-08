@@ -1541,7 +1541,7 @@ const chip=x=>`<button type="button" data-sk="ex" data-x="${E(x)}" data-notr>${E
 const WOLFP=`<path d="M139.5 87L142.5 88L175.5 130L129 212.5ZM370.5 87L373.5 87L374.5 94L384.5 211L383 213.5L336.5 130ZM197.5 135L314.5 135L314.5 138L249.5 219L250.5 273L259 275.5L262.5 270L262.5 221L269 214.5L305.5 306L290 344.5L267.5 334L281.5 318L282.5 307L268 292.5L262 289.5L247 290.5L230.5 305L230.5 318L244.5 334L225 343.5L222 343.5L219.5 340L206.5 305L242.5 217L247.5 199ZM327.5 141L330.5 143L352 184.5L320 171.5L297.5 179ZM183.5 142L188.5 145L215 179.5L192 171.5L160.5 184ZM192.5 185L233.5 201L232.5 209L211 261.5L201 257.5L175.5 240L154.5 202ZM315.5 186L327 187.5L357 200.5L357.5 203L335.5 242L303 262.5L299.5 259L278.5 202ZM192.5 203L199 202.5L205.5 213L212.5 230L209 237.5L202 236.5L173.5 217L173.5 212L177 208.5ZM312.5 203L326 204.5L335 208.5L339.5 215L334 221.5L320 230.5L308 237.5L304 237.5L300.5 235L299.5 230ZM144.5 213L150.5 219L164.5 244L164.5 248L128.5 308L126 308.5L125.5 247ZM365.5 213L368.5 213L386.5 246L386 308.5L347.5 248ZM174.5 256L205.5 275L194.5 302L194.5 311L214.5 358L249.5 387L249 425.5L165 374.5L127.5 333ZM334.5 257L340.5 259L384.5 334L345 376.5L263 425.5L262.5 387L299.5 356L318.5 309L307.5 274ZM254.5 343L281.5 355L257 375.5L231.5 356L232 353.5Z"/>`;
 /* (v282) 🐺 هوية «ذيب»: مساعد مخزون تاسومة (الذيب من شعار المنصة). واجهة فقط: الفهم بالقواعد والحساب جمع مباشر كما كان */
 const aiWolf=`<svg viewBox="80 60 352 390" aria-hidden="true">${WOLFP}</svg>`;
-const aiAv=(c,x,p)=>`<span class="stk-ai-av kf${c?" "+c:""}${kidAOk(p||"idle")?" anim":""}" data-kp="${p||"idle"}" data-noico><span class="fc"><img src="${kidSrc(p||"idle")}" alt="" draggable="false"><i class="an"${kidAH(p||"idle")}></i></span>${x||""}</span>`;// (v307) وش ذيب الجديد في دايرة؛ p = الوضعية
+const aiAv=(c,x,p)=>(kidLoad(p||"idle"),"")+`<span class="stk-ai-av kf${c?" "+c:""}${kidAOk(p||"idle")?" anim":""}" data-kp="${p||"idle"}" data-noico><span class="fc"><img src="${kidSrc(p||"idle")}" alt="" draggable="false"><i class="an"${kidAH(p||"idle")}></i></span>${x||""}</span>`;// (v307) وش ذيب الجديد في دايرة؛ p = الوضعية
 const aiCalm=()=>{try{return document.documentElement.classList.contains("lite")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)}catch(e){return true}};
 /* (v288) 🐺 ذيب المساعد المتجوّل: كرة زجاجية صغيرة بشعار الذيب تنتقل بهدوء في أقسام تحليل المخزون وتعرض لافتات قصيرة. خارج ROOT فلا يُعاد رسمها */
 const aiOrbH=c=>`<span class="stk-ob${c?" "+c:""}" data-noico><i class="glw"></i><i class="rim"></i><span class="cr">${aiWolf}</span><i class="gl"></i></span>`;
@@ -1555,17 +1555,20 @@ const KIDA={search:{f:"04-search-anim",n:59,c:10,r:6,fps:12},idle:{f:"02-idle-an
 const kidMs=p=>kidAOk(p)?Math.min(5000,Math.round(KIDA[p].n/KIDA[p].fps*1000)):2200;
 const KIDSN={shoe:"show",perfume:"spray",yay:"yay",found:"ok",confused:"hmm",point:"pop",wave:"hi",sleep:"zzz",think:"pop"};
 function kidSnd(p){if(KIDSN[p])aiSnd(KIDSN[p])}
-let KIDPRE=false;function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}
- if(!aiCalm())for(const k in KIDA){const i=new Image();i.onload=()=>{KIDAL[k]=1;document.querySelectorAll('.stk-kid[data-kp="'+k+'"],.stk-ai-av[data-kp="'+k+'"]').forEach(kidAnim)};i.src="theeb/theeb-"+KIDA[k].f+".webp"}}
+// ⚡ (v403) كانت الحركات الـ11 تتحمّل كلها مع أول ظهور (6.6 ميجا، وكل شريط 1770×1800 ≈ 13 ميجا في الذاكرة بعد فكّه): الآن كل شريط يتحمّل أول ما تلزم وضعيته فقط، ويظهر ثابتاً لحين وصوله
+let KIDPRE=false;const KIDLD={};function kidPre(){if(KIDPRE)return;KIDPRE=true;for(const k in KIDP){const i=new Image();i.decoding="async";i.src=kidSrc(k)}}
+function kidLoad(k){if(!KIDA[k]||KIDAL[k]||KIDLD[k]||aiCalm())return;KIDLD[k]=1;const i=new Image();i.decoding="async";i.onload=()=>{KIDAL[k]=1;document.querySelectorAll('.stk-kid[data-kp="'+k+'"],.stk-ai-av[data-kp="'+k+'"]').forEach(kidAnim)};i.onerror=()=>{KIDLD[k]=0};i.src="theeb/theeb-"+KIDA[k].f+".webp"}
 const kidAOk=p=>!!(KIDA[p]&&KIDAL[p]&&!aiCalm());
 const kidAH=p=>kidAOk(p)?` style="background-image:url(theeb/theeb-${KIDA[p].f}.webp);background-size:${KIDA[p].c*100}% ${KIDA[p].r*100}%"`:"";
 // يشغّل/يوقّف الشريط على عنصر حسب وضعيته الحالية
-function kidAnim(el){if(!el)return;const p=el.dataset.kp,a=el.querySelector(".an");if(!a)return;
+function kidAnim(el){if(!el)return;const p=el.dataset.kp,a=el.querySelector(".an");if(!a)return;kidLoad(p);
  if(kidAOk(p)){const A=KIDA[p];a.style.backgroundImage="url(theeb/theeb-"+A.f+".webp)";a.style.backgroundSize=(A.c*100)+"% "+(A.r*100)+"%";a.dataset.t0=String(performance.now());el.classList.add("anim");kidTick()}
  else{el.classList.remove("anim");a.style.backgroundImage=""}}
 let KIDTI=0;function kidTick(){if(KIDTI)return;KIDTI=setInterval(()=>{const L=document.querySelectorAll(".stk-kid.anim,.stk-ai-av.anim");if(!L.length){clearInterval(KIDTI);KIDTI=0;return}if(document.hidden)return;const now=performance.now();
- L.forEach(el=>{const A=KIDA[el.dataset.kp],a=el.querySelector(".an");if(!A||!a)return;const t0=+(a.dataset.t0||0),f=Math.floor((now-t0)*A.fps/1000)%A.n;a.style.backgroundPosition=((f%A.c)*100/(A.c-1))+"% "+(Math.floor(f/A.c)*100/(A.r-1))+"%"})},1000/12)}
-const aiKid=(p,c)=>`<span class="stk-kid${c?" "+c:""}${kidAOk(p)?" anim":""}" data-kp="${p}" data-noico><i class="sh"></i><span class="fx"><img src="${kidSrc(p)}" alt="" draggable="false"><i class="an"${kidAH(p)}></i></span></span>`;
+ L.forEach(el=>{const A=KIDA[el.dataset.kp],a=el.querySelector(".an");if(!A||!a)return;const t0=+(a.dataset.t0||0);
+  if(el.dataset.kp==="sleep"&&now-t0>2*A.n/A.fps*1000){el.classList.remove("anim");a.style.backgroundImage="";return}/* ⚡ (v403) ذيب نايم: دورتان ثم ثابت */
+  if(!el.getClientRects().length)return;const f=Math.floor((now-t0)*A.fps/1000)%A.n;a.style.backgroundPosition=((f%A.c)*100/(A.c-1))+"% "+(Math.floor(f/A.c)*100/(A.r-1))+"%"})},1000/12)}
+const aiKid=(p,c)=>(kidLoad(p),"")+`<span class="stk-kid${c?" "+c:""}${kidAOk(p)?" anim":""}" data-kp="${p}" data-noico><i class="sh"></i><span class="fx"><img src="${kidSrc(p)}" alt="" draggable="false"><i class="an"${kidAH(p)}></i></span></span>`;
 function kidPose(el,p){if(!el||el.dataset.kp===p)return;el.dataset.kp=p;const im=el.querySelector("img");if(!im)return;im.classList.remove("in");void im.offsetWidth;im.src=kidSrc(p);im.classList.add("in");kidAnim(el)}
 let KIDT=0;const kidHero=()=>ROOT&&ROOT.querySelector(".stk-ai-hero .stk-kid.big");
 // وضعية مؤقتة ثم يرجع لوضعه (البحث لو الخانة فيها كلام، وإلا الوقوف)
@@ -1580,7 +1583,8 @@ function kidIdle(){if(!X||document.hidden||UI.think||Date.now()-KIDLP<KIDIDLE)re
  const h=kidHero();if(h&&h.dataset.kp!=="sleep"){clearTimeout(KIDT);kidPose(h,"sleep");z=true}
  if(ORB&&orbVis()&&!orbZ()&&!ORB.classList.contains("mv")){clearTimeout(ORBN);clearTimeout(ORBB);ORB.classList.remove("say");ORB.style.opacity="";kidPose(orbKid(),"sleep");z=true}
  if(z&&!KIDZ){KIDZ=true;aiSnd("zzz")}}
-let KIDW=false;function kidWatch(){if(KIDW)return;KIDW=true;KIDLP=Date.now();["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,kidTouch,{capture:true,passive:true}));setInterval(kidIdle,1000)}
+let KIDW=false,KIDWI=0;function kidWatch(){if(KIDW)return;KIDW=true;KIDLP=Date.now();["pointerdown","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,kidTouch,{capture:true,passive:true}));KIDWI=setInterval(kidIdle,1000)}
+function kidUnwatch(){if(!KIDW)return;KIDW=false;clearInterval(KIDWI);KIDWI=0;clearInterval(KIDTI);KIDTI=0;["pointerdown","keydown","touchstart"].forEach(ev=>document.removeEventListener(ev,kidTouch,{capture:true,passive:true}))}/* ⚡ (v403) */
 let ORB=null,ORBT=0,ORBB=0,ORBI=0,ORBP=0,ORBN=0;
 const orbOn=()=>{try{return localStorage.getItem("stk_orb")!=="0"}catch(e){return true}};
 const stkOpen=()=>!!(ROOT&&ROOT.isConnected&&ROOT.offsetParent!==null);
@@ -1591,7 +1595,7 @@ const ORB_TAB={need:"هذه نواقص الفروع بأولوية الأكوا�
 function orbPts(){const W=window.innerWidth,H=window.innerHeight,sm=W<=640,s=sm?54:80,hh=sm?94:140,m=sm?12:22,b=H-hh-m-(sm?10:0);// (v312) صف واحد على «الأرض» لكل صفحة (مايطيرش لفوق وتحت). برّه المديول: نص الشاشة على الحافة الشمال وبيتمشى مسافة قصيرة بس (مايغطيش المحتوى)
  if(!stkOpen()){const y=Math.round(H*.56),r=sm?60:120;return {s,P:[[m,y],[m+r,y],[m+Math.round(r*.45),y],[m+Math.round(r*.8),y],[m+Math.round(r*.2),y]]}}return {s,P:[[m,b],[Math.round(W*.16),b],[Math.round(W*.32),b],[Math.round(W*.07),b],[Math.round(W*.44),b]]}}
 const orbKid=()=>ORB&&ORB.querySelector(".stk-kid");
-let ORBS=0;
+let ORBS=0,ORBRZ=false;
 function orbGo(i){if(!ORB)return;const o=orbPts(),p=o.P[i]||o.P[0],x0=ORB._x==null?p[0]:ORB._x,y0=ORB._y==null?p[1]:ORB._y,dx=p[0]-x0,tr="translate3d("+p[0]+"px,"+p[1]+"px,0)";ORBP=i;clearInterval(ORBS);
  if(Math.abs(p[1]-y0)>4||Math.abs(dx)<6||aiCalm()){// ارتفاع تاني أو مسافة صغيرة: يختفي ويظهر في المكان الجديد (مش بيطير)
   ORB.style.transition="opacity .3s ease";ORB.style.opacity="0";clearTimeout(ORBN);ORBN=setTimeout(()=>{if(!ORB)return;ORB.style.transform=tr;ORB._x=p[0];ORB._y=p[1];ORB.classList.toggle("up",p[1]>window.innerHeight*.45);ORB.classList.remove("mv","lt");ORB.style.opacity="";setTimeout(()=>{if(ORB)ORB.style.transition=""},350)},320);return 0}
@@ -1649,7 +1653,7 @@ function orbInit(){if(ORB||!orbOn()||!X)return;KIDLP=Date.now();try{if(sessionSt
   else if(k==="ask"){ORB.classList.remove("say");orbOpen();UI.tab="ask";doAsk(t.dataset.q);window.scrollTo(0,0)}
   else if(k==="open"){ORB.classList.remove("say");aiSnd("pop");orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
  const o=orbPts();ORBP=0;ORB._so=stkOpen();ORB.style.transform="translate3d("+o.P[0][0]+"px,"+o.P[0][1]+"px,0)";ORB._x=o.P[0][0];ORB._y=o.P[0][1];ORB.classList.add("up");
- clearInterval(ORBI);ORBI=setInterval(orbTick,1200);window.addEventListener("resize",()=>{if(ORB)orbGo(ORBP)});
+ clearInterval(ORBI);ORBI=setInterval(orbTick,1200);if(!ORBRZ){ORBRZ=true;window.addEventListener("resize",()=>{if(ORB)orbGo(ORBP)})}/* ⚡ (v403) مستمع واحد */
  orbTick();clearTimeout(ORBT);ORBT=setTimeout(orbRoam,22000);
  let hi=false;try{hi=sessionStorage.getItem("stk_orb_hi")==="1";sessionStorage.setItem("stk_orb_hi","1")}catch(e){}
  if(!hi)setTimeout(orbHello,1200)}
@@ -2587,7 +2591,7 @@ export function stockMount(host){
  if(!LOADED&&!LOADING)load();
  liveStart();// ⚡ (v401) آخر العمليات كل دقيقة
 }
-export function stopStock(){orbKill();if(LIVET){clearInterval(LIVET);LIVET=0}SCHED=null;QD=null;LIVEDIRTY=false;un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;LNK=0;LCAT=null;LVM=null;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
+export function stopStock(){orbKill();kidUnwatch();if(LIVET){clearInterval(LIVET);LIVET=0}SCHED=null;QD=null;LIVEDIRTY=false;un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;LNK=0;LCAT=null;LVM=null;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
 // 🧭 (v226، طلب محمد: «خلي الأقسام تحت المديول في القائمة الجانبية») الأقسام المتاحة الآن، والمفتوح، والانتقال من القائمة
 export const stockTabs=()=>{if(!X)return [];const has=!!(DATA&&DATA.has);return SECS.filter(x=>secTabs(x,has).length).map(x=>[x[0],x[1],x[2]])};
 export const stockTab=()=>secOf(DATA&&DATA.has?UI.tab:"up")[0];

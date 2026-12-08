@@ -50,8 +50,8 @@ input:focus,select:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px 
 .br{display:flex;align-items:center;gap:12px}.lg1{height:46px}.lg2{height:38px}
 .hd h1{margin:0;color:#fff;font-size:18px}.hd small{display:block;color:#cfb1c8;font-size:13px}
 .stg{display:block}.stg-nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 16px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:14px}.stg-nav::-webkit-scrollbar{display:none}.stg-nav button{flex:none;min-height:40px;background:none;border:0;color:var(--mut);border-radius:10px;padding:0 14px;cursor:pointer;font:inherit;font-size:15px;font-weight:600;white-space:nowrap}.stg-nav button:hover{color:var(--ink);background:var(--soft)}.stg-nav button.on{background:var(--acc);color:#fff;font-weight:700}:where([data-theme=dark]) .stg-nav button.on{color:#141015}.stg-body{min-width:0}
-.live{display:flex;align-items:center;gap:6px;color:#b9c68a;font-size:13px}.live i{width:9px;height:9px;border-radius:50%;background:#a4b46e;box-shadow:0 0 0 0 rgba(164,180,110,.6);animation:p 2s infinite}
-@keyframes p{70%{box-shadow:0 0 0 8px rgba(164,180,110,0)}100%{box-shadow:0 0 0 0 rgba(164,180,110,0)}}
+.live{display:flex;align-items:center;gap:6px;color:#b9c68a;font-size:13px}.live i{position:relative;width:9px;height:9px;border-radius:50%;background:#a4b46e}.live i::after{content:"";position:absolute;inset:0;border-radius:50%;background:rgba(164,180,110,.6);animation:p 2s infinite}/* ⚡ (v403) النبض بـ transform وopacity (كان box-shadow يعاد رسمه كل إطار) */
+@keyframes p{0%{transform:scale(1);opacity:1}70%{transform:scale(2.8);opacity:0}100%{transform:scale(2.8);opacity:0}}html.lite .live i::after{animation:none;opacity:0}
 main{max-width:1100px;margin:0 auto;padding:18px 16px 60px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .sc{background:var(--card);border-radius:16px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-top:4px solid var(--line)}
@@ -596,6 +596,8 @@ let NGX=new Set(),NX={},NAVL="";try{NGX=new Set(JSON.parse(localStorage.getItem(
 const navSave=()=>{try{localStorage.setItem("tzn_gx",JSON.stringify([...NGX]));localStorage.setItem("tzn_nx",JSON.stringify(NX))}catch(x){}};
 const subOpen=t=>NX[t]===true||(NX[t]!==false&&tab===t);
 const navTog=t=>{NX[t]=!subOpen(t);navSave();navSync()};
+/* ⚡ (v403) الكبسولة تتبع القسم المفتوح طول حركة الفتح والطيّ (كانت تبقى مكانها ثم تقفز) */
+let NAVF=0;const navFollow=()=>{if(!window.tzGlide||HT.classList.contains("lite"))return;const t0=performance.now();cancelAnimationFrame(NAVF);const f=()=>{try{tzGlide.scan()}catch(e){}if(performance.now()-t0<380)NAVF=requestAnimationFrame(f)};NAVF=requestAnimationFrame(f)};
 const navItem=a=>{const c=cntTxt(navCnt(a)),on=tab===a[0],S=subsOf(a[0]),op=!!S.length&&subOpen(a[0]),cur=S.length?subCur(a[0]):"";
  return `<button type="button" class="tzn-i${on?" on":""}${S.length?" hs":""}" data-t="${a[0]}"${on?' aria-current="page"':""}${S.length?` aria-expanded="${op}"`:""}><span class="tzn-ic" aria-hidden="true">${a[1]}</span><span class="tzn-tx">${a[2]}</span>${c?`<b class="tzn-n" data-notr data-tzn="nav:${a[0]}">${c}</b>`:""}${S.length?`<span class="tzn-ex" data-nx="${a[0]}" title="الأقسام">${IC_CHEV}</span>`:""}</button>${S.length?`<div class="tzn-sub${op?" op":""}"><div>${S.map(x=>`<button type="button" class="${on&&cur===x[0]?"on":""}" data-sb="${a[0]}|${x[0]}">${x[1]}</button>`).join("")}</div></div>`:""}`};
 const grpCnt=k=>TABS.reduce((s,a)=>s+(navGrp(a)===k&&a[3]()?navCnt(a):0),0);
@@ -610,14 +612,16 @@ function navSync(){
  if(tab!==NAVL){NAVL=tab;const a=TABS.find(x=>x[0]===tab);let ch=false;if(a&&NGX.delete(navGrp(a)))ch=true;if(NX[tab]===false){delete NX[tab];ch=true}if(ch)navSave()}/* (v402) القسم المفتوح: مجموعته وأقسامه تنفتح */
  const key=TABS.filter(a=>a[3]()).map(a=>a[0]+"@"+navGrp(a)+(NSUB[a[0]]?":"+subsOf(a[0]).map(x=>x[0]+"="+x[1]).join("."):"")).join(",");
  if(key!==NAVK){NAVK=key;const st=n.scrollTop;n.innerHTML=navHtml();n.scrollTop=st;NAVT="";navSeen();navFade();return}
+ let mv=false;
  TABS.forEach(a=>{const b=n.querySelector('[data-t="'+a[0]+'"]');if(!b)return;const on=tab===a[0];
   if(b.classList.contains("on")!==on){b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
   const t=cntTxt(navCnt(a));let e=b.querySelector(".tzn-n");
   if(!t){if(e)e.remove()}else{if(!e){e=document.createElement("b");e.className="tzn-n";e.setAttribute("data-notr","");e.setAttribute("data-tzn","nav:"+a[0]);b.insertBefore(e,b.querySelector(".tzn-ex"))}if(e.textContent!==t)e.textContent=t}
   if(b.classList.contains("hs")){const s=b.nextElementSibling,op=subOpen(a[0]),cur=subCur(a[0]);if(b.getAttribute("aria-expanded")!==String(op))b.setAttribute("aria-expanded",String(op));
-   if(s&&s.classList.contains("tzn-sub")){if(s.classList.contains("op")!==op)s.classList.toggle("op",op);s.querySelectorAll("[data-sb]").forEach(x=>{const o=on&&x.dataset.sb===a[0]+"|"+cur;if(x.classList.contains("on")!==o)x.classList.toggle("on",o)})}}});
- n.querySelectorAll(".tzn-g[data-g]").forEach(d=>{const k=d.dataset.g,gx=NGX.has(k);if(d.classList.contains("gx")!==gx){d.classList.toggle("gx",gx);const h=d.querySelector(".tzn-gl");if(h)h.setAttribute("aria-expanded",String(!gx))}
+   if(s&&s.classList.contains("tzn-sub")){if(s.classList.contains("op")!==op){s.classList.toggle("op",op);mv=true}s.querySelectorAll("[data-sb]").forEach(x=>{const o=on&&x.dataset.sb===a[0]+"|"+cur;if(x.classList.contains("on")!==o)x.classList.toggle("on",o)})}}});
+ n.querySelectorAll(".tzn-g[data-g]").forEach(d=>{const k=d.dataset.g,gx=NGX.has(k);if(d.classList.contains("gx")!==gx){d.classList.toggle("gx",gx);mv=true;const h=d.querySelector(".tzn-gl");if(h)h.setAttribute("aria-expanded",String(!gx))}
   const e=d.querySelector(".tzn-gn"),t=gx?cntTxt(grpCnt(k)):"";if(e&&e.textContent!==t)e.textContent=t});
+ if(mv)navFollow();
  navSeen();navFade();
 }
 /* (v268) القائمة بلا شريط تمرير: تلاشٍ خفيف أعلى وأسفل الأقسام يبيّن أن هناك أقساماً أخرى بالتمرير (data-fd = t / b / tb) */
@@ -646,21 +650,24 @@ function drawNow(){
  DQ=0;DG++;
  if(!authed)return;
  document.body.classList.toggle("ro",vwRO(tab));// 👁 (v222) مشاهدة فقط في الأقسام التي ليس للمتابع صلاحيتها
- const keep=window.scrollY,ui=snapUi();
+ const keep=window.scrollY;let ui=null,same=false;
  fixSub();shell();navSync();topSync();
  if(tab!=="chat")bcPrev=tab;
  if(HT.getAttribute("data-tab")!==tab){HT.setAttribute("data-tab",tab);try{sessionStorage.setItem("tz_tab",tab)}catch(x){}}
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
  const stkOn=(tab==="stk"&&g("stkhost")&&g("stkhost").firstElementChild&&g("stkhost").firstElementChild.id==="stk")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
- if(!stkOn)g("tzm").innerHTML=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="kz"?kzView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?giftsView():tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="stkhost"></div>`:tab==="wk"?wkView():brView()}`;
+ // ⚡ (v403) نفس الصفحة بالحرف (تحديث لحظي لا يخص القسم المفتوح): لا نعيد بناءها، فلا وميض ولا ضياع حالة ولا شغل على الجهاز
+ if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="kz"?kzView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?giftsView():tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="stkhost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
+  if(h===LASTM&&LASTT===tab&&m.firstChild)same=true;else{ui=snapUi();m.innerHTML=h;LASTM=h;LASTT=tab}}else LASTT="";
  showSheet();
  if(tab==="chat")mountWh(g("bchost"));else hideWh();// الدردشة عنصر ثابت بيتحط في مكانه (الكتابة والتسجيل مايضيعوش)
  if(tab==="stk")stockMount(g("stkhost"));
  if(tab==="mk")mkMount(g("mkhost"));
  if(tab==="tk")spaceMount(g("wshost"));// 🗂 (v245) مساحتي: عنصر ثابت (الكتابة في الملاحظة ماتضيعش مع التحديث اللحظي)// تحليل المخزون: عنصر ثابت كذلك
  wireButtons();document.getElementById("bell").hidden=!("Notification" in window);adminHdr();
- if(!stkOn){window.scrollTo(0,keep);restoreUi(ui)}
+ if(!stkOn&&!same){window.scrollTo(0,keep);restoreUi(ui)}
 }
+let LASTM="",LASTT="";
 // فتح وإغلاق الدرج (جوال وتابلت)، وطيّ القائمة إلى أيقونات (حاسوب، محفوظ في localStorage.tzn_col)
 /* (v268) زر القائمة في الشريط العلوي: على الحاسوب يطوي القائمة ويوسّعها، وعلى الجوال يفتح الدرج */
 const navAria=()=>{const m=document.querySelector(".tzt-m");if(m)m.setAttribute("aria-expanded",(innerWidth>1024?!NAVC:HT.classList.contains("tzn-open"))?"true":"false")};
@@ -695,6 +702,8 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");
  const b=e.target.closest("#tzn [data-t]");if(b){if(subsOf(b.dataset.t).length&&tab===b.dataset.t)return;tipHide();navOpen(false);window.scrollTo(0,0)}});
 /* (v402) تغيير القسم من داخل الصفحة نفسها يحدّث القائمة الجانبية */
 document.addEventListener("click",e=>{if(authed&&e.target&&e.target.closest&&e.target.closest("#tzm"))setTimeout(navSync,40)});
+/* ⚡ (v403) أي تفاعل من المستخدم (خارج القائمة وذيب) = الرسم التالي يُبنى كاملاً كما كان (التخطّي للتحديثات اللحظية الصامتة فقط) */
+["click","input","change","keydown","submit"].forEach(ev=>document.addEventListener(ev,e=>{if(!(e.target&&e.target.closest&&e.target.closest("#tzn,#stk-orb")))LASTM=""},true));
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&HT.classList.contains("tzn-more")){navMore(false);const mb=g("tzn-mb");if(mb)try{mb.focus({preventScroll:true})}catch(x){}return}
  if(e.key==="Escape"&&HT.classList.contains("tzn-open")){navOpen(false);return}

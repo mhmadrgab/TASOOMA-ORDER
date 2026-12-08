@@ -118,7 +118,7 @@ export function initBt(ctx){
  document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput);document.addEventListener("keydown",onKey,true);
  if(co()){LV="own";window.__tzBt="own"}
  else{try{const c=localStorage.getItem(KEY(X.me.e));if(c==="me"||c==="all")LV=c}catch(e){}}
- pull();PI=setInterval(()=>{if(X&&!OLD&&!document.hidden)pull()},30000);document.addEventListener("visibilitychange",onVis);
+ pull();let PN=0;PI=setInterval(()=>{if(!X||OLD||document.hidden)return;PN++;if(X.active&&!X.active()&&PN%3)return;pull()},30000);/* ⚡ (v403) القسم مقفول: كل 90 ثانية بدل 30 (للعدّاد فقط) */document.addEventListener("visibilitychange",onVis);
 }
 // 🗄 (v379) القراءة من الجداول
 let PI=0,PB=0,AGAIN=0,OLD=0,LASTJ="",SEQ=0;

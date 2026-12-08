@@ -696,7 +696,10 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  document.addEventListener("input",e=>{if(!e.isTrusted)return;const t=e.target;if(!t||!t.closest||t.type==="search"||t.type==="checkbox"||t.type==="radio")return;
   let el=null;try{el=t.closest(OV)}catch(x){}if(el&&el.id!=="bcm"&&!el.classList.contains("bcv"))DIRTY.add(el)},true);
  const go=()=>{if(history.state&&history.state.tzov){skip++;try{history.back()}catch(e){skip--}}
-  try{new MutationObserver(req).observe(H,{subtree:true,attributes:true,attributeFilter:["class","hidden","style"]});
+  // ⚡ (v403) حركة ذيب (12 مرة في الثانية) والكبسولة ومؤشر صوت المكالمة تكتب style باستمرار ولا تفتح نافذة ولا تقفلها: لا نعيد الفحص بسببها
+  const NOISE="#stk-orb,.stk-kid,.stk-ai-av,tz-g";
+  const quiet=ms=>{for(let i=0;i<ms.length;i++){const t=ms[i].target;if(t.tagName==="TZ-G")continue;if(ms[i].attributeName==="style"&&(t.id==="tzc"||(t.closest&&t.closest(NOISE))))continue;if(ms[i].attributeName==="class"&&t.closest&&t.closest("#stk-orb"))continue;req();return}};
+  try{new MutationObserver(quiet).observe(H,{subtree:true,attributes:true,attributeFilter:["class","hidden","style"]});
    new MutationObserver(req).observe(document.body,{childList:true})}catch(e){}
   addEventListener("click",req,true);req()};
  if(document.body)go();else document.addEventListener("DOMContentLoaded",go);
