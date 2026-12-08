@@ -25,6 +25,10 @@ let UI={tab:"q",fk:"",fs:"mine",q:"",br:"",cm:"",eq:"",ebr:"",eoff:false},DET=""
 const isBr=()=>X&&X.mode==="branch";
 const P=k=>!!(X&&X.p&&X.p[k]===true);
 const own=()=>!!(X&&X.own);
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const hrSubs=()=>!X||isBr()?[]:[["q","الطلبات"],["cal","تقويم الإجازات",own()||P("hr")||P("hs")],["adv","السلف القائمة",own()||P("hr")||P("hf")],["arc","الأرشيف"],["flow","مسار الاعتماد",own()]].filter(t=>t[2]!==false).map(t=>[t[0],t[1]]);
+export const hrSub=()=>UI.tab;
+export function hrGo(v){if(!hrSubs().some(t=>t[0]===v))return;UI.tab=v;UI.q=""}
 const turn=d=>!!d&&STG.indexOf(d.st)>=0&&(own()||P(SK[d.st]))&&!selfReq(d);
 const mine=d=>!!d&&STG.indexOf(d.st)>=0&&P(SK[d.st])&&!selfReq(d);
 const finSee=()=>own()||P("hf")||P("hr");

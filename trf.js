@@ -22,6 +22,10 @@ const SL={prep:"عند الفرع المُرسِل",drv:"جاهز بلا سائ�
 const SS={prep:"لم يجهّزه الفرع بعد",drv:"ينتظر تعيين سائق",pick:"السائق في طريقه للاستلام",road:"في الطريق إلى المستلم",ack:"ينتظر تأكيد المستلم",ok:"اكتمل التحويل"};
 const SI={prep:"📭",drv:"✅",pick:"🚗",road:"🚚",ack:"📦",ok:"🔒"};
 let X=null,F="need",Q="",BF="",VW="list",OPEN=new Set(),FOC="",REP={k:"day",ref:0,a:"",b:""},CSSON=false;
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const trfSubs=()=>X?[["list","التحويلات"],["rep","التقارير"]]:[];
+export const trfSub=()=>VW;
+export function trfGo(v){VW=v==="rep"?"rep":"list"}
 const STY=`.trf{display:block}.trf *{box-sizing:border-box}
 .trf-h{display:flex;align-items:flex-start;gap:10px 16px;flex-wrap:wrap;margin:0 0 14px}.trf-h>div:first-child{flex:1 1 260px;min-width:0}.trf-h h2{margin:0;font-size:24px;line-height:1.35}.trf-h p{margin:4px 0 0;color:var(--mut);font-size:15px;line-height:1.7}
 .trf-hb{display:flex;gap:8px;flex-wrap:wrap}.trf button,.trf select,.trf input{font:inherit}

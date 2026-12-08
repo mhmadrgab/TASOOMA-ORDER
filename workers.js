@@ -6,6 +6,10 @@ import {initClean,stopClean,cleanView} from "./clean.js";
 const g=id=>document.getElementById(id);
 let X=null,W=[],RT={},un=[],mon="",SUB="rate";// SUB: تقييم العمال أو 🧹 النظافة (15 نوفمبر 2026)
 try{if(localStorage.getItem("wk_sub")==="clean")SUB="clean"}catch(e){}
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const wkSubs=()=>X?[["rate","تقييم العمال"],["clean","النظافة"]]:[];
+export const wkSub=()=>SUB;
+export function wkGo(v){SUB=v==="clean"?"clean":"rate";try{localStorage.setItem("wk_sub",SUB)}catch(e){}}
 const CSS=`
 .wkm{display:none;position:fixed;inset:0;z-index:77;background:rgba(0,0,0,.55);overflow:auto;padding:18px}.wkm.on{display:block}
 .wkk{max-width:460px;margin:6vh auto;background:var(--card);border-radius:18px;padding:20px 22px}.wkk h3{margin:0 0 4px}

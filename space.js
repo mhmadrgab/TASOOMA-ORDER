@@ -72,6 +72,9 @@ export function stopSpace(){flush();UN.forEach(f=>{try{f()}catch(e){}});UN=[];FL
  if(ROOT&&ROOT.parentNode)ROOT.parentNode.removeChild(ROOT);ROOT=null;X=null}
 // إشعار مهمة (?tk=) ← قسم المهام
 export function spaceGo(sec){if(!S)return;if(["home","notes","tasks","money"].indexOf(sec)>=0){S.sec=sec;saveS();paint(true)}}
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const spaceSubs=()=>S&&X?SECS.map(s=>[s[0],s[2]]):[];
+export const spaceSub=()=>S?S.sec:"";
 // العنصر ثابت: اللوحة بتنقله في مكانه بعد كل رسم (الكتابة ماتضيعش)
 // (v377) فتح القسم بعد غياب = قراءة جديدة
 export function spaceMount(host){if(!host||!X)return;if(!X.old&&Date.now()-LASTP>30000)pull(X);if(!ROOT){ROOT=document.createElement("div");ROOT.id="wsp";ROOT.className="wsx";ROOT.innerHTML=shell();paint(true)}

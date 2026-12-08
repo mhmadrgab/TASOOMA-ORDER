@@ -22,6 +22,10 @@ const IC_E='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="
 const IC_P='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10.5 13h5M10.5 17h3"/></svg>';
 let X=null,UN=[],VM=new Map(),PM=new Map(),EM=new Map(),RDY=false,UI={tab:"b",br:"",q:"",old:false},DET="",FD=null,BUSY=false,MP=null,ATT=new Map(),DIRTY=false;
 const isBr=()=>X&&X.mode==="branch",cv=()=>!!(X&&(X.own||X.p&&X.p.ev)),cp=()=>!!(X&&(X.own||X.p&&X.p.pn)),hr=()=>!!(X&&X.p&&X.p.hr),own=()=>!!(X&&X.own);
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const evSubs=()=>X&&!isBr()?[["b","الفروع"],["v","التقييمات"],["p","قرارات الجزاء"]]:[];
+export const evSub=()=>UI.tab;
+export function evGo(v){if(evSubs().some(t=>t[0]===v))UI.tab=v}
 const brName=c=>{const L=(X&&X.branches?X.branches():[]).map(String);return L.find(b=>b.split("-")[0]===c)||c};
 const visits=()=>[...VM.values()].sort((a,b)=>b.dt.localeCompare(a.dt)||N(b.ts)-N(a.ts)),pens=()=>[...PM.values()].sort((a,b)=>N(b.ts)-N(a.ts));
 const who=()=>({e:X.me.e,n:String(X.me.n||"").slice(0,60)});

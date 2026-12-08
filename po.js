@@ -38,6 +38,10 @@ const CTYPE=[["20","20 قدم"],["40","40 قدم"],["40HC","40 قدم عالية
 const CUR=["USD","EUR","CNY","TRY","SAR"];
 const INC=["FOB","CIF","CFR","EXW","DAP","DDP"];
 let X=null,A=new Map(),S=new Map(),un=[],F={st:"open",sup:"",cty:"",q:"",more:false},V="list",PK=null,busy=false,openH=new Set();
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const poSubs=()=>X?[["list","الأوامر"],["stats","مدة الوصول"]]:[];
+export const poSub=()=>V;
+export function poGo(v){V=v==="stats"?"stats":"list"}
 const all=()=>[...A.values()].sort((a,b)=>N(b.dt||b.ts)-N(a.dt||a.ts));
 const canEdit=()=>!!X&&X.edit===true;
 const canRcv=()=>!!X&&X.rcv===true;

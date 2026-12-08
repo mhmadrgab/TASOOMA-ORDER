@@ -34,6 +34,10 @@ const pg=id=>{try{if(X.ping)X.ping(id)}catch(e){}};
 const KEY=e=>"tz_bt_"+e;
 // هل يظهر القسم لهذا الحساب؟ (تلميح محفوظ حتى تصل القاعدة؛ الحماية في القواعد لا هنا)
 export const btOn=()=>!!X&&(co()||!!LV);
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const btSubs=()=>{if(!btOn())return [];const L=[["home","نظرة عامة"],["t","التحويلات البنكية"],["p","المدفوعات"],["rec","الدفعات المتكررة"]];if(co())L.push(["acc","من يرى المديول"]);return L};
+export const btSub=()=>UI.acc&&co()?"acc":UI.rec?"rec":UI.sec||"home";
+export function btGo(v){UI.acc=v==="acc"&&co();UI.rec=v==="rec";UI.sec=v==="t"||v==="p"?v:"";UI.ty=UI.sec;if(UI.sec)UI.tab="wait";UI.q="";UI.by="";UI.n=40}
 export const btCount=()=>co()?L$().filter(d=>d.st==="wait").length:0;
 export const btPaid=()=>co()?L$().filter(d=>d.st==="ok"||d.st==="pr").length:0;
 const CSS=`

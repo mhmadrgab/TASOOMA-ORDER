@@ -10,7 +10,7 @@ import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBat
 import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, attMs, FILE_ACCEPT} from "./att.js";
 import {E, N, money, today, dmy, addD, nid, num, CH, PF, KP, RL, XK, DST, PRI, CLR, TPL, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName,
   spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey, LKP, lkId, lkUrl, lkTo, lkDirect} from "./mkt-core.js";
-import {topHtml, bodyHtml, drawerHtml, reportHtml, viewsOf, helpHtml, nameOf as nameOfA, av as avA} from "./mkt-views.js";
+import {topHtml, pgOf, bodyHtml, drawerHtml, reportHtml, viewsOf, helpHtml, nameOf as nameOfA, av as avA} from "./mkt-views.js";
 import {CSS} from "./mkt-css.js";
 import {PCSS} from "./mkt-perf.js";// 📊 (v389)
 export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
@@ -127,6 +127,10 @@ export function mkCount() { guard(); return X ? queue(M, role(), me(), today()).
 // فتح حملة (ومعها مهمة أو اتفاق: "t:رقم" / "d:رقم") من رابط إشعار
 export function mkOpen(id, item) { if (!X) return; id = String(id || ""); item = /^[td]:[A-Za-z0-9_-]{1,64}$/.test(String(item || "")) ? String(item) : ""; PEND = {c: id, it: item}; changed() }
 function go(p) { Object.assign(S, p); saveUi(); render(); if (p.pg || p.c) window.scrollTo(0, 0) }
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const mkSubs = () => { if (!X) return []; const r = role(); return r.all ? [["perf", "الأداء"], ["home", "اليوم"], ["camps", "الحملات"], ["inf", r.fin && !r.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات"], ["team", "الفريق"]] : [["home", "مهامي"], ["camps", "حملاتي"]] };
+export const mkSub = () => X ? pgOf({role: role()}, S.pg) : "";
+export function mkGo(v) { if (!X || !mkSubs().some(x => x[0] === v)) return; if (DR.k) closeDrawer(true); go({pg: v, c: "", q: v === "camps" ? S.q : ""}) }
 function openItem(ref) { const k = ref[0], id = ref.slice(2); if ((k === "t" && M.T.has(id)) || (k === "d" && M.D.has(id))) openDrawer(k, id) }
 
 // ---------- الدرج الجانبي ----------

@@ -302,6 +302,10 @@ function card(r){// (16 نوفمبر 2026، طلب محمد) كارت هادي �
 //   4) الفترة والبحث والفلاتر والملخّص والتقارير (PDF/إكسل) في «السجل» بس، والتقرير بيطلع للنوع المفتوح.
 const GWHY=WHY.filter(w=>w!=="عينة");
 let KIND="",KINDu=false,SEC="",SECu=false,PER="m0",SHOWN=30,SUMOPEN=false,ANIM=true,SWAP=false,_A=null,FK="g";
+// 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
+export const giftSubs=()=>X&&!X.noSample?[["g","الهدايا"],["s","العينات"]]:[];
+export const giftSub=()=>KIND||"g";
+export function giftGo(id){if(!X||(id!=="g"&&id!=="s")||(X.noSample&&id==="s"))return;if(KIND!==id){KIND=id;SEC="";SECu=false;F.q="";F.st="";F.why="";F.mine=false;SHOWN=30;SUMOPEN=false;SWAP=true}KINDu=true;try{localStorage.setItem("gf_kind",id)}catch(e){}}
 const A=()=>_A||all();
 const kindOf=r=>isSample(r)?"s":"g";
 const kOk=r=>kindOf(r)===(KIND||"g");
