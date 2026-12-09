@@ -1266,6 +1266,93 @@ export function askToday(text){
  if(/ (المطلوب|مطلوب مني|اعمل ايه|ابدا بايه|ابدا من فين|ابدا بماذا|خطه اليوم|شغل اليوم|مشاكل المخزون|مشاكل اليوم) /.test(t))return "today";
  return "";
 }
+/* ============ (v407) 📑 محرك «التقارير» ============
+   تقرير واحد مرن: الموضوع (s المبيعات، b الرصيد، p المشتريات، z الراكد) × الفلاتر × التجميع على مستويين × المقارنة بفترة أخرى.
+   كل رقم جمع مباشر من نفس البيانات التي تعرضها باقي الصفحات (ملفات التاريخ، ملف الكميات، ملف قيمة المبيعات)، بلا تقدير.
+   o = {subj, from, to, cmp:{from,to}|null, st:[أسماء مخازن]، vn، codes:[أكواد أو بدايات أكواد]، cl، z، hid، g1، g2، tb (d/w/m/y)، val:[{d,s,a}]، min}
+   الريال من ملف قيمة المبيعات (لكل فرع ولكل يوم فقط): يُحسب حين لا فلتر كود/مورد/لون/مقاس ولا تجميع بالكود/الصنف/المورد */
+export const RP_G=["st","c","k","v","t"];
+export const rpStoreKey=s=>{const m=/^(\d{3})/.exec(String(s==null?"":s).trim());return m?m[1]:String(s==null?"":s).trim()};
+// بداية الأسبوع = الأحد (أسبوع العمل في السعودية)
+const wkStart=d=>{const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-x.getDay());return x.getFullYear()+"-"+p2(x.getMonth()+1)+"-"+p2(x.getDate())};
+export const rpBucket=(d,tb)=>tb==="y"?d.slice(0,4):tb==="m"?d.slice(0,7):tb==="w"?wkStart(d):d;
+export const rpDays=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)+1;
+// فترة المقارنة: «y» نفس الأيام من السنة الماضية، «p» الفترة السابقة مباشرة بنفس الطول
+export const rpCmp=(from,to,m)=>{if(!from||!to||!(from<=to))return null;if(m==="p"){const n=rpDays(from,to);return {from:addDays(from,-n),to:addDays(from,-1)}}if(m==="y"){const y=s=>{const a=+s.slice(0,4)-1,mo=s.slice(5,7);let d=+s.slice(8,10);const mx=new Date(a,+mo,0).getDate();if(d>mx)d=mx;return a+"-"+mo+"-"+p2(d)};return {from:y(from),to:y(to)}}return null};
+// الأكواد المسموحة: كود موجود بالضبط، وإلا كل كود يبدأ بما كُتب (مثلاً 111 = كل أكواد 111…)
+export function rpCodes(D,toks){const out=new Set(),bad=[];for(const t0 of toks||[]){const t=String(t0||"").trim();if(!t)continue;if(D.code.has(t)){out.add(t);continue}let hit=false;for(const c of D.code.keys())if(c.indexOf(t)===0){out.add(c);hit=true}if(!hit)bad.push(t)}return {set:out,bad}}
+export function repCalc(D,C,o){
+ o=o||{};const subj=o.subj||"s",HID=o.hid?hidSet(C):null,tb=o.tb||"d";
+ const snap=subj==="b"||subj==="z";let g1=RP_G.indexOf(o.g1)>=0?o.g1:"st",g2=RP_G.indexOf(o.g2)>=0&&o.g2!==g1?o.g2:"";if(snap){if(g1==="t")g1="st";if(g2==="t")g2=""}
+ // المخازن المختارة (بالاسم أو برقم الفرع)
+ let SK=null;if(o.st&&o.st.length){SK=new Set(o.st.map(rpStoreKey))}
+ const stOk=new Uint8Array(D.st.length);for(let i=0;i<D.st.length;i++)stOk[i]=!SK||SK.has(rpStoreKey(D.st[i]))?1:0;
+ // الأصناف المسموحة
+ const CS=o.codes&&o.codes.length?rpCodes(D,o.codes):null,fv=o.vn?D.vn.indexOf(o.vn):-2,fcl=String(o.cl||""),fz=String(o.z||"");
+ const kf=!!(CS||fv!==-2||fcl||fz||(HID&&HID.size));let kOk=null;
+ if(kf){kOk=new Uint8Array(D.k.length);for(let ki=0;ki<D.k.length;ki++){const x=D.k[ki];kOk[ki]=(!CS||CS.set.has(x[0]))&&(fv===-2||x[3]===fv)&&(!fcl||x[1]===fcl)&&(!fz||x[2]===fz)&&!(HID&&HID.has(x[0]))?1:0}}
+ const okK=ki=>!kOk||kOk[ki]===1;
+ const from=o.from||"0000-01-01",to=o.to||"9999-12-31",cp=o.cmp&&o.cmp.from&&o.cmp.to?o.cmp:null,shift=cp?rpDays(cp.from,from)-1:0,len=o.from&&o.to?rpDays(from,to):0;
+ const lab=new Map();
+ const keyOf=(g,ki,ti,d)=>{if(g==="st"){const k=rpStoreKey(D.st[ti]);if(!lab.has("st|"+k))lab.set("st|"+k,D.st[ti]);return k}if(g==="c")return D.k[ki][0];if(g==="k")return ki;if(g==="v")return D.k[ki][3];return rpBucket(d,tb)};
+ const nE=k=>({k,q:0,cq:0,ret:0,a:0,ca:0,on:0,rc:0,crc:0,n:0,out:0,cs:null,ccs:null,ds:null,sub:null});
+ const G=new Map(),T=nE("");
+ const at=(M,k)=>{let e=M.get(k);if(!e){e=nE(k);M.set(k,e)}return e};
+ const each=(k1,k2,fn)=>{const e=at(G,k1);fn(e);if(g2){if(!e.sub)e.sub=new Map();fn(at(e.sub,k2))}fn(T)};
+ const addS=(e,f,v)=>{if(!e[f])e[f]=new Set();e[f].add(v)};
+ const ser={cur:new Map(),cmp:new Map(),acur:new Map(),acmp:new Map()},byDay=new Map(),code=new Map();
+ const hasT=g1==="t"||g2==="t";
+ // مبيعات/مشتريات الأيام: كل سطر في الفترة أو في فترة المقارنة
+ if(subj==="s"||subj==="p"){const col=subj==="s"?3:4;
+  const inC=d=>cp&&d>=cp.from&&d<=cp.to,lo=cp&&cp.from<from?cp.from:from,hi=cp&&cp.to>to?cp.to:to;
+  for(const ym in D.d){if(ym+"-31"<lo||ym+"-01">hi)continue;const r=D.d[ym];for(let i=0;i<r.length;i+=5){const v=r[i+col];if(!v)continue;const ki=r[i],ti=r[i+1];if(!stOk[ti]||!okK(ki))continue;const d=ymd(ym,r[i+2]),cur=d>=from&&d<=to,cm=inC(d);if(!cur&&!cm)continue;
+   if(cur){const k1=keyOf(g1,ki,ti,d),k2=g2?keyOf(g2,ki,ti,d):undefined,c=D.k[ki][0];
+    if(subj==="s")each(k1,k2,e=>{e.q+=v;if(v<0)e.ret-=v;addS(e,"cs",c);addS(e,"ds",d)});
+    else each(k1,k2,e=>{e.rc+=v;if(v<0)e.ret-=v;else{addS(e,"ds",d);addS(e,"cs",c)}});
+    const b=rpBucket(d,tb);ser.cur.set(b,(ser.cur.get(b)||0)+v);byDay.set(d,(byDay.get(d)||0)+v);
+    if(subj==="s"&&g1!=="c"){let x=code.get(c);if(!x){x={q:0,st:new Set()};code.set(c,x)}x.q+=v;if(v>0)x.st.add(ti)}}
+   if(cm){const dd=addDays(d,shift),k1=keyOf(g1,ki,ti,dd),k2=g2?keyOf(g2,ki,ti,dd):undefined,c=D.k[ki][0];
+    if(subj==="s")each(k1,k2,e=>{e.cq+=v;addS(e,"ccs",c)});else each(k1,k2,e=>{e.crc+=v});
+    const b=rpBucket(dd,tb);ser.cmp.set(b,(ser.cmp.get(b)||0)+v)}}}}
+ // الرصيد الآن (ومبيعات الفترة لصفحة الرصيد): من ملف الكميات
+ let fr=0,frq=0;
+ if((subj==="s"||subj==="b")&&!(g1==="t"&&!g2)){const P=subj==="b"&&o.from&&o.to?soldMap(D,from,to):null;
+  for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a||!okK(ki))continue;for(let j=0;j<a.length;j+=4){const ti=a[j];if(!stOk[ti])continue;const on=a[j+1];
+   if(subj==="s"){if(g1==="t"||g2==="t"){T.on+=on;continue}each(keyOf(g1,ki,ti,""),g2?keyOf(g2,ki,ti,""):undefined,e=>{e.on+=on});continue}
+   const sold=P?(P.get(ki*1000+ti)||0):a[j+2],c=D.k[ki][0];
+   each(keyOf(g1,ki,ti,""),g2?keyOf(g2,ki,ti,""):undefined,e=>{e.on+=on;e.q+=sold;if(on>0){e.n++;addS(e,"cs",c)}if(on<=0&&sold>0)e.out++})}}}
+ else if(subj==="s"&&g1==="t"){for(let ki=0;ki<D.q.length;ki++){const a=D.q[ki];if(!a||!okK(ki))continue;for(let j=0;j<a.length;j+=4)if(stOk[a[j]])T.on+=a[j+1]}}
+ // الراكد: نفس قاعدة صفحة الراكد (رصيد ≥ الحد ولم يُبع في الفترة، والمستلم حديثاً مستثنى)
+ if(subj==="z"){const L=stale(D,C,{vendor:o.vn||"",min:o.min,period:o.from&&o.to?{from,to}:null});fr=L.fresh||0;frq=L.freshQ||0;
+  for(const l of L){if(!stOk[l.ti]||!okK(l.ki))continue;const c=D.k[l.ki][0];each(keyOf(g1,l.ki,l.ti,""),g2?keyOf(g2,l.ki,l.ti,""):undefined,e=>{e.on+=l.on;e.n++;addS(e,"cs",c)})}}
+ // الريال: لكل فرع ولكل يوم فقط
+ const valWhy=subj!=="s"?"subj":!o.val?"none":(CS||fv!==-2||fcl||fz)?"flt":["c","k","v"].indexOf(g1)>=0||["c","k","v"].indexOf(g2)>=0?"grp":"";
+ const valOk=!valWhy;
+ if(valOk){for(const x of o.val){const sk=rpStoreKey(x.s);if(SK&&!SK.has(sk))continue;const d=x.d,cur=d>=from&&d<=to,cm=cp&&d>=cp.from&&d<=cp.to;if(!cur&&!cm)continue;
+   const kk=(g,dd)=>g==="st"?(lab.has("st|"+sk)||lab.set("st|"+sk,x.s),sk):rpBucket(dd,tb);
+   if(cur){each(kk(g1,d),g2?kk(g2,d):undefined,e=>{e.a+=x.a});const b=rpBucket(d,tb);ser.acur.set(b,(ser.acur.get(b)||0)+x.a)}
+   if(cm){const dd=addDays(d,shift);each(kk(g1,dd),g2?kk(g2,dd):undefined,e=>{e.ca+=x.a});const b=rpBucket(dd,tb);ser.acmp.set(b,(ser.acmp.get(b)||0)+x.a)}}}
+ // الشكل النهائي
+ const lbOf=(g,k)=>g==="st"?(lab.get("st|"+k)||k):g==="c"?k:g==="k"?D.k[k].slice(0,3).join(" · "):g==="v"?(k>=0?D.vn[k]:""):k;
+ const main=subj==="s"?(o.unit==="r"&&valOk?"a":"q"):subj==="p"?"rc":"on";
+ const fin=(e,g)=>{const r={k:e.k,lb:lbOf(g,e.k),code:g==="c"?e.k:g==="k"?D.k[e.k][0]:"",q:e.q,cq:e.cq,ret:e.ret,a:Math.round(e.a*100)/100,ca:Math.round(e.ca*100)/100,on:e.on,rc:e.rc,crc:e.crc,n:e.n,out:e.out,nc:e.cs?e.cs.size:0,cnc:e.ccs?e.ccs.size:0,days:e.ds?e.ds.size:0};return r};
+ const srt=(arr,g)=>g==="t"?arr.sort((a,b)=>a.k<b.k?-1:a.k>b.k?1:0):arr.sort((a,b)=>b[main]-a[main]||(a.lb<b.lb?-1:1));
+ const live=r=>subj==="s"?!!(r.q||r.cq||r.a||r.ca||r.ret):subj==="p"?!!(r.rc||r.crc):subj==="b"?!!(r.on||r.q||r.n):r.n>0;// صف بلا أي رقم في موضوع التقرير لا يظهر (مثلاً المستودع في المبيعات)
+ const rows=srt([...G.values()].map(e=>{const r=fin(e,g1);if(e.sub){const s=srt([...e.sub.values()].map(x=>fin(x,g2)).filter(live),g2);r.subN=s.length;r.sub=s}return r}).filter(live),g1);
+ const tot=fin(T,"");
+ const keys=[...new Set([...ser.cur.keys(),...ser.cmp.keys(),...ser.acur.keys(),...ser.acmp.keys()])].sort();
+ // ملاحظات ذيب: أعلى نمو وأكبر تراجع، أكثر كود، أفضل يوم في الأسبوع، المرتجع
+ const ins=[];const mc=main==="a"?"ca":main==="q"?"cq":main==="rc"?"crc":"";
+ if(cp&&mc&&g1!=="t"&&rows.length>1){const base=rows.filter(r=>r[mc]>0&&r[main]!==undefined),avg=base.reduce((s,r)=>s+r[mc],0)/Math.max(1,base.length),big=base.filter(r=>r[mc]>=avg*0.25);
+  if(big.length>1){const ch=r=>(r[main]-r[mc])/r[mc],s2=big.slice().sort((a,b)=>ch(b)-ch(a));if(ch(s2[0])>0)ins.push({t:"up",lb:s2[0].lb,g:g1,p:ch(s2[0])});const l=s2[s2.length-1];if(ch(l)<0)ins.push({t:"dn",lb:l.lb,g:g1,p:ch(l)})}}
+ if(subj==="s"&&code.size){let bc="",bq=0;code.forEach((x,c)=>{if(x.q>bq){bq=x.q;bc=c}});if(bc)ins.push({t:"top",c:bc,q:bq,n:code.get(bc).st.size})}
+ else if(subj==="s"&&g1==="c"&&rows.length&&rows[0].q>0)ins.push({t:"top",c:rows[0].k,q:rows[0].q,n:0});
+ if((subj==="s"||subj==="p")&&byDay.size>=14){const W=[0,0,0,0,0,0,0],WN=[0,0,0,0,0,0,0];let s=0;byDay.forEach((v,d)=>{const w=new Date(d+"T12:00:00").getDay();W[w]+=v;WN[w]++;s+=v});const av=s/byDay.size;let bw=-1,bv=0;for(let w=0;w<7;w++)if(WN[w]>=2&&W[w]/WN[w]>bv){bv=W[w]/WN[w];bw=w}if(bw>=0&&av>0)ins.push({t:"wd",w:bw,p:bv/av-1})}
+ if(subj==="s"&&T.ret>0&&T.q+T.ret>0)ins.push({t:"ret",q:T.ret,p:T.ret/(T.q+T.ret)});
+ if(subj==="b"&&T.out>0)ins.push({t:"out",n:T.out});
+ if(subj==="z"&&fr)ins.push({t:"fresh",n:fr,q:frq});
+ return {subj,g1,g2,tb,main,rows,tot,len,cmp:cp,valOk,valWhy,ser:{keys,cur:ser.cur,cmp:ser.cmp,acur:ser.acur,acmp:ser.acmp},ins,bad:CS?CS.bad:[],codesN:CS?CS.set.size:-1};
+}
 export const soldReset=()=>{SOLDC={}};
 export const askReset=()=>{ASKC=null};// جدول العبارات يُبنى من جديد بعد تعديل الحدود الخاصة والأسماء
 export {ENV,N,SEP,addDays,arDig,dIx,daysOf,dim,eachCell,exSet,minOf,mnyK,near,nmIdx,nmStem,p2,parts,r2,rcFlat,soldOf,thruOf,way,wkey,ymd,zk};

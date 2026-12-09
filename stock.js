@@ -13,7 +13,7 @@
 //   (v190) عمود المستلم (RECEIVED_QTY / RCVD_QTY) يُحفظ ويُعرض لو فيه استلام لعشرين كوداً فأكثر (D.rc، من أول السنة، للعرض فقط). تقرير قديم كان فيه كود واحد برقم مكرر: لا يُعتمد. الخانة الرابعة في لقطة الكميات صارت مورد السطر (rv:1).
 // دوال القاعدة (doc, getDoc, setDoc, writeBatch) تمرّرها اللوحة في initStock({fb}): الملف نفسه بلا import
 // (v372) المحرك النقي (القراءة، الضغط، الحساب، فهم السؤال) في stkcore.js، والتصميم في stkcss.js. stock.js يعيد تصدير كل ما في المحرك كما كان.
-import {ALIAS,mergeQ,DEF,ENV,IMP_MAX,N,SEP,addDays,arDig,askReset,askToday,attrCard,availability,branchStock,codeStatus,impList,impParse,hidList,hidSet,HID_MAX,planOnly,todayPlan,avgMonths,cmpCodes,cmpK,cmpPeriods,cmpStores,codeCard,codeShare,codeWhere,covOf,coverage,cvAdd,cvDates,dIx,dayPlan,daysOf,dim,distWeights,distribute,eachCell,exSet,freshOf,gun,gz,histPick,histPut,histPutC,histRows,histRowsC,histSnap,histStats,histThin,itemPivot,itemReport,loadMonth,loadQ,minOf,mnyK,monthDoc,months,near,newData,nmIdx,nmStem,normAr,num,p2,packQ,parseAsk,parts,priList,priParse,priRank,pubData,purchLog,purchStat,quality,r2,rankBy,rcFlat,rcOf,rcvMap,readFile,reconcile,reorder,salesOverview,salesQuery,sellBuy,setEnv,shortages,sizeOnly,soldMap,soldOf,soldReset,stale,stkFlow,stkReport,storeCard,thruOf,transfers,transitMap,valMerge,valPack,valStats,valTxMap,valUnpack,vendorCard,way,weekSeries,whoHas,wkey,ymd,zk} from "./stkcore.js";
+import {ALIAS,mergeQ,DEF,ENV,IMP_MAX,N,SEP,addDays,arDig,askReset,askToday,attrCard,availability,branchStock,codeStatus,impList,impParse,hidList,hidSet,HID_MAX,planOnly,todayPlan,avgMonths,cmpCodes,cmpK,cmpPeriods,cmpStores,codeCard,codeShare,codeWhere,covOf,coverage,cvAdd,cvDates,dIx,dayPlan,daysOf,dim,distWeights,distribute,eachCell,exSet,freshOf,gun,gz,histPick,histPut,histPutC,histRows,histRowsC,histSnap,histStats,histThin,itemPivot,itemReport,loadMonth,repCalc,rpCmp,RP_G,loadQ,minOf,mnyK,monthDoc,months,near,newData,nmIdx,nmStem,normAr,num,p2,packQ,parseAsk,parts,priList,priParse,priRank,pubData,purchLog,purchStat,quality,r2,rankBy,rcFlat,rcOf,rcvMap,readFile,reconcile,reorder,salesOverview,salesQuery,sellBuy,setEnv,shortages,sizeOnly,soldMap,soldOf,soldReset,stale,stkFlow,stkReport,storeCard,thruOf,transfers,transitMap,valMerge,valPack,valStats,valTxMap,valUnpack,vendorCard,way,weekSeries,whoHas,wkey,ymd,zk} from "./stkcore.js";
 export * from "./stkcore.js";
 import {CSS} from "./stkcss.js";
 const FB=()=>X&&X.fb?Promise.resolve(X.fb):Promise.reject(new Error("nofb"));
@@ -249,7 +249,7 @@ async function saveCfg(){try{const fb=await FB();const c={min:N(CFG.min),keep:N(
   await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ القواعد ✅");if(DATA&&DATA.has)publish(true)}catch(e){if(X.toast)X.toast("تعذّر حفظ القواعد")}}
 
 /* ============ 6) الواجهة ============ */
-const TABS=[["dash","📊","اللوحة"],["home","🎯","المطلوب اليوم"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"]];
+const TABS=[["dash","📊","اللوحة"],["home","🎯","المطلوب اليوم"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"]];
 const fmt=n=>String(Math.round(N(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 // ‎ قبل النص: اسم المخزن «003-EL MALQA» يُعرض بترتيبه داخل قائمة عربية (كان يظهر «EL MALQA-003»)
@@ -809,7 +809,7 @@ const dm=x=>(+String(x).slice(8,10))+"/"+(+String(x).slice(5,7)),RCF=2*Math.PI*5
 const ring=(p,big,sub,lb,col,go,an,tip)=>{p=Math.max(0,Math.min(1,p||0));return `<div class="stk-rg${go?" go":""}"${go?` data-sk="${go[0]}" data-t="${go[1]||""}" role="button" tabindex="0"`:""}${tip?` title="${E(tip)}"`:""}><div class="rw"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="b"/><circle cx="60" cy="60" r="52" class="f${an?" an":""}" style="stroke:${col};stroke-dasharray:${RCF.toFixed(1)};stroke-dashoffset:${(RCF*(1-p)).toFixed(1)}"/></svg><div class="v"><b data-notr dir="ltr">${big}</b><small>${sub}</small></div></div><span>${lb}</span></div>`};
 /* ============ (v392) 🎯 «المطلوب اليوم» + ⭐ الأصناف المهمة + أقسام المديول الستة ============ */
 // الأقسام الستة في القائمة، وكل قسم يجمع تبويباته القديمة (UI.tab ما زال معرّف التبويب، فكل المعالجات القديمة تعمل)
-const SECS=[["dash","📊","اللوحة",["dash"]],["today","🎯","المطلوب اليوم",["home","need","tr","out"]],["find","🔍","صنف",["ask","item"]],["brs","🏬","الفروع",["brh","bst"]],["rep","📑","التقارير",["best","sales","val","pur","stale"]],["shop","🛒","الشراء والحاويات",["buy","dist"]],["set","⚙","الإعدادات والربط",["up","imp","hid","cfg"]]];
+const SECS=[["dash","📊","اللوحة",["dash"]],["today","🎯","المطلوب اليوم",["home","need","tr","out"]],["find","🔍","صنف",["ask","item"]],["brs","🏬","الفروع",["brh","bst"]],["rep","📑","التقارير",["rpt"]],["shop","🛒","الشراء والحاويات",["buy","dist"]],["set","⚙","الإعدادات والربط",["up","imp","hid","cfg"]]];
 const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&id==="cfg")&&!(id==="val"&&!X.sv);
 const secOf=id=>{for(const s of SECS)if(s[3].indexOf(id)>=0)return s;return SECS[0]};
 const secTabs=(s,has)=>s[3].filter(id=>tabOk(id,has));
@@ -957,7 +957,7 @@ function gzAsk(){const el=g("stk-gzq"),v=String(el?el.value:"").trim().slice(0,2
  UI.tab="ask";doAsk(v);window.scrollTo(0,0)}
 function vDash(){const P0=homeParts();DASH=P0.DASH;
  const G=gzCalc(),o=gzGet(),q=META&&META.q,live=QD&&QD.at&&Date.now()-QD.at<15*60000,FL=gzFGet(),nh=hidList(CFG).length,ni=impList(CFG).length;LASTX=null;
- const age=live?`<span class="gz-live"><i></i>مباشر من النظام · آخر تحديث منذ ${E(lnAgo(QD.at))}</span>`:q&&q.at?`<span class="gz-live gz-off"><i></i>آخر تحديث منذ ${E(lnAgo(q.at))}</span>`:"";
+ const age=live?`<span class="gz-live"><i></i>مباشر من النظام · آخر تحديث ${E(lnAgo(QD.at))}</span>`:q&&q.at?`<span class="gz-live gz-off"><i></i>آخر تحديث ${E(lnAgo(q.at))}</span>`:"";
  const top=`<div class="gz-top gz-g"><div class="gz-r1"><h2 class="gz-ttl">📊 لوحة تحليل المخزون</h2>${age}<span class="sp"></span><button class="bt s" type="button" data-sk="hprn">🖨 تقرير الإدارة</button></div>
   <div class="gz-ask"><input type="search" id="stk-gzq" autocomplete="off" list="stk-codes" placeholder="اكتب كوداً أو فرعاً أو اسأل ذيب… مثلاً: 13016، نواقص الملقا، ما سينفد هذا الأسبوع" aria-label="بحث في تحليل المخزون"><button class="bt p" type="button" data-sk="gzask">🔍 ابحث</button></div>
   <div class="gz-flt"><label>🏬<select data-sf="st" id="stk-st" aria-label="الفرع">${opt(stores(1),UI.st,"كل الفروع")}</select></label><label>🏭<select data-sf="vn" id="stk-vn" aria-label="المورد">${opt(vendors(),UI.vn,"كل الموردين")}</select></label><label>🔢<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="الكود" dir="ltr" aria-label="الكود"></label>${perSel()}${fclr("st,vn,q")}
@@ -2437,9 +2437,229 @@ function ansStore(a,P){
  <div class="stk-card"><h3>حسب المورد</h3>${vs.length?`<table class="stk-t"><thead><tr><th>المورد</th><th class="n">المبيعات</th><th class="n">الرصيد</th></tr></thead><tbody>${vs.map(v=>`<tr><td data-notr style="white-space:normal">${E(v.v||"—")}</td><td class="n"><b>${fmt(v.sold)}</b></td><td class="n">${fmt(v.on)}</td></tr>`).join("")}</tbody></table>`:`<p>لا بيانات.</p>`}</div></div>
  ${out.length?`<div class="stk-pan"><h3 class="stk-ph">نفد عنده وهو يبيعه (${fmt(R.out.length)})</h3><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">المبيعات</th><th class="n">رصيد الفرع</th><th class="n">رصيد المستودع</th></tr></thead><tbody>${out.map(l=>`<tr>${kCells(l.ki)}<td class="n"><b>${fmt(l.sold)}</b></td><td class="n z">${fmt(l.on)}</td><td class="n">${l.wh>0?fmt(l.wh):`<span class="no">0</span>`}</td></tr>`).join("")}</tbody></table></div></div>`:""}`;
 }
+/* ============ (v407) 📑 «التقارير» من جديد: صفحة واحدة مرنة بدل الصفحات الخمس القديمة ============
+   الموضوع (المبيعات/الرصيد/المشتريات/الراكد) × الفلاتر × التجميع على مستويين × المقارنة، أعمدة تختارها وترتّبها، تقارير جاهزة وتقاريري المحفوظة، إكسل وطباعة بالشعار.
+   الحساب كله في repCalc (stkcore.js). التبويبات القديمة (best/sales/val/pur/stale) تتحوّل إلى هنا بنفس الفلاتر */
+const RT_OLD=["best","sales","val","pur","stale"];
+const rtS=[["s","💰","المبيعات","قطع وريال"],["b","📦","الرصيد","المستودع والفروع"],["p","📥","المشتريات","من الموردين"],["z","💤","الراكد","بلا حركة"]];
+const rtG={st:"🏬 الفرع",c:"🔢 الكود",k:"🎨 الصنف (لون ومقاس)",v:"🏷 المورد",t:"📅 الزمن"};
+const RTGH={st:"الفرع",c:"الكود",k:"الصنف",v:"المورد",t:"الفترة"};
+const RTPL={st:"مخزن",c:"كود",k:"صنف",v:"مورد",t:"فترة"};
+const RTTB=[["d","يوم"],["w","أسبوع"],["m","شهر"],["y","سنة"]];
+const RTPER=[["m","هذا الشهر"],["pm","الشهر الماضي"],["7","آخر 7 أيام"],["30","آخر 30 يوماً"],["90","آخر 90 يوماً"],["ytd","من أول السنة"],["ly","السنة الماضية"],["c","فترة أحددها"]];
+const rtDef=()=>({s:"s",per:"m",from:"",to:"",cmp:"y",st:[],vn:"",cq:"",cl:"",z:"",hid:1,g1:"st",g2:"",tb:"d",u:X&&X.sv?"r":"q",lim:100,open:{},pan:"",find:"",cm:false,rd:"",so:"",sd:-1});
+const rtSt=()=>UI.rp||(UI.rp=rtDef());
+// آخر يوم في ملفات التاريخ (المبيعات تصل كل ليلة)، وإلا آخر يوم في ملف الكميات
+const rtLast=()=>{let l="";if(META&&META.d)for(const ym in META.d){const x=META.d[ym],dm=N(x&&x.dmax);if(dm>0){const d=ym+"-"+p2(dm);if(d>l)l=d}}return l||qEnd()};
+function rtPer(R){
+ const L=rtLast(),y=L.slice(0,4),m=L.slice(0,7);
+ if((R.s==="b"||R.s==="z")&&R.per==="ytd")return {from:"",to:"",snap:true,lb:"من أول السنة (ملف الكميات)"};
+ const pm=(()=>{const d=new Date(m+"-01T12:00:00");d.setMonth(d.getMonth()-1);return d.getFullYear()+"-"+p2(d.getMonth()+1)})();
+ const P=R.per==="m"?{from:m+"-01",to:L}:R.per==="pm"?{from:pm+"-01",to:pm+"-"+p2(dim(pm))}:R.per==="ytd"?{from:y+"-01-01",to:L}:R.per==="ly"?{from:(+y-1)+"-01-01",to:(+y-1)+"-12-31"}:R.per==="c"?{from:R.from||m+"-01",to:R.to||L}:{from:addDays(L,-(N(R.per)-1)),to:L};
+ if(!(P.from<=P.to))P.bad=true;P.lb="⁦"+P.from+" → "+P.to+"⁩";return P;
+}
+const rtCmpP=(R,P)=>(R.s==="s"||R.s==="p")&&!P.snap&&!P.bad&&R.cmp?rpCmp(P.from,P.to,R.cmp):null;
+const rtNeed=()=>{if(!DATA||!DATA.has)return null;const R=rtSt(),P=rtPer(R);if(P.snap||P.bad)return null;const C2=rtCmpP(R,P);return C2?{from:C2.from<P.from?C2.from:P.from,to:P.to}:{from:P.from,to:P.to}};
+let rtC={k:"",O:null};
+function rtCalc(R,P,C2){
+ const val=R.s==="s"&&X.sv&&VALS===2&&VALR.length?VALR:null;
+ const o={subj:R.s,from:P.snap?"":P.from,to:P.snap?"":P.to,cmp:C2,st:R.st,vn:R.vn,codes:impParse(R.cq),cl:R.cl,z:R.z,hid:R.hid?1:0,g1:R.g1,g2:R.g2,tb:R.tb,unit:R.u,min:""};
+ const k=JSON.stringify(o)+"|"+Object.keys(DATA.d).length+"|"+DATA.q.length+"|"+(QD&&QD.at||0)+"|"+(val?val.length:0)+"|"+hidList(CFG).length+"|"+DATA.k.length;
+ if(rtC.k===k&&rtC.D===DATA)return rtC.O;o.val=val;const O=repCalc(DATA,CFG,o);rtC={k,D:DATA,O};return O;
+}
+// الأعمدة: [مفتاح، العنوان، القيمة، النوع (n رقم، p نسبة، r ريال)، ظاهر افتراضياً]
+function rtColDefs(R,O){
+ const main=O.main,mc=main==="a"?"ca":main==="q"?"cq":main==="rc"?"crc":"",cmpL=O.cmp?(R.cmp==="y"?"السنة الماضية":"الفترة السابقة"):"",len=Math.max(1,O.len),mr=main==="a"?"r":"n",T=O.tot;
+ const ch=r=>r[mc]>0?(r[main]-r[mc])/r[mc]:null,sh=r=>T[main]?r[main]/T[main]:null,hasT=O.g1==="t"||O.g2==="t",cov=r=>r.q>0&&len>1?r.on/(r.q/len):null;
+ if(R.s==="s")return [["v",main==="a"?"المبيعات بالريال":"القطع المباعة",r=>r[main],mr,1],["cv",cmpL,r=>r[mc],mr,1,!O.cmp],["ch","التغيّر",ch,"c",1,!O.cmp],["sh","النصيب",sh,"p",1],["q","القطع",r=>r.q,"n",1,main==="q"],["cq","القطع في فترة المقارنة",r=>r.cq,"n",0,main==="q"||!O.cmp],["a","بالريال",r=>r.a,"r",1,main==="a"||!O.valOk],["avg","متوسط اليوم",r=>r[main]/len,mr,1,O.len<2],["on","الرصيد الآن",r=>r.on,"n",1,hasT],["cov","أيام التغطية",cov,"n",0,hasT||O.len<2],["ret","المرتجع",r=>r.ret,"n",0],["nc","أكواد بيعت",r=>r.nc,"n",0,O.g1==="c"||O.g1==="k"],["days","أيام فيها بيع",r=>r.days,"n",0]];
+ if(R.s==="b")return [["on","الرصيد",r=>r.on,"n",1],["sh","النصيب",r=>T.on?r.on/T.on:null,"p",1],["n","أصناف فيها رصيد",r=>r.n,"n",1,O.g1==="k"],["nc","أكواد فيها رصيد",r=>r.nc,"n",0,O.g1==="c"||O.g1==="k"],["q",O.len?"مبيعات الفترة":"المبيعات من أول السنة",r=>r.q,"n",1],["cov","أيام التغطية",cov,"n",1,!O.len],["out","نفد وهو يُباع",r=>r.out,"n",1]];
+ if(R.s==="p")return [["v","المشتريات بالقطع",r=>r.rc,"n",1],["cv",cmpL,r=>r.crc,"n",1,!O.cmp],["ch","التغيّر",ch,"c",1,!O.cmp],["sh","النصيب",sh,"p",1],["ret","المرتجع للمورد",r=>r.ret,"n",0],["days","أيام الاستلام",r=>r.days,"n",1],["nc","أكواد استُلمت",r=>r.nc,"n",1,O.g1==="c"||O.g1==="k"]];
+ return [["on","قطع راكدة",r=>r.on,"n",1],["sh","النصيب",r=>T.on?r.on/T.on:null,"p",1],["n","سطور راكدة",r=>r.n,"n",1],["nc","أكواد",r=>r.nc,"n",1,O.g1==="c"||O.g1==="k"]];
+}
+let RTCOL=null;
+const rtcLoad=()=>{if(RTCOL)return RTCOL;let o=null;try{o=JSON.parse(localStorage.getItem("stk_rpc")||"null")}catch(e){}RTCOL=o&&typeof o==="object"?o:{};return RTCOL};
+const rtcSave=()=>{try{localStorage.setItem("stk_rpc",JSON.stringify(RTCOL))}catch(e){}};
+// الأعمدة بترتيب المستخدم وإظهاره (المحفوظ على الجهاز لكل موضوع)، والأعمدة الجديدة تُضاف في آخرها
+function rtCols(R,O){const D0=rtColDefs(R,O),S=(rtcLoad()[R.s]||[]).filter(x=>Array.isArray(x)&&D0.some(d=>d[0]===x[0])),out=[];
+ S.forEach(x=>{const d=D0.find(y=>y[0]===x[0]);out.push({d,on:!!x[1]})});D0.forEach(d=>{if(!S.some(x=>x[0]===d[0]))out.push({d,on:!!d[4]})});
+ return out.filter(x=>!x.d[5])}
+const rtcPut=(R,L)=>{rtcLoad()[R.s]=L.map(x=>[x.d[0],x.on?1:0]);rtcSave()};
+// تقاريري المحفوظة (على هذا الجهاز)
+let RTSV=null;
+const rtsLoad=()=>{if(RTSV)return RTSV;let a=null;try{a=JSON.parse(localStorage.getItem("stk_rps")||"null")}catch(e){}RTSV=Array.isArray(a)?a.filter(x=>x&&typeof x.n==="string"&&x.r&&typeof x.r==="object").slice(0,20):[];return RTSV};
+const rtsSave=()=>{try{localStorage.setItem("stk_rps",JSON.stringify(RTSV))}catch(e){}};
+const RTKEEP=["s","per","from","to","cmp","st","vn","cq","cl","z","hid","g1","g2","tb","u"];
+const rtPick=R=>{const o={};RTKEEP.forEach(k=>{o[k]=Array.isArray(R[k])?R[k].slice():R[k]});return o};
+const RTREADY=[["bm","🏬","مبيعات الفروع هذا الشهر",{s:"s",per:"m",cmp:"y",g1:"st",g2:"",u:"r"}],["top","🏆","أكثر الأكواد مبيعاً",{s:"s",per:"30",cmp:"p",g1:"c",g2:"",u:"q"}],["yoy","📈","هذه السنة مقابل الماضية",{s:"s",per:"ytd",cmp:"y",g1:"t",g2:"",tb:"m",u:"r"}],["vnd","🏷","المبيعات حسب المورد",{s:"s",per:"30",cmp:"p",g1:"v",g2:"c",u:"q"}],["wk","🗂","أسبوع الإدارة",{s:"s",per:"7",cmp:"p",g1:"st",g2:"",u:"r"}],["bal","📦","رصيد الفروع",{s:"b",per:"ytd",g1:"st",g2:""}],["pm","📥","مشتريات الشهر حسب المورد",{s:"p",per:"m",cmp:"y",g1:"v",g2:"c"}],["stl","💤","الراكد حسب الفرع",{s:"z",per:"ytd",g1:"st",g2:"c"}]];
+function rtApply(o,rd){const R=rtDef();Object.assign(R,o);if(R.u==="r"&&!X.sv)R.u="q";R.rd=rd||"";UI.rp=R;UI.tab="rpt";UI.lim=200}
+// التبويبات القديمة ← التقرير الجديد بنفس فلاترها
+function rtFromOld(t){
+ const per=v=>v==="ytd"||v==="30"||v==="60"||v==="90"?v:v==="c"?"c":"ytd",o={};
+ if(t==="best")Object.assign(o,{s:"s",per:UI.per==="ytd"?"30":per(UI.per),from:UI.from,to:UI.to,cmp:"p",g1:"c",u:"q",st:UI.st?[UI.st]:[],vn:UI.vn||""});
+ else if(t==="sales")Object.assign(o,{s:"s",per:UI.from&&UI.to?"c":"30",from:UI.from,to:UI.to,cmp:"",g1:UI.code?"t":"st",g2:UI.code&&!UI.st?"st":"",tb:"d",u:UI.code?"q":"r",cq:UI.code||"",cl:UI.code?UI.cl||"":"",z:UI.code?UI.sz||"":"",st:UI.st?[UI.st]:[],vn:UI.vn||""});
+ else if(t==="val")Object.assign(o,{s:"s",per:UI.vf&&UI.vt?"c":"m",from:UI.vf,to:UI.vt,cmp:"p",g1:"st",u:"r",st:UI.vs?[UI.vs]:[]});
+ else if(t==="pur")Object.assign(o,{s:"p",per:UI.pf&&UI.pt?"c":"90",from:UI.pf,to:UI.pt,cmp:"",g1:UI.code?"t":"v",g2:UI.code?"":"c",tb:UI.code?"d":"m",cq:UI.code||"",cl:UI.code?UI.cl||"":"",z:UI.code?UI.sz||"":""});
+ else Object.assign(o,{s:"z",per:per(UI.per),from:UI.from,to:UI.to,g1:UI.st?"c":"st",g2:"",st:UI.st?[UI.st]:[],vn:UI.vn||"",cq:UI.q||""});
+ rtApply(o,"")}
+const rtLbl=(g,r,tb)=>{
+ if(g==="st")return `<bdi dir="ltr" data-notr>${E(r.lb)}</bdi>`;
+ if(g==="c")return `<a href="#" data-sk="code" data-c="${E(r.k)}" class="rp-cd" data-notr dir="ltr">${E(r.k)}</a>${nmOf(r.k)?` <small class="rp-nm" data-notr>${E(nmOf(r.k))}</small>`:""}`;
+ if(g==="k")return `<bdi dir="ltr" data-notr>${E(r.lb)}</bdi>`;
+ if(g==="v")return r.lb?`<span data-notr>${E(r.lb)}</span>`:"بلا مورد";
+ return `<bdi dir="ltr" data-notr>${E(tb==="w"?"⟵ "+r.k:r.k)}</bdi>`};
+const rtTxt=(g,r)=>g==="v"?(r.lb||"بلا مورد"):g==="t"?String(r.k):String(r.lb);
+const rtF=(t,v)=>v==null||v!==v?"—":t==="p"?(Math.round(v*1000)/10)+"%":t==="c"?(v>=0?"▲ ":"▼ ")+(Math.round(Math.abs(v)*1000)/10)+"%":fmt(v);
+const rtChg=(a,b)=>b>0?`<i class="${a>=b?"rp-up":"rp-dn"}">${a>=b?"▲":"▼"} ${Math.round(Math.abs((a-b)/b)*1000)/10}%</i>`:"";
+const RTWD=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+function rtIns(O,R){
+ const g=RTGH[O.g1]||"",L=[];
+ for(const x of O.ins){
+  if(x.t==="up")L.push(["▲",`<b data-notr>${E(rtTxt(O.g1,{lb:x.lb,k:x.lb}))}</b> أعلى نمو بين ${g==="الفرع"?"الفروع":"الصفوف"}: <i class="rp-up">+${Math.round(x.p*1000)/10}%</i> عن فترة المقارنة`]);
+  else if(x.t==="dn")L.push(["▼",`<b data-notr>${E(rtTxt(O.g1,{lb:x.lb,k:x.lb}))}</b> أكبر تراجع: <i class="rp-dn">−${Math.round(Math.abs(x.p)*1000)/10}%</i> عن فترة المقارنة`]);
+  else if(x.t==="top")L.push(["🏆",`أكثر كود مبيعاً: <a href="#" data-sk="code" data-c="${E(x.c)}" class="rp-cd" data-notr dir="ltr">${E(x.c)}</a>${nmOf(x.c)?` <span data-notr>${E(nmOf(x.c))}</span>`:""} (<b data-notr>${fmt(x.q)}</b> قطعة${x.n?` في <b data-notr>${fmt(x.n)}</b> مخزن`:""})`]);
+  else if(x.t==="wd")L.push(["📅",`${RTWD[x.w]} أعلى يوم ${R.s==="p"?"استلام":"بيع"}: <b data-notr>${x.p>=0?"+":""}${Math.round(x.p*100)}%</b> عن متوسط الأيام`]);
+  else if(x.t==="ret")L.push(["↩️",`المرتجع <b data-notr>${fmt(x.q)}</b> قطعة (<b data-notr>${Math.round(x.p*1000)/10}%</b> من المبيعات)`]);
+  else if(x.t==="out")L.push(["⚠️",`<b data-notr>${fmt(x.n)}</b> صنفاً نفد في مخزنه وهو يُباع`]);
+  else if(x.t==="fresh")L.push(["📥",`استُبعد <b data-notr>${fmt(x.n)}</b> سطراً (<b data-notr>${fmt(x.q)}</b> قطعة) لأنه وصل حديثاً ولم يأخذ وقته ليُباع`])}
+ return L}
+function rtChart(O,R){
+ if(R.s==="s"||R.s==="p"){const ka=O.main==="a",C=ka?O.ser.acur:O.ser.cur,M=ka?O.ser.acmp:O.ser.cmp,K=O.ser.keys;if(!K.length)return "";
+  const show=K.length>62?K.slice(-62):K,mx=Math.max(1,...show.map(k=>Math.max(Math.abs(C.get(k)||0),Math.abs(M.get(k)||0)))),lb=k=>R.tb==="d"?k.slice(8)+"/"+k.slice(5,7):R.tb==="w"?k.slice(8)+"/"+k.slice(5,7):R.tb==="m"?k.slice(5,7)+"/"+k.slice(2,4):k;
+  
+  return `<div class="rp-cd2 gz-g"><h3>📈 <span>${({d:"يوماً بيوم",w:"أسبوعاً بأسبوع",m:"شهراً بشهر",y:"سنة بسنة"})[R.tb]||"يوماً بيوم"}</span>${O.cmp?" <span>مقابل فترة المقارنة</span>":""}</h3><p>${ka?"صافي المبيعات بالريال":R.s==="p"?"المشتريات بالقطع":"القطع المباعة (الصافي)"}${K.length>62?" · آخر 62 فقط، اختر أسبوعاً أو شهراً لترى الفترة كلها":""}</p>
+  <div class="rp-ch" style="--n:${show.length}">${show.map((k,i)=>{const a=C.get(k)||0,b=M.get(k)||0,stp=Math.ceil(show.length/16);return `<div class="rp-dy" title="${E(k)}: ${fmt(a)}${O.cmp?" · المقارنة "+fmt(b):""}"><div class="rp-p">${O.cmp?`<i class="rp-c" style="height:${Math.round(Math.abs(b)/mx*100)}%"></i>`:""}<i class="rp-a" style="height:${Math.round(Math.abs(a)/mx*100)}%"></i></div><span data-notr>${i%stp===0||i===show.length-1?E(lb(k)):""}</span></div>`}).join("")}</div>
+  ${O.cmp?`<div class="rp-lg"><span><i class="rp-a"></i><bdi dir="ltr" data-notr>${E(rtPer(R).lb)}</bdi></span><span><i class="rp-c"></i><bdi dir="ltr" data-notr>${E(O.cmp.from+" → "+O.cmp.to)}</bdi></span></div>`:""}</div>`}
+ const top=O.rows.slice(0,10),mx=Math.max(1,...top.map(r=>r[O.main]));
+ return `<div class="rp-cd2 gz-g"><h3>📊 ${R.s==="b"?"الأعلى رصيداً":"الأعلى ركوداً"}</h3><p>أول 10 من الجدول</p>${top.map(r=>`<div class="rp-hb"><span>${E(rtTxt(O.g1,r))}</span><i style="width:${Math.max(2,Math.round(r[O.main]/mx*100))}%"></i><b data-notr>${fmt(r[O.main])}</b></div>`).join("")}</div>`;
+}
+function rtKpis(O,R){
+ const T=O.tot,len=Math.max(1,O.len),tops=O.rows[0],topT=tops&&O.g1!=="t"?[`الأعلى (${RTGH[O.g1]})`,rtTxt(O.g1,tops),T[O.main]?(Math.round(tops[O.main]/T[O.main]*1000)/10)+"% من الإجمالي":""]:null,K=[];
+ if(R.s==="s"){const a=O.main==="a";K.push([a?"صافي المبيعات (ريال)":"القطع المباعة (الصافي)",fmt(T[O.main]),O.cmp?rtChg(T[O.main],a?T.ca:T.cq):""]);if(a)K.push(["القطع المباعة",fmt(T.q),O.cmp?rtChg(T.q,T.cq):""]);else K.push(["المرتجع",fmt(T.ret),""]);K.push([a?"متوسط اليوم (ريال)":"متوسط اليوم (قطعة)",fmt(T[O.main]/len),""]);K.push(["أكواد بيعت",fmt(T.nc),O.cmp?rtChg(T.nc,T.cnc):""])}
+ else if(R.s==="b"){K.push(["الرصيد",fmt(T.on),""]);K.push(["أصناف فيها رصيد",fmt(T.n),""]);K.push(["أكواد فيها رصيد",fmt(T.nc),""]);K.push(["نفد وهو يُباع",fmt(T.out),""])}
+ else if(R.s==="p"){K.push(["المشتريات (قطعة)",fmt(T.rc),O.cmp?rtChg(T.rc,T.crc):""]);K.push(["المرتجع للمورد",fmt(T.ret),""]);K.push(["أيام الاستلام",fmt(T.days),""]);K.push(["أكواد استُلمت",fmt(T.nc),""])}
+ else{K.push(["قطع راكدة",fmt(T.on),""]);K.push(["سطور راكدة",fmt(T.n),""]);K.push(["أكواد",fmt(T.nc),""])}
+ if(topT)K.push([topT[0],topT[1],topT[2]?`<i class="rp-mu">${E(topT[2])}</i>`:""]);return K}
+function rtFiltered(O,R){const f=String(R.find||"").trim().toLowerCase();let rows=O.rows;
+ if(f)rows=rows.filter(r=>rtTxt(O.g1,r).toLowerCase().indexOf(f)>=0||(O.g1==="c"&&String(nmOf(r.k)||"").toLowerCase().indexOf(f)>=0)||(r.sub&&r.sub.some(s=>rtTxt(O.g2,s).toLowerCase().indexOf(f)>=0)));
+ if(R.so){const cols=rtColDefs(R,O),c=cols.find(x=>x[0]===R.so);if(c){const v=r=>{const x=c[2](r);return x==null?-1e18:x};rows=rows.slice().sort((a,b)=>(v(a)-v(b))*R.sd)}}
+ return rows}
+function rtXls(O,R,cols){
+ const vis=cols.filter(x=>x.on),h1=RTGH[O.g1],h2=O.g2?RTGH[O.g2]:"",num=(c,r)=>{const v=c.d[2](r);return v==null||v!==v?"":c.d[3]==="p"||c.d[3]==="c"?Math.round(v*1000)/10:Math.round(v*100)/100};
+ const head=[h1].concat(h2?[h2]:[],vis.map(c=>c.d[1]+(c.d[3]==="p"||c.d[3]==="c"?" %":"")));
+ return {name:"تقرير-"+(rtS.find(x=>x[0]===R.s)||rtS[0])[2],head,rep:!(O.g1==="c"||O.g2==="c"),rows:()=>{const out=[];for(const r of rtFiltered(O,R)){if(O.g2&&r.sub){for(const s of r.sub)out.push([rtTxt(O.g1,r),rtTxt(O.g2,s)].concat(vis.map(c=>num(c,s))));out.push([rtTxt(O.g1,r),"المجموع"].concat(vis.map(c=>num(c,r))))}else out.push([rtTxt(O.g1,r)].concat(vis.map(c=>num(c,r))))}out.push(["الإجمالي"].concat(h2?[""]:[],vis.map(c=>num(c,O.tot))));return out}}}
+function vRep(){
+ const R=rtSt();if(R.u==="r"&&!X.sv)R.u="q";if(!X.sv&&R.u==="r")R.u="q";
+ if(R.s==="s"&&X.sv&&VALS===0)valLoad(true).then(()=>{if(UI.tab==="rpt"&&ROOT)paint()});
+ const P=rtPer(R),C2=rtCmpP(R,P),snapS=R.s==="b"||R.s==="z",nh=hidList(CFG).length,q=META&&META.q,live=QD&&QD.at&&Date.now()-QD.at<15*60000;
+ const age=live?`<span class="gz-live"><i></i>مباشر من النظام · آخر تحديث ${E(lnAgo(QD.at))}</span>`:q&&q.at?`<span class="gz-live gz-off"><i></i>آخر تحديث ${E(lnAgo(q.at))}</span>`:"";
+ const svd=rtsLoad();
+ const top=`<div class="gz-top gz-g rp-top"><div class="gz-r1"><h2 class="gz-ttl">📑 التقارير</h2>${age}<span class="sp"></span><button class="bt s" type="button" data-sk="rtsave">⭐ احفظ التقرير</button><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button><button class="bt p" type="button" data-sk="rtprn">🖨 طباعة</button></div>
+  <div class="rp-subj" role="tablist">${rtS.map(s=>`<button type="button" role="tab" class="${R.s===s[0]?"rp-on":""}" data-sk="rts" data-v="${s[0]}">${s[1]} ${s[2]} <small>${s[3]}</small></button>`).join("")}<span class="rp-off" title="تُقرأ من Prism بعد تأكيد أعمدتها">🔄 التحويلات <small class="rp-wt">بانتظار البيانات</small></span></div>
+  <div class="rp-rdy"><small>تقارير جاهزة:</small>${RTREADY.map(x=>`<button type="button" class="gz-chip${R.rd===x[0]?" gz-on":""}" data-sk="rtrd" data-v="${x[0]}">${x[1]} ${x[2]}</button>`).join("")}${svd.length?`<small class="rp-myl">تقاريري:</small>`+svd.map((x,i)=>`<span class="gz-chip rp-my${R.rd==="my"+i?" gz-on":""}"><a href="#" data-sk="rtld" data-i="${i}" data-notr>${E(x.n)}</a><button type="button" data-sk="rtdel" data-i="${i}" aria-label="احذف التقرير">✕</button></span>`).join(""):""}</div></div>`;
+ if(!DATA||!DATA.has){LASTX=null;return `<div class="gz-wrap">${top}${em("لا بيانات مخزون بعد.")}</div>`}
+ // الفلاتر
+ const stl=stores(0),nSt=R.st.length,codes=impParse(R.cq),one=codes.length===1&&DATA.code.has(codes[0])?DATA.code.get(codes[0]):null;
+ const cls=one?[...new Set(one.map(k=>DATA.k[k][1]))].sort():[],szs=one?[...new Set(one.filter(k=>!R.cl||DATA.k[k][1]===R.cl).map(k=>DATA.k[k][2]))].sort((a,b)=>zk(a)-zk(b)):[];
+ const perOpts=RTPER.filter(x=>!(snapS&&(x[0]==="pm"||x[0]==="ly"))).map(x=>`<option value="${x[0]}"${R.per===x[0]?" selected":""}>${snapS&&x[0]==="ytd"?"من أول السنة (ملف الكميات)":x[1]}</option>`).join("");
+ const gOpts=(cur,ex,none)=>(none?`<option value="">— بلا —</option>`:"")+RP_G.filter(g=>g!==ex&&!(snapS&&g==="t")).map(g=>`<option value="${g}"${cur===g?" selected":""}>${rtG[g]}</option>`).join("");
+ const seg=(k,arr)=>`<span class="rp-seg">${arr.map(x=>`<button type="button" class="${R[k]===x[0]?"rp-on":""}" data-sk="rtseg" data-k="${k}" data-v="${x[0]}">${x[1]}</button>`).join("")}</span>`;
+ const anyF=nSt||R.vn||R.cq||R.cl||R.z;
+ const flt=`<div class="gz-g rp-flt"><div class="rp-row">
+  <label class="rp-l">📅<select data-rp="per" id="rp-per" aria-label="الفترة">${perOpts}</select></label>${R.per==="c"?`<label class="rp-l">من<input type="date" data-rp="from" id="rp-from" value="${E(P.from)}"></label><label class="rp-l">إلى<input type="date" data-rp="to" id="rp-to" value="${E(P.to)}"></label>`:""}
+  ${R.s==="s"||R.s==="p"?`<label class="rp-l">↔ قارن بـ<select data-rp="cmp" id="rp-cmp"><option value=""${!R.cmp?" selected":""}>بلا مقارنة</option><option value="y"${R.cmp==="y"?" selected":""}>نفس الفترة من السنة الماضية</option><option value="p"${R.cmp==="p"?" selected":""}>الفترة السابقة مباشرة</option></select></label>`:""}
+  <button type="button" class="gz-chip${nSt?" gz-on":""}" data-sk="rtpan" data-v="st">🏬 ${nSt?(nSt===1?`<bdi dir="ltr" data-notr>${E(R.st[0])}</bdi>`:(nSt===2?"مخزنان":fmt(nSt)+(nSt<=10?" مخازن":" مخزناً"))):"كل المخازن ("+fmt(stl.length)+")"} ▾</button>
+  <label class="rp-l">🏷<select data-rp="vn" id="rp-vn" aria-label="المورد">${opt(vendors(),R.vn,"كل الموردين")}</select></label>
+  <label class="rp-l">🔢<input type="search" data-rp="cq" id="rp-cq" value="${E(R.cq)}" placeholder="كود أو بدايته: 13016 111" dir="ltr" autocomplete="off" list="stk-codes" aria-label="الكود"></label>
+  ${one?`<label class="rp-l">اللون<select data-rp="cl" id="rp-cl">${opt(cls,R.cl,"كل الألوان")}</select></label><label class="rp-l">المقاس<select data-rp="z" id="rp-z">${opt(szs,R.z,"كل المقاسات")}</select></label>`:""}
+  ${nh?`<button type="button" class="gz-chip${R.hid?" gz-chid":""}" data-sk="rthid" title="الأكواد المخفية من الإعدادات">${R.hid?"🚫 بلا الأكواد المخفية":"👁 مع الأكواد المخفية"} (<b data-notr>${fmt(nh)}</b>)</button>`:""}
+  <span class="sp"></span>${anyF?`<button class="bt s" type="button" data-sk="rtclr">✕ مسح الفلاتر</button>`:""}</div>
+  ${R.pan==="st"?`<div class="rp-pan"><div class="rp-pnh"><b>اختر المخازن</b><span class="sp"></span><button class="bt s" type="button" data-sk="rtsta" data-v="br">الفروع فقط</button><button class="bt s" type="button" data-sk="rtsta" data-v="">الكل</button><button class="bt p" type="button" data-sk="rtpan" data-v="">تم</button></div><div class="rp-stl">${stl.map(s=>`<label><input type="checkbox" data-rp="stx" value="${E(s)}"${R.st.indexOf(s)>=0?" checked":""}><bdi dir="ltr" data-notr>${E(s)}</bdi></label>`).join("")}</div></div>`:""}
+  <div class="rp-row rp-r2"><span class="rp-pr"><span class="rp-lb">جمّع حسب</span><select data-rp="g1" id="rp-g1" aria-label="جمّع حسب">${gOpts(R.g1,"",false)}</select></span><span class="rp-pr"><span class="rp-lb">ثم</span><select data-rp="g2" id="rp-g2" aria-label="ثم">${gOpts(R.g2,R.g1,true)}</select></span>
+  ${R.s==="s"&&X.sv?`<span class="rp-pr"><span class="rp-lb">اعرض</span>${seg("u",[["r","بالريال"],["q","بالقطع"]])}</span>`:""}${(R.s==="s"||R.s==="p")?`<span class="rp-pr"><span class="rp-lb">الزمن</span>${seg("tb",RTTB)}</span>`:""}</div></div>`;
+ if(P.bad){LASTX=null;return `<div class="gz-wrap">${top}${flt}${em("تاريخ البداية بعد تاريخ النهاية.")}</div>`}
+ const O=rtCalc(R,P,C2);
+ // ملاحظات المصدر والتغطية
+ const notes=[];
+ if(!snapS||!P.snap){const g0=gapNote({from:P.from,to:P.to});if(g0)notes.push(g0);if(C2&&!coverage(META,C2).ok)notes.push(`<div class="stk-rep w">⚠️ <span>فترة المقارنة غير مغطّاة كلها في ملفات التاريخ، فالتغيّر تقريبي.</span> <bdi dir="ltr" data-notr>${E("⁦"+C2.from+" → "+C2.to+"⁩")}</bdi></div>`)}
+ if(R.s==="s"&&R.u==="r"&&X.sv){if(VALS===1||VALS===0)notes.push(`<div class="stk-rep">جاري تحميل المبيعات بالريال…</div>`);else if(VALS===3)notes.push(`<div class="stk-rep r">تعذّرت قراءة المبيعات بالريال. <button class="bt s" type="button" data-sk="vretry">أعد المحاولة</button></div>`);else if(O.valWhy==="none")notes.push(`<div class="stk-rep w">لم تصل المبيعات بالريال بعد، فالتقرير بالقطع.</div>`);else if(O.valWhy==="flt"||O.valWhy==="grp")notes.push(`<div class="stk-rep w">💰 الريال متاح لكل مخزن ولكل يوم فقط (هكذا يصل من النظام)، فمع ${O.valWhy==="flt"?"فلتر الكود أو المورد أو اللون أو المقاس":"التجميع بالكود أو الصنف أو المورد"} يُعرض التقرير بالقطع.</div>`);else notes.push(`<div class="stk-rep">💰 <span>المبيعات بالريال</span> <span>${E(valTxT(P.from,P.to))}</span> <span>وبعد المرتجع.</span>${R.hid&&nh?" <span>ويشمل الريال كل الأكواد حتى المخفية، لأن ملف القيمة بلا أكواد.</span>":""}</div>`)}
+ if(O.bad.length)notes.push(`<div class="stk-rep w">لا يوجد كود يبدأ بـ: <b data-notr dir="ltr">${E(O.bad.slice(0,10).join(" · "))}</b></div>`);
+ const K=rtKpis(O,R),kp=`<div class="rp-kp">${K.map(k=>`<div class="gz-g rp-k"><small>${E(k[0])}</small><b data-notr dir="auto">${E(k[1])}</b>${k[2]||""}</div>`).join("")}</div>`;
+ const IN=rtIns(O,R),mid=`<div class="rp-mid">${rtChart(O,R)}<div class="rp-cd2 gz-g"><h3>🐺 ملاحظات ذيب على التقرير</h3><p>تُحسب من نفس أرقام الجدول</p><div class="rp-ins">${IN.length?IN.map(x=>`<div class="rp-in"><em>${x[0]}</em><span>${x[1]}</span></div>`).join(""):`<div class="rp-in"><em>💬</em><span>لا ملاحظات على هذا التقرير. جرّب المقارنة بفترة أخرى.</span></div>`}</div></div></div>`;
+ // الجدول
+ const cols=rtCols(R,O),vis=cols.filter(x=>x.on),rows=rtFiltered(O,R),lim=R.lim||100,mv=Math.max(1,...O.rows.map(r=>Math.abs(N(r[O.main])))),first=vis[0];
+ const cell=(c,r,isT,bar)=>{const v=c.d[2](r),t=c.d[3];return `<td class="n${t==="c"&&v!=null?(v>=0?" rp-up":" rp-dn"):""}">${bar&&c===first&&!isT&&v!=null?`<span class="rp-bar" style="width:${Math.max(2,Math.round(Math.abs(v)/mv*70))}px"></span>`:""}${c===first?`<b>${rtF(t,v)}</b>`:rtF(t,v)}</td>`};
+ const th=`<thead><tr><th>${RTGH[O.g1]}</th>${vis.map(c=>`<th class="n${R.so===c.d[0]?" rp-so":""}"><a href="#" data-sk="rtsort" data-v="${c.d[0]}">${E(c.d[1])}${R.so===c.d[0]?(R.sd>0?" ▲":" ▼"):""}</a></th>`).join("")}</tr></thead>`;
+ const body=rows.slice(0,lim).map(r=>{const op=!!(O.g2&&r.sub&&R.open[String(r.k)]);let h=`<tr class="${O.g2&&r.sub?(op?"rp-ex":"rp-cl"):""}"${O.g2&&r.sub?` data-sk="rtx" data-v="${E(String(r.k))}"`:""}><td class="rp-g1">${O.g2&&r.sub?`<span class="rp-tw">${op?"▾":"▸"}</span>`:""}${rtLbl(O.g1,r,O.tb)}${O.g2&&r.subN?` <small class="rp-mu">${fmt(r.subN)} ${RTPL[O.g2]}</small>`:""}</td>${vis.map(c=>cell(c,r,false,true)).join("")}</tr>`;
+  if(op){const S=r.sub.slice(0,60);h+=S.map(s=>`<tr class="rp-sub"><td>${rtLbl(O.g2,s,O.tb)}</td>${vis.map(c=>{const v=c===vis.find(x=>x.d[0]==="sh")?(T0=>T0?s[O.main]/T0:null)(O.tot[O.main]):c.d[2](s);return `<td class="n${c.d[3]==="c"&&v!=null?(v>=0?" rp-up":" rp-dn"):""}">${rtF(c.d[3],v)}</td>`}).join("")}</tr>`).join("")+(r.sub.length>60?`<tr class="rp-sub"><td colspan="${vis.length+1}"><small>معروض 60 من ${fmt(r.sub.length)}، الكل في «إكسل».</small></td></tr>`:"")}return h}).join("");
+ const foot=`<tfoot><tr><td>الإجمالي${O.g1!=="t"?` (${fmt(O.rows.length)})`:""}</td>${vis.map(c=>cell(c,O.tot,true,false)).join("")}</tr></tfoot>`;
+ const menu=R.cm?`<div class="rp-menu"><h4>اختر الأعمدة الظاهرة ورتّبها</h4>${cols.map((c,i)=>`<div class="rp-mi" draggable="true" data-rpc="${c.d[0]}"><label><input type="checkbox" data-rp="colv" value="${c.d[0]}"${c.on?" checked":""}>${E(c.d[1])}</label><span class="rp-mv"><button type="button" data-sk="rtcmv" data-v="${c.d[0]}" data-d="-1" aria-label="قدّم العمود"${i?"":" disabled"}>▲</button><button type="button" data-sk="rtcmv" data-v="${c.d[0]}" data-d="1" aria-label="أخّر العمود"${i<cols.length-1?"":" disabled"}>▼</button></span><span class="rp-dr" aria-hidden="true">⠿</span></div>`).join("")}<div class="rp-mft"><button class="bt s" type="button" data-sk="rtcdef">الافتراضي</button><span class="sp"></span><button class="bt p" type="button" data-sk="rtcm">تم</button></div></div>`:"";
+ const ttl=(rtS.find(x=>x[0]===R.s)||rtS[0])[2]+" حسب "+RTGH[O.g1]+(O.g2?" ثم "+RTGH[O.g2]:"");
+ const tbx=`<div class="gz-g rp-tbx"><div class="rp-tbh"><h3>${E(ttl)}</h3><small>${fmt(rows.length)} صفاً${O.g2?" · اضغط الصف لتفتح تفاصيله":""}</small><span class="sp"></span>${O.g2?`<button class="bt s" type="button" data-sk="rtxa">${Object.keys(R.open).length?"أغلق الكل":"افتح أول 10"}</button>`:""}<input type="search" class="rp-find" data-rp="find" id="rp-find" value="${E(R.find)}" placeholder="🔍 بحث في الجدول" aria-label="بحث في الجدول"><button class="bt${R.cm?" p":""}" type="button" data-sk="rtcm">☰ الأعمدة (${fmt(vis.length)} من ${fmt(cols.length)})</button></div>${menu}
+  ${rows.length?`<div class="rp-tw2"><table class="rp-t">${th}<tbody>${body}</tbody>${foot}</table></div>${rows.length>lim?`<button class="bt stk-more" type="button" data-sk="rtmore">عرض المزيد (${fmt(rows.length-lim)} صف آخر)</button>`:""}`:`<div class="stk-em">لا بيانات بهذه الشروط.</div>`}</div>`;
+ LASTX=rtXls(O,R,cols);RTLAST={O,R,P,cols,K,IN,ttl};
+ return `<div class="gz-wrap rp-wrap">${top}${flt}${notes.join("")}${kp}${mid}${tbx}</div>`;
+}
+let RTLAST=null;
+// 🖨 الطباعة بشعار تاسومة: رأس ملوّن، الفلاتر، الأرقام، الجدول (والتفاصيل المفتوحة)، ومن طبع ومتى
+function rtPrint(){
+ const tell=m=>{if(X&&X.toast)X.toast(m)},pa=document.getElementById("pa");if(!RTLAST||!pa){tell("لا شيء للطباعة");return}
+ const L=RTLAST,O=L.O,R=L.R,vis=L.cols.filter(x=>x.on),rows=rtFiltered(O,R);if(!rows.length){tell("لا شيء للطباعة");return}
+ if(rows.length>600&&!confirm("الجدول "+rows.length+" صفاً. أتطبعه كله؟"))return;
+ const pills=[L.P.snap?L.P.lb:"الفترة: "+L.P.lb];if(O.cmp)pills.push("قارن بـ: ⁦"+O.cmp.from+" → "+O.cmp.to+"⁩");pills.push(R.st.length?"المخازن: "+R.st.join("، "):"كل المخازن");if(R.vn)pills.push("المورد: "+R.vn);if(R.cq)pills.push("الكود: "+R.cq);if(R.cl)pills.push("اللون: "+R.cl);if(R.z)pills.push("المقاس: "+R.z);if(R.hid&&hidList(CFG).length)pills.push("بلا الأكواد المخفية");if(R.s==="s")pills.push(O.main==="a"?"بالريال "+valTxT(L.P.from,L.P.to):"بالقطع");
+ const td=(c,r)=>{const v=c.d[2](r);return `<td class="n">${E(rtF(c.d[3],v))}</td>`},me=X&&X.me&&X.me.n?String(X.me.n).slice(0,60):"";
+ const now=new Date(),stamp=today()+" "+p2(now.getHours())+":"+p2(now.getMinutes());
+ pa.className="stkrp";
+ pa.innerHTML=`<div class="rph"><img src="icon-192.png" alt=""><div class="rpco"><b>شركة تاسومة للتجارة</b><small>TASOOMA · تحليل المخزون</small></div><div class="rptt"><b>${E(L.ttl)}</b><small>${E(L.P.lb)}</small></div></div><div class="rpbar"></div>
+ <div class="rppm">${pills.map(x=>`<span>${E(x)}</span>`).join("")}</div>
+ <div class="rppk">${L.K.slice(0,4).map(k=>`<div><small>${E(k[0])}</small><b>${E(k[1])}</b></div>`).join("")}</div>
+ <table class="rppt"><thead><tr><th>${E(RTGH[O.g1])}</th>${vis.map(c=>`<th>${E(c.d[1])}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>{let h=`<tr><td><b>${E(rtTxt(O.g1,r))}</b>${O.g1==="c"&&nmOf(r.k)?" · "+E(nmOf(r.k)):""}</td>${vis.map(c=>td(c,r)).join("")}</tr>`;if(O.g2&&r.sub&&R.open[String(r.k)])h+=r.sub.slice(0,60).map(s=>`<tr class="rps"><td>${E(rtTxt(O.g2,s))}${O.g2==="c"&&nmOf(s.k)?" · "+E(nmOf(s.k)):""}</td>${vis.map(c=>c.d[0]==="sh"?`<td class="n">${E(rtF("p",O.tot[O.main]?s[O.main]/O.tot[O.main]:null))}</td>`:td(c,s)).join("")}</tr>`).join("");return h}).join("")}</tbody><tfoot><tr><td>الإجمالي</td>${vis.map(c=>td(c,O.tot)).join("")}</tr></tfoot></table>
+ ${L.IN.length?`<div class="rpin"><b>ملاحظات ذيب</b><ul>${L.IN.map(x=>`<li>${x[1].replace(/<[^>]+>/g,"")}</li>`).join("")}</ul></div>`:""}
+ <div class="rpf"><span>طُبع من منصة تاسومة · ${E(stamp)}${me?" · "+E(me):""}</span><span>© شركة تاسومة للتجارة</span></div>`;
+ const off=()=>{pa.className="";window.removeEventListener("afterprint",off)};window.addEventListener("afterprint",off);setTimeout(()=>window.print(),120);
+}
+// تغيير خانة في الفلاتر
+function rtSet(t){
+ const R=rtSt(),k=t.dataset.rp,v=t.value;
+ if(k==="stx"){const s=String(v);R.st=R.st.filter(x=>x!==s);if(t.checked)R.st.push(s);R.rd="";rtC.k="";return true}
+ if(k==="colv"){const O=RTLAST&&RTLAST.O;if(!O)return false;const L=rtCols(R,O),c=L.find(x=>x.d[0]===v);if(c){c.on=!!t.checked;if(!L.some(x=>x.on))c.on=true;rtcPut(R,L)}return true}
+ if(k==="find"){R.find=v;R.lim=100;return true}
+ if(k==="from"||k==="to"){if(v&&(v<"2000-01-01"||v>"2100-12-31"))return false;R[k]=v;R.rd="";return true}
+ if(k==="per"){R.per=v;if(v==="c"){const P=rtPer(Object.assign({},R,{per:"m"}));if(!R.from)R.from=P.from;if(!R.to)R.to=P.to}}
+ else if(k==="g1"){R.g1=v;if(R.g2===v)R.g2="";R.open={};R.so=""}
+ else if(k==="g2"){R.g2=v;R.open={}}
+ else if(k==="cq"){R.cq=impParse(v).join(" ");R.cl="";R.z=""}
+ else if(k==="cl"){R.cl=v;R.z=""}
+ else R[k]=v;
+ R.rd="";R.lim=100;return true;
+}
+function rtClick(a,t,e){
+ const R=rtSt();
+ if(a==="rts"){const s=t.dataset.v;if(R.s===s)return;R.s=s;R.rd="";R.so="";R.open={};R.cm=false;if((s==="b"||s==="z")&&(R.per==="pm"||R.per==="ly"))R.per="ytd";if((s==="b"||s==="z")&&R.g1==="t")R.g1="st";if((s==="b"||s==="z")&&R.g2==="t")R.g2=""}
+ else if(a==="rtrd"){const x=RTREADY.find(y=>y[0]===t.dataset.v);if(x)rtApply(x[3],x[0])}
+ else if(a==="rtld"){e.preventDefault();const x=rtsLoad()[N(t.dataset.i)];if(x)rtApply(x.r,"my"+N(t.dataset.i))}
+ else if(a==="rtdel"){const i=N(t.dataset.i),x=rtsLoad()[i];if(!x||!confirm("حذف التقرير المحفوظ «"+x.n+"»؟"))return;RTSV.splice(i,1);rtsSave();if(R.rd==="my"+i)R.rd=""}
+ else if(a==="rtsave"){const L=rtsLoad();if(L.length>=20){if(X.toast)X.toast("الحد 20 تقريراً محفوظاً. احذف واحداً أولاً");return}const n=prompt("اسم التقرير (يُحفظ على هذا الجهاز):",(RTLAST&&RTLAST.ttl)||"");if(n==null)return;const nm=String(n).trim().slice(0,40);if(!nm)return;L.push({n:nm,r:rtPick(R)});rtsSave();R.rd="my"+(L.length-1);if(X.toast)X.toast("⭐ حُفظ التقرير «"+nm+"»")}
+ else if(a==="rtpan"){R.pan=R.pan===t.dataset.v?"":t.dataset.v}
+ else if(a==="rtsta"){R.st=t.dataset.v==="br"?stores(1).filter(s=>isBr(s)):[];R.rd=""}
+ else if(a==="rthid"){R.hid=R.hid?0:1;R.rd=""}
+ else if(a==="rtclr"){R.st=[];R.vn="";R.cq="";R.cl="";R.z="";R.rd="";R.pan=""}
+ else if(a==="rtseg"){const k=t.dataset.k;if(k!=="u"&&k!=="tb")return;R[k]=t.dataset.v;R.rd=""}
+ else if(a==="rtx"){if(e.target.closest("a"))return;const k=t.dataset.v;if(R.open[k])delete R.open[k];else R.open[k]=1;paint(false);return}
+ else if(a==="rtxa"){if(Object.keys(R.open).length)R.open={};else if(RTLAST)rtFiltered(RTLAST.O,R).slice(0,10).forEach(r=>{R.open[String(r.k)]=1})}
+ else if(a==="rtsort"){e.preventDefault();const v=t.dataset.v;if(R.so===v){if(R.sd<0)R.sd=1;else{R.so="";R.sd=-1}}else{R.so=v;R.sd=-1}}
+ else if(a==="rtcm"){R.cm=!R.cm}
+ else if(a==="rtcdef"){delete rtcLoad()[R.s];rtcSave()}
+ else if(a==="rtcmv"){if(!RTLAST)return;const L=rtCols(R,RTLAST.O),i=L.findIndex(x=>x.d[0]===t.dataset.v),j=i+N(t.dataset.d);if(i<0||j<0||j>=L.length)return;const x=L[i];L[i]=L[j];L[j]=x;rtcPut(R,L)}
+ else if(a==="rtmore"){R.lim=(R.lim||100)+200}
+ else if(a==="rtprn"){rtPrint();return}
+ else return;
+ paint(false)}
+// سحب الأعمدة في قائمة الأعمدة
+let RTDG="";
+function rtDrop(from,to,after){const R=rtSt();if(!RTLAST||from===to)return;const L=rtCols(R,RTLAST.O),i=L.findIndex(x=>x.d[0]===from);if(i<0)return;const x=L.splice(i,1)[0],j=L.findIndex(y=>y.d[0]===to);if(j<0)return;L.splice(j+(after?1:0),0,x);rtcPut(R,L);paint(false)}
 function body(){
  if(LOADING&&!DATA)return `<div class="stk-busy">جاري تحميل بيانات المخزون…</div>`;
- if(X.ro&&UI.tab==="cfg")UI.tab="home";if(UI.tab==="val"&&!X.sv)UI.tab="home";if(UI.tab==="plan")UI.tab="home";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
+ if(RT_OLD.indexOf(UI.tab)>=0)rtFromOld(UI.tab);/* (v407) الصفحات القديمة ← «التقارير» */if(X.ro&&UI.tab==="cfg")UI.tab="home";if(UI.tab==="val"&&!X.sv)UI.tab="home";if(UI.tab==="plan")UI.tab="home";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
  const has=DATA&&DATA.has,t=has?UI.tab:"up",q=META&&META.q;if(has)envSync();
  const hd=`<div class="stk-hd"><div><small>${q?`آخر ملف كميات: <span data-notr dir="ltr">${dts(q.at)}</span> · ${fmt(q.skus)} صنف${q.to?` · المبيعات حتى <span data-notr dir="ltr">${E(addDays(q.to,-1))}</span>`:""}`:"ارفع ملف الكميات لتبدأ"}</small></div></div>`;
  const sc=secOf(t),scT=secTabs(sc,has),tabs=`<nav class="stk-tabs" aria-label="أقسام تحليل المخزون">${SECS.filter(x=>secTabs(x,has).length).map(x=>`<button type="button" class="${sc===x?"on":""}" data-sk="sec" data-v="${x[0]}">${x[1]} ${x[2]}</button>`).join("")}</nav>`+(scT.length>1?`<div class="stk-seg tdy-sub" role="tablist" aria-label="صفحات القسم">${scT.map(id=>`<button type="button" class="${t===id?"on":""}" data-sk="tab" data-t="${id}">${tabLb(id)}</button>`).join("")}</div>`:"");
@@ -2447,7 +2667,7 @@ function body(){
  // ملف الكميات أقدم من اليوم: الأرصدة المعروضة ليست أرصدة اللحظة
  const old=q&&q.to&&q.to<today()?Math.round((new Date(today()+"T12:00:00")-new Date(q.to+"T12:00:00"))/864e5):0;
  const stl=has&&old>0&&t!=="up"?`<div class="stk-rep w">ملف الكميات المرفوع قديم (${old===1?"من أمس":"منذ "+old+" يوماً"}): الأرصدة هنا حتى نهاية يوم <b data-notr>${E(qEnd())}</b>. ارفع ملف اليوم من تبويب «الربط مع النظام» لتكون الأرقام محدَّثة.</div>`:"";
- let v="";try{v=t==="up"?vUp():!has?vUp():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
+ let v="";try{v=t==="up"?vUp():!has?vUp():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():t==="rpt"?vRep():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return hd+tabs+busy+(t!=="cfg"?stl:"")+fail+v;
 }
@@ -2460,7 +2680,7 @@ function paint(keepFocus){
  if(id&&keepFocus!==false){const el=g(id);if(el&&el.focus){try{el.focus({preventScroll:true});if(s0&&s0[0]!=null&&el.setSelectionRange)el.setSelectionRange(s0[0],s0[1])}catch(e){}}}
  // فترة تحتاج شهوراً لم تُحمَّل بعد
  const homeNeed=()=>{const p=period(),e=qEnd(),f0=prevYm(e.slice(0,7))+"-01",f6=addDays(e,-59),b=dHas()?{from:f0<f6?f0:f6,to:e}:null;return p&&b?{from:p.from<b.from?p.from:b.from,to:p.to>b.to?p.to:b.to}:p||b};
- const P=UI.tab==="home"||UI.tab==="dash"||UI.tab==="brh"?homeNeed():UI.tab==="item"?itemNeed():UI.tab==="ask"?askNeed():UI.tab==="sales"?(UI.from&&UI.to&&UI.from<=UI.to?{from:UI.from,to:UI.to}:null):UI.tab==="pur"?(UI.pf&&UI.pt&&UI.pf<=UI.pt&&rcvMonths().length?{from:UI.pf,to:UI.pt}:null):(UI.tab==="up"||UI.tab==="cfg"||UI.tab==="val"?null:period());
+ const P=UI.tab==="home"||UI.tab==="dash"||UI.tab==="brh"?homeNeed():UI.tab==="item"?itemNeed():UI.tab==="ask"?askNeed():UI.tab==="rpt"?rtNeed():UI.tab==="sales"?(UI.from&&UI.to&&UI.from<=UI.to?{from:UI.from,to:UI.to}:null):UI.tab==="pur"?(UI.pf&&UI.pt&&UI.pf<=UI.pt&&rcvMonths().length?{from:UI.pf,to:UI.pt}:null):(UI.tab==="up"||UI.tab==="cfg"||UI.tab==="val"?null:period());
  if(P&&!BUSY&&META&&META.d&&DATA&&months(P.from,P.to).some(ym=>META.d[ym]&&!DATA.d[ym]&&!MFAIL[ym]))needMonths(P.from,P.to);
  // (v248) شهور المشتريات اللازمة لاستثناء المستلم حديثاً من الراكد
  else if(!BUSY&&DATA&&DATA.has&&UI.tab!=="up"&&UI.tab!=="cfg"){const RR=rcvRange();if(RR&&months(RR.from,RR.to).some(ym=>META.d[ym]&&!DATA.d[ym]&&!MFAIL[ym]))needMonths(RR.from,RR.to)}
@@ -2478,8 +2698,14 @@ function wire(){
  ROOT.addEventListener("dragover",e=>{if(!GZD)return;const c=e.target&&e.target.closest&&e.target.closest(".gz-c");if(!c||c.dataset.gz===GZD)return;e.preventDefault();ROOT.querySelectorAll(".gz-c.gz-over").forEach(x=>{if(x!==c)x.classList.remove("gz-over")});c.classList.add("gz-over")});
  ROOT.addEventListener("drop",e=>{if(!GZD)return;const c=e.target&&e.target.closest&&e.target.closest(".gz-c");const from=GZD;GZD="";if(!c||c.dataset.gz===from)return;e.preventDefault();const to=c.dataset.gz,o=gzGet(),r=c.getBoundingClientRect(),rtl=getComputedStyle(c).direction==="rtl",midX=e.clientX<r.left+r.width/2,after=e.clientY>r.bottom-r.height/4||(e.clientY>=r.top+r.height/4&&(rtl?midX:!midX));o.o.splice(o.o.indexOf(from),1);o.o.splice(o.o.indexOf(to)+(after?1:0),0,from);gzSave(o);paint(false)});
  ROOT.addEventListener("dragend",()=>{GZD="";ROOT.querySelectorAll(".gz-c").forEach(x=>{x.classList.remove("gz-drag","gz-over");x.draggable=false})});
+ // (v407) سحب الأعمدة في قائمة أعمدة «التقارير»
+ ROOT.addEventListener("dragstart",e=>{const m=e.target&&e.target.closest&&e.target.closest(".rp-mi");if(!m)return;RTDG=m.dataset.rpc;m.classList.add("rp-drg");try{e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",RTDG)}catch(x){}});
+ ROOT.addEventListener("dragover",e=>{if(!RTDG)return;const m=e.target.closest&&e.target.closest(".rp-mi");if(m)e.preventDefault()});
+ ROOT.addEventListener("drop",e=>{if(!RTDG)return;const m=e.target.closest&&e.target.closest(".rp-mi"),f=RTDG;RTDG="";if(!m)return;e.preventDefault();const r=m.getBoundingClientRect();rtDrop(f,m.dataset.rpc,e.clientY>r.top+r.height/2)});
+ ROOT.addEventListener("dragend",()=>{RTDG=""});
  ROOT.addEventListener("click",e=>{const t=e.target.closest("[data-sk]");if(!t)return;const a=t.dataset.sk;
   if(X.ro&&RO_ACT.indexOf(a)>=0){e.preventDefault();if(X.toast)X.toast("هذا الإجراء للأدمن ومالك النظام فقط");return}// (v194) صلاحية المشاهدة
+  if(/^rt/.test(a)){rtClick(a,t,e);return}// (v407) «التقارير»
   if(a==="fclr"){String(t.dataset.k||"").split(",").forEach(k=>{if(k==="st"||k==="vn"||k==="q"||k==="min"||k==="fr"||k==="tt"||k==="son")UI[k]=""});UI.trx=null;UI.lim=200;paint(false)}
   else if(a==="iclr"){UI.code="";UI.cl="";UI.sz="";paint(false);const el=g("stk-code");if(el)try{el.focus()}catch(x){}}
   else if(a==="sec"){stockGo(t.dataset.v);if(X.nav)try{X.nav()}catch(x){}}
@@ -2691,10 +2917,10 @@ function wire(){
  ROOT.addEventListener("input",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}});
  ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","found","wave","perfume","shoe","confused"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p=p==="yay"?"perfume":"yay";kidFor(p,kidMs(p));kidSnd(p)});
  ROOT.addEventListener("focusin",e=>{const t=e.target;if(PF&&t&&t.select&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")){PF=0;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)}});
- ROOT.addEventListener("input",e=>{const t=e.target;if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
+ ROOT.addEventListener("input",e=>{const t=e.target;if(t.dataset&&t.dataset.rp!==undefined){if(t.dataset.rp==="find"&&rtSet(t))later();return}if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
  // (v192) خانة التاريخ: أثناء كتابة السنة يمرّ المتصفح بتواريخ ناقصة (سنة 0002…) ويطلق change مع كل رقم، وإعادة الرسم كانت تقطع الكتابة («بيعلّق»).
  // فالتاريخ غير المعقول يُتجاهل، والمعقول يُطبَّق بعد توقف قصير عن الكتابة
- ROOT.addEventListener("change",e=>{const t=e.target;if(t.id==="stk-file"){const f=[...t.files];t.value="";onFiles(f);return}
+ ROOT.addEventListener("change",e=>{const t=e.target;if(t.dataset&&t.dataset.rp!==undefined){if(t.dataset.rp==="find")return;if(rtSet(t)){clearTimeout(PT);if(t.type==="date")PT=setTimeout(()=>paint(),900);else paint()}return}if(t.id==="stk-file"){const f=[...t.files];t.value="";onFiles(f);return}
   if(t.dataset.dbr){UI.dbr=t.value;paint();return}
   if(t.dataset.lx){if(UI.lx){if(t.dataset.lx==="t"){UI.lx.t=t.value;UI.lx.v="";paint()}else UI.lx[t.dataset.lx]=t.value}return}
   if(t.dataset.fo){focChange(t);return}
@@ -2717,7 +2943,7 @@ export function stockMount(host){
  if(!LOADED&&!LOADING)load();
  liveStart();// ⚡ (v401) آخر العمليات كل دقيقة
 }
-export function stopStock(){orbKill();kidUnwatch();if(LIVET){clearInterval(LIVET);LIVET=0}SCHED=null;QD=null;LIVEDIRTY=false;un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;LNK=0;LCAT=null;LVM=null;histReset();CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
+export function stopStock(){orbKill();kidUnwatch();if(LIVET){clearInterval(LIVET);LIVET=0}SCHED=null;QD=null;LIVEDIRTY=false;un.forEach(f=>f());un=[];X=null;DATA=null;META=null;SENT=[];TRL=[];LOADED=false;LOADING=false;BUSY="";REP=[];soldReset();MFAIL={};VALM=null;VALR=[];VALS=0;LNK=0;LCAT=null;LVM=null;histReset();RTLAST=null;rtC={k:"",O:null};CFG=Object.assign({},DEF);if(ROOT){ROOT.remove();ROOT=null}}
 // 🧭 (v226، طلب محمد: «خلي الأقسام تحت المديول في القائمة الجانبية») الأقسام المتاحة الآن، والمفتوح، والانتقال من القائمة
 export const stockTabs=()=>{if(!X)return [];const has=!!(DATA&&DATA.has);return SECS.filter(x=>secTabs(x,has).length).map(x=>[x[0],x[1],x[2]])};
 export const stockTab=()=>secOf(DATA&&DATA.has?UI.tab:"up")[0];
