@@ -151,7 +151,23 @@ import {initGifts,stopGifts,giftsView,pendingCount as giftPend,giftSubs,giftSub,
 import {initMnt,stopMnt,mntView,mntCount} from "./mnt.js";
 import {initPo,stopPo,poView,poCount,xlsxBlob,poSubs,poSub,poGo} from "./po.js";
 import {initPoRcv,stopPoRcv,poRcvView,poRcvCount} from "./porcv.js";
-import {initStock,stopStock,stockMount,stockTabs,stockTab,stockGo,sheetTexts,ALIAS} from "./stock.js";
+import {imp} from "./lazy.js";
+// ⚡ (v404) المديولات الكبيرة التي لا عدّاد لها تتحمّل عند الحاجة فقط (import() بدل التحميل مع الصفحة): تحليل المخزون (~820 ك.ب) لمن له صلاحيته فقط وبعد ظهور اللوحة،
+// وتارجت الفروع والنماذج عند أول فتح لقسمهما. init يُحفظ سياقه ويُنفَّذ بعد التحميل؛ stop يلغي أي تحميل لم يكتمل (epoch).
+function lazyMod(url,ini,stp){const o={m:null,p:null,c:null,ep:0,on:false,ft:0};
+ o.load=()=>o.p||(o.p=imp(url).then(m=>{o.m=m;return m},e=>{o.p=null;throw e}));
+ o.init=c=>{o.ep++;o.c=c;o.on=false};
+ o.open=()=>{if(o.on&&o.m)return true;if(!o.c||Date.now()-o.ft<15000)return false;const ep=o.ep;o.load().then(m=>{if(ep!==o.ep||!o.c||o.on||!authed)return;try{m[ini](o.c);o.on=true}catch(e){console.error(e)}navSync();draw()}).catch(()=>{if(ep!==o.ep)return;o.ft=Date.now();toast("تعذر التحميل، تحقق من الاتصال ثم أعد المحاولة");setTimeout(draw,15500)});/* محاولة كل 15ث بلا تكرار الرسالة مع كل رسم */return false};
+ o.stop=()=>{o.ep++;o.c=null;if(o.on&&o.m){try{o.m[stp]()}catch(e){}}o.on=false};
+ return o}
+const LZW='<p class="nt" style="text-align:center;padding:30px 0">جارٍ التحميل…</p>';
+const STK=lazyMod("./stock.js","initStock","stopStock"),TGM=lazyMod("./tg.js","initTg","stopTg"),HFM=lazyMod("./hrforms.js","initHf","stopHf");
+const initStock=c=>{STK.init(c);setTimeout(()=>STK.open(),tab==="stk"?0:1200)},stopStock=()=>STK.stop();// ذيب المتجوّل يحتاج المديول بعد الدخول (بعد ظهور اللوحة)
+const stockTabs=()=>STK.on?STK.m.stockTabs():[],stockTab=()=>STK.on?STK.m.stockTab():"",stockGo=v=>{if(STK.on)STK.m.stockGo(v)};
+const stockMount=h=>{if(!h)return;if(!STK.open()){if(!h.firstChild)h.innerHTML=LZW;return}[...h.children].forEach(c=>{if(c.id!=="stk")c.remove()});STK.m.stockMount(h)};
+const sheetTexts=async f=>(await STK.load()).sheetTexts(f);
+const initTg=c=>TGM.init(c),stopTg=()=>TGM.stop(),tgView=()=>TGM.open()?TGM.m.tgView():LZW;
+const initHf=c=>HFM.init(c),stopHf=()=>HFM.stop(),hfView=()=>HFM.open()?HFM.m.hfView():LZW;
 import {initCat,catAdminView,catLoad,catCodes} from "./cat.js";
 import {initHealth,stopHealth,healthView} from "./health.js";
 import {initPwSelf,stopPwSelf} from "./pwself.js";
@@ -161,9 +177,9 @@ import {initShort,stopShort,shortView,weeklyCfgView} from "./short.js";
 import {initBCus,stopBCus,bcusView,bcusPend,bcusAlert} from "./bcus.js";// 💼 (v218) عهدة الفروع
 import {initDay,stopDay,dcView,dcPend,dcAlert} from "./bday.js";// 🧾 (v241) يومية الفروع
 import {initHr,stopHr,hrView,hrEmpView,hrCount,hrOpen,myView,hrMyCount,hrPbCount,hrSubs,hrSub,hrGo} from "./hr.js";
-import {initHf,stopHf,hfView} from "./hrforms.js";// 📄 (v399) النماذج للموارد البشرية// 🧑‍💼 (v332) خدمات الموظفين وقسم الموارد البشرية
+// 📄 (v399) النماذج للموارد البشرية// 🧑‍💼 (v332) خدمات الموظفين وقسم الموارد البشرية
 import {initBt,stopBt,btView,btOn,btCount,btPaid,btOpen,btSubs,btSub,btGo} from "./bt.js";// 🏦 (v343) التحويلات البنكية: مالك النظام ومن فتحه له
-import {initTg,stopTg,tgView} from "./tg.js";
+
 import {initTrf,stopTrf,trfView,trfCount,trfFocus,trfLate,trfSubs,trfSub,trfGo} from "./trf.js";// 🔄 (v367) التحويلات بين الفروع: مديول تحت «الطلبات»
 import {initKz,stopKz,kzView} from "./kzp.js";// 🗝 (v350) كنز الذيب// 🎯 (v349) تارجت الفروع
 import {initEv,stopEv,evView,evCount,evOpen,evSubs,evSub,evGo} from "./ev.js";// ⭐ (v335) تقييم الفروع وقرارات الجزاء
@@ -422,7 +438,7 @@ function start(){
  if(adm||can("cus")||vw)initBCus({db,toast,mode:"wh",staff:ROLE.owner===true||ROLE.p.cus===true,ping:id=>ping(auth,[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,redraw:draw});// 💼 (v218)
  window.__tzDc=ROLE.owner===true||ROLE.p.dc===true;if(window.__tzDc)initDay({db,toast,mode:"wh",staff:true,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,redraw:draw});// 🧾 (v241) يومية الفروع
  if(ROLE.owner===true||ROLE.p.hr===true)initHf({db,toast,logo:LOGO1,branches:()=>BR});// 📄 (v399)
- window.__tzHr=hrAny()?{own:ROLE.owner===true,hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true}:null;/* (v333) كارت التحديث */initHr({self:true,db,toast,mode:"wh",own:ROLE.owner===true,root:ROLE.root===true,p:{hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:draw,active:()=>tab==="hr"||tab==="hre"||tab==="my",sheets:f=>sheetTexts(f),alias:()=>ALIAS,/* 📥 (v360) استيراد الموظفين من إكسل */badge:()=>navSync()});// 🧑‍💼 (v332) خدمات الموظفين
+ window.__tzHr=hrAny()?{own:ROLE.owner===true,hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true}:null;/* (v333) كارت التحديث */initHr({self:true,db,toast,mode:"wh",own:ROLE.owner===true,root:ROLE.root===true,p:{hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:draw,active:()=>tab==="hr"||tab==="hre"||tab==="my",sheets:f=>sheetTexts(f),alias:()=>STK.m?STK.m.ALIAS:{},/* 📥 (v360) استيراد الموظفين من إكسل */badge:()=>navSync()});// 🧑‍💼 (v332) خدمات الموظفين
  if(ROLE.v!==true||ROLE.owner===true)initKz({db,toast,own:ROLE.root===true,root:ROLE.root===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},redraw:draw,active:()=>tab==="kz"});// 🗝 (v350)
  if(tgAny())initTg({db,toast,mode:"wh",own:ROLE.owner===true,can:ROLE.owner===true||ROLE.p.tg===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,redraw:draw,active:()=>tab==="tgt"});// 🎯 (v349)
  if(evAny())initEv({db,toast,mode:"wh",own:ROLE.owner===true,p:{ev:evP("ev"),pn:evP("pn"),hr:ROLE.p.hr===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:s=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[s]),redraw:draw,active:()=>tab==="ev",badge:()=>navSync()});// ⭐ (v335)

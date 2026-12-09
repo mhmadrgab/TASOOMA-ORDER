@@ -5,6 +5,7 @@ export default {
 "المستودع والأسطول":"Warehouse & fleet",
 "المخزون والمشتريات":"Stock & purchasing",
 "الأقسام":"Sections",
+"تعذر التحميل، تحقق من الاتصال ثم أعد المحاولة":"Could not load. Check your connection and try again",
 /* (v393) نسخ بلا إيموجي للنصوص التي صار لإيموجيها أيقونة مرسومة */
 "فُتح القسم":"Section unlocked",
 "أُلغي «خاص» عن القسم":"“Private” removed from the section",
