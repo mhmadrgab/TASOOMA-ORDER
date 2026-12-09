@@ -5680,6 +5680,9 @@ export default {
 "المستودع والمخزون":"Warehouse & stock",
 "الفروع والتسويق":"Branches & marketing",
 "التواصل والنظام":"Communication & system",
+/* (v411) فلتر الدردشة */
+"غير المقروءة":"Unread",
+"لا توجد محادثات غير مقروءة":"No unread conversations",
 "لم أفهم من سؤالك:":"I did not understand this part of your question:",
 "— لم يدخل في الحساب.":"— it was not used in the calculation.",
 "«المستلم» غير متاح: عمود":"“Received” is not available: the column",

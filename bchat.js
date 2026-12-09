@@ -42,7 +42,7 @@ const kindOf=p=>{if(p[0]==="p")return "b";if(p[0]!=="w")return p[0];const e=Stri
 const KLB={w:"المستودع",m:"الإدارة",h:"الموارد البشرية",k:"التسويق"};
 // CUR = المحادثة المفتوحة (cid). CTX = "بخصوص طلب" لكل محادثة، PEND = طلب مستني الفرع يختار يكلّم مين عنه. AVA = الصور
 let PRT=0;
-let X=null,SUMS={},SO={},SN={},SG={},UNG=null,DIR={},DDIR={},AVA={},FILT="",CUR=null,GEN=0,UNM=null,UNS=null,UNS2=null,UND=null,UNA=null,UNDD=null,MSGS=[],LIM=PAGE,DRAFT={},CTX={},PEND=null,REC=null,PLAY={id:null,au:null},busy=false,marking=false,first=true,keepTop=null,ROOT=null,Q="";
+let X=null,SUMS={},SO={},SN={},SG={},UNG=null,DIR={},DDIR={},AVA={},FILT="",UNR=false,CUR=null,GEN=0,UNM=null,UNS=null,UNS2=null,UND=null,UNA=null,UNDD=null,MSGS=[],LIM=PAGE,DRAFT={},CTX={},PEND=null,REC=null,PLAY={id:null,au:null},busy=false,marking=false,first=true,keepTop=null,ROOT=null,Q="";
 // ⚡ (v178) الرسم بالفرق: كل رسالة/سطر عنصر محفوظ بمفتاح، ولا يُعاد بناؤه إلا لو تغيّر (كانت المحادثة كلها تُبنى من جديد مع كل تحديث صغير
 // فكان فيه تقطيع، وكل الفقاعات تعيد حركة الظهور). MC = عناصر الرسائل، LC = عناصر القائمة، SEENM = الرسائل اللي اترسمت قبل كده (الحركة للجديد بس)
 const MC=new Map(),LC=new Map();let SEENM=new Set(),NEWB=0;
@@ -152,7 +152,7 @@ function convHtml(){
 const emptyTxt=()=>`<div class="bcnone"><b>💬</b>اختر من القائمة لتبدأ محادثة<br><small>🔒 محادثاتك خاصة بك، لا يراها أحد غيرك</small></div>`;
 function buildRoot(){
   const r=document.createElement("div");r.className="bcw"+(modal()?" one":"");
-  r.innerHTML=`<aside class="bcl"><div class="bclh"><div><b>المحادثات</b><small id="bcpend">${modal()?"":"🔒 كل محادثة خاصة بين طرفيها فقط"}</small></div>${X.canGroup?`<button class="bcng" data-bcng type="button" title="مجموعة جديدة">👥 مجموعة جديدة</button>`:""}${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div><button class="bcself" id="bcself" data-bcself type="button" aria-label="ملفي الشخصي"></button><div class="bcs"><input id="bcqs" type="search" placeholder="🔎 ابحث عن اسم أو فرع" autocomplete="off"><div class="bcfl">${(GRP[T()]||[]).filter(([k])=>!(T()==="w"&&k==="b"&&!X.canBr)).map(([k,l])=>`<button type="button" data-bcf="${k}" class="${FILT===k?"on":""}">${E(l)}</button>`).join("")}</div></div><div class="bcli"></div></aside><section class="bcv empty">${convHtml()}</section>`;
+  r.innerHTML=`<aside class="bcl"><div class="bclh"><div><b>المحادثات</b><small id="bcpend">${modal()?"":"🔒 كل محادثة خاصة بين طرفيها فقط"}</small></div>${X.canGroup?`<button class="bcng" data-bcng type="button" title="مجموعة جديدة">👥 مجموعة جديدة</button>`:""}${modal()?`<button data-bcclose type="button" aria-label="إغلاق">✕</button>`:""}</div><button class="bcself" id="bcself" data-bcself type="button" aria-label="ملفي الشخصي"></button><div class="bcs"><div class="bcseg" role="group"><button type="button" data-bcu="0" class="${UNR?"":"on"}">الكل</button><button type="button" data-bcu="1" class="${UNR?"on":""}">غير المقروءة<b id="bcuc" hidden></b></button></div><input id="bcqs" type="search" placeholder="🔎 ابحث عن اسم أو فرع" autocomplete="off"><div class="bcfl">${(GRP[T()]||[]).filter(([k])=>!(T()==="w"&&k==="b"&&!X.canBr)).map(([k,l])=>`<button type="button" data-bcf="${k}" class="${FILT===k?"on":""}">${E(l)}</button>`).join("")}</div></div><div class="bcli"></div></aside><section class="bcv empty">${convHtml()}</section>`;
   wire(r);touchWire(r.querySelector("#bcms"));
   r.addEventListener("scroll",e=>{const t=e.target;if(t.id==="bcms"){SCR={...SCR,t:t.scrollTop,end:t.scrollHeight-t.scrollTop-t.clientHeight<90};paintDown()}else if(t.classList&&t.classList.contains("bcli"))SCR.l=t.scrollTop},true);
   r.querySelector("#bcms").innerHTML=modal()?"":emptyTxt();
@@ -206,6 +206,7 @@ function wire(el){
     if(t.closest("[data-bcmore]")){keepTop={h:g("bcms").scrollHeight,t:g("bcms").scrollTop};LIM+=PAGE;listen(GEN);return}
     if(t.closest("[data-bccall]")){if(CUR&&!isG(CUR)){const p=peerOf(CUR);dispatchEvent(new CustomEvent("tz-call-start",{detail:{to:p,name:pname(p,CUR)}}))}return}
     if(t.closest("[data-bcback]")){if(ROOT)ROOT.classList.remove("open");setCode(null);paintList();return}    if(t.closest("[data-bcclose]"))return void closeBr();
+    const uq=t.closest("[data-bcu]");if(uq){UNR=uq.dataset.bcu==="1";el.querySelectorAll("[data-bcu]").forEach(b=>b.classList.toggle("on",b===uq));paintList();return}
     const f=t.closest("[data-bcf]");if(f){FILT=f.dataset.bcf;el.querySelectorAll("[data-bcf]").forEach(b=>b.classList.toggle("on",b.dataset.bcf===FILT));paintList();return}
     const r=t.closest("[data-bcc]");if(r){setCode(cidFor(r.dataset.bcc));if(ROOT)ROOT.classList.add("open");paintList();if(!isMob())setTimeout(()=>{const i=g("bcin");if(i)i.focus()},50)}
   });
@@ -967,6 +968,7 @@ function paintList(){
     const role=t==="g"?`${(s&&Array.isArray(s.ms)?s.ms.length:0)} عضو`:t==="p"?(bpRole(pv(p))||"لم يعد في الفرع"):t==="w"?(d?d.k||(kindOf(p)!=="w"?KLB[kindOf(p)]:""):"لم يعد في المستودع"):t==="d"?(DDIR[pv(p)]?"سائق":"لم يعد موجوداً"):"";
     return {p,cid,s,u:unreadOf(s),n,img:ph(p),av:t==="b"?E(pv(p)):t==="d"?"🚚":E([...n][0]||"؟"),cls:t==="b"?"":" p",role,o:t==="g"?0:t==="w"?(d?(ROLE_O[d.r]==null?3:ROLE_O[d.r]):9):t==="d"?4:5,gk:t==="b"?pv(p)+"0":t==="p"?(((BP[pv(p)]||{}).br)||"")+"1":""};
   }).filter(x=>!Q||x.n.toLowerCase().includes(Q)||x.p.toLowerCase().includes(Q)||String(x.role||"").toLowerCase().includes(Q))
+    .filter(x=>!UNR||x.u>0||x.cid===CUR)/* 💬 (v411) «غير المقروءة» (المفتوحة الآن تبقى) */
     .sort((a,b)=>(b.u>0)-(a.u>0)||N(b.s&&b.s.last&&b.s.last.ts)-N(a.s&&a.s.last&&a.s.last.ts)||a.o-b.o||a.gk.localeCompare(b.gk)||a.n.localeCompare(b.n));
   // ⚡ (v178) القائمة بالفرق أيضاً (كانت تُبنى كلها مع كل دخول/خروج لأي شخص)
   const LI=rows.map(x=>{const l=x.s&&x.s.last,my=l&&mine(x.cid,l.by);
@@ -978,7 +980,8 @@ function paintList(){
     const dr=x.cid!==CUR&&String(DRAFT[x.cid]||"").trim();
     const pvw=dr?`<b class="bcdft">مسودة:</b> <span data-notr>${E(dr.slice(0,120))}</span>`:l?`${my?tick(seen):""}${gw}${l.v?"🎤 ":""}<span data-notr>${E(l.v?String(l.t).replace(/^🎤\s*/,""):l.t)}</span>`:(stOf(x.p)?`<span data-notr>${E(stOf(x.p))}</span>`:`<span>${E("ابدأ محادثة")}</span>`);
     return {k:"r:"+x.p,h:`<button class="bcr${x.cid===CUR?" on":""}${x.u?" nw":""}" data-bcc="${E(x.p)}" type="button"><span class="avw">${avHtml(x.p,x.n)}${x.p[0]!=="g"&&presOf(x.p)&&presOf(x.p).on?'<i class="bcon" title="متصل الآن"></i>':""}</span><span class="nm"><b><bdi${x.p[0]==="b"?' dir="ltr"':""}>${E(x.n)}</bdi>${vb(x.p)}${x.role?`<u>${E(x.role)}</u>`:""}</b><small>${pvw}</small></span><span class="mt"><small>${l?when(l.ts):""}</small>${x.u?`<i>${x.u}</i>`:""}</span></button>`}});
-  if(!LI.length)LI.push({k:"none:"+(Q?1:0),h:`<div class="bcnone"><b>🔎</b>${Q?"لا توجد نتائج بهذا الاسم":"لا يوجد أحد هنا بعد"}</div>`});
+  {const uc=ROOT.querySelector("#bcuc");if(uc){const n=PPL.reduce((a,p)=>a+(unreadOf(SUMS[cidFor(p)])?1:0),0);uc.hidden=!n;uc.textContent=n>99?"99+":String(n)}}
+  if(!LI.length)LI.push({k:"none:"+(Q?1:UNR?2:0),h:`<div class="bcnone"><b>🔎</b>${Q?"لا توجد نتائج بهذا الاسم":UNR?"لا توجد محادثات غير مقروءة":"لا يوجد أحد هنا بعد"}</div>`});
   patch(box,LI,LC);
 }
 // الصفحة بتعيد رسم نفسها كتير، فالدردشة عنصر ثابت بنحطّه في مكانه كل مرة (الكتابة والتسجيل مايضيعوش)
@@ -1176,7 +1179,7 @@ export function stopBChat(){
   if(!X)return;stopRec(true);stopPlay();stopPres();clearInterval(PRT);[UNM,UNS,UNS2,UND,UNA,UNDD,UNG,UNBP].forEach(f=>f&&f());UNM=UNS=UNS2=UND=UNA=UNDD=UNG=UNBP=null;BP={};
   CUR=null;GEN++;MSGS=[];SUMS={};SO={};SN={};SG={};DIR={};DDIR={};AVA={};DRAFT={};CTX={};PEND=null;AUD.clear();
   closeMenu();MC.clear();LC.clear();SEENM=new Set();EDT=null;PQ=[];LERR=false;document.documentElement.classList.remove("bc-kb");Object.keys(RPL).forEach(k=>delete RPL[k]);
-  typingJoin(null);SRCH={on:false,q:"",hits:[],i:-1};FILT="";Q="";// (v368) بعد الخروج والدخول بحساب آخر: لا تبقى نوافذ الدردشة السابقة ولا فلتر/بحث القائمة
+  typingJoin(null);SRCH={on:false,q:"",hits:[],i:-1};FILT="";UNR=false;Q="";// (v368) بعد الخروج والدخول بحساب آخر: لا تبقى نوافذ الدردشة السابقة ولا فلتر/بحث القائمة
   ["bcfw","bciv","bcgm","bcgi","bclkc","bcpst","bcsel"].forEach(id=>{const v=g(id);if(v)v.remove()});GF=null;FWM=null;
   const m=g("bcm");if(m)m.remove();["bcfab","bcme"].forEach(id=>{const e=g(id);if(e)e.remove()});
   if(ROOT){ROOT.remove();ROOT=null}

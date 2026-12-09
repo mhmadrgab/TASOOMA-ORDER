@@ -341,4 +341,87 @@ html.bc-kb .bcep{max-height:38vh}
 #bcpst .bcpsr button,#bcsel .bcpsr button{flex:1 1 0;min-height:44px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;padding:8px 12px;background:var(--field,#f2e9dd);color:var(--ink,#141015)}
 #bcpst .bcpsr .bcpsgo,#bcsel .bcpsr .bcpsgo{background:#8a5a83;color:#fff}
 #bcsel .bcslx{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;white-space:pre-wrap;word-break:break-word;background:var(--field,#f2e9dd);border-radius:12px;padding:12px;max-height:55vh;overflow:auto;font-size:16px}
+/* 💬 (v411) شكل الدردشة على طريقة صورة محمد بهوية المنصة: سطح ناعم بارز، «الكل / غير المقروءة»، الصف المفتوح بطاقة تتصل بالمحادثة، شارات حمراء متوهجة، فقاعات مستديرة */
+.bcw{background:#f3edf1;border:0;border-radius:24px;box-shadow:0 30px 60px -28px rgba(42,29,44,.35),0 2px 6px rgba(42,29,44,.06),inset 0 1px 0 #fff}
+.bcl{position:relative;background:transparent;border-inline-end:0}
+.bcl::after{content:"";position:absolute;top:16px;bottom:16px;inset-inline-end:0;width:1px;background:rgba(42,29,44,.08);pointer-events:none}
+.bclh{padding:16px 18px 2px}.bclh b{font-size:19px}
+.bcs{padding:12px 14px 6px}
+.bclh .bcng,.bclh .bcng:hover{background:#fff;color:#5f3a59;box-shadow:0 6px 14px -6px rgba(42,29,44,.35),inset 0 1px 0 #fff}
+.bclh .bcng:hover{color:#2a1d2c}
+.bcself{border:0;background:#fff;border-radius:18px;box-shadow:0 8px 18px -12px rgba(42,29,44,.4),inset 0 1px 0 #fff}
+.bcself .av{box-shadow:0 0 0 3px #fff,0 6px 12px -6px rgba(42,29,44,.45)}
+.bcseg{display:flex;gap:4px;padding:5px;margin:0 0 12px;border-radius:999px;background:#f2e5ee;box-shadow:inset 2px 2px 6px rgba(42,29,44,.1),inset -2px -2px 6px #fff}
+.bcseg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:38px;font:inherit;font-size:14px;font-weight:600;color:#74687a;border:0;border-radius:999px;background:transparent;cursor:pointer;transition:background .2s,color .2s,box-shadow .2s}
+.bcseg button:hover{color:#2a1d2c}
+.bcseg button.on{background:#fff;color:#2a1d2c;font-weight:800;box-shadow:0 6px 14px -6px rgba(42,29,44,.35),inset 0 1px 0 #fff}
+.bcseg b{min-width:22px;height:22px;padding:0 6px;border-radius:7px;background:#c4362b;color:#fff;font-size:12px;font-weight:800;line-height:22px;text-align:center;box-shadow:0 4px 10px -2px rgba(196,54,43,.6)}
+.bcseg b[hidden]{display:none}
+.bcs input{background:#fff;box-shadow:inset 0 1px 3px rgba(42,29,44,.08)}
+.bcfl button{background:transparent;color:#74687a;box-shadow:inset 0 0 0 1px rgba(42,29,44,.1)}
+.bcfl button:hover{color:#2a1d2c}
+.bcfl button.on{background:#fff;color:#5f3a59;box-shadow:0 4px 12px -4px rgba(42,29,44,.3)}
+.bcli{padding:4px 0 10px;padding-inline-start:10px}
+.bcr{gap:14px;padding:12px 14px;margin:2px 0;border-radius:20px;transition:background .2s,box-shadow .2s}
+.bcr:hover{background:rgba(255,255,255,.55)}
+.bcr.on{position:relative;z-index:1;background:#fff;border-start-end-radius:0;border-end-end-radius:0;box-shadow:0 12px 26px -14px rgba(42,29,44,.4),inset 0 1px 0 #fff}
+.bcr .av,.bch .av{box-shadow:0 0 0 3px #fff,0 8px 16px -6px rgba(42,29,44,.45)}
+.bcr .av{width:52px;height:52px}
+.bcr .nm b{font-size:15.5px;font-weight:600}.bcr.nw .nm b{font-weight:800}
+.bcr .nm small{font-size:13px}
+.bcr .mt i{min-width:26px;height:26px;line-height:26px;padding:0 7px;border-radius:8px;background:#c4362b;font-size:13px;box-shadow:0 6px 14px -3px rgba(196,54,43,.6)}
+.bcr.nw .mt small{color:#c4362b}
+.bcon{width:15px;height:15px;background:#a4b46e;border:3px solid #fff;box-shadow:0 2px 6px rgba(111,125,69,.6)}
+.bcv{background:#fff}
+.bch{background:transparent;border-bottom:1px solid rgba(42,29,44,.07);box-shadow:none;padding:14px 18px}
+.bcms,.bcw>.bcv.empty .bcms{background:linear-gradient(180deg,#fff 0%,#f3edf1 100%);padding:14px 22px 18px}
+.bcq,.bcf,.bcr2{background:#f3edf1}
+.bcf textarea{background:#fff;box-shadow:0 6px 16px -10px rgba(42,29,44,.35),inset 0 1px 0 #fff}
+.bcf button{box-shadow:0 10px 20px -8px rgba(138,90,131,.75)}
+.bcday{color:#74687a;background:rgba(255,255,255,.92);border-radius:999px;box-shadow:0 6px 14px -8px rgba(42,29,44,.35)}
+.bcg{border-radius:20px;padding:9px 15px 7px;margin-top:10px;box-shadow:0 10px 22px -14px rgba(42,29,44,.45)}
+.bcg.cont{margin-top:4px}
+.bcg.me:not(.cont)::before,.bcg.ot:not(.cont)::before{display:none}
+.bcg.me{background:linear-gradient(135deg,#8a5a83,#5f3a59);color:#fff;border-radius:20px;box-shadow:0 12px 24px -10px rgba(138,90,131,.75),inset 0 1px 0 rgba(255,255,255,.18)}
+.bcg.ot{background:#f2e5ee;color:#2a1d2c;border-radius:20px;box-shadow:0 10px 20px -12px rgba(42,29,44,.4),inset 0 1px 0 #fff}
+.bcg.me small,.bcg.me .tk{color:rgba(255,255,255,.72)}
+.bcg.me .tk.rd{color:#8bd3e0}
+.bcg.me .bcrp,.bcg.me .rqt{background:rgba(255,255,255,.14);border-inline-start-color:#e3c8dd}
+.bcg.me .bcrp b{color:#f2e5ee}
+.bcg.me .bcfile{background:rgba(255,255,255,.14)}
+.bcg.me .bcvo button,.bcg.me .bcvo span.bar b{background:#fff;color:#5f3a59}
+.bcg.me .bcvo span.bar{background:rgba(255,255,255,.3)}
+.bcg.me .bcmb{color:rgba(255,255,255,.8)}
+.bcg.me mark{color:#2a1d2c}
+.bcg.me.sel,.bcg.ot.sel{box-shadow:0 14px 30px -8px rgba(42,29,44,.45)}
+.bcg.me.bcfcur,.bcg.ot.bcfcur{box-shadow:0 0 0 2.5px #d99a1c}
+.bcg.me.fail,.bcg.ot.fail{box-shadow:inset 0 0 0 1.5px #c4362b}
+.bcw.one .bcl::after{display:none}
+.bcw.one .bcli{padding-inline:8px}
+.bcw.one .bcr.on{border-radius:20px}
+@media (max-width:760px){.bcw:not(.one) .bcl::after{display:none}.bcw:not(.one) .bcli{padding-inline:8px}.bcw:not(.one) .bcr.on{border-radius:20px}.bcw:not(.one){border-radius:20px}}
+[data-theme=dark] .bcw{background:#1d1720;box-shadow:0 30px 60px -28px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.04)}
+[data-theme=dark] .bcl::after{background:rgba(255,255,255,.07)}
+[data-theme=dark] .bcseg{background:#141015;box-shadow:inset 2px 2px 6px rgba(0,0,0,.5),inset -1px -1px 4px rgba(255,255,255,.04)}
+[data-theme=dark] .bcseg button{color:#a498a7}
+[data-theme=dark] .bcseg button:hover,[data-theme=dark] .bcfl button:hover{color:#f2e9dd}
+[data-theme=dark] .bcseg button.on{background:#382d3b;color:#fff;box-shadow:0 6px 14px -6px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.06)}
+[data-theme=dark] .bcs input{background:#141015;box-shadow:none}
+[data-theme=dark] .bcfl button{color:#a498a7;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+[data-theme=dark] .bcfl button.on{background:#382d3b;color:#e3c8dd;box-shadow:0 4px 12px -4px rgba(0,0,0,.6)}
+[data-theme=dark] .bclh .bcng{background:#382d3b;color:#e3c8dd;box-shadow:0 6px 14px -6px rgba(0,0,0,.7)}
+[data-theme=dark] .bcself{background:#261c28;box-shadow:0 8px 18px -12px rgba(0,0,0,.8)}
+[data-theme=dark] .bcself .av{box-shadow:0 0 0 3px #261c28}
+[data-theme=dark] .bcr:hover{background:rgba(255,255,255,.04)}
+[data-theme=dark] .bcr.on{background:#261c28;box-shadow:0 12px 26px -14px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.04)}
+[data-theme=dark] .bcr .av,[data-theme=dark] .bch .av{box-shadow:0 0 0 3px #261c28,0 8px 16px -6px rgba(0,0,0,.7)}
+[data-theme=dark] .bcon{border-color:#261c28}
+[data-theme=dark] .bcv{background:#261c28}
+[data-theme=dark] .bch{border-bottom-color:rgba(255,255,255,.06)}
+[data-theme=dark] .bcms,[data-theme=dark] .bcw>.bcv.empty .bcms{background:linear-gradient(180deg,#261c28 0%,#1d1720 100%)}
+[data-theme=dark] .bcq,[data-theme=dark] .bcf,[data-theme=dark] .bcr2{background:#1d1720}
+[data-theme=dark] .bcf textarea{background:#282029;box-shadow:0 6px 16px -10px rgba(0,0,0,.7)}
+[data-theme=dark] .bcday{color:#cfb1c8;background:rgba(40,32,41,.95);box-shadow:0 6px 14px -8px rgba(0,0,0,.7)}
+[data-theme=dark] .bcg.me{background:linear-gradient(135deg,#8a5a83,#5f3a59);color:#fff;box-shadow:0 12px 24px -10px rgba(138,90,131,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+[data-theme=dark] .bcg.ot{background:#382d3b;color:#f2e9dd;box-shadow:0 10px 20px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.05)}
 `;
