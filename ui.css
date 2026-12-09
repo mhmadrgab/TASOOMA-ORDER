@@ -728,3 +728,27 @@ button.tzn-gl:hover .tzn-gc,button.tzn-gl:focus-visible .tzn-gc,.tzn-g.gx .tzn-g
 @media (min-width:1025px){html.tzn-col .tzn-g{margin-top:10px}}
 html.lite #tzn-nav .tzn-i,html.lite .tzn-ic{transition:none!important}
 @media (prefers-reduced-motion:reduce){#tzn-nav .tzn-i:hover,.tzn-sub button:hover{transform:none!important}}
+/* 🧭 (v410) القائمة البسيطة: بلا عناوين مجموعات (خط رفيع بينها)، أيقونات بلا مربعات، المفتوح كبسولة هادئة بلا شريط جانبي، الأقسام الداخلية بلا خط */
+.tzn-sc{padding:10px 12px 14px}
+.tzn-g,.tzn-g:first-child{margin:0}
+.tzn-g+.tzn-g{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+.tzn-gl,button.tzn-gl{display:none!important}
+.tzn-i{gap:13px;min-height:40px;margin:2px 0;padding:0 12px;border-radius:10px;font-size:14.5px;font-weight:500;color:rgba(242,233,221,.8)}
+.tzn-ic,.tzn-i.on .tzn-ic,#tzn-nav .tzn-i.on:hover .tzn-ic,#tzn-nav .tzn-i:hover .tzn-ic{width:22px;height:22px;border-radius:0;background:none;box-shadow:none;font-size:17px}
+.tzn-ic{color:rgba(242,233,221,.72);transition:color var(--duration-quick) var(--ease-out),filter .2s ease}
+.tzn-i.on{color:#fff;font-weight:700}
+.tzn-i.on .tzn-ic{color:#fff}
+.tzn-i::before,#tzn-nav.tzg>tz-g.p::before{display:none}
+#tzn-nav>tz-g.p{border-radius:10px;background:rgba(255,255,255,.1);box-shadow:none}
+html.lite .tzn-i.on{background:rgba(255,255,255,.1)}
+.tzn-n{min-width:20px;height:18px;padding:0 6px;font-size:11px;line-height:18px}
+.tzn-sub>div{padding-inline-start:35px}
+.tzn-sub>div::before{display:none}
+.tzn-sub button{min-height:32px;font-size:13.5px;border-radius:8px}
+@media (hover:hover) and (pointer:fine){
+ #tzn-nav .tzn-i:hover{transform:translateY(-2px);color:#fff;background:rgba(255,255,255,.07)!important;box-shadow:0 0 0 1px rgba(207,177,200,.2) inset,0 10px 20px -12px rgba(207,177,200,.55)}
+ #tzn-nav .tzn-i:hover .tzn-ic{color:#fff;filter:drop-shadow(0 0 6px rgba(207,177,200,.8))}
+ #tzn-nav .tzn-i.on:hover{transform:none;background:transparent!important;box-shadow:none}
+ #tzn-nav .tzn-i.on:hover .tzn-ic{filter:drop-shadow(0 0 6px rgba(207,177,200,.8))}
+}
+@media (min-width:1025px){html.tzn-col .tzn-g+.tzn-g{margin-top:6px;padding-top:6px}html.tzn-col .tzn-i{min-height:40px;padding-inline:12px}}

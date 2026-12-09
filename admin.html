@@ -608,7 +608,7 @@ const NSUB={
 const subsOf=t=>{const x=NSUB[t];if(!x)return [];try{const L=x[0]()||[];return L.length>1?L:[]}catch(e){return []}};
 const subCur=t=>{try{return String(NSUB[t][1]()||"")}catch(e){return ""}};
 // الطيّ والفتح محفوظ في المتصفح: المجموعات المطويّة NGX، والمديولات NX (true مفتوح / false مطوي؛ بلا قيمة = مفتوح لو هو القسم الحالي)
-let NGX=new Set(),NX={},NAVL="";try{NGX=new Set(JSON.parse(localStorage.getItem("tzn_gx")||"[]"));NX=JSON.parse(localStorage.getItem("tzn_nx")||"{}")||{}}catch(x){}
+let NGX=new Set(),NX={},NAVL="";try{/* (v410) المجموعات بلا طيّ */NX=JSON.parse(localStorage.getItem("tzn_nx")||"{}")||{}}catch(x){}
 const navSave=()=>{try{localStorage.setItem("tzn_gx",JSON.stringify([...NGX]));localStorage.setItem("tzn_nx",JSON.stringify(NX))}catch(x){}};
 const subOpen=t=>NX[t]===true||(NX[t]!==false&&tab===t);
 const navTog=t=>{const o=!subOpen(t);if(o)Object.keys(NSUB).forEach(k=>{if(k!==t&&subOpen(k))NX[k]=false});NX[t]=o;navSave();navSync()};/* (v409) واحد مفتوح في المرة */
@@ -620,7 +620,7 @@ const grpCnt=k=>TABS.reduce((s,a)=>s+(navGrp(a)===k&&a[3]()?navCnt(a):0),0);
 function navHtml(){
  const vis=TABS.filter(a=>a[3]());
  return NAV_G.map(G=>{const L=vis.filter(a=>navGrp(a)===G[0]);if(!L.length)return "";const gx=NGX.has(G[0]),n=gx?grpCnt(G[0]):0;
-  return `<div class="tzn-g${gx?" gx":""}" role="group" aria-label="${G[1]}" data-g="${G[0]}"><button type="button" class="tzn-gl" data-ng="${G[0]}" aria-expanded="${!gx}"><span>${G[1]}</span><b class="tzn-gn" data-notr>${n?cntTxt(n):""}</b><i class="tzn-gc" aria-hidden="true">${IC_CHEV}</i></button><div class="tzn-gb"><div>${L.map(navItem).join("")}</div></div></div>`}).join("");/* (v226) أقسام تحليل المخزون تحت المديول · (v402) وكل مديول له أقسام */
+  return `<div class="tzn-g${gx?" gx":""}" role="group" aria-label="${G[1]}" data-g="${G[0]}"><div class="tzn-gb"><div>${L.map(navItem).join("")}</div></div></div>`}).join("");/* (v226) أقسام تحليل المخزون تحت المديول · (v402) وكل مديول له أقسام */
 }
 // القائمة: لو الأقسام الظاهرة نفسها، نحدّث «المفتوح الآن» والعدّادات والطيّ في مكانها (فتعمل الحركة ولا يضيع التركيز)؛ وتُبنى من جديد فقط لو تغيّر ما يظهر
 function navSync(){
