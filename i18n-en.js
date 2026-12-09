@@ -5675,6 +5675,11 @@ export default {
 "أي مخازن وأصناف؟":"Which stores and items?",
 "كيف يُعرض؟":"How should it be shown?",
 "⭐ تقاريري:":"⭐ My reports:",
+/* (v409) مجموعات القائمة */
+"العمل اليومي":"Daily work",
+"المستودع والمخزون":"Warehouse & stock",
+"الفروع والتسويق":"Branches & marketing",
+"التواصل والنظام":"Communication & system",
 "لم أفهم من سؤالك:":"I did not understand this part of your question:",
 "— لم يدخل في الحساب.":"— it was not used in the calculation.",
 "«المستلم» غير متاح: عمود":"“Received” is not available: the column",

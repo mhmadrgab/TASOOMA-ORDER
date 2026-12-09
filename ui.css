@@ -702,3 +702,29 @@ html.tzn-col .tzg .tzn-i:hover .tzn-ic{transform:scale(1.16)}
 [data-theme=dark] .tzg-s>tz-g.h{background:rgba(255,255,255,.06)}
 @media (prefers-reduced-motion:reduce){tz-g{transition:none}.tzg .tzn-ic{transition:none}html.tzn-col .tzg .tzn-i:hover .tzn-ic{transform:none}}
 @media print{tz-g{display:none!important}}
+/* 🗂 (v409) القائمة الجانبية أهدأ ومتناسقة: عناوين المجموعات بلا خطوط (سهم الطيّ يظهر عند المرور)، كل أيقونة في مربع بنفس المقاس،
+   سهم أقسام المديول يظهر عند المرور أو وهو مفتوح فقط، والماوس على أي قسم = يتوهّج ويرتفع (بدل ظل الكبسولة المتحرك) */
+.tzn-g{margin-top:14px}.tzn-g:first-child{margin-top:8px}
+.tzn-gl::after{display:none}
+.tzn-gl,button.tzn-gl{height:26px;padding:0 12px;font-size:12px;color:rgba(242,233,221,.46)}
+.tzn-gc{opacity:0;transition:transform var(--duration-fast) var(--ease-smooth-out),opacity .15s ease}
+button.tzn-gl:hover .tzn-gc,button.tzn-gl:focus-visible .tzn-gc,.tzn-g.gx .tzn-gc{opacity:.75}
+.tzn-i{z-index:1;gap:11px;min-height:40px;margin:1px 0;transition:background-color var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out),transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,padding var(--tzn-dur) var(--ease-smooth-out),min-height var(--tzn-dur) var(--ease-smooth-out)}
+.tzn-ic{width:30px;height:30px;border-radius:9px;font-size:16px;background:rgba(255,255,255,.05);transition:color var(--duration-quick) var(--ease-out),background-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.tzn-i.on .tzn-ic{color:#fff;background:linear-gradient(135deg,#b48aab,#8a5a83);box-shadow:0 4px 12px -4px rgba(138,90,131,.85)}
+.tzn-ex{opacity:0;transition:transform var(--duration-fast) var(--ease-smooth-out),background-color var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out),opacity .15s ease}
+.tzn-i:hover .tzn-ex,.tzn-i:focus-visible .tzn-ex,.tzn-i.on .tzn-ex,.tzn-i[aria-expanded="true"] .tzn-ex{opacity:1}
+.tzn-sub button{transition:background-color var(--duration-quick) var(--ease-out),color var(--duration-quick) var(--ease-out),transform .18s cubic-bezier(.2,.8,.2,1),text-shadow .2s ease}
+#tzn-nav>tz-g.h{display:none!important}
+@media (hover:hover) and (pointer:fine){
+ #tzn-nav .tzn-i:hover{transform:translateY(-3px);color:#fff;background:rgba(207,177,200,.13)!important;box-shadow:0 0 0 1px rgba(207,177,200,.38) inset,0 0 22px -4px rgba(207,177,200,.55),0 12px 24px -12px rgba(0,0,0,.6)}
+ #tzn-nav .tzn-i:hover .tzn-ic{color:#fff;background:rgba(207,177,200,.3);box-shadow:0 0 18px rgba(207,177,200,.75)}
+ #tzn-nav .tzn-i.on:hover{transform:none;background:transparent!important;box-shadow:none}
+ #tzn-nav .tzn-i.on:hover .tzn-ic{background:linear-gradient(135deg,#b48aab,#8a5a83);box-shadow:0 0 18px rgba(207,177,200,.75)}
+ #tzn-nav .tzn-i:active{transform:translateY(0) scale(.98)}
+ .tzn-sub button:hover{transform:translateY(-1px);color:#fff;text-shadow:0 0 12px rgba(207,177,200,.75)}
+}
+@media (pointer:coarse){.tzn-ex,.tzn-gc{opacity:.75}}
+@media (min-width:1025px){html.tzn-col .tzn-g{margin-top:10px}}
+html.lite #tzn-nav .tzn-i,html.lite .tzn-ic{transition:none!important}
+@media (prefers-reduced-motion:reduce){#tzn-nav .tzn-i:hover,.tzn-sub button:hover{transform:none!important}}
