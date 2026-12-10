@@ -5709,7 +5709,7 @@ export default {
 "الأحمر =":"Red =",
 "أو أكثر":"or more",
 "قطعة في الطريق":"pieces in transit",
-"(تتحدّث مع كل لقطة كاملة).":"(updated with every full snapshot).",
+"(تتحدّث مع كل لقطة كاملة).":"(updated with every full snapshot).","(تتحدّث خلال دقيقة أو اثنتين من تسجيل الاستلام على النظام).":"(updated within a minute or two of the receipt being recorded in the system).",
 "اضغط السند لترى أصنافه.":"Click a voucher to see its items.",
 "لم أفهم من سؤالك:":"I did not understand this part of your question:",
 "— لم يدخل في الحساب.":"— it was not used in the calculation.",

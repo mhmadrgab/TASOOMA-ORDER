@@ -982,7 +982,7 @@ let SLP=null,SLPT=0,SLPC=null;const SLP_OLD=3;
 function slpRows(p){if(!p||!Array.isArray(p.c)||!Array.isArray(p.r)||typeof p.t!=="string")return [];const n=p.c.length,out=[];if(!n)return out;
  for(let i=0;i+n<=p.r.length;i+=n){const o={};for(let j=0;j<n;j++){const v=p.r[i+j];o[p.c[j]]=p.t[j]==="s"?String((p.d[j]||[])[v]===undefined?"":p.d[j][v]):N(v)}out.push(o)}return out}
 async function slpLoad(force){
- if(!X)return false;const now=Date.now();if(!force&&now-SLPT<5*60000)return false;SLPT=now;
+ if(!X)return false;const now=Date.now();if(!force&&now-SLPT<55000)return false;/* (v413) كل دقيقة */SLPT=now;
  try{const fb=await FB(),m=await fb.getDoc(fb.doc(X.db,"stk","xmeta")),e=m.exists()&&m.data()&&m.data().k?m.data().k.transit:null;
   if(!e){const ch=!SLP||!!SLP.at||!!SLP.err;SLP={at:0,rows:[]};SLPC=null;return ch}
   if(SLP&&SLP.at===N(e.at)&&!SLP.err)return false;
@@ -1017,7 +1017,7 @@ function vSlp(){
  const row=x=>{const on=UI.slx===x.k;return `<tr class="oxr${on?" oxo":""}" data-sk="slpx" data-v="${E(x.k)}" tabindex="0" role="button" aria-expanded="${on?"true":"false"}"><td class="oxc" aria-hidden="true">${on?"▾":"◂"}</td><td data-notr dir="ltr"><b>${E(x.slip||"—")}</b></td><td>${slpBr(x.from)}</td><td>${slpBr(x.to)}</td><td data-notr dir="ltr">${E(x.day||"—")}</td><td class="n${x.age>=SLP_OLD?" z":""}">${slpAge(x.age)}</td><td class="n">${fmt(x.L.length)} / <b>${fmt(x.pcs)}</b></td></tr>${on?det(x):""}`};
  return `<div class="stk-bar"><label>الفرع المستلِم<select data-sf="st" id="stk-st">${opt(stores(),UI.st,"كل الفروع")}</select></label><label>بحث بالكود<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="مثلاً 13016" dir="ltr"></label><label>اعرض<select data-sf="sla" id="stk-sla"><option value=""${lt?"":" selected"}>كل السندات</option><option value="o"${lt?" selected":""}>المتأخرة فقط (${SLP_OLD} أيام أو أكثر)</option></select></label><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div>
  <div class="stk-sum"><span><b>${fmt(L.length)}</b>سنداً لم يُستلم</span><span><b>${fmt(pcs)}</b>قطعة في الطريق</span><span><b>${fmt(new Set(L.map(x=>cd(x.to))).size)}</b>جهة مستلِمة</span>${S.old&&!lt?`<span><b style="color:#c4362b">${fmt(S.old)}</b>متأخر</span>`:""}</div>
- <p class="stk-src" style="margin:0 4px 10px">أذونات تحويل خرجت ولم يُسجَّل استلامها على النظام بعد، الأقدم أولاً. الأحمر = ${SLP_OLD} أيام أو أكثر. من النظام ${E(lnAgo(SLP.at))} (تتحدّث مع كل لقطة كاملة). اضغط السند لترى أصنافه.</p>
+ <p class="stk-src" style="margin:0 4px 10px">أذونات تحويل خرجت ولم يُسجَّل استلامها على النظام بعد، الأقدم أولاً. الأحمر = ${SLP_OLD} أيام أو أكثر. من النظام ${E(lnAgo(SLP.at))} (تتحدّث خلال دقيقة أو اثنتين من تسجيل الاستلام على النظام). اضغط السند لترى أصنافه.</p>
  ${L.length?`<div class="stk-pan"><div class="tw"><table class="stk-t stk-ox"><thead><tr><th></th><th>رقم السند</th><th>من</th><th>إلى</th><th>تاريخ السند</th><th class="n">منذ</th><th class="n">أصناف / قطع</th></tr></thead><tbody>${L.slice(0,UI.lim||200).map(row).join("")}</tbody></table></div>${L.length>(UI.lim||200)?'<button class="bt stk-more" type="button" data-sk="more">اعرض المزيد</button>':""}</div>`:`<div class="stk-rep o">${S.L.length?"لا سندات متأخرة 👌":"لا سندات معلّقة لهذا الاختيار 👌"}</div>`}`}
 // 🏬 (v406) قسم «الفروع» من جديد: ترتيب الفروع في صفوف (لا 27 كارتاً)، فلتر الحالة والترتيب والبحث، والضغط على الفرع يفتح صفحته الكاملة
 function vBrh(){const P0=homeParts(),H=dashCalc(),AV=H.AV,can=!X.ro;DASH=P0.DASH;
