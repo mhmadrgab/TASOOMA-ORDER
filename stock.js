@@ -39,7 +39,7 @@ async function load(){
   if(META&&META.q&&N(META.q.parts)>0){const z=await getParts(fb,"q",N(META.q.parts));if(z){loadQ(DATA,JSON.parse(await gun(z)));QD=null;await qdFetch(fb)}}// ⚡ (v401) ومعها «آخر العمليات»
   }catch(e){if(!DATA)DATA=newData();REP=[{kind:"r",t:"تعذّر تحميل بيانات المخزون. تأكد من الإنترنت ومن لصق القواعد الجديدة، ثم أعد فتح القسم."}];UI.tab="up"}
  LOADED=true;
- LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);slpLoad(true).then(c=>{if(c&&!BUSY)paint()});
+ LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);slpLoad(true).then(c=>{if(c&&!BUSY)paint()});if(!X.ro)alLoad(true).then(c=>{if(c&&!BUSY)paint()});
 }
 // تحميل شهور ملفات التاريخ عند الحاجة فقط
 async function needMonths(from,to){
@@ -249,7 +249,7 @@ async function saveCfg(){try{const fb=await FB();const c={min:N(CFG.min),keep:N(
   await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ القواعد ✅");if(DATA&&DATA.has)publish(true)}catch(e){if(X.toast)X.toast("تعذّر حفظ القواعد")}}
 
 /* ============ 6) الواجهة ============ */
-const TABS=[["dash","📊","اللوحة"],["home","📤","طلبات اليوم"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"],["slp","🚚","سندات لم تُستلم"]];
+const TABS=[["dash","📊","اللوحة"],["home","📤","طلبات اليوم"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"],["slp","🚚","سندات لم تُستلم"],["al","🚨","التنبيهات العاجلة"]];
 const fmt=n=>String(Math.round(N(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 // ‎ قبل النص: اسم المخزن «003-EL MALQA» يُعرض بترتيبه داخل قائمة عربية (كان يظهر «EL MALQA-003»)
@@ -809,8 +809,8 @@ const dm=x=>(+String(x).slice(8,10))+"/"+(+String(x).slice(5,7)),RCF=2*Math.PI*5
 const ring=(p,big,sub,lb,col,go,an,tip)=>{p=Math.max(0,Math.min(1,p||0));return `<div class="stk-rg${go?" go":""}"${go?` data-sk="${go[0]}" data-t="${go[1]||""}" role="button" tabindex="0"`:""}${tip?` title="${E(tip)}"`:""}><div class="rw"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="b"/><circle cx="60" cy="60" r="52" class="f${an?" an":""}" style="stroke:${col};stroke-dasharray:${RCF.toFixed(1)};stroke-dashoffset:${(RCF*(1-p)).toFixed(1)}"/></svg><div class="v"><b data-notr dir="ltr">${big}</b><small>${sub}</small></div></div><span>${lb}</span></div>`};
 /* ============ (v392) 🎯 «المطلوب اليوم» + ⭐ الأصناف المهمة + أقسام المديول الستة ============ */
 // الأقسام الستة في القائمة، وكل قسم يجمع تبويباته القديمة (UI.tab ما زال معرّف التبويب، فكل المعالجات القديمة تعمل)
-const SECS=[["dash","📊","اللوحة",["dash"]],["today","🧺","الطلبات والنواقص",["home","need","tr","out","slp"]],["find","🔍","صنف",["ask","item"]],["brs","🏬","الفروع",["brh","bst"]],["rep","📑","التقارير",["rpt"]],["shop","🛒","الشراء والحاويات",["buy","dist"]],["set","⚙","الإعدادات والربط",["up","imp","hid","cfg"]]];
-const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&id==="cfg")&&!(id==="val"&&!X.sv);
+const SECS=[["dash","📊","اللوحة",["dash"]],["today","🧺","الطلبات والنواقص",["home","need","tr","out","slp"]],["find","🔍","صنف",["ask","item"]],["brs","🏬","الفروع",["brh","bst"]],["rep","📑","التقارير",["rpt"]],["shop","🛒","الشراء والحاويات",["buy","dist"]],["set","⚙","الإعدادات والربط",["al","up","imp","hid","cfg"]]];
+const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&(id==="cfg"||id==="al"))&&!(id==="val"&&!X.sv);
 const secOf=id=>{for(const s of SECS)if(s[3].indexOf(id)>=0)return s;return SECS[0]};
 const secTabs=(s,has)=>s[3].filter(id=>tabOk(id,has));
 const tabLb=id=>{const a=TABS.find(x=>x[0]===id);return a?a[1]+" "+a[2]:id};
@@ -969,7 +969,7 @@ function vDash(){const P0=homeParts();DASH=P0.DASH;
  const top=`<div class="gz-top gz-g"><div class="gz-r1"><h2 class="gz-ttl">📊 لوحة تحليل المخزون</h2>${age}<span class="sp"></span><button class="bt s" type="button" data-sk="hprn">🖨 تقرير الإدارة</button></div>
   <div class="gz-ask"><input type="search" id="stk-gzq" autocomplete="off" list="stk-codes" placeholder="اكتب كوداً أو فرعاً أو اسأل ذيب… مثلاً: 13016، نواقص الملقا، ما سينفد هذا الأسبوع" aria-label="بحث في تحليل المخزون"><button class="bt p" type="button" data-sk="gzask">🔍 ابحث</button></div>
   <div class="gz-flt"><label>🏬<select data-sf="st" id="stk-st" aria-label="الفرع">${opt(stores(1),UI.st,"كل الفروع")}</select></label><label>🏭<select data-sf="vn" id="stk-vn" aria-label="المورد">${opt(vendors(),UI.vn,"كل الموردين")}</select></label><label>🔢<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="الكود" dir="ltr" aria-label="الكود"></label>${perSel()}${myChip()}${fclr("st,vn,q")}
-   <span class="gz-chip${nh?" gz-chid":""}" data-sk="tab" data-t="hid" role="button" tabindex="0">🚫 أكواد مخفية <b data-notr>${fmt(nh)}</b></span>${ni?`<span class="gz-chip" data-sk="tab" data-t="imp" role="button" tabindex="0">⭐ مهمة <b data-notr>${fmt(ni)}</b></span>`:""}</div>
+   ${X.ro?"":`<span class="gz-chip" data-sk="tab" data-t="al" role="button" tabindex="0">🚨 تنبيهات عاجلة <b data-notr>${AL?fmt(AL.l.filter(x=>x.on!==0).length):"…"}</b></span>`}<span class="gz-chip${nh?" gz-chid":""}" data-sk="tab" data-t="hid" role="button" tabindex="0">🚫 أكواد مخفية <b data-notr>${fmt(nh)}</b></span>${ni?`<span class="gz-chip" data-sk="tab" data-t="imp" role="button" tabindex="0">⭐ مهمة <b data-notr>${fmt(ni)}</b></span>`:""}</div>
   <div class="gz-sv"><small>فلاتر محفوظة:</small>${FL.map((f,i)=>`<span class="gz-chip${f.st===UI.st&&f.vn===UI.vn&&f.q===UI.q?" gz-on":""}"><a href="#" data-sk="gzfl" data-i="${i}" data-notr>${E(gzFName(f))}</a><button type="button" data-sk="gzfx" data-i="${i}" aria-label="احذف الفلتر">✕</button></span>`).join("")}${G.on?`<button class="gz-chip gz-add" type="button" data-sk="gzfs">＋ احفظ الفلتر الحالي</button>`:FL.length?"":`<small>اختر فرعاً أو مورداً أو كوداً ثم احفظه هنا.</small>`}</div>${UI.myx?myPanel():""}</div>`;
  const cards=o.o.map((k,i)=>gzCard(k,G,o,i)).join(""),hid=o.h.filter(k=>GZT[k]);
  const tray=`<div class="gz-tray">${hid.length?`<small>كروت مخفية:</small>${hid.map(k=>`<button class="bt s" type="button" data-sk="gzsh" data-v="${k}">＋ ${GZT[k][0]} ${GZT[k][1]}</button>`).join("")}`:""}<span class="sp"></span><small>اسحب الكارت من ⠿ لتغيّر مكانه، واضغط عنوانه لتفتح صفحته كاملة. الترتيب محفوظ على هذا الجهاز.</small><button class="bt s" type="button" data-sk="gzrs">↺ الترتيب الأصلي</button></div>`;
@@ -1063,6 +1063,72 @@ function vHid(){const L=hidList(CFG),wh=DATA.sti.get(CFG.wh),can=!X.ro,ex=exSet(
  LASTX=L.length?{name:"الأكواد-المخفية",head:["الكود","الوصف","في المستودع (النظام)","في الفروع","باع"],rows:()=>L.map(c=>{const r=row(c);return [c,nmOf(c)||"",r.wh,r.br,r.sold]})}:null;
  return `<div class="stk-card tdy-impf"><h3>🚫 الأكواد المخفية</h3><p>أكواد لا تريدها في قوائم العمل الآن: بضاعة تحتاج جرداً، أو موجودة في النظام وليست في الواقع.</p><ul><li><b>تختفي من:</b> نواقص الفروع، التحويلات المقترحة، نفد من المستودع، الراكد، الشراء المقترح، وكل أرقام وكروت «المطلوب اليوم» ونسبة التوفر، والطلب المقترح المنشور للفروع.</li><li><b>تبقى في:</b> تقارير المبيعات، و«تحليل صنف» و«رصيد فرع» لو بحثت عنها بنفسك.</li><li><b>لا شيء يُحذف:</b> أظهر الكود في أي وقت فيرجع كما كان.</li></ul>${can?`<div class="tdy-add"><input type="text" id="stk-hid-in" dir="ltr" autocomplete="off" maxlength="4000" list="stk-codes" placeholder="اكتب كوداً أو الصق عدة أكواد من إكسل" aria-label="أكواد تُخفى"><button class="bt p" type="button" data-sk="hidadd">🚫 أخفِ</button></div><small>الفواصل: مسافة أو فاصلة أو سطر جديد. الحد ${fmt(HID_MAX)} كوداً. القائمة مشتركة لكل من يفتح تحليل المخزون.</small>`:`<small>لك صلاحية المشاهدة فقط: القائمة يعدّلها الأدمن أو مالك النظام.</small>`}</div>
  <div class="stk-card">${L.length?`<div class="stk-act" style="margin:0 0 8px"><b>${fmt(L.length)} كوداً</b><span class="sp" style="flex:1"></span><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button>${can?`<button class="bt s" type="button" data-sk="hidclr">إظهار الكل</button>`:""}</div><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th class="n">في المستودع (النظام)</th><th class="n">في الفروع</th><th class="n">باع</th><th></th></tr></thead><tbody>${L.map(c=>{const r=row(c);return `<tr><td class="c" data-notr>${r.has?`<a href="#" data-sk="code" data-c="${E(c)}" style="color:inherit">${E(c)}</a>`:E(c)}${nmS(c)}</td><td class="n">${r.has?fmt(r.wh):"—"}</td><td class="n">${r.has?fmt(r.br):"—"}</td><td class="n">${r.has?fmt(r.sold):"—"}</td><td>${can?`<button class="bt s" type="button" data-sk="hidx" data-c="${E(c)}">👁 أظهره</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="stk-em">لا أكواد مخفية.</p>`}</div>`}
+// 🚨 (v418، 10 ديسمبر 2026، طلب محمد: «تنبيهات عاجلة… أحدد فرع معيّن وأكواد معيّنة أو توصل عند حد معيّن يجيلي إشعار عاجل»)
+// كل واحد (الأدمن ومالك النظام فقط) يكتب تنبيهاته في stkal/{بريده} (لا يراها غيره)، وبرنامج الربط يفحصها كل دقيقة من نظام الشركة في ساعات العمل،
+// والسيرفر يرسل إشعاراً عاجلاً لجواله بالجديد فقط، ويكتب ما نبّه به في stkals/{بريده}. الشرح الكامل في push-server/src/stkal.js
+let AL=null,ALT=0;const AL_MAX=30;
+const alMe=()=>String(X&&X.me&&X.me.e||"").toLowerCase();
+async function alLoad(force){
+ if(!X||X.ro||!alMe())return false;const now=Date.now();if(!force&&now-ALT<55000)return false;ALT=now;
+ try{const fb=await FB(),a=await fb.getDoc(fb.doc(X.db,"stkal",alMe()));let f={};try{const s=await fb.getDoc(fb.doc(X.db,"stkals",alMe()));if(s.exists()&&s.data().f)f=s.data().f}catch(e){}
+  const l=a.exists()&&Array.isArray(a.data().l)?a.data().l:[],ch=!AL||!!AL.err||JSON.stringify(AL.l)!==JSON.stringify(l)||JSON.stringify(AL.f)!==JSON.stringify(f);AL={l,f};return ch}
+ catch(e){const err=e&&e.code==="permission-denied"?2:1;if(!AL||AL.err!==err){AL={l:[],f:{},err};return true}return false}}
+async function alSave(L,ok){
+ if(!X||X.ro)return false;const old=AL;AL={l:L,f:AL?AL.f:{}};paint(false);
+ try{const fb=await FB();await fb.setDoc(fb.doc(X.db,"stkal",alMe()),{v:1,l:L,at:Date.now()});if(X.toast&&ok)X.toast(ok);ALT=0;return true}
+ catch(e){AL=old;paint(false);if(X.toast)X.toast(e&&e.code==="permission-denied"?"تعذّر الحفظ: الصق القواعد الجديدة في Supabase":"تعذّر حفظ التنبيه، حاول مرة أخرى");return false}}
+const alCodes=s=>{const o=[];String(s||"").split(/[\s,،;]+/).forEach(c=>{c=c.trim().slice(0,40);if(!c)return;if(DATA&&!DATA.code.has(c)&&DATA.code.has(c.toUpperCase()))c=c.toUpperCase();if(o.indexOf(c)<0)o.push(c)});return o};
+function alGrab(){const f=UI.alf;if(!f)return;const v=id=>{const el=g(id);return el?el.value:null};
+ const nm=v("sal-nm"),k=v("sal-k"),br=v("sal-br"),c=v("sal-c"),n=v("sal-n");if(nm!==null)f.nm=nm;if(k)f.k=k;if(br)f.br=br;if(c!==null)f.c=c;if(n!==null)f.n=n;
+ const lv=document.querySelector('input[name="sal-lv"]:checked');if(lv)f.lv=lv.value}
+async function alSubmit(){
+ alGrab();const f=UI.alf;if(!f)return;const c=alCodes(f.c),n=Math.round(N(f.n)),T=m=>{if(X.toast)X.toast(m)};
+ if(!c.length)return T("اكتب كوداً واحداً على الأقل");
+ if(c.length>50)return T("خمسون كوداً على الأكثر في التنبيه الواحد");
+ if(f.k!=="z"&&(!(n>=0&&n<=99999)||String(f.n).trim()===""))return T("اكتب الحد رقماً من 0 إلى 99999");
+ if(f.k==="sold"&&n<1)return T("حد المبيعات قطعة واحدة على الأقل");
+ const L=(AL?AL.l:[]).slice();if(!f.id&&L.length>=AL_MAX)return T("وصلت إلى الحد الأقصى ("+AL_MAX+") للتنبيهات");
+ const x={id:f.id||(Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36)).slice(-12),k:f.k,br:String(f.br||"*").slice(0,60),c,n:f.k==="z"?0:n,lv:f.lv==="s"?"s":"c"};
+ const nm=String(f.nm||"").trim().slice(0,60);if(nm)x.nm=nm;const old=L.find(y=>y.id===x.id);if(old&&old.on===0)x.on=0;
+ const i=L.findIndex(y=>y.id===x.id);if(i>=0)L[i]=x;else L.push(x);
+ const miss=DATA?c.filter(y=>!DATA.code.has(y)):[];
+ if(await alSave(L,"✅ حُفظ التنبيه، ويعمل خلال دقيقة أو اثنتين"+(miss.length?" · ليست في بيانات المخزون الآن: "+miss.slice(0,5).join("، "):""))){UI.alf=null;paint(false)}}
+const alWhere=br=>br==="*"?"أي فرع":br===CFG.wh?`المستودع (<bdi dir="ltr" data-notr>${E(br)}</bdi>)`:`<bdi dir="ltr" data-notr>${E(br)}</bdi>`;
+function alDesc(x){const lv=x.lv==="s"?"كل لون ومقاس وحده":"الكود كله: كل الألوان والمقاسات معاً",w=alWhere(x.br);
+ return (x.k==="z"?`ينبّهك إذا نفد الرصيد في ${w}`:x.k==="lo"?`ينبّهك إذا نزل الرصيد في ${w} إلى <b data-notr>${fmt(x.n)}</b> أو أقل`:`ينبّهك إذا بلغت مبيعات اليوم في ${w} <b data-notr>${fmt(x.n)}</b> قطعة أو أكثر`)+`<small class="sal-lvt">يحسب: ${lv}</small>`}
+// تقدير من بيانات المنصة الحالية (للرصيد فقط): كم مكاناً ينطبق عليه الآن
+function alNow(x){if(x.k==="sold"||!DATA||!DATA.has)return null;const wh=DATA.sti.get(CFG.wh),ex=exSet(CFG,DATA),any=x.br==="*",bi=DATA.sti.get(x.br),G=new Map();
+ for(const c of x.c){for(const ki of DATA.code.get(c)||[]){const a=DATA.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const s=a[j];if(any?(s===wh||ex.has(s)):s!==bi)continue;const k=x.lv==="s"?s+"|"+ki:s+"|"+c;G.set(k,(G.get(k)||0)+a[j+1])}}
+  if(!any&&x.lv==="c"&&DATA.code.has(c)&&!G.has(bi+"|"+c))G.set(bi+"|"+c,0)}
+ let n=0;const lim=x.k==="z"?0:x.n;G.forEach(v=>{if(v<=lim)n++});return n}
+function alForm(){const f=UI.alf,sch=schOf(),ex=new Set(CFG.ex||[]),places=stores(true).filter(s=>!ex.has(s));
+ const o=(v,t)=>`<option value="${E(v)}"${String(f.br)===v?" selected":""}>${t}</option>`;
+ return `<div class="stk-card sal-f"><h3>${f.id?"✏️ تعديل التنبيه":"➕ تنبيه جديد"}</h3>
+  <label class="sal-r"><span>نوع التنبيه</span><select id="sal-k" data-alf="k"><option value="lo"${f.k==="lo"?" selected":""}>الرصيد نزل إلى حد معيّن</option><option value="z"${f.k==="z"?" selected":""}>الكود نفد (الرصيد صفر)</option><option value="sold"${f.k==="sold"?" selected":""}>مبيعات اليوم وصلت عدداً معيّناً</option></select></label>
+  <label class="sal-r"><span>المكان</span><select id="sal-br" data-alf="br">${o("*","أي فرع (غير المستودع)")}${CFG.wh&&DATA.sti.has(CFG.wh)?o(CFG.wh,"المستودع"):""}${places.map(s=>`<option value="${E(s)}" data-notr${String(f.br)===s?" selected":""}>‎${E(s)}</option>`).join("")}</select></label>
+  <label class="sal-r sal-w"><span>الأكواد <small>(افصل بينها بمسافة أو فاصلة، حتى 50)</small></span><input type="text" id="sal-c" data-alf="c" dir="ltr" autocomplete="off" maxlength="2100" list="stk-codes" value="${E(f.c)}" placeholder="91001 15001"></label>
+  ${f.k==="z"?"":`<label class="sal-r"><span>${f.k==="sold"?"عدد القطع المبيعة في اليوم":"الحد (ينبّهك عند هذا الرقم أو أقل)"}</span><input type="number" id="sal-n" data-alf="n" min="${f.k==="sold"?1:0}" max="99999" step="1" inputmode="numeric" value="${E(String(f.n))}"></label>`}
+  <fieldset class="sal-lv sal-w"><legend>يحسب</legend><label><input type="radio" name="sal-lv" value="c" data-alf="lv"${f.lv!=="s"?" checked":""}> الكود كله: كل الألوان والمقاسات معاً</label><label><input type="radio" name="sal-lv" value="s" data-alf="lv"${f.lv==="s"?" checked":""}> كل لون ومقاس وحده</label></fieldset>
+  <label class="sal-r sal-w"><span>اسم للتنبيه <small>(اختياري، يظهر في الإشعار)</small></span><input type="text" id="sal-nm" data-alf="nm" maxlength="60" value="${E(f.nm)}" placeholder="مثلاً: شماغ الملقا"></label>
+  <div class="sal-bt sal-w"><button class="bt p" type="button" data-sk="alsave">💾 احفظ التنبيه</button><button class="bt" type="button" data-sk="alcan">إلغاء</button><small>يُفحص كل دقيقة من ${hh(sch.from)} إلى ${hh(sch.to)}</small></div></div>
+  <datalist id="stk-codes">${[...DATA.code.keys()].sort().slice(0,3000).map(c=>`<option value="${E(c)}">`).join("")}</datalist>`}
+function vAl(){LASTX=null;
+ if(!AL)return `<div class="stk-busy">جاري تحميل تنبيهاتك…</div>`;
+ if(AL.err)return `<div class="stk-rep r">${AL.err===2?"التنبيهات العاجلة تحتاج لصق القواعد الجديدة في Supabase أولاً.":"تعذّر تحميل تنبيهاتك. تأكد من الإنترنت، وستُعاد المحاولة بعد دقيقة."}</div>`;
+ const sch=schOf(),L=AL.l,on=L.filter(x=>x.on!==0).length;
+ const card=x=>{const s=AL.f[x.id],hits=s&&Array.isArray(s.k)?s.k.length:0,nw=alNow(x),off=x.on===0;
+  return `<div class="stk-card sal-c${off?" sal-off":""}"><div class="sal-h"><b>🚨 ${x.nm?`<span data-notr>${E(x.nm)}</span>`:{lo:"الرصيد نزل إلى حد",z:"نفد الرصيد",sold:"مبيعات اليوم"}[x.k]}</b>${off?`<span class="stl-p no">موقوف</span>`:hits?`<span class="stl-p late">ينطبق الآن على ${fmt(hits)}</span>`:`<span class="stl-p ok">✓ لا شيء الآن</span>`}</div>
+   <p class="sal-d">${alDesc(x)}</p><div class="sal-cs" data-notr dir="ltr">${x.c.slice(0,12).map(c=>`<span>${E(c)}</span>`).join("")}${x.c.length>12?`<span>+${x.c.length-12}</span>`:""}</div>
+   ${s&&s.at?`<p class="sal-last">آخر إشعار ${E(lnAgo(s.at))}: <span data-notr>${E(s.t||"")}</span></p>`:""}${nw!==null&&!off&&!s?`<p class="sal-last">حسب آخر بيانات في المنصة: ${nw?`ينطبق على <b data-notr>${fmt(nw)}</b>`:"لا ينطبق على شيء"}</p>`:""}
+   <div class="sal-bt"><button class="bt s" type="button" data-sk="aled" data-i="${E(x.id)}">✏️ تعديل</button><button class="bt s" type="button" data-sk="alon" data-i="${E(x.id)}">${off?"▶ شغّله":"⏸ أوقفه"}</button><button class="bt s" type="button" data-sk="aldel" data-i="${E(x.id)}">🗑 حذف</button></div></div>`};
+ return `<div class="stk-card tdy-impf"><h3>🚨 التنبيهات العاجلة</h3><p>اختر فرعاً وأكواداً وحداً، ويصلك إشعار عاجل على جوالك لحظة الوصول إليه، حتى لو كانت المنصة مقفولة.</p><ul>
+  <li><b>متى يُفحص:</b> كل دقيقة من ${hh(sch.from)} إلى ${hh(sch.to)} (ساعات عمل برنامج الربط)، مباشرة من نظام الشركة.</li>
+  <li><b>مرة واحدة:</b> ينبّهك مرة لكل مكان، وإذا عاد الرصيد فوق الحد ثم نزل مرة أخرى ينبّهك من جديد. تنبيه المبيعات مرة في اليوم.</li>
+  <li><b>أول حفظ:</b> إذا كان الرصيد تحت الحد فعلاً يصلك الإشعار خلال دقيقة أو اثنتين.</li>
+  <li><b>خاصة بك:</b> لا يراها غيرك ولا تصل لغيرك. تأكد أن إشعارات المنصة مفعّلة على جوالك.</li></ul>
+  ${UI.alf?"":`<div class="sal-bt"><button class="bt p" type="button" data-sk="alnew">➕ تنبيه جديد</button><small>${fmt(on)} يعمل من ${fmt(L.length)} · الحد ${AL_MAX}</small></div>`}</div>
+ ${UI.alf?alForm():""}
+ ${L.length?`<div class="sal-l">${L.map(card).join("")}</div>`:UI.alf?"":`<div class="stk-rep o">لا تنبيهات بعد. اضغط «تنبيه جديد» لتبدأ.</div>`}`}
 function vImp(){const L=impList(CFG),H=dashCalc(),TD=tdCalc(H),wh=DATA.sti.get(CFG.wh),can=!X.ro;LASTX=L.length?{name:"الأصناف-المهمة",head:["الكود","في المستودع","في الفروع","باع","الحالة"],rows:()=>L.map(c=>{const r=impRow(c,wh,TD);return [c,r.wh,r.br,r.sold,r.txt]})}:null;
  return `<div class="stk-card tdy-impf"><h3>⭐ الأصناف المهمة</h3><p>أكواد تراها مهمة حتى لو كانت جديدة. المنصة تعاملها هكذا:</p><ul><li><b>الأولوية:</b> تظهر أولاً في «المطلوب اليوم» وفي طلب كل فرع.</li><li><b>تنبيه أبكر:</b> تُعدّ «سينفد قريباً» حين يبقى منها ما يكفي <b data-notr>${fmt(H.T.soonImp)}</b> أيام (غيرها ${fmt(H.T.soon)} أيام)، وذيب ينبّهك.</li><li><b>تحويل أذكى:</b> لو ليست في مستودعك، يُقترح تحويلها حتى من فرع يبيعها ما دام عنده أكثر من ثلاثة أضعاف حاجته (ويبقى له ضعفها).</li></ul>${can?`<div class="tdy-add"><input type="text" id="stk-imp-in" dir="ltr" autocomplete="off" maxlength="4000" list="stk-codes" placeholder="اكتب كوداً أو الصق عدة أكواد من إكسل" aria-label="أكواد تُضاف للأصناف المهمة"><button class="bt p" type="button" data-sk="impadd">⭐ أضف</button></div><small>الفواصل: مسافة أو فاصلة أو سطر جديد. الحد ${fmt(IMP_MAX)} كوداً. القائمة مشتركة لكل من يفتح تحليل المخزون.</small>`:`<small>لك صلاحية المشاهدة فقط: القائمة يعدّلها الأدمن أو مالك النظام.</small>`}</div>
  <div class="stk-card">${L.length?`<div class="stk-act" style="margin:0 0 8px"><b>${fmt(L.length)} كوداً</b><span class="sp" style="flex:1"></span><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button>${can?`<button class="bt s" type="button" data-sk="impclr">حذف الكل</button>`:""}</div><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th class="n">في المستودع</th><th class="n">في الفروع</th><th class="n">باع</th><th>الحالة الآن</th><th></th></tr></thead><tbody>${L.map(c=>{const r=impRow(c,wh,TD);return `<tr><td class="c" data-notr>${star()}${r.has?`<a href="#" data-sk="code" data-c="${E(c)}" style="color:inherit">${E(c)}</a>`:E(c)}${nmS(c)}</td><td class="n${r.has&&r.wh<=0?" z":""}">${r.has?fmt(r.wh):"—"}</td><td class="n">${r.has?fmt(r.br):"—"}</td><td class="n">${r.has?fmt(r.sold):"—"}</td><td><span class="tdy-p ${r.cls}">${r.txt}</span></td><td>${can?`<button class="bt s" type="button" data-sk="impx" data-c="${E(c)}" aria-label="حذف ${E(c)}">✕</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="stk-em">لم تُضف أصنافاً مهمة بعد.</p>`}</div>`}
@@ -1416,6 +1482,7 @@ async function liveTick(){
   if(UI.tab==="up"){try{const c=await fb.getDoc(fb.doc(X.db,"stk","sched"));const n=c.exists()?c.data():null;if(JSON.stringify(n)!==JSON.stringify(SCHED)){SCHED=n;if(typing()||UI.sch)LIVEDIRTY=true;else paint()}}catch(e){}}// تغيّرت من جهاز آخر: يُعاد رسم الكارت
   if(!DATA||!DATA.has)return;
   if(await slpLoad(false)){if(typing())LIVEDIRTY=true;else paint()}// 🚚 (v412) السندات في الطريق
+  if(!X.ro&&UI.tab==="al"&&await alLoad(false)){if(typing()||UI.alf)LIVEDIRTY=true;else paint()}// 🚨 (v418) ما نبّه به السيرفر
   const s=await fb.getDoc(fb.doc(X.db,"stk","qd"));const d=s.exists()?s.data():null;if(!d)return;
   if(META&&META.q&&N(d.base)>N(META.q.at)){LOADED=false;QD=null;load();return}// لقطة كاملة أحدث وصلت: تُحمَّل كلها من جديد
   if(!d.z){if(META&&META.q&&N(d.base)===N(META.q.at))QD={at:N(d.at),n:0,base:N(d.base)};return}
@@ -2729,7 +2796,7 @@ let RTDG="";
 function rtDrop(from,to,after){const R=rtSt();if(!RTLAST||from===to)return;const L=rtCols(R,RTLAST.O),i=L.findIndex(x=>x.d[0]===from);if(i<0)return;const x=L.splice(i,1)[0],j=L.findIndex(y=>y.d[0]===to);if(j<0)return;L.splice(j+(after?1:0),0,x);rtcPut(R,L);paint(false)}
 function body(){
  if(LOADING&&!DATA)return `<div class="stk-busy">جاري تحميل بيانات المخزون…</div>`;
- if(RT_OLD.indexOf(UI.tab)>=0)rtFromOld(UI.tab);/* (v407) الصفحات القديمة ← «التقارير» */if(X.ro&&UI.tab==="cfg")UI.tab="home";if(UI.tab==="val"&&!X.sv)UI.tab="home";if(UI.tab==="plan")UI.tab="home";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
+ if(RT_OLD.indexOf(UI.tab)>=0)rtFromOld(UI.tab);/* (v407) الصفحات القديمة ← «التقارير» */if(X.ro&&(UI.tab==="cfg"||UI.tab==="al"))UI.tab="home";if(UI.tab==="val"&&!X.sv)UI.tab="home";if(UI.tab==="plan")UI.tab="home";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
  const has=DATA&&DATA.has,t=has?UI.tab:"up",q=META&&META.q;if(has)envSync();
  const hd=`<div class="stk-hd"><div><small>${q?`آخر ملف كميات: <span data-notr dir="ltr">${dts(q.at)}</span> · ${fmt(q.skus)} صنف${q.to?` · المبيعات حتى <span data-notr dir="ltr">${E(addDays(q.to,-1))}</span>`:""}`:"ارفع ملف الكميات لتبدأ"}</small></div></div>`;
  const sc=secOf(t),scT=secTabs(sc,has),tabs=`<nav class="stk-tabs" aria-label="أقسام تحليل المخزون">${SECS.filter(x=>secTabs(x,has).length).map(x=>`<button type="button" class="${sc===x?"on":""}" data-sk="sec" data-v="${x[0]}">${x[1]} ${x[2]}</button>`).join("")}</nav>`+(scT.length>1?`<div class="stk-seg tdy-sub" role="tablist" aria-label="صفحات القسم">${scT.map(id=>`<button type="button" class="${t===id?"on":""}" data-sk="tab" data-t="${id}">${tabLb(id)}</button>`).join("")}</div>`:"");
@@ -2737,11 +2804,11 @@ function body(){
  // ملف الكميات أقدم من اليوم: الأرصدة المعروضة ليست أرصدة اللحظة
  const old=q&&q.to&&q.to<today()?Math.round((new Date(today()+"T12:00:00")-new Date(q.to+"T12:00:00"))/864e5):0;
  const stl=has&&old>0&&t!=="up"?`<div class="stk-rep w">ملف الكميات المرفوع قديم (${old===1?"من أمس":"منذ "+old+" يوماً"}): الأرصدة هنا حتى نهاية يوم <b data-notr>${E(qEnd())}</b>. ارفع ملف اليوم من تبويب «الربط مع النظام» لتكون الأرقام محدَّثة.</div>`:"";
- let v="";try{v=t==="up"?vUp():!has?vUp():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():t==="rpt"?vRep():t==="slp"?vSlp():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
+ let v="";try{v=t==="up"?vUp():!has?vUp():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():t==="rpt"?vRep():t==="slp"?vSlp():t==="al"?vAl():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return hd+tabs+busy+(t!=="cfg"?stl:"")+fail+v;
 }
-const RO_ACT=["cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","mkc","pgo","pdst","impadd","impx","impclr","hidadd","hidx","hidclr","hid1"];// ما لا يفعله صاحب صلاحية المشاهدة (والقواعد ترفضه أصلاً)
+const RO_ACT=["alnew","aled","alsave","aldel","alon","cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","mkc","pgo","pdst","impadd","impx","impclr","hidadd","hidx","hidclr","hid1"];// ما لا يفعله صاحب صلاحية المشاهدة (والقواعد ترفضه أصلاً)
 let PT=0;
 function paint(keepFocus){
  if(!ROOT)return;const a=document.activeElement,id=a&&ROOT.contains(a)?a.id:"",s0=a&&id?[a.selectionStart,a.selectionEnd]:null;
@@ -2935,6 +3002,12 @@ function wire(){
   else if(a==="recon")doRecon();
   else if(a==="pub")publish(false);
   else if(a==="schsave")schSave();
+  else if(a==="alnew"){UI.alf={id:"",nm:"",k:"lo",br:"*",c:"",n:3,lv:"c"};paint(false);setTimeout(()=>{const el=g("sal-c");if(el)try{el.focus()}catch(x){}},50)}
+  else if(a==="aled"){const x=AL&&AL.l.find(y=>y.id===t.dataset.i);if(x){UI.alf={id:x.id,nm:x.nm||"",k:x.k,br:x.br,c:x.c.join(" "),n:x.n,lv:x.lv};paint(false);window.scrollTo(0,0)}}
+  else if(a==="alcan"){UI.alf=null;paint(false)}
+  else if(a==="alsave")alSubmit();
+  else if(a==="alon"){const L=(AL?AL.l:[]).map(y=>y.id===t.dataset.i?Object.assign({},y,{on:y.on===0?1:0}):y);alSave(L,L.find(y=>y.id===t.dataset.i).on===0?"أُوقف التنبيه":"عاد التنبيه للعمل ✅")}
+  else if(a==="aldel"){const x=AL&&AL.l.find(y=>y.id===t.dataset.i);if(x&&window.confirm("حذف هذا التنبيه؟ لن يصلك عنه أي إشعار بعد الآن."))alSave(AL.l.filter(y=>y.id!==x.id),"حُذف التنبيه")}
   else if(a==="schundo"){UI.sch=null;paint(false)}
   else if(a==="lman"){UI.man=!LMO;paint(false)}
   else if(a==="tabs")tabAll();
@@ -2970,6 +3043,7 @@ function wire(){
    if(!q.rank)return false;if(af==="rby")q.rank.by=v;else if(af==="rm")q.rank.m=v==="on"?"on":v==="rc"?"rc":"sold";else if(af==="rdir")q.rank.dir=v==="1"?1:-1;else q.rank.n=Math.max(1,Math.min(100,N(v)||10));return true}
   if(af&&UI.a){const q=UI.a;q[af]=t.value;UI.lim=200;if(af==="code"){q.code=String(t.value).trim();q.cl="";q.z="";q.amb.code=[];q.amb.cl=[]}if(af==="cl")q.z="";if(af==="store")q.amb.store=[];
    if(af==="per"&&t.value==="c"&&!(q.from&&q.to)){q.to=qEnd();q.from=addDays(q.to,-29)}return true}
+  if(t.dataset.alf&&UI.alf){alGrab();return t.dataset.alf==="k"}// 🚨 (v418)
   const k=t.dataset.sf;if(k){UI[k]=t.type==="checkbox"?(t.checked?1:0):t.value;UI.lim=200;if(k==="code"){UI.cl="";UI.sz=""}if(k==="cl")UI.sz="";return true}
   if(t.dataset.hck){const o=chkLoad(),k=String(t.dataset.hck).slice(0,20);if(t.checked)o[k]=1;else delete o[k];chkSave(o);return true}
   if(t.dataset.pr){const v=priParse(t.value).join(",");CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="pri")).concat([{t:"pri",k:"pri",s:v}]);t.value=priParse(v).join(", ");return false}
