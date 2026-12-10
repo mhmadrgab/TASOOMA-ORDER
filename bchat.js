@@ -770,17 +770,18 @@ async function viewFile(id){
     const key=cid+"/"+id;let v=FILN.get(key);
     if(!v){
       if(FBUSY)return;FBUSY=true;X.toast("⏳ جارٍ تحميل الملف...");
-      try{v=await withTimeout(getParts(j=>subDoc(cid,"fil",id+"_"+j),m.fp,m.fs,(a,n)=>{if(n>1&&a<n)X.toast(`⏳ جارٍ تحميل الملف... ${a} من ${n}`)}),attMs(N(m.fs)));if(N(m.fs)>FILE_RAM)FILN.clear();FILN.set(key,v);if(FILN.size>3)FILN.delete(FILN.keys().next().value)}
-      catch(e){FBUSY=false;X.toast(e&&e.message==="gone"?"الملف غير مكتمل أو حُذف":e&&e.message==="bad"?"الملف تالف ولا يمكن فتحه":"تعذر تحميل الملف",true);return}
+      try{v=await withTimeout(getParts(j=>subDoc(cid,"fil",id+"_"+j),m.fp,m.fs,(a,n)=>{if(n>1&&a<n&&X)X.toast(`⏳ جارٍ تحميل الملف... ${a} من ${n}`)}),attMs(N(m.fs)));if(N(m.fs)>FILE_RAM)FILN.clear();FILN.set(key,v);if(FILN.size>3)FILN.delete(FILN.keys().next().value)}
+      catch(e){FBUSY=false;if(!X)return;X.toast(e&&e.message==="gone"?"الملف غير مكتمل أو حُذف":e&&e.message==="bad"?"الملف تالف ولا يمكن فتحه":"تعذر تحميل الملف",true);return}
       FBUSY=false;
     }
+    if(!X)return;// (v417) الدردشة اتقفلت أثناء التحميل
     if(openBytes(v.u8,m.fn,X.toast)&&extOf(m.fn)!=="pdf")X.toast("⬇️ نُزِّل الملف");
     return;
   }
   let p=FILC.get(cid+"/"+id);
   if(!p){X.toast("⏳ جارٍ تحميل الملف...");try{const s=await withTimeout(getDoc(subDoc(cid,"fil",id)),30000);p=s.exists()?String(s.data().p||""):""}catch(e){p=""}
     if(/^data:application\/pdf;base64,/.test(p)){FILC.set(cid+"/"+id,p);if(FILC.size>5)FILC.delete(FILC.keys().next().value)}}
-  if(!/^data:application\/pdf;base64,/.test(p)){X.toast("تعذر تحميل الملف",true);return}
+  if(!X)return;if(!/^data:application\/pdf;base64,/.test(p)){X.toast("تعذر تحميل الملف",true);return}
   openPdf(p,m.fn);
 }
 async function sendImages(files){

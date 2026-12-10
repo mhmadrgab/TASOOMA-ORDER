@@ -495,6 +495,31 @@
 })();
 
 // 🐞 (18 نوفمبر 2026) تبليغ تلقائي بأخطاء الصفحات. قبل ذلك كنا نعرف العيب فقط حين يشتكي أحد (مثال: كروت هدايا الفرع بقيت يومين).
+// 🩹 (v417، 10 ديسمبر 2026، أخطاء «does not provide an export» / «Importing binding name … is not found» في صحة المنصة)
+// بعد رفع نسخة جديدة قد يكون عند الجهاز ملف جديد وآخر قديم (كاش المتصفح أو GitHub حتى 10 دقائق)، فلا تفتح الصفحة.
+// هنا: لو ظهر هذا الخطأ، ننزّل كل ملفات الصفحة من الموقع من جديد (بلا كاش)، ونستبدلها في كاش التطبيق، ثم نعيد الفتح مرة واحدة.
+// الحماية من التكرار: مرة كل 10 دقائق لكل تبويب (sessionStorage).
+(function(){
+ var RX=/does not provide an export named|Importing binding name .* is not found|import not found|ambiguous indirect export|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed/i,busy=false;
+ function heal(){
+  if(busy)return;busy=true;
+  var K="tz_heal",now=Date.now(),last=0;try{last=+sessionStorage.getItem(K)||0}catch(e){}
+  if(now-last<600000)return;try{sessionStorage.setItem(K,String(now))}catch(e){}
+  var seen={},L=[];
+  function add(x){try{var u=new URL(x,location.href);if(u.origin!==location.origin||!/(\.(js|css|html)|\/)$/.test(u.pathname))return;var k=u.origin+u.pathname;if(!seen[k]){seen[k]=1;L.push(k)}}catch(e){}}
+  add(location.href);
+  try{performance.getEntriesByType("resource").forEach(function(r){add(r.name)})}catch(e){}
+  try{document.querySelectorAll("script[src],link[rel=stylesheet][href]").forEach(function(el){add(el.src||el.href)})}catch(e){}
+  var done=function(){location.reload()};
+  if(navigator.onLine===false)return;
+  // نمسح نسختها من كاش التطبيق أولاً (وإلا يردّ sw.js بالقديمة)، ثم ننزّلها من الموقع بلا كاش، وsw.js يحفظ الجديدة بنفسه
+  (window.caches?caches.keys().catch(function(){return []}):Promise.resolve([])).then(function(keys){
+   return Promise.all(keys.map(function(k){return caches.open(k).then(function(c){return Promise.all(L.map(function(u){return c.delete(u,{ignoreSearch:true}).catch(function(){})}))}).catch(function(){})}));
+  }).then(function(){return Promise.all(L.map(function(u){return fetch(u,{cache:"reload"}).catch(function(){})}))}).then(done,done);
+ }
+ addEventListener("error",function(e){if(e&&e.message&&RX.test(String(e.message)))heal()});
+ addEventListener("unhandledrejection",function(e){var r=e&&e.reason,m=r&&(r.message||String(r));if(m&&RX.test(String(m)))heal()});
+})();
 // أي خطأ JavaScript يُرسل للخادم (/err) بدون أي بيانات شخصية ولا هوية المستخدم: نص الخطأ، الملف والسطر، اسم الصفحة،
 // رقم النسخة ونوع المتصفح. بحد أقصى 4 بلاغات لكل فتحة صفحة، ونفس الخطأ مرة واحدة. الأدمن يراها في ⚙ الإعدادات ← صحة المنصة.
 (function(){
