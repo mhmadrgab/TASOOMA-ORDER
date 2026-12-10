@@ -764,9 +764,9 @@ addEventListener("message",async e=>{
  const reply=o=>{try{e.source.postMessage({t:"sheet2req-r",rid:d.rid,...o},location.origin)}catch(x){}};
  if(!authed||!can("req"))return reply({ok:false,err:"غير مسموح لك بإنشاء طلبات للفروع"});
  // 🏭 (v248) التحويل من فرع إلى المستودع: br = 001 (ليس حساب فرع)، والمستودع يؤكد الاستلام من «الطلبات»
- const B=BR.find(b=>b===d.br)||(d.fr&&d.br===WHB?WHB:null);if(!B)return reply({ok:false,err:"اختر الفرع المستلم من القائمة"});
+ const bk=b=>String(b||"").trim().split("-")[0],B=BR.find(b=>b===d.br)||(d.fr&&d.br===WHB?WHB:null)||BR.find(b=>bk(b)===bk(d.br)&&/^\d{3}$/.test(bk(b)));if(!B)return reply({ok:false,err:"اختر الفرع المستلم من القائمة"});
  // تحويل بين فرعين: fr = الفرع اللي هيجهّز ويبعت
- const F=d.fr?BR.find(b=>b===d.fr):null;if(d.fr&&!F)return reply({ok:false,err:"اختر الفرع المُرسِل من القائمة"});
+ const F=d.fr?(BR.find(b=>b===d.fr)||BR.find(b=>bk(b)===bk(d.fr))):null;if(d.fr&&!F)return reply({ok:false,err:"اختر الفرع المُرسِل من القائمة"});
  if(F&&F===B)return reply({ok:false,err:"الفرع المُرسِل هو نفس الفرع المستلم"});
  if(!/^[A-Za-z0-9]{20}$/.test(String(d.rid||"")))return reply({ok:false,err:"تعذر الإرسال، اضغط مجدداً"});
  const rows=(Array.isArray(d.rows)?d.rows:[]).filter(r=>r&&String(r.k||"").trim()&&+r.q>0).map(r=>({k:String(r.k).trim().slice(0,40),c:String(r.c||"").trim().slice(0,40),z:String(r.z||"").trim().slice(0,20),q:Math.min(99999,+r.q),n:String(r.n||"").trim().slice(0,200)}));

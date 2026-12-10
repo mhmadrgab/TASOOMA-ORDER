@@ -320,7 +320,7 @@ function draw(focus){
  if(focus){const el=document.querySelector(`input[data-i="${focus[0]}"][data-k="${focus[1]}"]`);if(el)el.focus()}
 }
 // 🏭 (v248) التحويل من فرع إلى المستودع: «المستودع» آخر خيار في «إلى» (يظهر في التحويل فقط). الرقم 001 ليس فرعاً
-const setBr=()=>{const h=BR.map(b=>`<option>${E(b)}</option>`).join("");$("#br").innerHTML=h+`<option value="${WHB}" id="whopt">🏭 المستودع (تحويل من فرع إليه)</option>`;$("#fr").innerHTML=h;whSync()};setBr();
+const setBr=()=>{const h=BR.map(b=>`<option value="${E(b)}" data-notr>${E(b)}</option>`).join("");$("#br").innerHTML=h+`<option value="${WHB}" id="whopt">🏭 المستودع (تحويل من فرع إليه)</option>`;$("#fr").innerHTML=h;whSync()};setBr();
 addEventListener("storage",e=>{if(e.key!=="tz_brx")return;try{brxApply(JSON.parse(e.newValue||"[]"));const a=$("#br").value,f=$("#fr").value;setBr();if(a)$("#br").value=a;if(f)$("#fr").value=f}catch(x){}});
 $("#br").value=st.br;$("#dt").value=st.dt;$("#dr").value=st.dr||"";
 ["br","dt","dr","ty","fr"].forEach(id=>$("#"+id).addEventListener("input",e=>{st[id]=e.target.value;save();totals()}));
@@ -453,6 +453,9 @@ $("#tr2").addEventListener("click",()=>{
  const f=st.rows.filter(r=>(r.k||"").trim()&&+r.q>0);
  if(!f.length)return void alert("الورقة فارغة. اكتب كوداً وكمية على الأقل.");
  const half=st.rows.filter(r=>(r.k||"").trim()&&!(+r.q>0)).length,codes=new Set(f.map(r=>r.k.trim())).size,pcs=f.reduce((a,r)=>a+(+r.q),0);
+ // (v414) الفرع المعروض في القائمة هو المعتمد وقت الإرسال (كانت الورقة ترسل قيمة قديمة محفوظة فيرفضها الطلب)
+ {const bv=$("#br").value,fv=$("#fr").value;if(bv)st.br=bv;if(fv)st.fr=fv}
+ if(!st.br)return void alert("اختر الفرع المستلم من القائمة");
  const tr=st.ty==="tr",fr=tr?(st.fr||BR[0]):"";
  if(tr&&fr===st.br)return void alert("الفرع المُرسِل هو نفسه الفرع المستلم! اختر فرعين مختلفين.");
  // نسخة من ورقة اتبعتت: لو لا يزال على نفس الفرع اللي اتبعتله نسأل الأول (علشان مايوصلوش طلب مكرر)
