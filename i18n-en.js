@@ -9793,6 +9793,7 @@ export default {
 "ساعتين":"2 hours",
 "ساعات":"hours",
 // 🚨 (v418) التنبيهات العاجلة
+"اختر فرعاً واحداً على الأقل":"Pick at least one branch","فروع أختارها (فرع أو أكثر، والمستودع منها)":"Branches I pick (one or more, the warehouse too)","اختر الكل":"Select all","اخترت":"Selected","ليس في بيانات المخزون الآن":"Not in the stock data now","كل الألوان والمقاسات":"All colors and sizes","لكل كود: اختر ألواناً أو مقاسات بعينها، أو اتركه بلا اختيار ليشمل الكل.":"For each code: pick specific colors or sizes, or leave it unpicked to include all.",
 "تعديل التنبيه":"Edit alert","احفظ التنبيه":"Save alert","أوقفه":"Pause","شغّله":"Resume",
 "ينبّهك إذا نفد الرصيد في":"Alerts you when out of stock at","ينبّهك إذا نزل الرصيد في":"Alerts you when stock at","ينبّهك إذا بلغت مبيعات اليوم في":"Alerts you when today's sales at","قطعة أو أكثر":"pieces or more","يحسب:":"Counts:",
 "التنبيهات العاجلة":"Urgent alerts",

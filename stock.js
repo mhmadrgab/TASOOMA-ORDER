@@ -1079,34 +1079,53 @@ async function alSave(L,ok){
  catch(e){AL=old;paint(false);if(X.toast)X.toast(e&&e.code==="permission-denied"?"تعذّر الحفظ: الصق القواعد الجديدة في Supabase":"تعذّر حفظ التنبيه، حاول مرة أخرى");return false}}
 const alCodes=s=>{const o=[];String(s||"").split(/[\s,،;]+/).forEach(c=>{c=c.trim().slice(0,40);if(!c)return;if(DATA&&!DATA.code.has(c)&&DATA.code.has(c.toUpperCase()))c=c.toUpperCase();if(o.indexOf(c)<0)o.push(c)});return o};
 function alGrab(){const f=UI.alf;if(!f)return;const v=id=>{const el=g(id);return el?el.value:null};
- const nm=v("sal-nm"),k=v("sal-k"),br=v("sal-br"),c=v("sal-c"),n=v("sal-n");if(nm!==null)f.nm=nm;if(k)f.k=k;if(br)f.br=br;if(c!==null)f.c=c;if(n!==null)f.n=n;
- const lv=document.querySelector('input[name="sal-lv"]:checked');if(lv)f.lv=lv.value}
+ const nm=v("sal-nm"),k=v("sal-k"),c=v("sal-c"),n=v("sal-n");if(nm!==null)f.nm=nm;if(k)f.k=k;if(c!==null)f.c=c;if(n!==null)f.n=n;
+ const lv=document.querySelector('input[name="sal-lv"]:checked');if(lv)f.lv=lv.value;const bm=document.querySelector('input[name="sal-bm"]:checked');if(bm)f.bm=bm.value}
+// (10 ديسمبر، طلب محمد) المكان: أي فرع أو فروع يختارها (والمستودع منها)، ولكل كود ألوانه ومقاساته (بلا اختيار = الكل)
+const alPlaces=()=>{const ex=new Set(CFG.ex||[]),L=stores(true).filter(s=>!ex.has(s));return CFG.wh&&DATA.sti.has(CFG.wh)?[CFG.wh].concat(L):L};
+const alSzK=s=>{const n=parseFloat(s);return isNaN(n)?[1,0,String(s)]:[0,n,String(s)]};
+function alVars(c){const cl=new Set(),z=new Set();for(const ki of DATA&&DATA.code.get(c)||[]){const k=DATA.k[ki];cl.add(k[1]);z.add(k[2])}
+ return {cl:[...cl].sort(),z:[...z].sort((a,b)=>cmpK(alSzK(a),alSzK(b)))}}
 async function alSubmit(){
  alGrab();const f=UI.alf;if(!f)return;const c=alCodes(f.c),n=Math.round(N(f.n)),T=m=>{if(X.toast)X.toast(m)};
  if(!c.length)return T("اكتب كوداً واحداً على الأقل");
  if(c.length>50)return T("خمسون كوداً على الأكثر في التنبيه الواحد");
+ const bs=f.bm==="*"?null:f.bs.filter((b,i)=>f.bs.indexOf(b)===i).slice(0,40);
+ if(bs&&!bs.length)return T("اختر فرعاً واحداً على الأقل");
  if(f.k!=="z"&&(!(n>=0&&n<=99999)||String(f.n).trim()===""))return T("اكتب الحد رقماً من 0 إلى 99999");
  if(f.k==="sold"&&n<1)return T("حد المبيعات قطعة واحدة على الأقل");
  const L=(AL?AL.l:[]).slice();if(!f.id&&L.length>=AL_MAX)return T("وصلت إلى الحد الأقصى ("+AL_MAX+") للتنبيهات");
- const x={id:f.id||(Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36)).slice(-12),k:f.k,br:String(f.br||"*").slice(0,60),c,n:f.k==="z"?0:n,lv:f.lv==="s"?"s":"c"};
+ const x={id:f.id||(Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36)).slice(-12),k:f.k,br:bs?bs.map(b=>String(b).slice(0,60)):"*",c,n:f.k==="z"?0:n,lv:f.lv==="s"?"s":"c"};
+ const cs={};c.forEach(k=>{const o=f.cs&&f.cs[k];if(!o)return;const y={};["cl","z"].forEach(t=>{if(o[t]&&o[t].length)y[t]=o[t].slice(0,80).map(v=>String(v).slice(0,40))});if(y.cl||y.z)cs[k]=y});if(Object.keys(cs).length)x.cs=cs;
  const nm=String(f.nm||"").trim().slice(0,60);if(nm)x.nm=nm;const old=L.find(y=>y.id===x.id);if(old&&old.on===0)x.on=0;
  const i=L.findIndex(y=>y.id===x.id);if(i>=0)L[i]=x;else L.push(x);
  const miss=DATA?c.filter(y=>!DATA.code.has(y)):[];
  if(await alSave(L,"✅ حُفظ التنبيه، ويعمل خلال دقيقة أو اثنتين"+(miss.length?" · ليست في بيانات المخزون الآن: "+miss.slice(0,5).join("، "):""))){UI.alf=null;paint(false)}}
-const alWhere=br=>br==="*"?"أي فرع":br===CFG.wh?`المستودع (<bdi dir="ltr" data-notr>${E(br)}</bdi>)`:`<bdi dir="ltr" data-notr>${E(br)}</bdi>`;
+const alBr=b=>b===CFG.wh?`المستودع (<bdi dir="ltr" data-notr>${E(b)}</bdi>)`:`<bdi dir="ltr" data-notr>${E(b)}</bdi>`;
+const alWhere=br=>{if(br==="*")return "أي فرع";const L=Array.isArray(br)?br:[br];return L.slice(0,3).map(alBr).join("، ")+(L.length>3?` <span data-notr>+${fmt(L.length-3)}</span>`:"")};
+const alCsTxt=(x,c)=>{const o=x.cs&&x.cs[c];if(!o)return "";const p=[];if(o.cl&&o.cl.length)p.push(o.cl.map(v=>v||"—").join("، "));if(o.z&&o.z.length)p.push(o.z.join("، "));return p.length?" ("+E(p.join(" · "))+")":""};
 function alDesc(x){const lv=x.lv==="s"?"كل لون ومقاس وحده":"الكود كله: كل الألوان والمقاسات معاً",w=alWhere(x.br);
  return (x.k==="z"?`ينبّهك إذا نفد الرصيد في ${w}`:x.k==="lo"?`ينبّهك إذا نزل الرصيد في ${w} إلى <b data-notr>${fmt(x.n)}</b> أو أقل`:`ينبّهك إذا بلغت مبيعات اليوم في ${w} <b data-notr>${fmt(x.n)}</b> قطعة أو أكثر`)+`<small class="sal-lvt">يحسب: ${lv}</small>`}
 // تقدير من بيانات المنصة الحالية (للرصيد فقط): كم مكاناً ينطبق عليه الآن
-function alNow(x){if(x.k==="sold"||!DATA||!DATA.has)return null;const wh=DATA.sti.get(CFG.wh),ex=exSet(CFG,DATA),any=x.br==="*",bi=DATA.sti.get(x.br),G=new Map();
- for(const c of x.c){for(const ki of DATA.code.get(c)||[]){const a=DATA.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const s=a[j];if(any?(s===wh||ex.has(s)):s!==bi)continue;const k=x.lv==="s"?s+"|"+ki:s+"|"+c;G.set(k,(G.get(k)||0)+a[j+1])}}
-  if(!any&&x.lv==="c"&&DATA.code.has(c)&&!G.has(bi+"|"+c))G.set(bi+"|"+c,0)}
+function alNow(x){if(x.k==="sold"||!DATA||!DATA.has)return null;const wh=DATA.sti.get(CFG.wh),ex=exSet(CFG,DATA),any=x.br==="*",B=new Set(),G=new Map();
+ if(!any)(Array.isArray(x.br)?x.br:[x.br]).forEach(b=>{const i=DATA.sti.get(b);if(i!==undefined)B.add(i)});
+ for(const c of x.c){const f=x.cs&&x.cs[c];
+  for(const ki of DATA.code.get(c)||[]){const kk=DATA.k[ki];if(f&&((f.cl&&f.cl.length&&f.cl.indexOf(kk[1])<0)||(f.z&&f.z.length&&f.z.indexOf(kk[2])<0)))continue;const a=DATA.q[ki];if(!a)continue;
+   for(let j=0;j<a.length;j+=4){const s=a[j];if(any?(s===wh||ex.has(s)):!B.has(s))continue;const k=x.lv==="s"?s+"|"+ki:s+"|"+c;G.set(k,(G.get(k)||0)+a[j+1])}}
+  if(!any&&x.lv==="c"&&DATA.code.has(c))B.forEach(b=>{if(!G.has(b+"|"+c))G.set(b+"|"+c,0)})}
  let n=0;const lim=x.k==="z"?0:x.n;G.forEach(v=>{if(v<=lim)n++});return n}
-function alForm(){const f=UI.alf,sch=schOf(),ex=new Set(CFG.ex||[]),places=stores(true).filter(s=>!ex.has(s));
- const o=(v,t)=>`<option value="${E(v)}"${String(f.br)===v?" selected":""}>${t}</option>`;
+function alForm(){const f=UI.alf,sch=schOf(),P=alPlaces(),pick=f.bm!=="*",sel=new Set(f.bs),codes=alCodes(f.c).slice(0,50);
+ const ck=(attrs,on,txt)=>`<label class="sal-ck"><input type="checkbox" ${attrs}${on?" checked":""}> ${txt}</label>`;
+ const vc=c=>{if(!DATA.code.has(c))return `<div class="sal-vc"><div class="sal-vh"><b data-notr dir="ltr">${E(c)}</b><small>ليس في بيانات المخزون الآن</small></div></div>`;
+  const V=alVars(c),o=f.cs[c]||{},on=(k,v)=>(o[k]||[]).indexOf(v)>=0,any=(o.cl&&o.cl.length)||(o.z&&o.z.length);
+  const row=(k,lb,L)=>L.length>1||k==="cl"&&L[0]?`<div class="sal-vr"><em>${lb}</em>${L.map(v=>ck(`data-alcs="${E(c)}" data-f="${k}" value="${E(v)}"`,on(k,v),`<span data-notr dir="ltr">${E(v||"—")}</span>`)).join("")}</div>`:"";
+  return `<div class="sal-vc"><div class="sal-vh"><b data-notr dir="ltr">${E(c)}</b>${nmS(c)}<small>${any?"":"كل الألوان والمقاسات"}</small>${any?`<button class="bt s" type="button" data-sk="alcsx" data-c="${E(c)}">الكل</button>`:""}</div>${row("cl","الألوان",V.cl)}${row("z","المقاسات",V.z)}</div>`};
  return `<div class="stk-card sal-f"><h3>${f.id?"✏️ تعديل التنبيه":"➕ تنبيه جديد"}</h3>
-  <label class="sal-r"><span>نوع التنبيه</span><select id="sal-k" data-alf="k"><option value="lo"${f.k==="lo"?" selected":""}>الرصيد نزل إلى حد معيّن</option><option value="z"${f.k==="z"?" selected":""}>الكود نفد (الرصيد صفر)</option><option value="sold"${f.k==="sold"?" selected":""}>مبيعات اليوم وصلت عدداً معيّناً</option></select></label>
-  <label class="sal-r"><span>المكان</span><select id="sal-br" data-alf="br">${o("*","أي فرع (غير المستودع)")}${CFG.wh&&DATA.sti.has(CFG.wh)?o(CFG.wh,"المستودع"):""}${places.map(s=>`<option value="${E(s)}" data-notr${String(f.br)===s?" selected":""}>‎${E(s)}</option>`).join("")}</select></label>
+  <label class="sal-r sal-w"><span>نوع التنبيه</span><select id="sal-k" data-alf="k"><option value="lo"${f.k==="lo"?" selected":""}>الرصيد نزل إلى حد معيّن</option><option value="z"${f.k==="z"?" selected":""}>الكود نفد (الرصيد صفر)</option><option value="sold"${f.k==="sold"?" selected":""}>مبيعات اليوم وصلت عدداً معيّناً</option></select></label>
+  <fieldset class="sal-lv sal-w"><legend>المكان</legend><label><input type="radio" name="sal-bm" value="*" data-alf="bm"${pick?"":" checked"}> أي فرع (غير المستودع)</label><label><input type="radio" name="sal-bm" value="pick" data-alf="bm"${pick?" checked":""}> فروع أختارها (فرع أو أكثر، والمستودع منها)</label></fieldset>
+  ${pick?`<div class="sal-w sal-bh"><button class="bt s" type="button" data-sk="albAll">اختر الكل</button><button class="bt s" type="button" data-sk="albNone">إلغاء الكل</button><small>اخترت <b data-notr>${fmt(f.bs.length)}</b></small></div><div class="sal-bg sal-w">${P.map(s=>ck(`data-alfb="${E(s)}"`,sel.has(s),s===CFG.wh?`المستودع <bdi dir="ltr" data-notr>${E(s)}</bdi>`:`<bdi dir="ltr" data-notr>${E(s)}</bdi>`)).join("")}</div>`:""}
   <label class="sal-r sal-w"><span>الأكواد <small>(افصل بينها بمسافة أو فاصلة، حتى 50)</small></span><input type="text" id="sal-c" data-alf="c" dir="ltr" autocomplete="off" maxlength="2100" list="stk-codes" value="${E(f.c)}" placeholder="91001 15001"></label>
+  ${codes.length?`<div class="sal-vs sal-w"><small class="sal-lvt">لكل كود: اختر ألواناً أو مقاسات بعينها، أو اتركه بلا اختيار ليشمل الكل.</small>${codes.map(vc).join("")}</div>`:""}
   ${f.k==="z"?"":`<label class="sal-r"><span>${f.k==="sold"?"عدد القطع المبيعة في اليوم":"الحد (ينبّهك عند هذا الرقم أو أقل)"}</span><input type="number" id="sal-n" data-alf="n" min="${f.k==="sold"?1:0}" max="99999" step="1" inputmode="numeric" value="${E(String(f.n))}"></label>`}
   <fieldset class="sal-lv sal-w"><legend>يحسب</legend><label><input type="radio" name="sal-lv" value="c" data-alf="lv"${f.lv!=="s"?" checked":""}> الكود كله: كل الألوان والمقاسات معاً</label><label><input type="radio" name="sal-lv" value="s" data-alf="lv"${f.lv==="s"?" checked":""}> كل لون ومقاس وحده</label></fieldset>
   <label class="sal-r sal-w"><span>اسم للتنبيه <small>(اختياري، يظهر في الإشعار)</small></span><input type="text" id="sal-nm" data-alf="nm" maxlength="60" value="${E(f.nm)}" placeholder="مثلاً: شماغ الملقا"></label>
@@ -1118,7 +1137,7 @@ function vAl(){LASTX=null;
  const sch=schOf(),L=AL.l,on=L.filter(x=>x.on!==0).length;
  const card=x=>{const s=AL.f[x.id],hits=s&&Array.isArray(s.k)?s.k.length:0,nw=alNow(x),off=x.on===0;
   return `<div class="stk-card sal-c${off?" sal-off":""}"><div class="sal-h"><b>🚨 ${x.nm?`<span data-notr>${E(x.nm)}</span>`:{lo:"الرصيد نزل إلى حد",z:"نفد الرصيد",sold:"مبيعات اليوم"}[x.k]}</b>${off?`<span class="stl-p no">موقوف</span>`:hits?`<span class="stl-p late">ينطبق الآن على ${fmt(hits)}</span>`:`<span class="stl-p ok">✓ لا شيء الآن</span>`}</div>
-   <p class="sal-d">${alDesc(x)}</p><div class="sal-cs" data-notr dir="ltr">${x.c.slice(0,12).map(c=>`<span>${E(c)}</span>`).join("")}${x.c.length>12?`<span>+${x.c.length-12}</span>`:""}</div>
+   <p class="sal-d">${alDesc(x)}</p><div class="sal-cs" data-notr dir="ltr">${x.c.slice(0,12).map(c=>`<span>${E(c)}${alCsTxt(x,c)}</span>`).join("")}${x.c.length>12?`<span>+${x.c.length-12}</span>`:""}</div>
    ${s&&s.at?`<p class="sal-last">آخر إشعار ${E(lnAgo(s.at))}: <span data-notr>${E(s.t||"")}</span></p>`:""}${nw!==null&&!off&&!s?`<p class="sal-last">حسب آخر بيانات في المنصة: ${nw?`ينطبق على <b data-notr>${fmt(nw)}</b>`:"لا ينطبق على شيء"}</p>`:""}
    <div class="sal-bt"><button class="bt s" type="button" data-sk="aled" data-i="${E(x.id)}">✏️ تعديل</button><button class="bt s" type="button" data-sk="alon" data-i="${E(x.id)}">${off?"▶ شغّله":"⏸ أوقفه"}</button><button class="bt s" type="button" data-sk="aldel" data-i="${E(x.id)}">🗑 حذف</button></div></div>`};
  return `<div class="stk-card tdy-impf"><h3>🚨 التنبيهات العاجلة</h3><p>اختر فرعاً وأكواداً وحداً، ويصلك إشعار عاجل على جوالك لحظة الوصول إليه، حتى لو كانت المنصة مقفولة.</p><ul>
@@ -2808,7 +2827,7 @@ function body(){
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return hd+tabs+busy+(t!=="cfg"?stl:"")+fail+v;
 }
-const RO_ACT=["alnew","aled","alsave","aldel","alon","cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","mkc","pgo","pdst","impadd","impx","impclr","hidadd","hidx","hidclr","hid1"];// ما لا يفعله صاحب صلاحية المشاهدة (والقواعد ترفضه أصلاً)
+const RO_ACT=["albAll","albNone","alcsx","alnew","aled","alsave","aldel","alon","cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","mkc","pgo","pdst","impadd","impx","impclr","hidadd","hidx","hidclr","hid1"];// ما لا يفعله صاحب صلاحية المشاهدة (والقواعد ترفضه أصلاً)
 let PT=0;
 function paint(keepFocus){
  if(!ROOT)return;const a=document.activeElement,id=a&&ROOT.contains(a)?a.id:"",s0=a&&id?[a.selectionStart,a.selectionEnd]:null;
@@ -3002,9 +3021,11 @@ function wire(){
   else if(a==="recon")doRecon();
   else if(a==="pub")publish(false);
   else if(a==="schsave")schSave();
-  else if(a==="alnew"){UI.alf={id:"",nm:"",k:"lo",br:"*",c:"",n:3,lv:"c"};paint(false);setTimeout(()=>{const el=g("sal-c");if(el)try{el.focus()}catch(x){}},50)}
-  else if(a==="aled"){const x=AL&&AL.l.find(y=>y.id===t.dataset.i);if(x){UI.alf={id:x.id,nm:x.nm||"",k:x.k,br:x.br,c:x.c.join(" "),n:x.n,lv:x.lv};paint(false);window.scrollTo(0,0)}}
+  else if(a==="alnew"){UI.alf={id:"",nm:"",k:"lo",bm:"*",bs:[],cs:{},c:"",n:3,lv:"c"};paint(false);setTimeout(()=>{const el=g("sal-c");if(el)try{el.focus()}catch(x){}},50)}
+  else if(a==="aled"){const x=AL&&AL.l.find(y=>y.id===t.dataset.i);if(x){UI.alf={id:x.id,nm:x.nm||"",k:x.k,bm:x.br==="*"?"*":"pick",bs:x.br==="*"?[]:Array.isArray(x.br)?x.br.slice():[x.br],cs:JSON.parse(JSON.stringify(x.cs||{})),c:x.c.join(" "),n:x.n,lv:x.lv};paint(false);window.scrollTo(0,0)}}
   else if(a==="alcan"){UI.alf=null;paint(false)}
+  else if((a==="albAll"||a==="albNone")&&UI.alf){alGrab();UI.alf.bs=a==="albAll"?alPlaces():[];paint(false)}
+  else if(a==="alcsx"&&UI.alf){alGrab();delete UI.alf.cs[t.dataset.c];paint(false)}
   else if(a==="alsave")alSubmit();
   else if(a==="alon"){const L=(AL?AL.l:[]).map(y=>y.id===t.dataset.i?Object.assign({},y,{on:y.on===0?1:0}):y);alSave(L,L.find(y=>y.id===t.dataset.i).on===0?"أُوقف التنبيه":"عاد التنبيه للعمل ✅")}
   else if(a==="aldel"){const x=AL&&AL.l.find(y=>y.id===t.dataset.i);if(x&&window.confirm("حذف هذا التنبيه؟ لن يصلك عنه أي إشعار بعد الآن."))alSave(AL.l.filter(y=>y.id!==x.id),"حُذف التنبيه")}
@@ -3043,7 +3064,9 @@ function wire(){
    if(!q.rank)return false;if(af==="rby")q.rank.by=v;else if(af==="rm")q.rank.m=v==="on"?"on":v==="rc"?"rc":"sold";else if(af==="rdir")q.rank.dir=v==="1"?1:-1;else q.rank.n=Math.max(1,Math.min(100,N(v)||10));return true}
   if(af&&UI.a){const q=UI.a;q[af]=t.value;UI.lim=200;if(af==="code"){q.code=String(t.value).trim();q.cl="";q.z="";q.amb.code=[];q.amb.cl=[]}if(af==="cl")q.z="";if(af==="store")q.amb.store=[];
    if(af==="per"&&t.value==="c"&&!(q.from&&q.to)){q.to=qEnd();q.from=addDays(q.to,-29)}return true}
-  if(t.dataset.alf&&UI.alf){alGrab();return t.dataset.alf==="k"}// 🚨 (v418)
+  if(t.dataset.alf&&UI.alf){alGrab();return ["k","c","bm"].indexOf(t.dataset.alf)>=0}// 🚨 (v418)
+  if(t.dataset.alfb!==undefined&&UI.alf){alGrab();const f=UI.alf,v=t.dataset.alfb;f.bs=f.bs.filter(x=>x!==v);if(t.checked)f.bs.push(v);return true}
+  if(t.dataset.alcs!==undefined&&UI.alf){alGrab();const f=UI.alf,c=t.dataset.alcs,k=t.dataset.f==="z"?"z":"cl",o=f.cs[c]||(f.cs[c]={}),L=(o[k]||[]).filter(x=>x!==t.value);if(t.checked)L.push(t.value);o[k]=L;return true}
   const k=t.dataset.sf;if(k){UI[k]=t.type==="checkbox"?(t.checked?1:0):t.value;UI.lim=200;if(k==="code"){UI.cl="";UI.sz=""}if(k==="cl")UI.sz="";return true}
   if(t.dataset.hck){const o=chkLoad(),k=String(t.dataset.hck).slice(0,20);if(t.checked)o[k]=1;else delete o[k];chkSave(o);return true}
   if(t.dataset.pr){const v=priParse(t.value).join(",");CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="pri")).concat([{t:"pri",k:"pri",s:v}]);t.value=priParse(v).join(", ");return false}
