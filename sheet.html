@@ -247,7 +247,7 @@ addEventListener("storage",e=>{if(e.key==="tz_cat")go()});</script>
 <script>
 const BR=["002-BAHA","003-EL MALQA","004-GERNATA","005-EL MADAR","006-KING ABDALLA","007-EL RABYE","008-ELEZDHAR","009-Z LABAN","010-EL ROWPY","011-EL SADA","012-BRANCH","013-ABHA CITY","014-RAFAL PLAZA","015-ONLINE","017-ELQASEEM","019-EL AQEQ","021-HAMDANIA","022-HAFAR AL BATIN","023-Al Ahsa","024-JED-AlSamer","027-HAIL","028-KHAMIS MUSHAIT","029-ALAJAWEED","030-TABUK","031-KHOBAR","032-JIZAN","033-SUWAIDI","034-DAREEN MALL"];
 // ➕ (18 نوفمبر 2026) الفروع المضافة: اللوحة تحفظها في localStorage.tz_brx (هذه الصفحة بلا اتصال)
-const BR0=BR.length,brxApply=l=>{BR.length=BR0;const s=new Set(BR.map(b=>b.split("-")[0]));(Array.isArray(l)?l:[]).forEach(b=>{b=String(b);const c=b.split("-")[0];if(/^\d{3}-[^<>"'&\\\/]{2,40}$/.test(b)&&!s.has(c)){s.add(c);BR.push(b)}});BR.sort((a,b)=>a.split("-")[0]<b.split("-")[0]?-1:1)};try{brxApply(JSON.parse(localStorage.getItem("tz_brx")||"[]"))}catch(x){}
+const BR0=BR.slice(),brxApply=l=>{BR.length=0;BR0.forEach(b=>BR.push(b));/* (v414) الرجوع للقائمة الثابتة الأصلية: كان الترتيب ثم القصّ يُسقط آخر فروع ثابتة (مثل 034) من اللوحة */const s=new Set(BR.map(b=>b.split("-")[0]));(Array.isArray(l)?l:[]).forEach(b=>{b=String(b);const c=b.split("-")[0];if(/^\d{3}-[^<>"'&\\\/]{2,40}$/.test(b)&&!s.has(c)){s.add(c);BR.push(b)}});BR.sort((a,b)=>a.split("-")[0]<b.split("-")[0]?-1:1)};try{brxApply(JSON.parse(localStorage.getItem("tz_brx")||"[]"))}catch(x){}
 const $=s=>document.querySelector(s),K=["k","c","z","q","n"];
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const blank=()=>({k:"",c:"",z:"",q:"",n:""});
