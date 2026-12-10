@@ -39,7 +39,7 @@ async function load(){
   if(META&&META.q&&N(META.q.parts)>0){const z=await getParts(fb,"q",N(META.q.parts));if(z){loadQ(DATA,JSON.parse(await gun(z)));QD=null;await qdFetch(fb)}}// ⚡ (v401) ومعها «آخر العمليات»
   }catch(e){if(!DATA)DATA=newData();REP=[{kind:"r",t:"تعذّر تحميل بيانات المخزون. تأكد من الإنترنت ومن لصق القواعد الجديدة، ثم أعد فتح القسم."}];UI.tab="up"}
  LOADED=true;
- LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);
+ LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);slpLoad(true).then(c=>{if(c&&!BUSY)paint()});
 }
 // تحميل شهور ملفات التاريخ عند الحاجة فقط
 async function needMonths(from,to){
@@ -249,7 +249,7 @@ async function saveCfg(){try{const fb=await FB();const c={min:N(CFG.min),keep:N(
   await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ القواعد ✅");if(DATA&&DATA.has)publish(true)}catch(e){if(X.toast)X.toast("تعذّر حفظ القواعد")}}
 
 /* ============ 6) الواجهة ============ */
-const TABS=[["dash","📊","اللوحة"],["home","📤","طلبات اليوم"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"]];
+const TABS=[["dash","📊","اللوحة"],["home","📤","طلبات اليوم"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"],["slp","🚚","سندات لم تُستلم"]];
 const fmt=n=>String(Math.round(N(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 // ‎ قبل النص: اسم المخزن «003-EL MALQA» يُعرض بترتيبه داخل قائمة عربية (كان يظهر «EL MALQA-003»)
@@ -809,7 +809,7 @@ const dm=x=>(+String(x).slice(8,10))+"/"+(+String(x).slice(5,7)),RCF=2*Math.PI*5
 const ring=(p,big,sub,lb,col,go,an,tip)=>{p=Math.max(0,Math.min(1,p||0));return `<div class="stk-rg${go?" go":""}"${go?` data-sk="${go[0]}" data-t="${go[1]||""}" role="button" tabindex="0"`:""}${tip?` title="${E(tip)}"`:""}><div class="rw"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="b"/><circle cx="60" cy="60" r="52" class="f${an?" an":""}" style="stroke:${col};stroke-dasharray:${RCF.toFixed(1)};stroke-dashoffset:${(RCF*(1-p)).toFixed(1)}"/></svg><div class="v"><b data-notr dir="ltr">${big}</b><small>${sub}</small></div></div><span>${lb}</span></div>`};
 /* ============ (v392) 🎯 «المطلوب اليوم» + ⭐ الأصناف المهمة + أقسام المديول الستة ============ */
 // الأقسام الستة في القائمة، وكل قسم يجمع تبويباته القديمة (UI.tab ما زال معرّف التبويب، فكل المعالجات القديمة تعمل)
-const SECS=[["dash","📊","اللوحة",["dash"]],["today","🧺","الطلبات والنواقص",["home","need","tr","out"]],["find","🔍","صنف",["ask","item"]],["brs","🏬","الفروع",["brh","bst"]],["rep","📑","التقارير",["rpt"]],["shop","🛒","الشراء والحاويات",["buy","dist"]],["set","⚙","الإعدادات والربط",["up","imp","hid","cfg"]]];
+const SECS=[["dash","📊","اللوحة",["dash"]],["today","🧺","الطلبات والنواقص",["home","need","tr","out","slp"]],["find","🔍","صنف",["ask","item"]],["brs","🏬","الفروع",["brh","bst"]],["rep","📑","التقارير",["rpt"]],["shop","🛒","الشراء والحاويات",["buy","dist"]],["set","⚙","الإعدادات والربط",["up","imp","hid","cfg"]]];
 const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&id==="cfg")&&!(id==="val"&&!X.sv);
 const secOf=id=>{for(const s of SECS)if(s[3].indexOf(id)>=0)return s;return SECS[0]};
 const secTabs=(s,has)=>s[3].filter(id=>tabOk(id,has));
@@ -911,10 +911,10 @@ function vBst(){
 // 🪟 (v406) «اللوحة»: كروت زجاجية تُسحب وتُرتَّب وتُخفى (الترتيب على هذا الجهاز)، شريط فلاتر واحد (الفرع/المورد/الكود/الفترة) يطبَّق على كل الكروت،
 // وبحث واحد (كود ← تحليل صنف، فرع ← صفحة الفرع، غير ذلك ← «اسأل»). عنوان كل كارت يفتح صفحته الكاملة بنفس الفلاتر.
 // الأرقام من نفس حسابات «المطلوب اليوم» (dashCalc/todayPlan) مفلترةً، فتطابقها حين لا فلتر.
-const GZT={need:["🧺","نواقص الفروع","need",3],av:["✅","نسبة التوفر في الفروع","brh",1],lost:["💸","مبيعات تضيع يومياً","home",1],soon:["⏳","سينفد قريباً","home",1],tr:["🔄","تحويل بين الفروع","tr",1],redist:["⚖️","أعد التوزيع","home",1],buy:["🛒","نفد من كل مكان ويُباع","buy",2],stale:["💤","الراكد","stale",1],best:["🏆","الأكثر مبيعاً","best",1],brs:["🏬","الفروع الأكثر احتياجاً","brh",2]};
-const GZK=["need","av","lost","soon","tr","brs","redist","buy","stale","best"];
+const GZT={slp:["🚚","سندات لم تُستلم","slp",2],need:["🧺","نواقص الفروع","need",3],av:["✅","نسبة التوفر في الفروع","brh",1],lost:["💸","مبيعات تضيع يومياً","home",1],soon:["⏳","سينفد قريباً","home",1],tr:["🔄","تحويل بين الفروع","tr",1],redist:["⚖️","أعد التوزيع","home",1],buy:["🛒","نفد من كل مكان ويُباع","buy",2],stale:["💤","الراكد","stale",1],best:["🏆","الأكثر مبيعاً","best",1],brs:["🏬","الفروع الأكثر احتياجاً","brh",2]};
+const GZK=["need","av","lost","soon","tr","slp","brs","redist","buy","stale","best"];
 let GZC=null,GZD="";
-function gzGet(){let o={o:[],h:[]};try{const v=JSON.parse(localStorage.getItem("stk_gz")||"null");if(v&&Array.isArray(v.o))o={o:v.o.filter(k=>GZT[k]),h:Array.isArray(v.h)?v.h.filter(k=>GZT[k]):[]}}catch(e){}GZK.forEach(k=>{if(o.o.indexOf(k)<0)o.o.push(k)});return o}
+function gzGet(){let o={o:[],h:[]};try{const v=JSON.parse(localStorage.getItem("stk_gz")||"null");if(v&&Array.isArray(v.o))o={o:v.o.filter(k=>GZT[k]),h:Array.isArray(v.h)?v.h.filter(k=>GZT[k]):[]}}catch(e){}GZK.forEach((k,i)=>{if(o.o.indexOf(k)<0)o.o.splice(Math.min(i,o.o.length),0,k)});return o}
 function gzSave(o){try{localStorage.setItem("stk_gz",JSON.stringify(o))}catch(e){}}
 function gzFGet(){try{const v=JSON.parse(localStorage.getItem("stk_gzf")||"[]");return Array.isArray(v)?v.filter(x=>x&&typeof x==="object").slice(0,12):[]}catch(e){return []}}
 function gzFSave(L){try{localStorage.setItem("stk_gzf",JSON.stringify(L.slice(0,12)))}catch(e){}}
@@ -950,6 +950,7 @@ function gzCard(k,G,o,i){
  else if(k==="lost"){tone="r";b=big(gzN(G.lost),"قطعة/يوم","r")+`<p class="gz-p">مبيعات تفوت لأن الصنف نفد من فرع يبيعه (تقدير من معدل بيعه)</p>${go("ابدأ بالأكثر خسارة")}`}
  else if(k==="soon"){tone="w";b=big(fmt(G.soon),"صنفاً","w")+`<p class="gz-p">سينفد خلال ${nb(H.T.soon)} أيام بمعدل بيعه (${nb(H.T.soonImp)} للمهم) وهو مضاف لطلبات اليوم</p>${go("اعرضها")}`}
  else if(k==="tr"){tone="t";b=big(fmt(c.b.n),"صنفاً","t")+`<p class="gz-p">يُباع وليس في مستودعك، وموجود في فروع · ${nb(c.b.pcs)} قطعة تُحوَّل · ${nb(c.b.z)} نفد</p>${go("التحويلات بالتفصيل")}`}
+ else if(k==="slp")({b,tone}=slpCard(nb,big,go));
  else if(k==="redist"){b=big(fmt(c.c.n),"صنفاً")+`<p class="gz-p">المستودع لا يكفي الكل، وفرع عنده فائض · ${nb(c.c.pcs)} قطعة</p>${go("اعرضها","c")}`}
  else if(k==="buy"){const L=G.d.slice(0,4);tone="r";b=big(fmt(G.d.length),`كوداً · ${gzN(G.dl)} قطعة تضيع يومياً`,"r")+(G.sti!==undefined?`<p class="gz-p">لكل الفروع (لا يتغيّر بفلتر الفرع)</p>`:"")+(L.length?`<table class="gz-t">${L.map(x=>`<tr><td><a href="#" data-sk="code" data-c="${E(x.code)}" class="gz-code" data-notr>${E(x.code)}</a>${nmS(x.code)}</td><td class="gz-tn">${nb(x.unmet)} <small>فرع نفد عنده</small></td><td class="gz-tn">${nb(x.sold)} <small>باع</small></td></tr>`).join("")}</table>`:`<p class="gz-ok">لا شيء نفد من كل مكان 👌</p>`)+`<div class="gz-act">${go("🛒 الشراء المقترح")}</div>`}
  else if(k==="stale"){b=big(fmt(G.stale),`صنفاً · ${fmt(G.stPcs)} قطعة`)+(G.stTop.length?`<table class="gz-t">${G.stTop.map(l=>`<tr><td>${sn(l.ti)}</td><td><a href="#" data-sk="code" data-c="${E(DATA.k[l.ki][0])}" class="gz-code" data-notr>${E(DATA.k[l.ki][0])}</a></td><td class="gz-tn">${nb(l.on)}</td></tr>`).join("")}</table>`:`<p class="gz-ok">لا راكد 👌</p>`)}
@@ -974,6 +975,50 @@ function vDash(){const P0=homeParts();DASH=P0.DASH;
  const tray=`<div class="gz-tray">${hid.length?`<small>كروت مخفية:</small>${hid.map(k=>`<button class="bt s" type="button" data-sk="gzsh" data-v="${k}">＋ ${GZT[k][0]} ${GZT[k][1]}</button>`).join("")}`:""}<span class="sp"></span><small>اسحب الكارت من ⠿ لتغيّر مكانه، واضغط عنوانه لتفتح صفحته كاملة. الترتيب محفوظ على هذا الجهاز.</small><button class="bt s" type="button" data-sk="gzrs">↺ الترتيب الأصلي</button></div>`;
  return `<div class="gz-wrap">${top}${hidNote()}<div class="gz-grid">${cards}</div>${tray}</div>`;
 }
+/* 🚚 (v412، طلب محمد) «سندات لم تُستلم»: أذونات التحويل المعلّقة في Prism (STATUS = 3، لم يستلمها الفرع/المستودع المستلِم على النظام).
+   برنامج الربط يرسلها مع كل لقطة كاملة لو تغيّرت (stk/xtransit، الوصف في stk/xmeta.k.transit)؛ الصفحة تقرأ xmeta كل 5 دقائق والسند نفسه عند التغيّر.
+   سطر لكل سند (رقمه + من + إلى)، الأقدم أولاً؛ «متأخر» = SLP_OLD (3) أيام أو أكثر من تاريخ إنشائه. فلتر الفرع = الفرع المستلِم. */
+let SLP=null,SLPT=0,SLPC=null;const SLP_OLD=3;
+function slpRows(p){if(!p||!Array.isArray(p.c)||!Array.isArray(p.r)||typeof p.t!=="string")return [];const n=p.c.length,out=[];if(!n)return out;
+ for(let i=0;i+n<=p.r.length;i+=n){const o={};for(let j=0;j<n;j++){const v=p.r[i+j];o[p.c[j]]=p.t[j]==="s"?String((p.d[j]||[])[v]===undefined?"":p.d[j][v]):N(v)}out.push(o)}return out}
+async function slpLoad(force){
+ if(!X)return false;const now=Date.now();if(!force&&now-SLPT<5*60000)return false;SLPT=now;
+ try{const fb=await FB(),m=await fb.getDoc(fb.doc(X.db,"stk","xmeta")),e=m.exists()&&m.data()&&m.data().k?m.data().k.transit:null;
+  if(!e){const ch=!SLP||!!SLP.at||!!SLP.err;SLP={at:0,rows:[]};SLPC=null;return ch}
+  if(SLP&&SLP.at===N(e.at)&&!SLP.err)return false;
+  const np=Math.max(1,Math.min(10,N(e.parts)));let z="";
+  for(let i=0;i<np;i++){const d=await fb.getDoc(fb.doc(X.db,"stk","xtransit"+(i?"_"+i:"")));if(!d.exists())throw new Error("part");z+=String(d.data().z||"")}
+  SLP={at:N(e.at),rows:slpRows(JSON.parse(await gun(z)))};SLPC=null;return true}
+ catch(err){if(!SLP||SLP.err){SLP={at:0,rows:[],err:1};SLPC=null;return true}return false}}
+const slpAge=a=>a<=0?"اليوم":a===1?"أمس":a===2?"منذ يومين":"منذ "+fmt(a)+(a<=10?" أيام":" يوماً");
+const slpBr=nm=>`<bdi dir="ltr" data-notr>${E(nm||"—")}</bdi>`;
+function slpCalc(){
+ const R=SLP&&SLP.rows||[],key=(SLP?SLP.at+"/"+R.length:"")+"|"+UI.st+"|"+UI.q+"|"+today();if(SLPC&&SLPC.key===key)return SLPC;
+ const td=today(),st=UI.st?cd(UI.st):"",q=String(UI.q||"").trim().toLowerCase(),M=new Map();
+ for(const r of R){if(!(N(r.qty)>0))continue;if(st&&cd(r.to)!==st)continue;if(q&&String(r.code||"").toLowerCase().indexOf(q)<0)continue;
+  const k=(r.slip||"@"+r.day)+"|"+r.from+"|"+r.to;/* بيانات البرنامج القديم بلا رقم السند: كل يوم وحده بدل دمج السندات */let x=M.get(k);if(!x){x={k,slip:r.slip,from:r.from,to:r.to,day:r.day,pcs:0,L:[]};M.set(k,x)}
+  if(r.day&&(!x.day||r.day<x.day))x.day=r.day;x.pcs+=N(r.qty);x.L.push(r)}
+ const L=[...M.values()];L.forEach(x=>{x.age=/^\d{4}-\d{2}-\d{2}$/.test(x.day||"")?Math.max(0,Math.round((new Date(td+"T12:00:00")-new Date(x.day+"T12:00:00"))/864e5)):0;x.L.sort((a,b)=>cmpK([a.code,a.color,a.size],[b.code,b.color,b.size]))});
+ L.sort((a,b)=>b.age-a.age||b.pcs-a.pcs||(a.slip<b.slip?-1:1));
+ SLPC={key,L,old:L.filter(x=>x.age>=SLP_OLD).length,pcs:L.reduce((a,x)=>a+x.pcs,0),brs:new Set(L.map(x=>cd(x.to))).size};return SLPC}
+const slpNone=()=>!SLP?"جاري تحميل السندات…":SLP.err?"تعذّر تحميل السندات. تأكد من الإنترنت، وستُعاد المحاولة بعد دقائق.":"لم تصل بيانات السندات من النظام بعد: تصل مع أول لقطة كاملة بعد تحديث برنامج الربط.";
+function slpCard(nb,big,go){
+ if(!SLP||!SLP.at)return {tone:"",b:`<p class="gz-p">${slpNone()}</p>`};
+ const S=slpCalc(),tone=S.old?"r":S.L.length?"w":"o";
+ const row=x=>`<tr class="slp-cr" data-sk="slpo" data-v="${E(x.k)}" role="button" tabindex="0"><td><b data-notr dir="ltr">${E(x.slip||"—")}</b></td><td class="slp-ft">${slpBr(x.from)} <span class="slp-ar" aria-hidden="true"></span> ${slpBr(x.to)}</td><td class="gz-tn${x.age>=SLP_OLD?" slp-late":""}">${slpAge(x.age)}</td><td class="gz-tn">${fmt(x.pcs)} قطعة</td></tr>`;
+ const b=big(fmt(S.L.length),"سنداً · "+fmt(S.pcs)+" قطعة",tone)+`<p class="gz-p">${S.old?`<b class="slp-late" data-notr>${fmt(S.old)}</b> متأخر (${SLP_OLD} أيام أو أكثر) · `:""}${S.L.length?nb(S.brs)+" "+(S.brs===1?"جهة مستلِمة":"جهات مستلِمة")+" · ":""}من النظام ${E(lnAgo(SLP.at))}</p>`
+  +(S.L.length?`<table class="gz-t">${S.L.slice(0,5).map(row).join("")}</table>`:`<p class="gz-ok">كل السندات مستلمة 👌</p>`)+(S.L.length?go("كل السندات بالتفصيل"):"");
+ return {b,tone}}
+function vSlp(){
+ LASTX=null;if(!SLP||!SLP.at)return `<div class="stk-rep${SLP&&SLP.err?" r":""}">${slpNone()}</div>`;
+ const S=slpCalc(),lt=UI.sla==="o",L=lt?S.L.filter(x=>x.age>=SLP_OLD):S.L,pcs=L.reduce((a,x)=>a+x.pcs,0);if(UI.slx&&!L.some(x=>x.k===UI.slx))UI.slx="";
+ LASTX={name:"سندات-لم-تستلم",head:["رقم السند","من","إلى","تاريخ السند","منذ (يوم)","الكود","اللون","المقاس","الكمية"],rows:()=>{const o=[];L.forEach(x=>x.L.forEach(r=>o.push([x.slip,x.from,x.to,x.day,x.age,r.code,r.color,r.size,N(r.qty)])));return o},prn:{ttl:"سندات لم تُستلم",sub:fmt(L.length)+" سند · "+fmt(pcs)+" قطعة"+(UI.st?" · إلى "+UI.st:"")}};
+ const det=x=>`<tr class="slp-d"><td colspan="7"><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">الكمية</th></tr></thead><tbody>${x.L.map(r=>`<tr><td class="c" data-notr dir="ltr"><b>${E(r.code)}</b>${nmS(r.code)}</td><td data-notr dir="ltr">${E(r.color||"—")}</td><td class="n" data-notr dir="ltr">${E(r.size||"—")}</td><td class="n"><b>${fmt(r.qty)}</b></td></tr>`).join("")}</tbody></table></div></td></tr>`;
+ const row=x=>{const on=UI.slx===x.k;return `<tr class="oxr${on?" oxo":""}" data-sk="slpx" data-v="${E(x.k)}" tabindex="0" role="button" aria-expanded="${on?"true":"false"}"><td class="oxc" aria-hidden="true">${on?"▾":"◂"}</td><td data-notr dir="ltr"><b>${E(x.slip||"—")}</b></td><td>${slpBr(x.from)}</td><td>${slpBr(x.to)}</td><td data-notr dir="ltr">${E(x.day||"—")}</td><td class="n${x.age>=SLP_OLD?" z":""}">${slpAge(x.age)}</td><td class="n">${fmt(x.L.length)} / <b>${fmt(x.pcs)}</b></td></tr>${on?det(x):""}`};
+ return `<div class="stk-bar"><label>الفرع المستلِم<select data-sf="st" id="stk-st">${opt(stores(),UI.st,"كل الفروع")}</select></label><label>بحث بالكود<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="مثلاً 13016" dir="ltr"></label><label>اعرض<select data-sf="sla" id="stk-sla"><option value=""${lt?"":" selected"}>كل السندات</option><option value="o"${lt?" selected":""}>المتأخرة فقط (${SLP_OLD} أيام أو أكثر)</option></select></label><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div>
+ <div class="stk-sum"><span><b>${fmt(L.length)}</b>سنداً لم يُستلم</span><span><b>${fmt(pcs)}</b>قطعة في الطريق</span><span><b>${fmt(new Set(L.map(x=>cd(x.to))).size)}</b>جهة مستلِمة</span>${S.old&&!lt?`<span><b style="color:#c4362b">${fmt(S.old)}</b>متأخر</span>`:""}</div>
+ <p class="stk-src" style="margin:0 4px 10px">أذونات تحويل خرجت ولم يُسجَّل استلامها على النظام بعد، الأقدم أولاً. الأحمر = ${SLP_OLD} أيام أو أكثر. من النظام ${E(lnAgo(SLP.at))} (تتحدّث مع كل لقطة كاملة). اضغط السند لترى أصنافه.</p>
+ ${L.length?`<div class="stk-pan"><div class="tw"><table class="stk-t stk-ox"><thead><tr><th></th><th>رقم السند</th><th>من</th><th>إلى</th><th>تاريخ السند</th><th class="n">منذ</th><th class="n">أصناف / قطع</th></tr></thead><tbody>${L.slice(0,UI.lim||200).map(row).join("")}</tbody></table></div>${L.length>(UI.lim||200)?'<button class="bt stk-more" type="button" data-sk="more">اعرض المزيد</button>':""}</div>`:`<div class="stk-rep o">${S.L.length?"لا سندات متأخرة 👌":"لا سندات معلّقة لهذا الاختيار 👌"}</div>`}`}
 // 🏬 (v406) قسم «الفروع» من جديد: ترتيب الفروع في صفوف (لا 27 كارتاً)، فلتر الحالة والترتيب والبحث، والضغط على الفرع يفتح صفحته الكاملة
 function vBrh(){const P0=homeParts(),H=dashCalc(),AV=H.AV,can=!X.ro;DASH=P0.DASH;
  if(P0.openB)return brPage(P0,H,can);
@@ -1370,6 +1415,7 @@ async function liveTick(){
  try{const fb=await FB();
   if(UI.tab==="up"){try{const c=await fb.getDoc(fb.doc(X.db,"stk","sched"));const n=c.exists()?c.data():null;if(JSON.stringify(n)!==JSON.stringify(SCHED)){SCHED=n;if(typing()||UI.sch)LIVEDIRTY=true;else paint()}}catch(e){}}// تغيّرت من جهاز آخر: يُعاد رسم الكارت
   if(!DATA||!DATA.has)return;
+  if(await slpLoad(false)){if(typing())LIVEDIRTY=true;else paint()}// 🚚 (v412) السندات في الطريق
   const s=await fb.getDoc(fb.doc(X.db,"stk","qd"));const d=s.exists()?s.data():null;if(!d)return;
   if(META&&META.q&&N(d.base)>N(META.q.at)){LOADED=false;QD=null;load();return}// لقطة كاملة أحدث وصلت: تُحمَّل كلها من جديد
   if(!d.z){if(META&&META.q&&N(d.base)===N(META.q.at))QD={at:N(d.at),n:0,base:N(d.base)};return}
@@ -2691,7 +2737,7 @@ function body(){
  // ملف الكميات أقدم من اليوم: الأرصدة المعروضة ليست أرصدة اللحظة
  const old=q&&q.to&&q.to<today()?Math.round((new Date(today()+"T12:00:00")-new Date(q.to+"T12:00:00"))/864e5):0;
  const stl=has&&old>0&&t!=="up"?`<div class="stk-rep w">ملف الكميات المرفوع قديم (${old===1?"من أمس":"منذ "+old+" يوماً"}): الأرصدة هنا حتى نهاية يوم <b data-notr>${E(qEnd())}</b>. ارفع ملف اليوم من تبويب «الربط مع النظام» لتكون الأرقام محدَّثة.</div>`:"";
- let v="";try{v=t==="up"?vUp():!has?vUp():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():t==="rpt"?vRep():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
+ let v="";try{v=t==="up"?vUp():!has?vUp():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():t==="rpt"?vRep():t==="slp"?vSlp():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return hd+tabs+busy+(t!=="cfg"?stl:"")+fail+v;
 }
@@ -2785,6 +2831,8 @@ function wire(){
   else if(a==="pdst")mkDst(N(t.dataset.v));
   else if(a==="pneed"){UI.q="";UI.vn="";UI.st=t.dataset.v||"";UI.sold=1;UI.tab="need";UI.lim=200;paint(false);window.scrollTo(0,0)}
   else if(a==="ptr"){UI.q="";UI.vn="";UI.fr="";UI.tt=t.dataset.v||"";UI.trv="pair";UI.tab="tr";UI.lim=200;paint(false);window.scrollTo(0,0)}
+  else if(a==="slpo"){UI.tab="slp";UI.slx=t.dataset.v||"";UI.sla="";UI.lim=200;paint(false);window.scrollTo(0,0);const r=ROOT.querySelector("tr.oxo");if(r&&r.scrollIntoView)try{r.scrollIntoView({block:"center"})}catch(e){}}
+  else if(a==="slpx"){const v=t.dataset.v||"";UI.slx=UI.slx===v?"":v;paint(false)}
   else if(a==="oexp"){const c=t.dataset.c||"";UI.ox=UI.ox===c?"":c;paint(false);if(UI.ox){const r=ROOT.querySelector("tr.oxo");if(r&&r.scrollIntoView)try{r.scrollIntoView({block:"nearest"})}catch(e){}}}
   else if(a==="omore"){UI.olim=(UI.olim||40)+40;paint(false)}
   else if(a==="obuy"){UI.q=t.dataset.c||"";UI.vn="";UI.tab="buy";UI.bx=UI.q;UI.lim=200;paint(false);window.scrollTo(0,0)}
@@ -2930,7 +2978,7 @@ function wire(){
   if(t.dataset.cf){const c=t.dataset.cf;CFG[c]=c==="wh"?t.value:Math.max(0,Math.min(9999,N(t.value)));return false}
   if(t.dataset.cx!==undefined){const s=new Set(CFG.ex||[]);if(t.checked)s.add(t.dataset.cx);else s.delete(t.dataset.cx);CFG.ex=[...s];return false}return false};
  ROOT.addEventListener("toggle",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("sqa-mo"))UI.mo=t.open;else if(t&&t.classList&&t.classList.contains("srp-ed"))UI.dto=t.open},true);
- ROOT.addEventListener("keydown",e=>{const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.dataset&&(t.dataset.sk==="oexp"||t.dataset.sk==="pexp")){e.preventDefault();t.click();return}if(e.key==="Enter"&&t&&t.id==="stk-gzq"){e.preventDefault();gzAsk();return}if((e.key==="Enter"||e.key===" ")&&t&&t.dataset&&/^(gzst|gzbr|hbx|tab)$/.test(t.dataset.sk||"")&&t.tagName!=="BUTTON"&&t.tagName!=="A"&&t.tagName!=="INPUT"){e.preventDefault();t.click();return}if(e.key==="Enter"&&t&&t.id==="stk-myc"){e.preventDefault();const b=ROOT.querySelector('[data-sk="mycgo"]');if(b)b.click();return}if(e.key==="Enter"&&t&&t.id==="stk-ask"){e.preventDefault();doAsk(t.value)}
+ ROOT.addEventListener("keydown",e=>{const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.dataset&&(t.dataset.sk==="oexp"||t.dataset.sk==="pexp"||t.dataset.sk==="slpx"||t.dataset.sk==="slpo")){e.preventDefault();t.click();return}if(e.key==="Enter"&&t&&t.id==="stk-gzq"){e.preventDefault();gzAsk();return}if((e.key==="Enter"||e.key===" ")&&t&&t.dataset&&/^(gzst|gzbr|hbx|tab)$/.test(t.dataset.sk||"")&&t.tagName!=="BUTTON"&&t.tagName!=="A"&&t.tagName!=="INPUT"){e.preventDefault();t.click();return}if(e.key==="Enter"&&t&&t.id==="stk-myc"){e.preventDefault();const b=ROOT.querySelector('[data-sk="mycgo"]');if(b)b.click();return}if(e.key==="Enter"&&t&&t.id==="stk-ask"){e.preventDefault();doAsk(t.value)}
   else if(e.key==="Enter"&&t&&t.id==="stk-lqa"){e.preventDefault();lqAdd()}
   else if(e.key==="Enter"&&t&&(t.id==="stk-a-ccodes"||t.id==="stk-foc")){e.preventDefault();t.blur()}
   else if((e.key==="Enter"||e.key===" ")&&t&&t.classList&&t.classList.contains("go")){e.preventDefault();t.click()}});
