@@ -13,7 +13,7 @@
 //   (v190) عمود المستلم (RECEIVED_QTY / RCVD_QTY) يُحفظ ويُعرض لو فيه استلام لعشرين كوداً فأكثر (D.rc، من أول السنة، للعرض فقط). تقرير قديم كان فيه كود واحد برقم مكرر: لا يُعتمد. الخانة الرابعة في لقطة الكميات صارت مورد السطر (rv:1).
 // دوال القاعدة (doc, getDoc, setDoc, writeBatch) تمرّرها اللوحة في initStock({fb}): الملف نفسه بلا import
 // (v372) المحرك النقي (القراءة، الضغط، الحساب، فهم السؤال) في stkcore.js، والتصميم في stkcss.js. stock.js يعيد تصدير كل ما في المحرك كما كان.
-import {spreadAll,ALIAS,mergeQ,DEF,ENV,IMP_MAX,N,SEP,addDays,arDig,askReset,askToday,attrCard,availability,branchStock,codeStatus,impList,impParse,hidList,hidSet,HID_MAX,planOnly,todayPlan,avgMonths,cmpCodes,cmpK,cmpPeriods,cmpStores,codeCard,codeShare,codeWhere,covOf,coverage,cvAdd,cvDates,dIx,dayPlan,daysOf,dim,distWeights,distribute,eachCell,exSet,freshOf,gun,gz,histPick,histPut,histPutC,histRows,histRowsC,histSnap,histStats,histThin,itemPivot,itemReport,loadMonth,repCalc,rpCmp,RP_G,loadQ,minOf,mnyK,monthDoc,months,near,newData,nmIdx,nmStem,normAr,num,p2,packQ,parseAsk,parts,priList,priParse,priRank,pubData,purchLog,purchStat,quality,r2,rankBy,rcFlat,rcOf,rcvMap,readFile,reconcile,reorder,salesOverview,salesQuery,sellBuy,setEnv,shortages,sizeOnly,soldMap,soldOf,soldReset,stale,stkFlow,stkReport,storeCard,thruOf,transfers,transitMap,valMerge,valPack,valStats,valTxMap,valUnpack,vendorCard,way,weekSeries,whoHas,wkey,ymd,zk} from "./stkcore.js";
+import {spreadAll,spreadCells,ALIAS,mergeQ,DEF,ENV,IMP_MAX,N,SEP,addDays,arDig,askReset,askToday,attrCard,availability,branchStock,codeStatus,impList,impParse,hidList,hidSet,HID_MAX,planOnly,todayPlan,avgMonths,cmpCodes,cmpK,cmpPeriods,cmpStores,codeCard,codeShare,codeWhere,covOf,coverage,cvAdd,cvDates,dIx,dayPlan,daysOf,dim,distWeights,distribute,eachCell,exSet,freshOf,gun,gz,histPick,histPut,histPutC,histRows,histRowsC,histSnap,histStats,histThin,itemPivot,itemReport,loadMonth,repCalc,rpCmp,RP_G,loadQ,minOf,mnyK,monthDoc,months,near,newData,nmIdx,nmStem,normAr,num,p2,packQ,parseAsk,parts,priList,priParse,priRank,pubData,purchLog,purchStat,quality,r2,rankBy,rcFlat,rcOf,rcvMap,readFile,reconcile,reorder,salesOverview,salesQuery,sellBuy,setEnv,shortages,sizeOnly,soldMap,soldOf,soldReset,stale,stkFlow,stkReport,storeCard,thruOf,transfers,transitMap,valMerge,valPack,valStats,valTxMap,valUnpack,vendorCard,way,weekSeries,whoHas,wkey,ymd,zk} from "./stkcore.js";
 export * from "./stkcore.js";
 import {CSS} from "./stkcss.js";
 const FB=()=>X&&X.fb?Promise.resolve(X.fb):Promise.reject(new Error("nofb"));
@@ -21,7 +21,7 @@ const g=id=>document.getElementById(id);
 export const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let X=null,ROOT=null,DATA=null,CFG=Object.assign({},DEF),META=null,LOADED=false,LOADING=false,BUSY="",REP=[],SENT=[],un=[],MFAIL={};// MFAIL: شهور تاريخ فشل تحميلها
 const SENT_DAYS=14;// طلب التحويل المُنشأ يبقى معلَّماً على اقتراحه 14 يوماً (حتى يظهر أثره في تقرير السيستم)
-let UI={tab:"sum",gp:"m",gf:"",gt:"",sxm:0,bf:"",bso:"lost",bq:"",dp:"",hx:"",hk:"n",bh:60,ba:30,bs:"cover",bx:"",trv:"pair",st:"",vn:"",q:"",sold:1,min:"",per:"ytd",from:"",to:"",fr:"",tt:"",code:"",cl:"",sz:"",pf:"",pt:"",psort:"q",pxd:"",vf:"",vt:"",vs:"",show:"b",son:"",lim:200,aq:"",a:null,rec:null,fcl:"",fz:"",shf:"",shb:"",dsc:"",dsf:"",dso:null};
+let UI={tab:"sum",gp:"m",gf:"",gt:"",sxm:0,bf:"",bso:"lost",bq:"",dp:"",hx:"",hk:"n",bh:60,ba:30,bs:"cover",bx:"",trv:"pair",st:"",vn:"",q:"",sold:1,min:"",per:"ytd",from:"",to:"",fr:"",tt:"",code:"",cl:"",sz:"",pf:"",pt:"",psort:"q",pxd:"",vf:"",vt:"",vs:"",show:"b",son:"",lim:200,aq:"",a:null,rec:null,fcl:"",fz:"",shf:"",shb:"",dsc:"",dsf:"",dso:null,dsr:""};
 
 /* ============ 5) القراءة والحفظ من القاعدة ============ */
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
@@ -3077,11 +3077,17 @@ function dsCard(c,open,TC){const R=c.rows.slice().sort((a,b)=>(a.cov===Infinity?
  if(!open)return `<div class="dyp-c dsb-c g${c.g}">${head}</div>`;
  const both=c.h&&c.b?`<div class="dsb-both"><div><small>متكدّس هنا</small>${dsNames(Hh,4)}</div><div><small>وناقص هناك</small>${dsNames(Bb,4)}</div></div>`:"";
  const acts=`<div class="stk-act dsb-acts">${tn?`<button class="bt g" type="button" data-sk="dstr" data-v="${E(c.code)}">🔄 تحويلات هذا الكود المقترحة (${fmt(tn)})</button>`:""}<button class="bt" type="button" data-sk="dscd" data-v="${E(c.code)}">🔎 الألوان والمقاسات في كل فرع</button><button class="bt" type="button" data-sk="code" data-c="${E(c.code)}">التحليل الكامل</button></div>`;
- const rows=`<div class="dsb-rw wh"><b>المستودع</b><span class="dsb-wn">${c.wh>0?"رصيد المستودع من هذا الكود":"لا رصيد في المستودع"}</span><span></span><b data-notr class="${c.wh>0?"":"z"}">${fmt(c.wh)}</b></div>`+R.map(r=>`<div class="dsb-rw"><b><bdi dir="ltr" data-notr>${sn(r.ti)}</bdi></b><span class="dsb-trk">${dsZones()}${dsDot(r)}</span>${dsCov(r)}<b data-notr class="${r.on<=0?"z":""}">${fmt(r.on)}</b><small>باع <span data-notr>${fmt(r.sold)}</span></small></div>`).join("");
+ const rows=`<div class="dsb-rw wh"><b>المستودع</b><span class="dsb-wn">${c.wh>0?"رصيد المستودع من هذا الكود":"لا رصيد في المستودع"}</span><span></span><b data-notr class="${c.wh>0?"":"z"}">${fmt(c.wh)}</b></div>`+R.map(r=>`<div class="dsb-rw${String(UI.dsr)===String(r.ti)?" op":""}"><button type="button" class="dsb-bn" data-sk="dsr" data-v="${r.ti}" aria-expanded="${String(UI.dsr)===String(r.ti)?"true":"false"}" title="الألوان والمقاسات في هذا الفرع"><bdi dir="ltr" data-notr>${sn(r.ti)}</bdi></button><span class="dsb-trk">${dsZones()}${dsDot(r)}</span>${dsCov(r)}<b data-notr class="${r.on<=0?"z":""}">${fmt(r.on)}</b><small>باع <span data-notr>${fmt(r.sold)}</span></small></div>${String(UI.dsr)===String(r.ti)?dsMx(c.code,r.ti):""}`).join("");
  return `<div class="dyp-c dsb-c on g${c.g}">${head}${both}${acts}<div class="dsb-rows"><div class="dsb-rw hh"><span>الفرع</span><span>أيام التغطية</span><span></span><span>الرصيد</span><span>المبيع في الفترة</span></div>${rows}</div></div>`}
-let IMPS=null;
+let IMPS=null,DSH=null;
+// (v428) خانات الفرع: الألوان × المقاسات، الصفر الذي كان يُباع بالأحمر والمتكدّس بالأصفر
+function dsMx(code,ti){const H=DSH;if(!H)return "";const C=spreadCells(DATA,CFG,code,ti,{period:H.P,days:H.days,hi:DYS.hi}),G=new Map(),Z=new Set();
+ for(const x of C){let m=G.get(x.cl);if(!m){m=new Map();G.set(x.cl,m)}m.set(x.z,x);Z.add(x.z)}
+ const ZL=[...Z].sort((p,r)=>zk(p)-zk(r)||(p<r?-1:1)),CL=[...G.keys()].sort((p,r)=>{let a=0,b=0;G.get(p).forEach(v=>{a+=Math.max(0,v.on)});G.get(r).forEach(v=>{b+=Math.max(0,v.on)});return b-a||(p<r?-1:1)});
+ const cell=x=>!x?`<td class="n dsb-na"></td>`:`<td class="n${x.st==="z"?" dsb-cz":x.st==="h"?" dsb-ch":x.on<=0?" dsb-c0":""}" title="${x.sold>0?"باع "+fmt(x.sold):"لم يُبع في الفترة"}">${fmt(x.on)}</td>`;
+ return `<div class="dsb-mx"><div class="tw"><table class="stk-t dsb-mt"><thead><tr><th>اللون</th>${ZL.map(z=>`<th class="n" data-notr dir="ltr">${E(z||"—")}</th>`).join("")}<th class="n">الإجمالي</th></tr></thead><tbody>${CL.map(c=>{const m=G.get(c);let t=0;m.forEach(v=>{t+=v.on});return `<tr><td data-notr dir="ltr">${E(c||"—")}</td>${ZL.map(z=>cell(m.get(z))).join("")}<td class="n"><b>${fmt(t)}</b></td></tr>`}).join("")}</tbody></table></div><p class="dsb-mn"><i class="dsb-cz"></i> صفر وكان يُباع <i class="dsb-ch"></i> زائد عن حاجة الفرع (يكفي أكثر من <b data-notr>${DYS.hi}</b> يوماً أو لم يُبع في الفترة) · الرصيد مع ما في الطريق</p></div>`}
 function vDsb(){
- const P0=homeParts(),H=dashCalc();DASH=P0.DASH;const im=impList(CFG);IMPS=new Set(im);
+ const P0=homeParts(),H=dashCalc();DASH=P0.DASH;DSH=H;const im=impList(CFG);IMPS=new Set(im);
  const sc=im.length&&UI.dsc!=="all"?"my":"all",SP=dsCalc(H,sc),TC=dsTrN(H),f=["x","h","b","o"].indexOf(UI.dsf)>=0?UI.dsf:"";
  const cn={all:SP.codes.length,x:0,h:0,b:0,o:0};for(const c of SP.codes){if(c.h&&c.b)cn.x++;if(c.h)cn.h++;if(c.b)cn.b++;if(!c.h&&!c.b)cn.o++}
  const ok=c=>!f||(f==="x"?c.h&&c.b:f==="h"?c.h:f==="b"?c.b:!c.h&&!c.b),L=SP.codes.filter(ok);
@@ -3148,7 +3154,8 @@ function wire(){
   else if(a==="iclr"){UI.code="";UI.cl="";UI.sz="";paint(false);const el=g("stk-code");if(el)try{el.focus()}catch(x){}}
   else if(a==="dsc"){UI.dsc=t.dataset.v||"";UI.dso=null;UI.lim=200;paint(false)}
   else if(a==="dsf"){UI.dsf=t.dataset.v||"";UI.dso=null;UI.lim=200;paint(false)}
-  else if(a==="dso"){const v=t.dataset.v||"",cur=t.getAttribute("aria-expanded")==="true";UI.dso=cur?"":v;paint(false)}
+  else if(a==="dso"){const v=t.dataset.v||"",cur=t.getAttribute("aria-expanded")==="true";UI.dso=cur?"":v;UI.dsr="";paint(false)}
+  else if(a==="dsr"){const v=String(t.dataset.v||"");UI.dsr=String(UI.dsr)===v?"":v;paint(false)}
   else if(a==="dstr"){UI.q=t.dataset.v||"";UI.fcl="";UI.fz="";UI.tab="tr";UI.trv="code";UI.lim=200;paint(false);window.scrollTo(0,0);if(X.nav)try{X.nav()}catch(x){}}
   else if(a==="dscd"){UI.code=t.dataset.v||"";UI.tab="cod";paint(false);window.scrollTo(0,0);if(X.nav)try{X.nav()}catch(x){}}
   else if(a==="shb"){UI.shb=String(t.dataset.v||"");UI.lim=200;paint(false)}

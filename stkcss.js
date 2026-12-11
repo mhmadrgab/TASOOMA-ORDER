@@ -760,4 +760,15 @@ html.lite .an,html.lite .an *,html.lite .stk-rg circle.f.an{animation:none!impor
 .dsb-rw.wh{grid-template-columns:minmax(0,1fr) 44px}.dsb-rw.wh .dsb-wn,.dsb-rw.wh>span{display:none}
 .dsb-lt{font-size:11.5px;height:auto;display:flex;flex-wrap:wrap;gap:2px 12px;margin-bottom:6px}.dsb-lt>span{position:static;width:auto!important}
 }
+/* (v428) خانات الفرع داخل «توزيع الأكواد» */
+.dsb-bn{border:0;background:none;font:inherit;font-weight:700;color:var(--ink,#2a1d2c);cursor:pointer;text-align:start;padding:2px 0;height:auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-decoration:underline dotted;text-underline-offset:4px}
+.dsb-bn:hover,.dsb-rw.op .dsb-bn{color:var(--acc,#8a5a83)}
+.dsb-rw.op{border-bottom:0}
+.dsb-mx{background:var(--soft,#f6eee3);border-radius:12px;padding:10px 12px;margin:0 0 8px}
+.dsb-mt{margin:0;background:var(--card,#fffaf3)}.dsb-mt td,.dsb-mt th{padding:5px 9px}
+.dsb-mt td.dsb-cz{background:#fdecea;color:#8a2218;font-weight:800}.dsb-mt td.dsb-ch{background:#fff1d6;color:#8a5a00;font-weight:800}.dsb-mt td.dsb-c0{color:var(--mut,#74687a);opacity:.6}
+:where([data-theme=dark]) .dsb-mt td.dsb-cz{background:#40191a;color:#f1a5a0}:where([data-theme=dark]) .dsb-mt td.dsb-ch{background:#3a2a08;color:#f6c770}
+.dsb-mn{margin:8px 0 0;color:var(--mut,#74687a);font-size:12px}
+.dsb-mn i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline:8px 3px}.dsb-mn i:first-child{margin-inline-start:0}
+.dsb-mn i.dsb-cz{background:#f1a5a0}.dsb-mn i.dsb-ch{background:#f6c770}
 `;

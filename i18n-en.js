@@ -10058,4 +10058,8 @@ export default {
 "توزيع الأكواد على الفروع":"Code distribution across branches",
 "مضبوط":"Balanced",
 "متكدّس":"Overstocked",
+"الألوان والمقاسات في هذا الفرع":"Colors and sizes in this branch",
+"صفر وكان يُباع":"Zero and was selling",
+"زائد عن حاجة الفرع (يكفي أكثر من":"More than the branch needs (lasts more than",
+"يوماً أو لم يُبع في الفترة) · الرصيد مع ما في الطريق":"days or not sold in the period) · stock includes what is on the way",
 };

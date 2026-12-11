@@ -1257,6 +1257,15 @@ export function spreadAll(D,C,o){
  let pile=0,both=0;for(const c of out){if(c.h)pile++;if(c.h&&c.b)both++}
  return {codes:out,pile,both,lo,hi};
 }
+/* (v428) خانات كود واحد في فرع واحد: لكل لون ومقاس الرصيد (مع ما في الطريق) والمبيع وحالته بنفس قاعدة spreadAll:
+   z صفر وكان يُباع · h متكدّس (أكثر من hi يوماً، أو لم يُبع في الفترة، ورصيده فوق keep) · "" غير ذلك */
+export function spreadCells(D,C,code,ti,o){
+ o=o||{};const ids=D.code.get(code)||[],P=o.period?soldMap(D,o.period.from,o.period.to):null,days=o.days>0?o.days:1,hi=o.hi>0?o.hi:60,keep=Math.max(0,N(C.keep)),out=[];
+ for(const ki of ids){const a=D.q[ki],x=D.k[ki];let on=way(ki,ti),sold=0,ytd=0,any=false;
+  if(a)for(let j=0;j<a.length;j+=4)if(a[j]===ti){on+=a[j+1];sold+=Math.max(0,soldOf(P,ki,ti,a[j+2]));ytd+=a[j+2];any=true}
+  const ef=Math.max(0,on),rate=sold/days;out.push({cl:String(x[1]||""),z:String(x[2]||""),on,sold,any,st:ef<=0?(sold>0||ytd>0?"z":""):(ef>keep&&(rate<=0||ef/rate>hi)?"h":"")})}
+ return out;
+}
 export function codeStatus(D,C,T,code,o){
  o=o||{};const ids=D.code.get(String(code))||[];if(!ids.length)return null;const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),keep=Math.max(0,N(C.keep)),slow=N(C.slow),P=o.period?soldMap(D,o.period.from,o.period.to):null,M=new Map();let whOn=0,whWay=0;
  for(const ki of ids){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j],on=a[j+1];if(ti===wh){whOn+=on;whWay+=way(ki,ti);continue}if(ex.has(ti)||!okB(ti))continue;const sold=soldOf(P,ki,ti,a[j+2]),wy=way(ki,ti);
