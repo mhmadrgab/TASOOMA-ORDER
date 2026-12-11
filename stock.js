@@ -249,7 +249,7 @@ async function saveCfg(){try{const fb=await FB();const c={min:N(CFG.min),keep:N(
   await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ القواعد ✅");if(DATA&&DATA.has)publish(true)}catch(e){if(X.toast)X.toast("تعذّر حفظ القواعد")}}
 
 /* ============ 6) الواجهة ============ */
-const TABS=[["dash","📊","اللوحة"],["home","🧺","النواقص"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"],["slp","🚚","سندات لم تُستلم"],["al","🚨","التنبيهات العاجلة"],["sum","🏠","الملخّص"],["bal","📋","كل الرصيد"],["stl","💤","الراكد"],["sal","💰","المبيعات"],["prc","📥","ما اشتريناه"],["codes","⭐","قوائم الأكواد"]];
+const TABS=[["dash","📊","اللوحة"],["home","🧺","النواقص"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["cod","🔎","رصيد كود"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"],["slp","🚚","سندات لم تُستلم"],["al","🚨","التنبيهات العاجلة"],["sum","🏠","الملخّص"],["bal","📋","كل الرصيد"],["stl","💤","الراكد"],["sal","💰","المبيعات"],["prc","📥","ما اشتريناه"],["codes","⭐","قوائم الأكواد"]];
 const fmt=n=>String(Math.round(N(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 // ‎ قبل النص: اسم المخزن «003-EL MALQA» يُعرض بترتيبه داخل قائمة عربية (كان يظهر «EL MALQA-003»)
@@ -809,7 +809,7 @@ const dm=x=>(+String(x).slice(8,10))+"/"+(+String(x).slice(5,7)),RCF=2*Math.PI*5
 const ring=(p,big,sub,lb,col,go,an,tip)=>{p=Math.max(0,Math.min(1,p||0));return `<div class="stk-rg${go?" go":""}"${go?` data-sk="${go[0]}" data-t="${go[1]||""}" role="button" tabindex="0"`:""}${tip?` title="${E(tip)}"`:""}><div class="rw"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="b"/><circle cx="60" cy="60" r="52" class="f${an?" an":""}" style="stroke:${col};stroke-dasharray:${RCF.toFixed(1)};stroke-dashoffset:${(RCF*(1-p)).toFixed(1)}"/></svg><div class="v"><b data-notr dir="ltr">${big}</b><small>${sub}</small></div></div><span>${lb}</span></div>`};
 /* ============ (v392) 🎯 «المطلوب اليوم» + ⭐ الأصناف المهمة + أقسام المديول الستة ============ */
 // الأقسام الستة في القائمة، وكل قسم يجمع تبويباته القديمة (UI.tab ما زال معرّف التبويب، فكل المعالجات القديمة تعمل)
-const SECS=[["sum","🏠","الملخّص",["sum"],["dash"]],["qty","📦","الرصيد",["home","out","stl","bal"],["need","tr","bst","brh","plan","stale"]],["sal","💰","المبيعات",["sal"],["best","sales","val","rpt"]],["prc","🛒","المشتريات",["prc","buy","dist"],["pur"]],["rcv","📥","الاستلامات",["slp"],[]],["set","⚙","الإعدادات",["up","al","codes","cfg"],["imp","hid"]],["find","🔍","البحث",["ask","item"],[]]];/* 🧭 (v421) 5 أقسام بدل 7، والإعدادات تحت ⚙، والبحث فوق؛ الخانة الخامسة صفحات تُفتح من الأزرار والروابط ولا تظهر أزراراً */
+const SECS=[["sum","🏠","الملخّص",["sum"],["dash"]],["cod","🔎","الكود",["cod"],["item"]],["qty","📦","الرصيد",["home","out","stl","bal"],["need","tr","plan","stale"]],["sal","💰","المبيعات",["sal"],["best","sales","val","rpt"]],["prc","🛒","المشتريات",["prc","buy","dist"],["pur"]],["rcv","📥","الاستلامات",["slp"],[]],["fru","🏬","الفروع",["brh","bst"],[]],["set","⚙","الإعدادات",["up","al","codes","cfg"],["imp","hid"]],["find","🔍","البحث",["ask"],[]]];/* 🧭 (v421) 5 أقسام بدل 7، والإعدادات تحت ⚙، والبحث فوق؛ الخانة الخامسة صفحات تُفتح من الأزرار والروابط ولا تظهر أزراراً */
 const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&(id==="cfg"||id==="al"))&&!(id==="val"&&!X.sv);
 const secOf=id=>{for(const s of SECS)if(s[3].indexOf(id)>=0||(s[4]&&s[4].indexOf(id)>=0))return s;return SECS[0]};
 const secTabs=(s,has)=>s[3].filter(id=>tabOk(id,has));
@@ -959,7 +959,7 @@ function gzCard(k,G,o,i){
  return `<section class="gz-c gz-g${M[3]>=2?" gz-w2":""}${M[3]===3?" gz-h2":""}" data-gz="${k}" style="animation-delay:${Math.min(i,10)*30}ms"><div class="gz-h"><span class="gz-grip" title="اسحب لتغيّر مكان الكارت" aria-hidden="true">⠿</span><a href="#" class="gz-tt" data-sk="gzo" data-v="${k}" title="افتح الصفحة كاملة">${M[0]} ${M[1]} <i aria-hidden="true">↗</i></a><span class="gz-mv"><button type="button" data-sk="gzmv" data-v="${k}" data-d="-1" aria-label="قدّم الكارت">▲</button><button type="button" data-sk="gzmv" data-v="${k}" data-d="1" aria-label="أخّر الكارت">▼</button></span><button class="gz-x" type="button" data-sk="gzh" data-v="${k}" title="أخفِ الكارت" aria-label="أخفِ الكارت">✕</button></div>${b}</section>`;
 }
 function gzAsk(){const el=g("stk-gzq"),v=String(el?el.value:"").trim().slice(0,200);if(!v){if(X.toast)X.toast("اكتب كوداً أو فرعاً أو سؤالاً");return}
- const c=v.replace(/\s+/g,"");if(DATA.code.has(c)){UI.code=c;UI.tab="item";UI.cl="";UI.sz="";paint(false);window.scrollTo(0,0);return}
+ const c=v.replace(/\s+/g,"");if(DATA.code.has(c)){UI.code=c;UI.tab="cod";UI.cl="";UI.sz="";paint(false);window.scrollTo(0,0);return}
  const lv=v.toLowerCase(),L=stores(1).filter(s=>isBr(s)&&(s.toLowerCase()===lv||(/^\d{1,3}$/.test(v)&&cd(s)===("00"+v).slice(-3))||(lv.length>=3&&s.toLowerCase().indexOf(lv)>=0)));
  if(L.length===1){UI.tab="brh";UI.hx=String(DATA.sti.get(L[0]));UI.hk="n";paint(false);window.scrollTo(0,0);return}
  UI.tab="ask";doAsk(v);window.scrollTo(0,0)}
@@ -2875,6 +2875,29 @@ function sxCnt(id){try{
  if(id==="buy"&&!UI.vn&&!UI.q){const H=dashCalc(),n=H.R&&H.R.rows?H.R.rows.length:0;return n?` <b class="sx-cn" data-notr>${fmt(n)}</b>`:""}
  if(id==="slp"&&SLP&&SLP.at){const n=slpCalc().L.length;return n?` <b class="sx-cn" data-notr>${fmt(n)}</b>`:""}
 }catch(e){}return ""}
+// ======== 🔎 (v422) رصيد الكود: تكتب الكود فيظهر رصيد كل لون ومقاس في المستودع وفي كل فرع ========
+function vCod(){
+ const code=String(UI.code||"").trim(),ids=code?(DATA.code.get(code)||[]):[];
+ const bar="";// البحث فوق يكفي (v422)
+ if(!code){LASTX=null;return bar+`<div class="stk-pan"><div class="stk-em">اكتب الكود في البحث فوق، فيظهر رصيد كل لون ومقاس منه في المستودع وفي كل فرع.</div></div>`}
+ if(!ids.length){LASTX=null;return bar+`<div class="stk-pan"><div class="stk-em">الكود <b data-notr dir="ltr">${E(code)}</b> غير موجود في ملف الكميات.</div></div>`}
+ if(UI._cc!==code){UI._cc=code;UI.scl=""}
+ // G: لون ← {z: المقاسات، s: مخزن ← (مقاس ← رصيد)، t: إجمالي اللون}. المخازن خارج التحليل لا تظهر (المستودع يظهر دائماً).
+ const wh=DATA.sti.get(CFG.wh),ex=exSet(CFG,DATA),G=new Map();
+ for(const ki of ids){const x=DATA.k[ki],a=DATA.q[ki],c=String(x[1]||""),z=String(x[2]||"");let g0=G.get(c);if(!g0){g0={z:new Set(),s:new Map(),t:0};G.set(c,g0)}g0.z.add(z);if(!a)continue;
+  for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti!==wh&&ex.has(ti))continue;const on=N(a[j+1]);let m=g0.s.get(ti);if(!m){m=new Map();g0.s.set(ti,m)}m.set(z,(m.get(z)||0)+on);g0.t+=on}}
+ let tw=0,tb=0;G.forEach(g0=>g0.s.forEach((m,ti)=>m.forEach(v=>{if(ti===wh)tw+=v;else tb+=v})));
+ const cols=[...G.keys()].sort((p,r)=>G.get(r).t-G.get(p).t||(p<r?-1:1)),sel=UI.scl&&G.has(UI.scl)?UI.scl:"",nm=nmOf(code),nb=n=>`<b data-notr dir="ltr">${fmt(n)}</b>`,stN=ti=>String(DATA.st[ti]||"");
+ const head=`<div class="stk-card scd-hd"><div class="scd-ttl"><h3 data-notr><bdi dir="ltr">${E(code)}</bdi>${nm?` <small>${E(nm)}</small>`:""}</h3><div class="scd-act"><button class="bt s" type="button" data-sk="tab" data-t="item">📊 التحليل الكامل للكود</button><button class="bt s" type="button" data-sk="prn">🖨 طباعة</button><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button></div></div><div class="stk-sum scd-sum"><span>${nb(tw+tb)}قطعة إجمالي الرصيد</span><span>${nb(tw)}في المستودع</span><span>${nb(tb)}في الفروع</span></div></div>`;
+ const chips=cols.length>1?`<div class="scd-cls" role="tablist" aria-label="الألوان"><button type="button" role="tab" aria-selected="${sel?"false":"true"}" class="gz-chip${sel?"":" gz-on"}" data-sk="scdc" data-v="">كل الألوان <b data-notr>${fmt(cols.length)}</b></button>${cols.map(c=>`<button type="button" role="tab" aria-selected="${sel===c?"true":"false"}" class="gz-chip${sel===c?" gz-on":""}" data-sk="scdc" data-v="${E(c)}"><bdi dir="ltr" data-notr>${E(c||"—")}</bdi> <b data-notr>${fmt(G.get(c).t)}</b></button>`).join("")}</div>`:"";
+ const cell=v=>v>0?`<td class="n">${fmt(v)}</td>`:v<0?`<td class="n scd-neg">${fmt(v)}</td>`:`<td class="n scd-z">·</td>`;
+ const tbl=c=>{const g0=G.get(c),Z=[...g0.z].sort((p,r)=>zk(p)-zk(r)||(p<r?-1:1));
+  const R=[...g0.s.keys()].map(ti=>{const m=g0.s.get(ti);let t=0;m.forEach(v=>{t+=v});return {ti,m,t}}).sort((p,r)=>(p.ti===wh?-1:r.ti===wh?1:0)||r.t-p.t||(stN(p.ti)<stN(r.ti)?-1:1));
+  const tot=new Map();R.forEach(r=>r.m.forEach((v,z)=>tot.set(z,(tot.get(z)||0)+v)));const nBr=R.filter(r=>r.ti!==wh&&r.t>0).length;
+  return `<div class="stk-pan scd-pan"><h3 class="stk-ph"><bdi dir="ltr" data-notr>${E(c||"—")}</bdi> · ${nb(g0.t)} قطعة <small>الفروع التي عندها رصيد: ${nb(nBr)}</small></h3><div class="tw"><table class="stk-t scd-t"><thead><tr><th>المخزن</th>${Z.map(z=>`<th class="n" data-notr dir="ltr">${E(z||"—")}</th>`).join("")}<th class="n">الإجمالي</th></tr></thead><tbody>${R.map(r=>`<tr${r.ti===wh?' class="whr"':""}><td data-notr dir="ltr">${E(stN(r.ti))}</td>${Z.map(z=>cell(r.m.get(z)||0)).join("")}<td class="n"><b>${fmt(r.t)}</b></td></tr>`).join("")}</tbody><tfoot><tr class="scd-tot"><td>الإجمالي</td>${Z.map(z=>`<td class="n">${fmt(tot.get(z)||0)}</td>`).join("")}<td class="n">${fmt(g0.t)}</td></tr></tfoot></table></div></div>`};
+ LASTX={name:"رصيد-كود-"+code,head:["الكود","اللون","المقاس","المخزن","الرصيد"],rows:()=>{const o=[];(sel?[sel]:cols).forEach(c=>{const g0=G.get(c);[...g0.s.keys()].forEach(ti=>{[...g0.z].sort((p,r)=>zk(p)-zk(r)).forEach(z=>{const v=g0.s.get(ti).get(z)||0;if(v)o.push([code,c,z,stN(ti),v])})})});return o},prn:{ttl:"رصيد الكود "+code+(sel?" · "+sel:""),sub:fmt(tw+tb)+" قطعة · المستودع "+fmt(tw)+" · الفروع "+fmt(tb)}};
+ return bar+head+chips+(sel?[sel]:cols).map(tbl).join("")+`<p class="stk-src scd-note">تظهر الفروع التي وصلها هذا اللون، والنقطة · تعني أن رصيدها صفر.</p>`;
+}
 function sxHead(t,has){
  if(!has)return `<div class="stk-hd"><div><small>ارفع ملف الكميات لتبدأ</small></div></div>`;
  const sc=secOf(t),scT=secTabs(sc,has),q=META&&META.q,live=QD&&QD.at&&Date.now()-QD.at<15*60000,M=mycGet(),myOn=!!(M.on&&M.L.length);
@@ -2972,7 +2995,7 @@ function body(){
  // ملف الكميات أقدم من اليوم: الأرصدة المعروضة ليست أرصدة اللحظة
  const old=q&&q.to&&q.to<today()?Math.round((new Date(today()+"T12:00:00")-new Date(q.to+"T12:00:00"))/864e5):0;
  const stl=has&&old>0&&t!=="up"?`<div class="stk-rep w">ملف الكميات المرفوع قديم (${old===1?"من أمس":"منذ "+old+" يوماً"}): الأرصدة هنا حتى نهاية يوم <b data-notr>${E(qEnd())}</b>. ارفع ملف اليوم من تبويب «الربط مع النظام» لتكون الأرقام محدَّثة.</div>`:"";
- let v="";try{v=t==="up"?vUp():!has?vUp():t==="sum"?vSum():t==="bal"?vSim("b"):t==="stl"?vSim("z"):t==="sal"?vSim("s"):t==="prc"?vSim("p"):t==="codes"?vImp()+vHid():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():t==="rpt"?vRep():t==="slp"?vSlp():t==="al"?vAl():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
+ let v="";try{v=t==="up"?vUp():!has?vUp():t==="sum"?vSum():t==="bal"?vSim("b"):t==="stl"?vSim("z"):t==="sal"?vSim("s"):t==="prc"?vSim("p"):t==="codes"?vImp()+vHid():t==="dash"?vDash():t==="home"?vHome():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="tr"?vTr():t==="out"?vOut():t==="plan"?vPlan():t==="item"?vItem():t==="pur"?vPur():t==="val"?vVal():t==="sales"?vSales():t==="stale"?vStale():t==="brh"?vBrh():t==="bst"?vBst():t==="cod"?vCod():t==="best"?vBest():t==="imp"?vImp():t==="hid"?vHid():t==="rpt"?vRep():t==="slp"?vSlp():t==="al"?vAl():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return top+busy+(t!=="cfg"?stl:"")+fail+v;
 }
@@ -3017,6 +3040,7 @@ function wire(){
   else if(a==="iclr"){UI.code="";UI.cl="";UI.sz="";paint(false);const el=g("stk-code");if(el)try{el.focus()}catch(x){}}
   else if(a==="sec"){stockGo(t.dataset.v);if(X.nav)try{X.nav()}catch(x){}}
   else if(a==="sxt"){UI.tab=t.dataset.t;UI.fr="";UI.tt="";UI.trx=null;UI.lim=200;paint(false);window.scrollTo(0,0)}// 🧭 (v421) فلتر الكود العام يبقى
+  else if(a==="scdc"){UI.scl=t.dataset.v||"";paint(false)}// 🔎 (v422) لون في «رصيد الكود»
   else if(a==="sxmore"){UI.sxm=1;paint(false);const el=g("stk-vn");if(el)try{el.focus()}catch(x){}}
   else if(a==="sxcz"){const R0=rtSt();R0.cl="";R0.z="";paint(false)}
   else if(a==="myx"){e.preventDefault();UI.myx=UI.myx?0:1;paint(false);if(UI.myx)setTimeout(()=>{const el=g("stk-myc");if(el)el.focus()},60)}
