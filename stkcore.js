@@ -1245,6 +1245,18 @@ export function todayPlan(D,C,PL,o){
  return {br,items,d,cat,lost,z,s,days,soon:sn,soonImp:si,impN:IM.size};
 }
 // حالة كود في كل فرع (لسؤال «لماذا نفد؟» وصفحة الصنف): الرصيد، ما في الطريق، المبيعات، عدد أصنافه النافدة، وما اقترحته الخطة له ومن أين
+/* 🧭 (v426) توزيع كل كود على الفروع بأيام التغطية (الرصيد مع ما في الطريق ÷ معدل البيع اليومي):
+   b ناقص (أقل من lo يوماً، أو نفد وكان يُباع) · o مضبوط · h متكدّس (أكثر من hi يوماً ورصيده فوق keep). pile = أكواد فيها متكدّس، both = متكدّس هنا وناقص هناك */
+export function spreadAll(D,C,o){
+ o=o||{};const HID=hidSet(C),wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),P=o.period?soldMap(D,o.period.from,o.period.to):null,days=o.days>0?o.days:1,lo=o.lo>0?o.lo:14,hi=o.hi>0?o.hi:60,keep=Math.max(0,N(C.keep)),only=o.only||null,out=[];
+ D.code.forEach((ids,code)=>{if(HID.has(code)||(only&&!only.has(code)))return;const M=new Map();let whOn=0;
+  for(const ki of ids){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh){whOn+=a[j+1]+way(ki,ti);continue}if(ex.has(ti)||!okB(ti))continue;let b=M.get(ti);if(!b){b={ti,on:0,sold:0,ytd:0};M.set(ti,b)}b.on+=a[j+1]+way(ki,ti);b.sold+=Math.max(0,soldOf(P,ki,ti,a[j+2]));b.ytd+=a[j+2]}}
+  const rows=[];let nb=0,no=0,nh=0;
+  M.forEach(b=>{const rate=b.sold/days,ef=Math.max(0,b.on);let st,cov;if(ef<=0){if(!(b.sold>0||b.ytd>0))return;st="b";cov=0}else{cov=rate>0?ef/rate:Infinity;st=cov<lo?"b":(cov<=hi||ef<=keep)?"o":"h"}b.cov=cov;b.st=st;rows.push(b);if(st==="b")nb++;else if(st==="o")no++;else nh++});
+  if(rows.length)out.push({code,wh:Math.max(0,whOn),rows,b:nb,o:no,h:nh})});
+ let pile=0,both=0;for(const c of out){if(c.h)pile++;if(c.h&&c.b)both++}
+ return {codes:out,pile,both,lo,hi};
+}
 export function codeStatus(D,C,T,code,o){
  o=o||{};const ids=D.code.get(String(code))||[];if(!ids.length)return null;const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),keep=Math.max(0,N(C.keep)),slow=N(C.slow),P=o.period?soldMap(D,o.period.from,o.period.to):null,M=new Map();let whOn=0,whWay=0;
  for(const ki of ids){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j],on=a[j+1];if(ti===wh){whOn+=on;whWay+=way(ki,ti);continue}if(ex.has(ti)||!okB(ti))continue;const sold=soldOf(P,ki,ti,a[j+2]),wy=way(ki,ti);
