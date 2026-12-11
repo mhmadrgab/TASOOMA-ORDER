@@ -771,4 +771,36 @@ html.lite .an,html.lite .an *,html.lite .stk-rg circle.f.an{animation:none!impor
 .dsb-mn{margin:8px 0 0;color:var(--mut,#74687a);font-size:12px}
 .dsb-mn i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-inline:8px 3px}.dsb-mn i:first-child{margin-inline-start:0}
 .dsb-mn i.dsb-cz{background:#f1a5a0}.dsb-mn i.dsb-ch{background:#f6c770}
+/* 🔄 (v429) الثوب الجديد، المرحلة 3: التحويلات المقترحة + أدواتي */
+.trp-list{display:grid;gap:12px}.trp-list>*{min-width:0}
+.trp-bulk{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--soft,#f6eee3);border-radius:14px;padding:10px 14px}
+.trp-bb{display:flex;flex-wrap:wrap;gap:6px}
+.trp-c{display:grid;gap:12px}.trp-c.ig{opacity:.7}
+.trp-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:center}
+.trp-say{font-size:16px;font-weight:700;line-height:1.7}.trp-say b{font-weight:800}
+.trp-qn{font-size:26px;color:var(--acc,#8a5a83);vertical-align:-2px;margin-inline:2px}
+.trp-why{display:flex;flex-wrap:wrap;gap:6px}.trp-why .tdy-p{white-space:normal}.trp-why .tdy-st{margin:0}
+.trp-acts{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line,#e3d5c3);padding-top:12px}
+.trp-lines{display:grid}
+.trp-ln{display:grid;grid-template-columns:minmax(0,1.1fr) 62px minmax(0,1.2fr) minmax(0,1.5fr) auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line,#e3d5c3)}
+.trp-ln a{color:inherit}.trp-lk small{display:block;color:var(--mut,#74687a);font-size:12.5px;text-align:start}
+.trp-lq{text-align:center}.trp-lq b{display:block;font-size:18px;font-weight:800;color:var(--acc,#8a5a83)}.trp-lq small{color:var(--mut,#74687a);font-size:11.5px}
+.trp-lw{display:grid;gap:1px;font-size:12.5px;color:var(--mut,#74687a)}.trp-lw b{color:var(--ink,#2a1d2c)}.trp-lw b.z{color:#c4362b}
+:where([data-theme=dark]) .trp-lw b.z{color:#f1a5a0}
+.trp-ef{display:grid;grid-template-columns:auto minmax(40px,1fr) auto;gap:3px 8px;align-items:center;font-size:12px;color:var(--mut,#74687a)}
+.trp-ef i{display:block;height:8px;border-radius:999px;background:var(--soft,#f6eee3);overflow:hidden}
+.trp-ef u{display:block;height:100%;border-radius:999px;text-decoration:none}.trp-ef u.b{background:#c4362b}.trp-ef u.o{background:#6f7d45}
+.trp-ef em{font-style:normal;font-weight:700;color:var(--ink,#2a1d2c);white-space:nowrap}
+.trp-rev h3{margin:0 0 4px}
+.trp-done .dyp-li>span:first-child{line-height:1.7}
+.myt-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.myt-g>*{min-width:0}
+.myt-c{display:grid;gap:2px;align-content:start}.myt-c p{margin:2px 0 10px;color:var(--mut,#74687a);font-size:13px}.myt-c .bt{justify-self:start}
+.myt-v{font-size:44px;font-weight:800;line-height:1.1;color:#5f3a59;font-variant-numeric:tabular-nums}
+:where([data-theme=dark]) .myt-v{color:#cfb1c8}
+@media(max-width:820px){
+.trp-top{grid-template-columns:minmax(0,1fr)}.trp-acts .bt{flex:1 1 auto}
+.trp-ln{grid-template-columns:minmax(0,1fr) 62px;gap:6px 10px}.trp-lw,.trp-ef{grid-column:1/-1}.trp-ln>.stk-vd{justify-self:start}
+.myt-g{grid-template-columns:minmax(0,1fr)}
+}
+@media print{.trp-acts,.trp-bulk{display:none!important}}
 `;
