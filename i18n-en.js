@@ -9972,4 +9972,5 @@ export default {
 "أُوقف التنبيه":"Alert paused",
 "عاد التنبيه للعمل ✅":"Alert resumed ✅",
 "حُذف التنبيه":"Alert deleted",
+"اخترت ألواناً أو مقاسات بعينها، فتحوّل الحساب إلى «كل لون ومقاس وحده». يمكنك تغييره.":"You picked specific colors or sizes, so it now counts each color and size on its own. You can change it.",
 };

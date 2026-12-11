@@ -1129,7 +1129,7 @@ function alForm(){const f=UI.alf,sch=schOf(),P=alPlaces(),pick=f.bm!=="*",sel=ne
   ${codes.length?`<div class="sal-vs sal-w"><small class="sal-lvt">لكل كود: اختر ألواناً أو مقاسات بعينها، أو اتركه بلا اختيار ليشمل الكل.</small>${codes.map(vc).join("")}</div>`:""}
   ${f.k==="z"?"":`<label class="sal-r"><span>${f.k==="sold"?"عدد القطع المبيعة في اليوم":"الحد (ينبّهك عند هذا الرقم أو أقل)"}</span><input type="number" id="sal-n" data-alf="n" min="${f.k==="sold"?1:0}" max="99999" step="1" inputmode="numeric" value="${E(String(f.n))}"></label>`}
   ${f.k==="lo"?`<label class="sal-r"><span>نبّهني مرة أخرى كلما نزل بـ <small>(قطع، اختياري)</small></span><input type="number" id="sal-st" data-alf="st" min="1" max="99999" step="1" inputmode="numeric" value="${E(String(f.st||""))}" placeholder="مثلاً 5"></label>`:""}
-  <fieldset class="sal-lv sal-w"><legend>يحسب</legend><label><input type="radio" name="sal-lv" value="c" data-alf="lv"${f.lv!=="s"?" checked":""}> الكود كله: كل الألوان والمقاسات معاً</label><label><input type="radio" name="sal-lv" value="s" data-alf="lv"${f.lv==="s"?" checked":""}> كل لون ومقاس وحده</label></fieldset>
+  <fieldset class="sal-lv sal-w"><legend>يحسب</legend><label><input type="radio" name="sal-lv" value="c" data-alf="lv"${f.lv!=="s"?" checked":""}> الكود كله: كل الألوان والمقاسات معاً</label><label><input type="radio" name="sal-lv" value="s" data-alf="lv"${f.lv==="s"?" checked":""}> كل لون ومقاس وحده</label>${f.lva?`<small class="sal-lvt">اخترت ألواناً أو مقاسات بعينها، فتحوّل الحساب إلى «كل لون ومقاس وحده». يمكنك تغييره.</small>`:""}</fieldset>
   <label class="sal-r sal-w"><span>اسم للتنبيه <small>(اختياري، يظهر في الإشعار)</small></span><input type="text" id="sal-nm" data-alf="nm" maxlength="60" value="${E(f.nm)}" placeholder="مثلاً: شماغ الملقا"></label>
   <div class="sal-bt sal-w"><button class="bt p" type="button" data-sk="alsave">💾 احفظ التنبيه</button><button class="bt" type="button" data-sk="alcan">إلغاء</button><small>يُفحص كل دقيقة من ${hh(sch.from)} إلى ${hh(sch.to)}</small></div></div>
   <datalist id="stk-codes">${[...DATA.code.keys()].sort().slice(0,3000).map(c=>`<option value="${E(c)}">`).join("")}</datalist>`}
@@ -3255,9 +3255,9 @@ function wire(){
    if(!q.rank)return false;if(af==="rby")q.rank.by=v;else if(af==="rm")q.rank.m=v==="on"?"on":v==="rc"?"rc":"sold";else if(af==="rdir")q.rank.dir=v==="1"?1:-1;else q.rank.n=Math.max(1,Math.min(100,N(v)||10));return true}
   if(af&&UI.a){const q=UI.a;q[af]=t.value;UI.lim=200;if(af==="code"){q.code=String(t.value).trim();q.cl="";q.z="";q.amb.code=[];q.amb.cl=[]}if(af==="cl")q.z="";if(af==="store")q.amb.store=[];
    if(af==="per"&&t.value==="c"&&!(q.from&&q.to)){q.to=qEnd();q.from=addDays(q.to,-29)}return true}
-  if(t.dataset.alf&&UI.alf){alGrab();return ["k","c","bm"].indexOf(t.dataset.alf)>=0}// 🚨 (v418)
+  if(t.dataset.alf&&UI.alf){alGrab();if(t.dataset.alf==="lv"){const w=UI.alf.lva;UI.alf.lvm=1;UI.alf.lva=0;return !!w}return ["k","c","bm"].indexOf(t.dataset.alf)>=0}// 🚨 (v418)
   if(t.dataset.alfb!==undefined&&UI.alf){alGrab();const f=UI.alf,v=t.dataset.alfb;f.bs=f.bs.filter(x=>x!==v);if(t.checked)f.bs.push(v);return true}
-  if(t.dataset.alcs!==undefined&&UI.alf){alGrab();const f=UI.alf,c=t.dataset.alcs,k=t.dataset.f==="z"?"z":"cl",o=f.cs[c]||(f.cs[c]={}),L=(o[k]||[]).filter(x=>x!==t.value);if(t.checked)L.push(t.value);o[k]=L;return true}
+  if(t.dataset.alcs!==undefined&&UI.alf){alGrab();const f=UI.alf,c=t.dataset.alcs,k=t.dataset.f==="z"?"z":"cl",o=f.cs[c]||(f.cs[c]={}),L=(o[k]||[]).filter(x=>x!==t.value);if(t.checked)L.push(t.value);o[k]=L;if(t.checked&&f.lv!=="s"&&!f.lvm){f.lv="s";f.lva=1}return true}
   const k=t.dataset.sf;if(k){UI[k]=t.type==="checkbox"?(t.checked?1:0):t.value;UI.lim=200;if(k==="code"){UI.cl="";UI.sz=""}if(k==="cl")UI.sz="";return true}
   if(t.dataset.hck){const o=chkLoad(),k=String(t.dataset.hck).slice(0,20);if(t.checked)o[k]=1;else delete o[k];chkSave(o);return true}
   if(t.dataset.pr){const v=priParse(t.value).join(",");CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="pri")).concat([{t:"pri",k:"pri",s:v}]);t.value=priParse(v).join(", ");return false}
