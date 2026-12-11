@@ -1266,6 +1266,14 @@ export function spreadCells(D,C,code,ti,o){
   const ef=Math.max(0,on),rate=sold/days;out.push({cl:String(x[1]||""),z:String(x[2]||""),on,sold,any,st:ef<=0?(sold>0||ytd>0?"z":""):(ef>keep&&(rate<=0||ef/rate>hi)?"h":"")})}
  return out;
 }
+/* 🪪 (v430) بطاقة الصنف: لكل فرع ما استلمه وما باعه (من لقطة الأرصدة نفسها: D.rc والخانة الثالثة، نفس نافذة اللقطة) ورصيده وما في الطريق، و ps = مباع الفترة المختارة (لأيام التغطية). المستودع وحده في wh، و pur = ما استلمه من المورد في الفترة (الخانة الخامسة في سطور الأيام) */
+export function crdCalc(D,C,code,o){
+ o=o||{};const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),okK=o.okK||null,P=o.period||null,SM=P?soldMap(D,P.from,P.to):null,ids=(D.code.get(code)||[]).filter(ki=>!okK||okK(ki)),KS=new Set(ids),M=new Map(),W={ti:wh,rcv:0,pur:0,sold:0,ps:0,on:0,way:0};
+ const g=ti=>{if(ti===wh)return W;if(ex.has(ti)||!okB(ti))return null;let r=M.get(ti);if(!r){r={ti,rcv:0,sold:0,ps:0,on:0,way:0};M.set(ti,r)}return r};
+ for(const ki of ids){const a=D.q[ki];if(!a)continue;const seen=new Set();for(let j=0;j<a.length;j+=4){const ti=a[j],r=g(ti);if(!r)continue;r.on+=a[j+1];r.sold+=a[j+2];if(seen.has(ti))continue;seen.add(ti);r.rcv+=rcOf(D,ki,ti);r.way+=way(ki,ti);r.ps+=SM?(SM.get(ki*1000+ti)||0):a[j+2]}}
+ if(P&&wh!==undefined)for(const ym in D.d){if(ym+"-31"<P.from||ym+"-01">P.to)continue;const x=D.d[ym];for(let i=0;i<x.length;i+=5){if(x[i+1]!==wh||!x[i+4]||!KS.has(x[i]))continue;const d=ymd(ym,x[i+2]);if(d<P.from||d>P.to)continue;W.pur+=x[i+4]}}
+ return {rows:[...M.values()].filter(r=>r.rcv||r.sold||r.ps||r.on||r.way),wh:W,rc:!!D.hasRc};
+}
 export function codeStatus(D,C,T,code,o){
  o=o||{};const ids=D.code.get(String(code))||[];if(!ids.length)return null;const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),keep=Math.max(0,N(C.keep)),slow=N(C.slow),P=o.period?soldMap(D,o.period.from,o.period.to):null,M=new Map();let whOn=0,whWay=0;
  for(const ki of ids){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j],on=a[j+1];if(ti===wh){whOn+=on;whWay+=way(ki,ti);continue}if(ex.has(ti)||!okB(ti))continue;const sold=soldOf(P,ki,ti,a[j+2]),wy=way(ki,ti);
