@@ -19,7 +19,7 @@ export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
 const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map(), L: new Map(), LS: {}, LSOK: false}, IBC = new Map();// 🔗 (v390) L روابط التتبّع، LS نقراتها
-const S = {cs: "tasks", pg: "home", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
+const S = {mf: "", io: "", cs: "tasks", pg: "home", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
 const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
 const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
 let WEL = null;// (v362) ترحيب أول مرة مخفي؟ (يُحفظ على الجهاز لكل حساب)
@@ -611,7 +611,7 @@ function onClick(e) {
   if (a === "pg") { closeDrawer(true); return go({pg: v, c: v === "camps" ? "" : S.c, q: v === "camps" ? S.q : ""}) }
   if (a === "open") { const ok = M.C.has(i); if (ok) { S.who = ""; S.wr = ""; S.cm = ""; go({pg: "c", c: i, v: ck.dataset.mks || S.v}) } return }
   if (a === "v") return go({v}); if (a === "csec") { const L = String(S.cs || "").split(",").filter(Boolean), j = L.indexOf(v); if (j >= 0) L.splice(j, 1); else L.push(v); return go({cs: L.join(",")}) } if (a === "f") return go({f: ck.dataset.mkf}); if (a === "lay") return go({lay: v});
-  if (a === "pf") return go({pf: ck.dataset.mkf}); if (a === "pvw") return go({pv: v}); if (a === "pone") return go({pg: "inf", iv: "pay", pq: v, pv: "deals", pf: "all"});
+  if (a === "pf") return go({pf: ck.dataset.mkf}); if (a === "pvw") return go({pv: v}); if (a === "pone") return go({pg: "inf", iq: v, mf: "all", if: "all", io: ""}); if (a === "mf") return go({mf: v, io: ""}); if (a === "io") return go({io: S.io === v ? "" : v});
   if (a === "prg") return go({pr: v}); if (a === "plv") return go({pl: v, pc: ""}); if (a === "pch") return go({pl: "ad", pc: i || ""});// 📊 (v389) الأداء
   if (a === "tl") return go({tl: v}); if (a === "iv") return go({iv: v}); if (a === "help") return helpForm();
   if (a === "welx") { WEL = true; try { localStorage.setItem(WELK(), "1") } catch (er) {} return render() }
