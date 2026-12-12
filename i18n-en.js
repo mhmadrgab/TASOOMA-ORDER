@@ -10331,4 +10331,9 @@ export default {
 "نهاية الإجازة":"Leave end",
 "المباشرة الفعلية":"Actual start",
 "التأخير":"Delay",
+"المقاسات الناقصة":"Missing sizes",
+"المقاسات الناقصة في الفروع:":"Missing sizes in branches:",
+"رصيدها في المستودع صفر":"have zero in the warehouse",
+"(تفاصيلها تحت كل فرع).":"(details under each branch).",
+"🔄 من":"🔄 from",
 };

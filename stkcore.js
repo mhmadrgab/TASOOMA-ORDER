@@ -1275,12 +1275,12 @@ export function crdCalc(D,C,code,o){
  return {rows:[...M.values()].filter(r=>r.rcv||r.sold||r.ps||r.on||r.way),wh:W,rc:!!D.hasRc};
 }
 export function codeStatus(D,C,T,code,o){
- o=o||{};const ids=D.code.get(String(code))||[];if(!ids.length)return null;const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),keep=Math.max(0,N(C.keep)),slow=N(C.slow),P=o.period?soldMap(D,o.period.from,o.period.to):null,M=new Map();let whOn=0,whWay=0;
- for(const ki of ids){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j],on=a[j+1];if(ti===wh){whOn+=on;whWay+=way(ki,ti);continue}if(ex.has(ti)||!okB(ti))continue;const sold=soldOf(P,ki,ti,a[j+2]),wy=way(ki,ti);
-   let b=M.get(ti);if(!b){b={ti,on:0,way:0,sold:0,ytd:0,zero:0,fw:0,ft:[],st:"ok"};M.set(ti,b)}b.on+=on;b.way+=wy;b.sold+=sold;b.ytd+=a[j+2];if(on+wy<=0&&a[j+2]>0)b.zero++}}
+ o=o||{};const ids=D.code.get(String(code))||[];if(!ids.length)return null;const wh=D.sti.get(C.wh),ex=exSet(C,D),okB=o.isBranch||(()=>true),keep=Math.max(0,N(C.keep)),slow=N(C.slow),P=o.period?soldMap(D,o.period.from,o.period.to):null,M=new Map(),WK=new Map();let whOn=0,whWay=0;
+ for(const ki of ids){const a=D.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){const ti=a[j],on=a[j+1];if(ti===wh){whOn+=on;whWay+=way(ki,ti);WK.set(ki,(WK.get(ki)||0)+on);continue}if(ex.has(ti)||!okB(ti))continue;const sold=soldOf(P,ki,ti,a[j+2]),wy=way(ki,ti);
+   let b=M.get(ti);if(!b){b={ti,on:0,way:0,sold:0,ytd:0,zero:0,fw:0,ft:[],sz:[],st:"ok"};M.set(ti,b)}b.on+=on;b.way+=wy;b.sold+=sold;b.ytd+=a[j+2];if(on+wy<=0&&a[j+2]>0){b.zero++;b.sz.push({ki,on,way:wy,st:"z",n:0,src:[]})}}}
  const so={z:0,s:1,l:2,ok:3,x:4};
- for(const b of (T&&T.br)||[]){const e=M.get(b.ti);if(!e)continue;for(const l of b.L){if(D.k[l.ki][0]!==String(code))continue;if(l.cat==="a")e.fw+=l.n;else{const f=e.ft.find(x=>x.src===l.src);if(f)f.n+=l.n;else e.ft.push({src:l.src,n:l.n})}if(so[l.st]<so[e.st])e.st=l.st}}
- const rows=[...M.values()].map(b=>{if(b.st==="ok"&&b.zero>0)b.st="z";if(b.st==="ok"&&b.on>keep&&b.sold<=slow)b.st="x";return b}).sort((p,r)=>so[p.st]-so[r.st]||r.sold-p.sold||(D.st[p.ti]<D.st[r.ti]?-1:1));
+ for(const b of (T&&T.br)||[]){const e=M.get(b.ti);if(!e)continue;for(const l of b.L){if(D.k[l.ki][0]!==String(code))continue;{let z=e.sz.find(x=>x.ki===l.ki);if(!z){z={ki:l.ki,on:l.on,way:l.way||0,st:l.st,n:0,src:[]};e.sz.push(z)}else if(so[l.st]<so[z.st])z.st=l.st;z.n+=l.n;const sr=l.cat==="a"?-1:l.src;if(z.src.indexOf(sr)<0)z.src.push(sr)}if(l.cat==="a")e.fw+=l.n;else{const f=e.ft.find(x=>x.src===l.src);if(f)f.n+=l.n;else e.ft.push({src:l.src,n:l.n})}if(so[l.st]<so[e.st])e.st=l.st}}
+ const rows=[...M.values()].map(b=>{if(b.st==="ok"&&b.zero>0)b.st="z";if(b.st==="ok"&&b.on>keep&&b.sold<=slow)b.st="x";for(const z of b.sz)z.wh=WK.get(z.ki)||0;b.sz.sort((p,r)=>{const x=D.k[p.ki],y=D.k[r.ki];return ((r.wh>0)-(p.wh>0))||(x[1]<y[1]?-1:x[1]>y[1]?1:0)||(parseFloat(x[2])-parseFloat(y[2]))||(x[2]<y[2]?-1:x[2]>y[2]?1:0)});return b}).sort((p,r)=>so[p.st]-so[r.st]||r.sold-p.sold||(D.st[p.ti]<D.st[r.ti]?-1:1));
  const n={z:0,s:0,l:0,ok:0,x:0};let on=0,sold=0;for(const b of rows){n[b.st]++;on+=b.on;sold+=b.sold}
  const dd=((T&&T.d)||[]).find(c=>c.code===String(code))||null;
  return {code:String(code),wh:whOn,whWay,on,sold,rows,n,buy:dd,imp:impSet(C).has(String(code))};
