@@ -191,3 +191,15 @@ export function entRec(emp,ln,w,at){const o={};ENTF.forEach(x=>{const v=emp[x.k]
  const L=(ln||[]).map(x=>({t:String(x.t||"").slice(0,60),a:r2(x.a)}));return {emp:o,ln:L,net:entNet(L),by:{e:w.e,n:w.n},at}}
 export function entBad(ln){if(!ln.length)return "اكتب بنداً واحداً على الأقل";if(ln.length>ENT_MAX)return "الحد "+ENT_MAX+" بنداً";
  if(ln.some(x=>!x.t||/[<>]/.test(x.t)||!Number.isFinite(x.a)||Math.abs(x.a)>1000000))return "راجع البنود: اسم البند والمبلغ رقماً";return ""}
+// ✅ (v436، 12 ديسمبر 2026، طلب محمد: «نموذج مباشرة العمل في النماذج لما الموارد البشرية تعبّيه يتسجّل في ملف الموظفين»)
+//   سجل المباشرات في hrfile/{id}.ret: [{rt, end?, day, late?, nt?, by, at}] الأحدث أولاً وحتى RET_MAX. «تعيين جديد» يجعل تاريخ المباشرة تاريخ التعيين (hd).
+//   نفس فحص hr_ret_ok في القواعد.
+export const RET_T=["إجازة","تعيين جديد","انتهاء إيقاف","أخرى"],RET_MAX=60;
+export function retBad(v){v=v||{};if(RET_T.indexOf(v.rt)<0)return "اختر «المباشرة بعد»";if(!isDate(v.day))return "اكتب تاريخ المباشرة الفعلي";
+ if(v.end&&!isDate(v.end))return "تاريخ نهاية الإجازة غير صحيح";const l=v.late;if(l!=null&&l!==""&&!(Number.isInteger(N(l))&&Math.abs(N(l))<=999))return "أيام التأخير عدد صحيح";
+ if(/[<>]/.test(String(v.nt||"")))return "الملاحظات لا تقبل الرمزين < و >";return ""}
+export function retRec(v,by,at){const o={rt:v.rt,day:v.day};if(isDate(v.end))o.end=v.end;if(v.late!=null&&v.late!=="")o.late=Math.round(N(v.late));
+ const nt=String(v.nt||"").trim().slice(0,600);if(nt)o.nt=nt;o.by=String(by||"").slice(0,60);o.at=at;return o}
+export function retAdd(list,rec){return [rec].concat(Array.isArray(list)?list:[]).slice(0,RET_MAX)}
+// الملف بعد الحفظ: نسخة من القديم + السجل الجديد، و«تعيين جديد» يكتب تاريخ التعيين
+export function retFile(f,rec){const n=Object.assign({},f||{});n.ret=retAdd(n.ret,rec);if(rec.rt==="تعيين جديد")n.hd=rec.day;return n}

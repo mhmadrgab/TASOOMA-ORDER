@@ -8,7 +8,7 @@ import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {hpDoc,hpCss} from "./hrprint.js";// 🖨 (v399) قالب الطباعة بالألوان
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
-import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON,ENTF,ENT_ROWS,ENT_MAX,entNeed,entEmp,entMiss,entRec,entBad,dayRate,emOk,isDob} from "./hrcore.js";
+import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON,ENTF,ENT_ROWS,ENT_MAX,entNeed,entEmp,entMiss,entRec,entBad,dayRate,emOk,isDob,RET_MAX} from "./hrcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const V=id=>{const e=g(id);return e?String(e.value||"").trim():""};
@@ -318,8 +318,15 @@ async function emForm(e,from){
  ${pbBox(f,e,ed,d)}
  <label class="hrs-ck" style="margin-top:14px"><input type="checkbox" id="em-sa"${s.sa?" checked":""}${d}><div><b>سعودي الجنسية</b><small>لا يحتاج تأشيرة خروج وعودة</small></div></label><label class="hrs-ck"><input type="checkbox" id="em-on"${!e||s.on?" checked":""}${d}><div><b>على رأس العمل</b><small id="em-onh"${depN(s.br||(e?"":UI.ebr))?" style=display:none":""}>يظهر للفرع عند تقديم الطلب</small></div></label>
  <label class="hl" for="em-nt">ملاحظات القسم</label><textarea id="em-nt" maxlength="400"${d}>${E(f.nt||"")}</textarea>
+ ${retBox(f)}
  ${ed?`<div class="hrs-btns"><button type="button" class="hrs-b p gw" data-hr="emsave">حفظ</button>${e?`<button type="button" class="hrs-b bad" data-hr="emdel" data-i="${E(e.id)}">حذف الملف</button>`:""}</div>`:""}</div>`);
 }
+// ✅ (v436) سجل مباشرة العمل من صفحة «النماذج» (للقراءة هنا، الأحدث أولاً)
+function retBox(f){const L=Array.isArray(f.ret)?f.ret:[];if(!L.length)return "";
+ return `<div class="hrs-sec"><h4>سجل مباشرة العمل <small style="color:var(--mut);font-weight:400">من نموذج «مباشرة عمل» في النماذج</small></h4><div class="hrs-tw"><table class="hrs-tb r"><thead><tr><th>المباشرة بعد</th><th>نهاية الإجازة</th><th>المباشرة الفعلية</th><th>التأخير</th><th>الملاحظات</th><th>سجّلها</th></tr></thead><tbody>${L.map(r=>`<tr><td>${E(r.rt||"")}</td><td dir="ltr">${E(dmy(r.end||""))}</td><td dir="ltr"><b>${E(dmy(r.day||""))}</b></td><td>${r.late==null?"":`<span data-notr>${E(String(r.late))}</span> يوم`}</td><td data-notr>${E(r.nt||"")}</td><td data-notr>${E(r.by||"")}</td></tr>`).join("")}</tbody></table></div></div>`}
+// صفحة «النماذج» تكتب في ملف الموظف من هنا (نفس الحساب X.me والكاش FL): تقرأ آخر نسخة، fn(القديم، الكاتب {e,n}) ترجع الملف الجديد
+export async function hrFileAdd(id,fn){if(!X||!X.me||!id)throw new Error("hr-off");const s=await withTimeout(getDoc(doc(X.db,"hrfile",id)),15000);
+ const w=who(),f=fn(s.exists()?s.data():{},w);f.by=w;f.ts=Date.now();await withTimeout(setDoc(doc(X.db,"hrfile",id),f),15000);FL.set(id,f);if(X.badge)X.badge();return f}
 // ⏳ (v364) فترة التجربة داخل ملف الموظف: المدة بالأيام (90/180 بضغطة، حتى 180)، تبدأ افتراضياً من تاريخ التعيين وتتبعه ما لم تُغيَّر يدوياً،
 //   والسطر الحي يحسب آخر يوم والعدّ التنازلي. القرار (تثبيت / لم يجتز) يُحفظ مع الملف باسم من ضغط، والتمديد = مدة أطول (تُحفظ الأولى في d0).
 function pbBox(f,e,ed,d){const o=FM.pb||{};
@@ -352,7 +359,8 @@ async function emSave(t,dec){
    const pb={s:s0,d:dd},base=N(o.d0)||N(o.d);if(base&&dd>base)pb.d0=base;
    if(dec==="ok"||dec==="no"){pb.r=dec;pb.rd=today();if(who().n)pb.rn=who().n}else if(dec!=="un"&&(o.r==="ok"||o.r==="no")){pb.r=o.r;if(isDate(o.rd))pb.rd=o.rd;if(o.rn)pb.rn=String(o.rn).slice(0,60)}
    f.pb=pb}else if(dec==="ok"||dec==="no"){X.toast("اكتب مدة فترة التجربة أولاً","er");return}}
- BUSY=true;t.disabled=true;try{const b=writeBatch(X.db);b.set(doc(X.db,"hremp",id),a);b.set(doc(X.db,"hrfile",id),f);await withTimeout(b.commit(),15000);FL.set(id,f);EM.set(id,Object.assign({id},a));X.toast(dec?"✅ حُفظ القرار مع الملف":"✅ حُفظ الملف");if(X.badge)X.badge();
+ BUSY=true;t.disabled=true;try{if(FM.id){let r=null;try{const s=await withTimeout(getDoc(doc(X.db,"hrfile",FM.id)),15000);r=s.exists()?s.data():{}}catch(x){r=null}const o=r||FL.get(FM.id)||{};if(Array.isArray(o.ret)&&o.ret.length)f.ret=o.ret.slice(0,RET_MAX)}// ✅ (v436) سجل المباشرات يبقى
+  const b=writeBatch(X.db);b.set(doc(X.db,"hremp",id),a);b.set(doc(X.db,"hrfile",id),f);await withTimeout(b.commit(),15000);FL.set(id,f);EM.set(id,Object.assign({id},a));X.toast(dec?"✅ حُفظ القرار مع الملف":"✅ حُفظ الملف");if(X.badge)X.badge();
   const rq=FM.rq;BUSY=false;if(rq){LINK.set(rq,id);openDet(rq)}else{closeM();paint()}}catch(x){BUSY=false;t.disabled=false;fail(x)}
 }
 // ---------- 📥 (v360) استيراد الموظفين من ملف إكسل (محمد: «عايز أضيف الموظفين دول لملف الموظفين بدل ما أضيف موظف موظف») ----------
