@@ -10473,4 +10473,11 @@ export default {
 "لم يُسجَّل معه اتفاق بعد. سجّل الاتفاق من الحملة أو من «＋ جديد».":"No deal recorded with them yet. Record the deal from the campaign or from “＋ New”.",
 "✏️ تعديل بياناته":"✏️ Edit details",
 "تعديل بياناته":"Edit details",
+"كل الفريق":"Whole team",
+"مهمة مفتوحة في":"open tasks in",
+"من عنده مهام فات موعدها، ومهامه المتأخرة تحته.":"Who has overdue tasks, with their overdue tasks listed below.",
+"أعمال أرسلها الفريق وتنتظر اعتمادك.":"Work the team submitted and awaiting your approval.",
+"الأكثر تأخراً أولاً. اضغط على أي شخص لعرض مهامه المفتوحة.":"Most overdue first. Click anyone to see their open tasks.",
+"لا مهام متأخرة. 👌":"No overdue tasks. 👌",
+"لا أعمال بانتظار الاعتماد.":"No work awaiting approval.",
 };

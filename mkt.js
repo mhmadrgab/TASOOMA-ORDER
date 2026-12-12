@@ -19,7 +19,7 @@ export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
 const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map(), L: new Map(), LS: {}, LSOK: false}, IBC = new Map();// 🔗 (v390) L روابط التتبّع، LS نقراتها
-const S = {mf: "", io: "", cs: "tasks", pg: "home", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
+const S = {tf: "", mf: "", io: "", cs: "tasks", pg: "home", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
 const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
 const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
 let WEL = null;// (v362) ترحيب أول مرة مخفي؟ (يُحفظ على الجهاز لكل حساب)
@@ -616,7 +616,7 @@ function onClick(e) {
   if (a === "tl") return go({tl: v}); if (a === "iv") return go({iv: v}); if (a === "help") return helpForm();
   if (a === "welx") { WEL = true; try { localStorage.setItem(WELK(), "1") } catch (er) {} return render() }
   if (a === "cnext" || a === "cprev") return campStep(a === "cnext" ? 1 : -1); if (a === "iff") return go({if: ck.dataset.mkf});
-  if (a === "who") return go({who: i || ""}); if (a === "tm") return go({tm: S.tm === i ? "" : i});
+  if (a === "who") return go({who: i || ""}); if (a === "tm") return go({tm: S.tm === i ? "" : i}); if (a === "tf") return go({tf: v, tm: ""});
   if (a === "cal") { const cur = /^\d{4}-\d{2}$/.test(S.cm) ? S.cm : today().slice(0, 7); return go({cm: v === "0" ? today().slice(0, 7) : ymAdd(cur, +v)}) }
   if (a === "topen") return openDrawer("t", i); if (a === "dopen") return openDrawer("d", i); if (a === "dx") return closeDrawer(); if (a === "dtab") { DR.tab = v; return drawerPaint() }
   if (a === "mx") return closeM(); if (a === "atopen") return atOpen(i);

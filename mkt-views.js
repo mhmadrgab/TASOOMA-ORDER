@@ -230,14 +230,16 @@ function teamPage(A) {
   if (!W.length) return empty("لا مهام في الحملات النشطة", "عند إسناد المهام ستظهر هنا متابعة كل عضو في الفريق.");
   const tot = W.reduce((a, p) => ({open: a.open + p.open, od: a.od + p.od, rev: a.rev + p.rev, done: a.done + p.done, n: a.n + p.n}), {open: 0, od: 0, rev: 0, done: 0, n: 0}), mx = Math.max.apply(null, W.map(p => p.n).concat([1]));
   const dl = []; for (let i = 0; i < 14; i++) dl.push(addD(A.t, i));
-  return `<div class="ms-tl"><div><small>أعضاء لهم مهام</small><b>${W.length}</b><em>في ${act.length} حملة نشطة</em></div><div><small>مهام مفتوحة</small><b>${tot.open}</b><em>من ${tot.n}</em></div><div class="${tot.od ? "r" : "k"}"><small>متأخرة عن موعدها</small><b>${tot.od}</b><em>${tot.od ? "تحتاج متابعة" : "لا تأخير"}</em></div><div class="${tot.rev ? "wn" : ""}"><small>بانتظار الاعتماد</small><b>${tot.rev}</b><em>أعمال أُرسلت</em></div></div>
-  <section class="ms-bx"><h3>👥 حِمل العمل <small>الأكثر تأخراً أولاً · اضغط على أي شخص لعرض مهامه</small></h3>
-  <div class="ms-lg2"><span><i class="todo"></i>لم تبدأ</span><span><i class="doing"></i>قيد التنفيذ</span><span><i class="rev"></i>بانتظار الاعتماد</span><span><i class="done"></i>منتهية</span><span class="ms-sp"></span><span>المربعات: مواعيد الـ14 يوماً القادمة</span></div>
-  ${W.map(p => { const on = S.tm === p.e, seg = k => p[k] ? `<i class="${k}" style="flex:${p[k]}" title="${TST[k]}: ${p[k]}"></i>` : "";
+  const tf = S.tf === "od" || S.tf === "rev" ? S.tf : "all", isOd = x => x.st !== "done" && isLate(x, A.t), tOk = x => tf === "od" ? isOd(x) : tf === "rev" ? x.st === "rev" : x.st !== "done", V = W.filter(p => tf === "all" || p[tf] > 0);
+  const tile = (k, cls, l, b, em) => `<button type="button" class="${cls}${tf === k ? " on" : ""}" data-mkq="tf" data-mkv="${k}" aria-pressed="${tf === k}"><small>${l}</small><b>${b}</b><em>${em}</em></button>`;
+  return `<div class="ms-tl mfy-tl mtm-tl">${tile("all", "", "كل الفريق", W.length, tot.open + " مهمة مفتوحة في " + act.length + " حملة نشطة")}${tile("od", tot.od ? "r" : "k", "متأخرة عن موعدها", tot.od, tot.od ? "تحتاج متابعة" : "لا تأخير")}${tile("rev", tot.rev ? "wn" : "", "بانتظار الاعتماد", tot.rev, "أعمال أُرسلت")}</div>
+  <p class="ms-mu mfy-hi">${tf === "od" ? "من عنده مهام فات موعدها، ومهامه المتأخرة تحته." : tf === "rev" ? "أعمال أرسلها الفريق وتنتظر اعتمادك." : "الأكثر تأخراً أولاً. اضغط على أي شخص لعرض مهامه المفتوحة."}</p>
+  <section class="ms-bx mtm-bx">
+  ${!V.length ? `<p class="ms-mu">${tf === "od" ? "لا مهام متأخرة. 👌" : "لا أعمال بانتظار الاعتماد."}</p>` : ""}${V.map(p => { const on = tf !== "all" || S.tm === p.e, seg = k => p[k] ? `<i class="${k}" style="flex:${p[k]}" title="${TST[k]}: ${p[k]}"></i>` : "";
     return `<div class="ms-wl${on ? " on" : ""}"><button type="button" class="wh" data-mkq="tm" data-mki="${E(p.e)}" aria-expanded="${on}">${av(A, p.e, "big")}<span class="nm"><b data-notr>${E(nameOf(A, p.e))}</b><small>${p.open} مفتوحة${p.od ? ` · <em class="r">${p.od} متأخرة</em>` : ""}${p.rev ? ` · ${p.rev} للاعتماد` : ""}${p.next ? " · الموعد القادم " + E(dm(p.next)) : ""}</small></span>
     <span class="wb" style="width:${Math.max(18, Math.round(p.n / mx * 100))}%">${seg("todo")}${seg("doing")}${seg("rev")}${seg("done")}</span>
     <span class="ht" aria-hidden="true">${p.week.map((n, i) => `<i class="h${Math.min(3, n)}" title="${E(dm(dl[i]))}: ${n}"></i>`).join("")}</span><b class="pc">${pct(p.done, p.n)}%</b></button>
-    ${on ? `<div class="bd">${p.L.filter(x => x.st !== "done").sort((a, b) => String(a.du || "9").localeCompare(String(b.du || "9"))).map(x => tRow(A, x, {who: false})).join("") || `<p class="ms-mu">لا مهام مفتوحة.</p>`}</div>` : ""}</div>` }).join("")}</section>`;
+    ${on ? `<div class="bd">${p.L.filter(tOk).sort((a, b) => String(a.du || "9").localeCompare(String(b.du || "9"))).map(x => tRow(A, x, {who: false})).join("") || `<p class="ms-mu">لا مهام مفتوحة.</p>`}</div>` : ""}</div>` }).join("")}</section>`;
 }
 
 // ---------- 🤝 (v272) الجهات والتحويلات ----------

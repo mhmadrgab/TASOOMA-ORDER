@@ -330,5 +330,8 @@ details.msx-more.mtd-new>div{min-width:200px}details.msx-more.mtd-new[open]>summ
 .mfy-b .ms-py .pl{display:none}.mfy-b .ms-py{background:var(--soft);box-shadow:none}.mfy-b .ms-tr.mfy-d{background:var(--soft)}
 @media (min-width:1101px){.mfy-b .ms-py{grid-template-columns:170px minmax(0,1fr) 150px auto}}
 @media (max-width:760px){.mfy-h{flex-wrap:wrap;gap:6px 10px}.mfy-h .nm{flex:1 1 60%}.mfy-h .cs{flex:1 1 100%;justify-content:flex-start;order:5}.mfy-b{padding:0 10px 12px}}
+/* (v447) الفريق: الكروت هي الفلتر */
+.ms-tl.mtm-tl{grid-template-columns:repeat(3,minmax(0,1fr))}.mtm-bx{padding-top:12px}.mtm-bx>.ms-wl:last-child{margin-bottom:0}
+@media (max-width:760px){.ms-tl.mtm-tl{grid-template-columns:1fr 1fr}.ms-tl.mtm-tl>button:first-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.msx-qb,.msx-tyb{transition:none}}
 `;
