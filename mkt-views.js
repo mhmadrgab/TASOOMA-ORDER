@@ -332,9 +332,53 @@ function adPlat(A, c) {
 
 // ---------- مساحة الحملة ----------
 // 🧭 (v362) 5 تبويبات بدل 7: اللوحة والقائمة والتقويم صارت ثلاثة أشكال لتبويب «المهام» واحد
-export function viewsOf(A) { return A.role.all ? [["ov", "📋 نظرة عامة"], ["tasks", "✅ المهام"], ["inf", "🤝 المؤثرون"], ["bud", "💰 الميزانية والمصروف"], ["res", "📈 النتائج"]] : [["tasks", "✅ مهامي في الحملة"], ["inf", "🤝 الاتفاقات"]] }
+export function viewsOf(A) { return A.role.all ? [["ov", "📋 ملخّص الحملة"], ["tasks", "✅ المهام"], ["inf", "🤝 المؤثرون"], ["bud", "💰 المصروف"]] : [["tasks", "✅ مهامي في الحملة"], ["inf", "🤝 الاتفاقات"]] }
 export const TLAY = [["list", "☰ قائمة"], ["board", "▦ لوحة"], ["cal", "🗓 تقويم"]];
 function campPage(A, c) {
+  if (!A.role.all) return campPageTm(A, c);
+  const S = A.S, M = A.M, t = A.t, V = viewsOf(A), v = V.some(x => x[0] === S.v) ? S.v : "ov", ts = tkStat(M, c.id, t), h = health(M, c, t, false), s = spend(M, c.id), bud = N(c.bud), up = pct(s.tot, bud), tp = timeP(c, t), mg = A.role.mgr && !A.role.ro, st = camState(A, c), sl = campSales(M, c, t), kp = kpP(c);
+  const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
+  const main = mg ? (c.st === "plan" ? btn("cst", "▶ بدء الحملة", {c: "ok", s: "live"}) : c.st === "live" ? "" : btn("cst", "↩ إعادة تفعيل", {s: "live"})) : "";
+  const canX = !A.role.ro && c.st !== "x" && (A.role.mgr || A.role.team);
+  const add = canX ? `<details class="msx-more mtd-new"><summary class="ms-b p" aria-label="إضافة للحملة">＋ إضافة للحملة</summary><div>${mg ? btn("tnew", "✅ مهمة جديدة") + btn("tpl", "⚡ المهام المعتادة") : ""}${btn("dnew", "🤝 اتفاق مع مؤثر")}${btn("xnew", "🧾 مصروف")}</div></details>` : "";
+  const more = `<details class="msx-more"><summary class="ms-b" aria-label="خيارات الحملة">⋯ خيارات</summary><div>${btn("prn", "🖨 تقرير الحملة")}${btn("csv", "⬇️ المصروفات إكسل")}${mg ? btn("cedit", "✏️ تعديل الحملة") + (c.st === "live" ? btn("cst", "🏁 إنهاء الحملة", {s: "done"}) : "") + (c.st === "plan" || c.st === "live" ? btn("cst", "⛔ إلغاء الحملة", {s: "x"}) : "") + btn("cdel", "🗑 حذف الحملة", {c: "dng"}) : ""}</div></details>`;
+  const hasS = sl && !sl.wait;
+  const k1 = `<div class="mcp-k${bud && up > 100 ? " r" : bud && up >= 85 ? " wn" : ""}"><small>صرفنا</small><b><bdi dir="ltr">${money(s.tot)}</bdi> <em>ريال</em></b><div class="ms-bar ${barC(up)}"><i style="width:${bud ? Math.min(100, up) : 0}%"></i></div><span>${bud ? up + "% من ميزانية " + money(bud) : "لم تُحدَّد ميزانية"}</span></div>`;
+  const k2 = hasS ? `<div class="mcp-k k"><small>مبيعات الفروع في فترتها</small><b><bdi dir="ltr">${money(sl.cur)}</bdi> <em>ريال</em></b><div class="ms-bar k"><i style="width:100%"></i></div><span>${sl.up == null ? "لا بيانات كافية لما قبلها" : `<bdi dir="ltr">${(sl.up >= 0 ? "+" : "") + sl.up}%</bdi> عن نفس الأيام قبلها`}</span></div>`
+    : `<div class="mcp-k"><small>الأهداف</small><b>${kp == null ? "—" : `<bdi dir="ltr">${kp}%</bdi>`}</b><div class="ms-bar k"><i style="width:${kp || 0}%"></i></div><span>${kp == null ? "لم تُحدَّد أهداف بالأرقام" : "متوسط ما تحقق من الأهداف"}</span></div>`;
+  const k3 = `<div class="mcp-k"><small>الإنجاز</small><b><bdi dir="ltr">${ts.done}</bdi> <em>من ${ts.n} مهمة</em></b><div class="ms-bar t"><i style="width:${ts.p}%"></i></div><span>مضى ${tp}% من مدة الحملة</span></div>`;
+  const say = h.why.slice(0, 2).concat(hasS && s.tot > 0 ? ["كل ريال صُرف قابله " + (sl.cur / s.tot).toFixed(1) + " ريال مبيعات في فترة الحملة"] : []);
+  const SUB = {tasks: "✅ المهام", inf: "🤝 المؤثرون", bud: "💰 المصروف"};
+  const nav = v === "ov" ? "" : `<nav class="ms-vt msx-vt mcp-nv" aria-label="أقسام الحملة"><button type="button" class="mcp-bk" data-mkq="v" data-mkv="ov">› ملخّص الحملة</button>${Object.keys(SUB).map(k => `<button type="button" class="${v === k ? "on" : ""}" data-mkq="v" data-mkv="${k}">${SUB[k]}</button>`).join("")}</nav>`;
+  const head = `<div class="ms-ch0 msx-ch mcp-h" style="--cc:${ccol(c)}"><div class="r1"><button type="button" class="ms-bk" data-mkq="pg" data-mkv="camps" aria-label="رجوع للحملات">›</button><div class="nm"><h2 data-notr>${E(c.n)}</h2><small><bdi dir="ltr">${E(dmy(c.from))} ← ${E(dmy(c.to))}</bdi>${left ? " · " + left : ""}</small></div><span class="msx-st big ${st[0]}">${st[1]}</span><span class="ms-sp"></span>${main}${add}${more}</div>
+  ${v === "ov" ? `<div class="mcp-k3">${k1}${k2}${k3}</div>${say.length ? `<div class="why ${h.k}">${say.map(E).join(" · ")}.</div>` : ""}` : ""}</div>${nav}`;
+  const tl = TLAY.some(x => x[0] === S.tl) ? S.tl : "list";
+  const body = v === "ov" ? sumView(A, c) : v === "inf" ? infView(A, c) : v === "bud" ? budView(A, c) : tl === "cal" ? calView(A, c) : tl === "board" ? boardView(A, c) : listView(A, c);
+  return head + `<div class="ms-vw" data-v="${v === "tasks" ? tl : v === "ov" ? "sum" : v}">${body}</div>`;
+}
+// (v445) ملخّص الحملة: المطلوب الآن ثم أقسام تُفتح وتُطوى (S.cs = المفتوح منها)
+function sumView(A, c) {
+  const M = A.M, t = A.t, S = A.S, L = tasksOf(M, c.id), ts = tkStat(M, c.id, t), s = spend(M, c.id), D = dealsOf(M, c.id), mg = A.role.mgr && !A.role.ro, canX = !A.role.ro && c.st !== "x" && (A.role.mgr || A.role.team);
+  const q = queue(M, A.role, A.me, t).filter(it => (it.x || it.d).c === c.id), adm = adMiss(A).filter(it => it.x.c === c.id), nx = nextOfCamp(A, c, true), nAll = q.length + adm.length + nx.length;
+  const now = `<section class="ms-bx msx-inb"><h3>🧭 المطلوب الآن <small>${nAll}</small></h3>${nAll ? `<div class="ms-ql">${q.concat(adm).map(it => qItem(A, it)).join("")}</div>${nx.length ? `<div class="msx-nx mcp-nx"><ul>${nx.map(x => `<li class="${x[0]}"><span>${x[1]}</span>${x[2] ? `<div>${x[2]}</div>` : ""}</li>`).join("")}</ul></div>` : ""}` : `<div class="ms-ok0">✓ لا شيء ينقص الحملة الآن. تابع النتائج أولاً بأول.</div>`}</section>`;
+  const open = k => String(S.cs == null ? "tasks" : S.cs).split(",").indexOf(k) >= 0;
+  const sec = (k, ic, ttl, sub, inner) => `<section class="mcp-s${open(k) ? " on" : ""}"><button type="button" class="mcp-sh" data-mkq="csec" data-mkv="${k}" aria-expanded="${open(k)}"><i class="msx-ic" aria-hidden="true">${ic}</i><span><b>${ttl}</b><small>${sub}</small></span><em aria-hidden="true">${open(k) ? "▴" : "▾"}</em></button>${open(k) ? `<div class="mcp-sb">${inner()}</div>` : ""}</section>`;
+  const w = {rev: 0, doing: 2, todo: 3}, op = L.filter(x => x.st !== "done").sort((a, b) => (isLate(a, t) ? 1 : w[a.st] == null ? 3 : w[a.st]) - (isLate(b, t) ? 1 : w[b.st] == null ? 3 : w[b.st]) || String(a.du || "9").localeCompare(String(b.du || "9")));
+  const tSub = ts.n ? [(ts.n - ts.done) + " مفتوحة", ts.od ? ts.od + " متأخرة" : "", ts.rev ? ts.rev + " بانتظار الاعتماد" : "", ts.done ? ts.done + " منتهية" : ""].filter(Boolean).join(" · ") : "لا مهام بعد";
+  const tIn = () => (op.length ? op.slice(0, 5).map(x => tRow(A, x, {camp: false})).join("") : `<p class="ms-mu">${ts.n ? "كل المهام منتهية." : "لا مهام بعد."}</p>`) + `<div class="mcp-ft">${mg && c.st !== "x" ? btn("tnew", "＋ مهمة", {c: "sm"}) : ""}${ts.n ? btn("v", "كل المهام (" + ts.n + ") ←", {c: "sm", v: "tasks"}) : ""}</div>`;
+  const parts = XK.map(k => ({c: k[2], v: s.by[k[0]], l: k[1]})).filter(p => p.v > 0).sort((a, b) => b.v - a.v);
+  const bSub = parts.length ? parts.slice(0, 3).map(p => p.l + " " + pct(p.v, s.tot) + "%").join(" · ") : "لا مصروف مسجّل بعد";
+  const bIn = () => (parts.length ? `<div class="ms-adp mcp-sp">${parts.map(p => `<div><span>${p.l}</span><div class="ms-bar"><i style="width:${pct(p.v, s.tot)}%;background:${p.c}"></i></div><b>${money(p.v)}</b><small>${pct(p.v, s.tot)}%</small></div>`).join("")}</div>${s.wait ? `<p class="ms-mu">منها ${money(s.wait)} ريال معتمدة ولم تُحوَّل بعد.</p>` : ""}` : `<p class="ms-mu">لا مصروف مسجّل بعد.</p>`) + `<div class="mcp-ft">${canX ? btn("xnew", "＋ مصروف", {c: "sm"}) : ""}${btn("v", "كل المصروفات والتفاصيل ←", {c: "sm", v: "bud"})}</div>`;
+  const dA = D.filter(d => d.st !== "no" && d.st !== "x"), dW = dA.filter(d => d.st === "ok").reduce((a, d) => a + N(d.amt), 0), dP = dA.filter(d => d.st === "pend").length;
+  const iSub = dA.length ? [plural(dA.length, "اتفاق واحد", "اتفاقان", "اتفاقات"), dP ? dP + " بانتظار الاعتماد" : "", dW ? money(dW) + " ريال بانتظار التحويل" : ""].filter(Boolean).join(" · ") : "لا اتفاقات بعد";
+  const iIn = () => (dA.length ? `<div class="mcp-dl">${dA.slice().sort((a, b) => ({pend: 0, ok: 1, paid: 2})[a.st] - ({pend: 0, ok: 1, paid: 2})[b.st]).slice(0, 5).map(d => `<div class="ms-tr" data-mkq="dopen" data-mki="${E(d.id)}" tabindex="0" role="button"><div class="ti"><b data-notr>${E(d.n)}</b><small>${E(lab(PF, d.pf))}${d.dt ? " · موعد النشر " + E(dm(d.dt)) : ""}</small></div><div class="mt"><b><bdi dir="ltr">${money(d.amt)}</bdi></b>${pill(d.st === "paid" ? "done" : d.st === "ok" ? "doing" : "rev", DST[d.st] || "")}</div></div>`).join("")}</div>` : `<p class="ms-mu">لا اتفاقات مع مؤثرين بعد.</p>`) + `<div class="mcp-ft">${canX ? btn("dnew", "＋ اتفاق", {c: "sm"}) : ""}${D.length ? btn("v", "كل الاتفاقات (" + D.length + ") ←", {c: "sm", v: "inf"}) : ""}</div>`;
+  const kps = kpOf(c).filter(k => N(k.t) > 0), rSub = kps.length ? kps.slice(0, 3).map(k => kpName(k) + " " + pct(N(k.v), N(k.t)) + "%").join(" · ") : "لم تُحدَّد أهداف بالأرقام";
+  const aSub = [(c.ch || []).map(x => lab(CH, x)).slice(0, 3).join("، "), plural((Array.isArray(c.tm) ? c.tm : []).length, "عضو واحد", "عضوان", "أعضاء")].filter(Boolean).join(" · ");
+  const aIn = () => `${c.gl ? `<p class="msx-gl"><b>هدف الحملة:</b> <span data-notr>${E(c.gl)}</span></p>` : ""}${(c.ch || []).length ? `<div class="msx-chs">${(c.ch || []).map(x => `<i>${E(lab(CH, x))}</i>`).join("")}</div>` : ""}<div class="msx-tm"><small>فريق الحملة</small>${avs(A, Array.isArray(c.tm) ? c.tm : [], 10)}</div>${c.nt ? `<p class="ms-pre" data-notr>${E(c.nt)}</p>` : ""}<h4 class="mcp-h4">🕒 نشاط الحملة</h4>${feedList(A, [c.id], 10)}`;
+  return `${now}<div class="mcp-ss">${sec("tasks", "✅", "المهام", tSub, tIn)}${sec("bud", "💰", "أين ذهب المصروف", bSub, bIn)}${sec("inf", "🤝", "المؤثرون", iSub, iIn)}${sec("res", "📈", "النتائج مقابل الأهداف", rSub, () => resView(A, c))}${sec("abt", "📋", "عن الحملة والنشاط", aSub || "الهدف والفريق والملاحظات", aIn)}</div>`;
+}
+// صفحة الحملة لعضو الفريق (كما كانت)
+function campPageTm(A, c) {
   const S = A.S, M = A.M, t = A.t, V = viewsOf(A), v = V.some(x => x[0] === S.v) ? S.v : V[0][0], ts = tkStat(M, c.id, t), h = health(M, c, t, !A.role.all), s = A.role.all ? spend(M, c.id) : null, kp = kpP(c), tp = timeP(c, t), mg = A.role.mgr && !A.role.ro, st = camState(A, c);
   const nD = dealsOf(M, c.id).length, cnt = {tasks: ts.n - ts.done, inf: nD};
   const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
@@ -351,13 +395,13 @@ function campPage(A, c) {
 // شكل عرض المهام (قائمة / لوحة / تقويم)
 const layBar = A => `<div class="ms-seg sm msx-lay" role="group" aria-label="شكل عرض المهام">${TLAY.map(x => `<button type="button" class="${(A.S.tl || "list") === x[0] ? "on" : ""}" data-mkq="tl" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div>`;
 // 🧭 الخطوات التالية للحملة (للمدير): ما الذي ينقصها الآن؟
-function nextOfCamp(A, c) {
+function nextOfCamp(A, c, lean) {// lean (v445): بلا ما يظهر أصلاً كعنصر باعتماد مباشر
   const M = A.M, t = A.t, L = tasksOf(M, c.id), ts = tkStat(M, c.id, t), out = [], mg = A.role.mgr && !A.role.ro, D = dealsOf(M, c.id);
   if (!L.length) out.push(["warn", "الحملة بلا مهام بعد.", mg ? btn("tpl", "⚡ أضف المهام المعتادة", {c: "p sm"}) + btn("tnew", "＋ مهمة", {c: "sm"}) : ""]);
   if (c.st === "plan" && c.from <= t) out.push(["warn", "وصل يوم بداية الحملة وما زالت «مخطط لها».", mg ? btn("cst", "▶ بدء الحملة", {c: "ok sm", s: "live"}) : ""]);
   if (c.st === "live" && c.to < t) out.push(["bad", "انتهت مدة الحملة ولم تُقفل.", mg ? btn("cst", "🏁 إنهاء الحملة", {c: "sm", s: "done"}) : ""]);
-  if (ts.rev) out.push(["warn", plural(ts.rev, "عمل واحد ينتظر اعتمادك.", "عملان ينتظران اعتمادك.", "أعمال تنتظر اعتمادك."), btn("v", "افتح المهام", {c: "sm", v: "tasks"})]);
-  const pe = D.filter(d => d.st === "pend").length; if (pe) out.push(["warn", plural(pe, "اتفاق مع مؤثر ينتظر اعتمادك.", "اتفاقان مع مؤثرين ينتظران اعتمادك.", "اتفاقات مع مؤثرين تنتظر اعتمادك."), btn("v", "افتح المؤثرين", {c: "sm", v: "inf"})]);
+  if (ts.rev && !(lean && A.role.mgr)) out.push(["warn", plural(ts.rev, "عمل واحد ينتظر اعتمادك.", "عملان ينتظران اعتمادك.", "أعمال تنتظر اعتمادك."), btn("v", "افتح المهام", {c: "sm", v: "tasks"})]);
+  const pe = D.filter(d => d.st === "pend").length; if (pe && !(lean && A.role.mgr)) out.push(["warn", plural(pe, "اتفاق مع مؤثر ينتظر اعتمادك.", "اتفاقان مع مؤثرين ينتظران اعتمادك.", "اتفاقات مع مؤثرين تنتظر اعتمادك."), btn("v", "افتح المؤثرين", {c: "sm", v: "inf"})]);
   if (ts.od) out.push(["bad", plural(ts.od, "مهمة متأخرة عن موعدها.", "مهمتان متأخرتان عن موعدهما.", "مهام متأخرة عن موعدها."), btn("v", "اعرضها", {c: "sm", v: "tasks"})]);
   const nd = L.filter(x => x.st !== "done" && !x.du).length; if (nd) out.push(["info", plural(nd, "مهمة بلا موعد نهائي.", "مهمتان بلا موعد نهائي.", "مهام بلا موعد نهائي."), ""]);
   if (!N(c.bud) && mg) out.push(["info", "لم تُحدَّد ميزانية للحملة، فلا يمكن متابعة الصرف.", btn("cedit", "حدّد الميزانية", {c: "sm"})]);
