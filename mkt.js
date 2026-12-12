@@ -19,7 +19,7 @@ export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
 const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map(), L: new Map(), LS: {}, LSOK: false}, IBC = new Map();// 🔗 (v390) L روابط التتبّع، LS نقراتها
-const S = {tf: "", mf: "", io: "", cs: "tasks", pg: "home", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
+const S = {tf: "", mf: "", io: "", cs: "tasks", pg: "home", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", iq: "", if: "all"};
 const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
 const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
 let WEL = null;// (v362) ترحيب أول مرة مخفي؟ (يُحفظ على الجهاز لكل حساب)
@@ -33,10 +33,10 @@ const stampMe = x => Object.assign({e: me(), n: myN(), at: Date.now()}, x || {})
 const toast = (t, k) => { if (X) X.toast(t, k) };
 const pg = list => { try { if (X && X.ping && list && list.length) X.ping(list) } catch (e) {} };
 const errTxt = e => { const m = String(e && (e.code || e.message) || ""); return /permission|denied|42501/.test(m) ? "غير مسموح. ربما لم تُحدَّث قواعد المنصة بعد، أو ليس لديك الصلاحية" : /timeout/.test(m) ? "الاتصال بطيء، حاول مرة أخرى" : /exhausted/.test(m) ? "الخدمة متوقفة مؤقتاً، حاول لاحقاً" : "تعذّر الحفظ، تحقّق من الاتصال وحاول مرة أخرى" };
-const saveUi = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({pg: S.pg, c: S.c, v: S.v, tl: S.tl, iv: S.iv, f: S.f, lay: S.lay, pr: S.pr, pl: S.pl, pc: S.pc})) } catch (e) {} };
-const loadUi = () => { try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "{}"); ["pg", "c", "v", "tl", "iv", "f", "lay", "pr", "pl", "pc"].forEach(k => { if (typeof o[k] === "string") S[k] = o[k] }) } catch (e) {} oldView() };
+const saveUi = () => { try { sessionStorage.setItem(SKEY, JSON.stringify({pg: S.pg, c: S.c, v: S.v, tl: S.tl, f: S.f, lay: S.lay, pr: S.pr, pl: S.pl, pc: S.pc})) } catch (e) {} };
+const loadUi = () => { try { const o = JSON.parse(sessionStorage.getItem(SKEY) || "{}"); ["pg", "c", "v", "tl", "f", "lay", "pr", "pl", "pc"].forEach(k => { if (typeof o[k] === "string") S[k] = o[k] }) } catch (e) {} oldView() };
 // (v362) العروض القديمة (اللوحة/القائمة/التقويم) صارت أشكالاً لتبويب «المهام»
-const oldView = () => { if (S.v === "board" || S.v === "list" || S.v === "cal") { S.tl = S.v; S.v = "tasks" } if (S.pg === "appr") S.pg = "home"; if (S.pg === "pay") { S.pg = "inf"; S.iv = "pay" } };
+const oldView = () => { if (S.v === "board" || S.v === "list" || S.v === "cal") { S.tl = S.v; S.v = "tasks" } if (S.pg === "appr") S.pg = "home"; if (S.pg === "pay") { S.pg = "inf"; S.mf = "wait" } };
 const loadSeen = () => { try { const o = JSON.parse(localStorage.getItem(SEENK()) || "{}"); SEEN = o && typeof o === "object" ? o : {} } catch (e) { SEEN = {} } };
 const saveSeen = () => { try { const k = Object.keys(SEEN); if (k.length > 400) k.slice(0, k.length - 400).forEach(x => delete SEEN[x]); localStorage.setItem(SEENK(), JSON.stringify(SEEN)) } catch (e) {} };
 
@@ -611,9 +611,9 @@ function onClick(e) {
   if (a === "pg") { closeDrawer(true); return go({pg: v, c: v === "camps" ? "" : S.c, q: v === "camps" ? S.q : ""}) }
   if (a === "open") { const ok = M.C.has(i); if (ok) { S.who = ""; S.wr = ""; S.cm = ""; go({pg: "c", c: i, v: ck.dataset.mks || S.v}) } return }
   if (a === "v") return go({v}); if (a === "csec") { const L = String(S.cs || "").split(",").filter(Boolean), j = L.indexOf(v); if (j >= 0) L.splice(j, 1); else L.push(v); return go({cs: L.join(",")}) } if (a === "f") return go({f: ck.dataset.mkf}); if (a === "lay") return go({lay: v});
-  if (a === "pf") return go({pf: ck.dataset.mkf}); if (a === "pvw") return go({pv: v}); if (a === "pone") return go({pg: "inf", iq: v, mf: "all", if: "all", io: ""}); if (a === "mf") return go({mf: v, io: ""}); if (a === "io") return go({io: S.io === v ? "" : v});
+  if (a === "pone") return go({pg: "inf", iq: v, mf: "all", if: "all", io: ""}); if (a === "mf") return go({mf: v, io: ""}); if (a === "io") return go({io: S.io === v ? "" : v});
   if (a === "prg") return go({pr: v}); if (a === "plv") return go({pl: v, pc: ""}); if (a === "pch") return go({pl: "ad", pc: i || ""});// 📊 (v389) الأداء
-  if (a === "tl") return go({tl: v}); if (a === "iv") return go({iv: v}); if (a === "help") return helpForm();
+  if (a === "tl") return go({tl: v}); if (a === "help") return helpForm();
   if (a === "welx") { WEL = true; try { localStorage.setItem(WELK(), "1") } catch (er) {} return render() }
   if (a === "cnext" || a === "cprev") return campStep(a === "cnext" ? 1 : -1); if (a === "iff") return go({if: ck.dataset.mkf});
   if (a === "who") return go({who: i || ""}); if (a === "tm") return go({tm: S.tm === i ? "" : i}); if (a === "tf") return go({tf: v, tm: ""});
@@ -664,7 +664,6 @@ function onInput(e) {
   if (!X) return; const t = e.target; if (!inMk(t)) return;
   if (t.dataset && t.dataset.mkda) return adTot(); if (t.dataset && t.dataset.mkab) return apSync(); if (t.id === "mk-an2") { t.dataset.touched = "1"; return }
   if (t.id === "ms-q") { S.q = t.value; return schedule() }
-  if (t.id === "ms-pq") { S.pq = t.value; return schedule() }
   if (t.id === "ms-iq") { S.iq = t.value; return schedule() }
   if (t.id === "mk-tpn" || t.id === "mk-pn") { const h = g(t.id === "mk-pn" ? "mk-pnh" : "mk-tph"), ex = t.readOnly ? null : partyByName(t.value); if (h) { h.className = ex ? "ibh bad" : "ibh"; h.textContent = ex ? "هذا الاسم مسجّل من قبل باسم «" + ex + "»." : "" } return }
   if (t.id === "mk-dn") return dnHint();

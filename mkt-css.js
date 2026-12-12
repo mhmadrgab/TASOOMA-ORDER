@@ -47,7 +47,7 @@ html.tz-en .ms-bk,html.tz-en .ms-cn .ms-ib{transform:scaleX(-1)}
 .ms-tl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}.ms-tl>div,.ms-tl>button{all:unset;box-sizing:border-box;display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:14px 16px}
 .ms-tl>button{cursor:pointer}.ms-tl>button:hover,.ms-tl>button:focus-visible{border-color:var(--acc,#8a5a83)}.ms-tl small{display:block;color:var(--mut);font-size:13px}.ms-tl b{display:block;font-size:26px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.2}.ms-tl em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
 .ms-tl .wn b{color:var(--w)}.ms-tl .r b{color:var(--r)}.ms-tl .k b{color:var(--ok)}.ms-tl.sm{gap:8px;margin:0 0 6px}.ms-tl.sm>div{padding:9px 12px}.ms-tl.sm b{font-size:18px}#msd .ms-tl{grid-template-columns:1fr 1fr}
-.ms-2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.ms-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
+.ms-2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
 .ms-bx{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px;margin:0 0 14px;min-width:0}.ms-bx h3{margin:0 0 12px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ms-bx h3 small,.ms-gp h4 small,#msd h4 small{font-weight:600;font-size:12px;color:var(--mut)}
 /* صف مهمة */
 .ms-tr{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;border:1px solid var(--line);margin-bottom:6px;cursor:pointer;background:var(--card);transition:border-color .15s,background .15s}.ms-tr:hover,.ms-tr:focus-visible{border-color:var(--acc,#8a5a83);background:var(--soft);outline:0}
@@ -60,7 +60,7 @@ html.tz-en .ms-bk,html.tz-en .ms-cn .ms-ib{transform:scaleX(-1)}
 .ms-qi.ret,.ms-qi.late{border-inline-start-color:var(--r)}.ms-qi.ret .k,.ms-qi.late .k{color:var(--r)}.ms-qi.due{border-inline-start-color:var(--c-doing)}.ms-qi.due .k{color:var(--w)}.ms-qi.pay{border-inline-start-color:#3d7cc9}.ms-qi.pay .k{color:#3d7cc9}
 .ms-ok0{padding:18px;text-align:center;color:var(--ok);font-weight:700;background:rgba(111,125,69,.08);border-radius:12px}
 .ms-fd{list-style:none;margin:0;padding:0;display:grid;gap:2px}.ms-fd li{display:flex;gap:10px;padding:8px;border-radius:10px;font-size:14px;line-height:1.6}.ms-fd li[data-mkq]{cursor:pointer}.ms-fd li[data-mkq]:hover,.ms-fd li:focus-visible{background:var(--soft);outline:0}.ms-fd .i{flex:0 0 22px;text-align:center}.ms-fd small{display:block;color:var(--mut);font-size:12px}
-.ms-ml{display:grid;gap:8px}.ms-mc{padding:11px 12px;border:1px solid var(--line);border-inline-start:4px solid var(--cc,#8a5a83);border-radius:12px;cursor:pointer;display:grid;gap:8px}.ms-mc:hover,.ms-mc:focus-visible{background:var(--soft);outline:0}.ms-mc .r{display:flex;gap:8px;align-items:center;justify-content:space-between}.ms-mc b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 /* بطاقات الحملات */
 .ms-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
 .ms-cc{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;cursor:pointer;transition:border-color .15s,box-shadow .2s,transform .2s}.ms-cc::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--cc,#8a5a83)}
@@ -146,7 +146,7 @@ html.tz-en .ms-bk,html.tz-en .ms-cn .ms-ib{transform:scaleX(-1)}
 .ms-py .nm{min-width:0;display:grid;gap:4px}.ms-py .nm>b{font-size:16px}.ms-py .nm>span{display:flex;gap:6px;flex-wrap:wrap}.ms-py .nm small{color:var(--mut);font-size:13px;line-height:1.6}
 .ms-py .amo{text-align:center}.ms-py .amo b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.ms-py .amo small{color:var(--mut);font-size:12px}
 .ms-py .pl{font-size:13px;color:var(--mut);line-height:1.8}.ms-py .pl b{color:var(--ink);font-variant-numeric:tabular-nums}
-.ms-ptb td.due{color:var(--w)}
+
 @media (max-width:1100px){.ms-py{grid-template-columns:150px minmax(0,1fr) auto}.ms-py .pl{grid-column:1/-1}.ms-py .ac{grid-column:1/-1}}
 @media (max-width:760px){.ms-py{grid-template-columns:1fr auto}.ms-py .st{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}}
 /* النماذج */
@@ -174,12 +174,9 @@ html.lite .msd-p,html.lite .msd-bg{animation:none}
 /* الطباعة */
 body.mkpr>*:not(#mkpr){display:none!important}#mkpr{display:none}body.mkpr #mkpr{display:block}
 /* 🤝 (v274) قائمة المؤثرين + مهمة مربوطة بمؤثر */
-.ms-il{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-.ms-ic{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;display:flex;flex-direction:column;gap:7px;min-width:0}.ms-ic.due{border-color:rgba(184,114,15,.6)}
-.ms-ic header,.ms-ic footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.ms-ic>b{font-size:16px;overflow-wrap:anywhere}.ms-ic>small{color:var(--mut);font-size:13px}
-.ms-ic .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--soft);border-radius:12px;padding:8px}.ms-ic .nums small{display:block;color:var(--mut);font-size:11px}.ms-ic .nums b{font-size:15px;font-variant-numeric:tabular-nums}.ms-ic .nums .wn b{color:var(--w)}
+
 .ms-tp{border:1px solid rgba(184,114,15,.5);background:linear-gradient(180deg,rgba(184,114,15,.1),transparent);border-radius:14px;padding:11px 13px;margin:0 0 12px}.ms-tp .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ms-tp .h b{font-size:15px}.ms-tp p{margin:7px 0 0;font-size:13px;line-height:1.7}.ms-tp small{display:block;margin-top:5px;color:var(--mut);font-size:12px}
-@media (max-width:560px){.ms-il{grid-template-columns:1fr}}
+
 /* 📢 (v275) صرف الإعلان الممول */
 .mlk{border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:0 0 12px;display:flex;flex-direction:column;gap:8px}.mlk .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.mlk .h b{font-size:15px}.mlk>p,.mlk>small{margin:0;line-height:1.7}
 .mlk-l{display:grid;gap:8px}.mlk-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--soft)}.mlk-r.off{opacity:.62}
@@ -230,9 +227,7 @@ body.mkpr>*:not(#mkpr){display:none!important}#mkpr{display:none}body.mkpr #mkpr
 /* رأس «اليوم» */
 .msx-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:16px 18px;margin:0 0 14px}
 .msx-hero>div:first-child{flex:1 1 260px;min-width:0}.msx-hero h3{margin:0 0 4px;font-size:20px}.msx-hero p{margin:0;color:var(--mut);font-size:14.5px;line-height:1.8}
-.msx-qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;flex:1 1 420px}
-.msx-qb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:14px;background:var(--soft);border:1px solid transparent;text-align:center;font-size:13.5px;font-weight:700;color:var(--ink);transition:background .15s,transform .1s,border-color .15s}
-.msx-qb i{font-style:normal;font-size:22px;line-height:1}.msx-qb:hover{background:var(--soft2);border-color:var(--acc,#8a5a83)}.msx-qb:active{transform:scale(.97)}.msx-qb:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
+
 .msx-mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;flex:0 1 360px}.msx-mini div{background:var(--soft);border-radius:13px;padding:10px;text-align:center;display:grid}.msx-mini b{font-size:22px}.msx-mini small{color:var(--mut);font-size:12px}.msx-mini .r b{color:var(--r)}.msx-mini .k b{color:var(--ok)}
 .msx-inb{border-color:var(--acc,#8a5a83);box-shadow:0 0 0 3px var(--soft)}
 .msx-ret{border-color:var(--w);box-shadow:0 0 0 3px rgba(184,114,15,.12)}
@@ -256,7 +251,7 @@ details.msx-dt2{margin-top:10px}details.msx-dt2>summary{font-weight:700;font-siz
 .msx-tk .mt{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.msx-tk .msx-go{display:flex;justify-content:flex-end}
 .ms-tr i.msx-ic{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;background:var(--soft);flex:0 0 26px}
 /* المؤثرون والتحويلات */
-.msx-sw{display:grid;gap:6px;margin:0 0 12px}.msx-sw .ms-mu{margin:0}
+
 /* رأس الحملة */
 .msx-ch .r1 .nm{display:grid;gap:2px;min-width:0;flex:0 1 auto}.msx-ch .r1 .nm small{color:var(--mut);font-size:13px}
 .ms-ch0.msx-ch{overflow:visible}
@@ -300,7 +295,7 @@ details.msx-adv{margin-top:12px;border:1px dashed var(--line);border-radius:12px
 .msx-hlp h4{margin:16px 0 6px;font-size:15px}.msx-hlp details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.msx-hlp summary{cursor:pointer;font-weight:700;color:var(--acc,#8a5a83)}
 .msx-hl{margin:0;padding:0 18px 0 0;display:grid;gap:6px}html.tz-en .msx-hl{padding:0 0 0 18px}.msx-hl li{line-height:1.75;font-size:14px}.msx-hl li b{display:block}.msx-hl li span{color:var(--mut)}
 @media (max-width:760px){.msx-wel ol{gap:6px;grid-template-columns:minmax(0,1fr)}.msx-wel li{grid-template-columns:auto minmax(0,1fr);column-gap:10px;padding:8px 10px}.msx-wel li i{grid-row:1/3;font-size:20px;align-self:center}.msx-wel .h b{font-size:14.5px}}
-@media (max-width:760px){.msx-qa{grid-template-columns:repeat(2,minmax(0,1fr))}.msx-tk{grid-template-columns:auto minmax(0,1fr)}.msx-tk .mt{grid-column:2;justify-content:flex-start}.msx-tk .msx-go{grid-column:1/-1}.msx-tk .msx-go .ms-b{width:100%}.msx-hd .ms-nav{order:3;width:100%}.msx-wz button{font-size:12px;padding:7px}}
+@media (max-width:760px){.msx-tk{grid-template-columns:auto minmax(0,1fr)}.msx-tk .mt{grid-column:2;justify-content:flex-start}.msx-tk .msx-go{grid-column:1/-1}.msx-tk .msx-go .ms-b{width:100%}.msx-hd .ms-nav{order:3;width:100%}.msx-wz button{font-size:12px;padding:7px}}
 /* (v444) «اليوم»: قائمة واحدة + كروت الأداء */
 .msx-hero.mtd-h{background:none;border:0;padding:2px 2px 0;margin:0 0 12px}.mtd-pf{margin:0 0 14px}.mtd-pf .mpf-hero{margin:0}
 .msx-cr.mtd-cr{gap:2px;padding:11px 12px}.msx-cr.mtd-cr>small .ov{color:var(--r);font-weight:700}
@@ -333,5 +328,5 @@ details.msx-more.mtd-new>div{min-width:200px}details.msx-more.mtd-new[open]>summ
 /* (v447) الفريق: الكروت هي الفلتر */
 .ms-tl.mtm-tl{grid-template-columns:repeat(3,minmax(0,1fr))}.mtm-bx{padding-top:12px}.mtm-bx>.ms-wl:last-child{margin-bottom:0}
 @media (max-width:760px){.ms-tl.mtm-tl{grid-template-columns:1fr 1fr}.ms-tl.mtm-tl>button:first-child{grid-column:1/-1}}
-@media (prefers-reduced-motion:reduce){.msx-qb,.msx-tyb{transition:none}}
+@media (prefers-reduced-motion:reduce){.msx-tyb{transition:none}}
 `;

@@ -2,7 +2,7 @@
 // A = {M:{C,T,D,X}, S (حالة العرض), DR (الدرج), WD (الأسماء), IBC (آيبانات مكشوفة), role:{mgr,team,fin,all,ro}, me, t (اليوم), now, loaded, seen(id)}
 // كل زر عليه data-mkq (الفعل) و data-mki (الرقم) و data-mkv / data-mks (قيمة)، والأحداث كلها في mkt.js.
 import {E, N, money, big, pct, dmy, dm, days, addD, CH, PF, RL, XK, CST, DST, TST, TCOL, PRI, CLR, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName, isLate, clStat,
-  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales, LKP, lkUrl, lkSum, linksOf, BKS, bkOf, bkLock, PRG, perf, perfRange, perfLinks} from "./mkt-core.js";
+  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales, LKP, lkUrl, lkSum, linksOf, BKS, bkOf, bkLock, PRG, perf, perfRange, perfLinks} from "./mkt-core.js";
 import {perfPage, hero as perfHero} from "./mkt-perf.js";// 📊 (v389) صفحة الأداء
 
 // ---------- قطع صغيرة ----------
@@ -261,22 +261,6 @@ function payRow(A, d, P) {
   <div class="pl">${p ? partyLine(p) : ""}</div>
   <div class="ac">${!paid && fin && !d.bk ? btn("pay", "💸 سدّد الآن", {c: "p", i: d.id}) : ""}</div></article>`;
 }
-function payPage(A) {
-  const S = A.S, P = parties(A.M), all = vals(A.M.D).filter(d => d.st === "ok" || d.st === "paid"), raw = String(S.pq || "").trim(), q = normName(raw), dig = raw.replace(/[٠-٩]/g, x => "٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/[^0-9]/g, "");
-  const hit = d => !q || normName(d.n).indexOf(q) >= 0 || normName(cname(A, d.c)).indexOf(q) >= 0 || normName(d.pd && d.pd.ref).indexOf(q) >= 0 || (dig.length >= 2 && String(Math.round(N(d.amt))).indexOf(dig) >= 0);
-  const F = [["all", "الكل", () => true], ["wait", "بانتظار التحويل", d => d.st === "ok"], ["paid", "تم السداد", d => d.st === "paid"], ["p", "المشاهير", d => tyOf(A, d) === "p"], ["c", "شركات الدعاية", d => tyOf(A, d) === "c"]], f = F.find(x => x[0] === S.pf) || F[0];
-  const L = all.filter(f[2]).filter(hit).sort((a, b) => (a.st === "ok" ? 0 : 1) - (b.st === "ok" ? 0 : 1) || (a.st === "ok" ? N(a.ap && a.ap.at) - N(b.ap && b.ap.at) : N(b.pd && b.pd.at) - N(a.pd && a.pd.at)));
-  const w = all.filter(d => d.st === "ok"), pd = all.filter(d => d.st === "paid"), sum = X => X.reduce((a, d) => a + N(d.amt), 0), nP = new Set(all.map(dealKey)).size;
-  const tiles = `<div class="ms-tl"><div class="${w.length ? "wn hot" : "k"}"><small>بانتظار التحويل</small><b>${w.length}</b><em>${money(sum(w))} ريال</em></div><div class="k"><small>تم سداده</small><b>${money(sum(pd))}</b><em>ريال في ${pd.length} ${pd.length === 1 ? "تحويل" : "تحويلات"}</em></div><div><small>إجمالي المعتمد</small><b>${money(sum(all))}</b><em>ريال</em></div><div><small>مشاهير وشركات دعاية</small><b>${nP}</b><em>جهة تعاملنا معها</em></div></div>`;
-  const bar = `<div class="ms-fb"><input id="ms-pq" class="ms-in big" type="search" placeholder="ابحث باسم المشهور أو شركة الدعاية أو المبلغ أو رقم المرجع" value="${E(S.pq || "")}" aria-label="بحث في التحويلات"><div class="ms-seg">${F.map(x => { const n = all.filter(x[2]).length; return `<button type="button" class="${f[0] === x[0] ? "on" : ""}" data-mkq="pf" data-mkf="${x[0]}">${x[1]}${n ? ` <i>${n}</i>` : ""}</button>` }).join("")}</div><span class="ms-sp"></span>
-  <div class="ms-seg sm">${[["deals", "التحويلات"], ["parties", "حسب الجهة"]].map(x => `<button type="button" class="${(S.pv || "deals") === x[0] ? "on" : ""}" data-mkq="pvw" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div></div>`;
-  if (!all.length) return tiles + empty("لا تعميدات بعد", "عند اعتماد مدير التسويق لاتفاق مع مشهور أو شركة دعاية يظهر هنا للمالية.");
-  if (S.pv === "parties") {
-    const keys = new Set(L.map(dealKey)), PL = Array.from(P.values()).filter(p => keys.has(p.k)).sort((a, b) => b.wait - a.wait || b.paid - a.paid);
-    return tiles + bar + (PL.length ? `<div class="ms-tw"><table class="ms-tb ms-ptb"><thead><tr><th>الجهة</th><th>النوع</th><th>الاتفاقات</th><th>المعتمد</th><th>حُوّل له</th><th>عدد التحويلات</th><th>الباقي</th><th>الحالة</th></tr></thead><tbody>${PL.map(p => `<tr data-mkq="pone" data-mkv="${E(p.n)}" tabindex="0" role="button"><td data-l="الجهة"><b data-notr>${E(p.n)}</b></td><td data-l="النوع"><span class="ms-ty ${p.ty}">${PTY[p.ty]}</span></td><td class="n" data-l="الاتفاقات">${p.L.length}</td><td class="n" data-l="المعتمد">${money(p.tot)}</td><td class="n" data-l="حُوّل له">${money(p.paid)}</td><td class="n" data-l="عدد التحويلات">${p.nPaid}</td><td class="n ${p.wait ? "due" : ""}" data-l="الباقي">${money(p.wait)}</td><td data-l="الحالة">${p.wait ? `<span class="ms-pl pend">باقٍ له</span>` : p.paid ? `<span class="ms-pl paid">✔ مسدَّد بالكامل</span>` : "—"}</td></tr>`).join("")}</tbody></table></div><p class="ms-mu">اضغط على أي جهة لعرض تحويلاتها.</p>` : empty("لا نتائج", "جرّب كلمة أخرى أو فلتراً آخر."));
-  }
-  return tiles + bar + (L.length ? `<div class="ms-pyl">${L.map(d => payRow(A, d, P)).join("")}</div>` : empty("لا نتائج", "جرّب كلمة أخرى أو فلتراً آخر."));
-}
 
 // ---------- 🤝 (v274) قائمة المؤثرين + مهمة مربوطة بمؤثر ----------
 const partyOf = (A, pid) => A.M.P.get(pid) || {n: "مؤثر", ty: "p"};
@@ -286,22 +270,6 @@ function taskParty(A, x, deal) {
   return `<div class="ms-tp"><div class="h"><span class="ms-ty ${p.ty}">${p.ty === "c" ? "🏢" : "⭐"} ${PTY[p.ty]}</span><b data-notr>${E(p.n)}</b>${p.h ? `<bdi dir="ltr" class="ms-mu" data-notr>${E(p.h)}</bdi>` : ""}</div>
   ${deal ? `<p>الاتفاق: <b>${money(deal.amt)}</b> ريال · ${pill(deal.st, DST[deal.st] || "")}</p>` : `<p>لم يُسجَّل الاتفاق بعد. بعد الاتفاق مع ${p.ty === "c" ? "الشركة" : "المشهور"} سجّل المبلغ والآيبان من هنا، فيصل لمدير التسويق للاعتماد ثم للمالية للتحويل.</p>`}
   ${st && (st.nPaid || st.L.length > (deal ? 1 : 0)) ? `<small>${partyLine(st)}</small>` : ""}</div>`;
-}
-function infPage(A) {
-  const S = A.S, St = parties(A.M), seen = new Set(), L = [];
-  A.M.P.forEach((p, id) => { seen.add(id); const st = St.get(id); L.push({id, n: p.n, ty: p.ty || "p", pf: p.pf, h: p.h, ph: p.ph, by: p.by, st, reg: true}) });
-  St.forEach((st, k) => { if (!seen.has(k)) L.push({id: "", n: st.n, ty: st.ty, st, reg: false}) });// اتفاقات قديمة بلا تسجيل
-  const q = normName(S.iq), F = [["all", "الكل", () => true], ["p", "المشاهير", p => p.ty === "p"], ["c", "شركات الدعاية", p => p.ty === "c"], ["due", "لهم مبالغ باقية", p => p.st && p.st.wait > 0]], f = F.find(x => x[0] === S.if) || F[0];
-  const V = L.filter(f[2]).filter(p => !q || normName(p.n).indexOf(q) >= 0 || normName(p.h).indexOf(q) >= 0).sort((a, b) => (b.st ? b.st.wait : 0) - (a.st ? a.st.wait : 0) || String(a.n).localeCompare(String(b.n), "ar"));
-  const sum = k => L.reduce((a, p) => a + (p.st ? p.st[k] : 0), 0), canAdd = !A.role.ro && (A.role.mgr || A.role.team);
-  const tiles = `<div class="ms-tl"><div><small>المؤثرون المسجّلون</small><b>${L.length}</b><em>${L.filter(p => p.ty === "p").length} مشهور · ${L.filter(p => p.ty === "c").length} شركة دعاية</em></div><div class="k"><small>حُوّل لهم</small><b>${money(sum("paid"))}</b><em>ريال</em></div><div class="${sum("wait") ? "wn" : ""}"><small>باقٍ لهم</small><b>${money(sum("wait"))}</b><em>ريال بانتظار التحويل</em></div><div><small>بانتظار الاعتماد</small><b>${money(sum("pend"))}</b><em>ريال</em></div></div>`;
-  const bar = `<div class="ms-fb"><input id="ms-iq" class="ms-in big" type="search" placeholder="ابحث باسم المشهور أو شركة الدعاية أو الحساب" value="${E(S.iq || "")}" aria-label="بحث في المؤثرين"><div class="ms-seg">${F.map(x => { const n = L.filter(x[2]).length; return `<button type="button" class="${f[0] === x[0] ? "on" : ""}" data-mkq="iff" data-mkf="${x[0]}">${x[1]}${n ? ` <i>${n}</i>` : ""}</button>` }).join("")}</div><span class="ms-sp"></span>${canAdd ? btn("padd", "＋ إضافة مؤثر", {c: "p"}) : ""}</div>`;
-  if (!L.length) return tiles + empty("لا مؤثرين مسجّلين بعد", "أضف المشاهير وشركات الدعاية التي تتعاملون معها مرة واحدة، ثم اخترهم في أي حملة.", canAdd ? btn("padd", "＋ إضافة مؤثر", {c: "p"}) : "");
-  return tiles + bar + (V.length ? `<div class="ms-il">${V.map(p => { const st = p.st, camps = st ? Array.from(new Set(st.L.map(d => cname(A, d.c)))) : [], own = p.reg && !A.role.ro && (A.role.mgr || (p.by && p.by.e === A.me));
-    return `<article class="ms-ic${st && st.wait ? " due" : ""}"><header><span class="ms-ty ${p.ty}">${p.ty === "c" ? "🏢" : "⭐"} ${PTY[p.ty]}</span><span class="ms-sp"></span>${own ? `<button type="button" class="ms-ib" data-mkq="pedit" data-mki="${E(p.id)}" aria-label="تعديل بيانات المؤثر" title="تعديل">✏️</button>` : ""}</header>
-    <b data-notr>${E(p.n)}</b><small>${p.pf ? E(lab(PF, p.pf)) : ""}${p.h ? ` · <bdi dir="ltr" data-notr>${E(p.h)}</bdi>` : ""}${p.ph ? ` · <bdi dir="ltr" data-notr>${E(p.ph)}</bdi>` : ""}${!p.pf && !p.h && !p.ph ? (p.reg ? "—" : "من اتفاق قديم") : ""}</small>
-    <div class="nums"><div><small>الاتفاقات</small><b>${st ? st.L.length : 0}</b></div><div><small>حُوّل له</small><b>${money(st ? st.paid : 0)}</b></div><div><small>التحويلات</small><b>${st ? st.nPaid : 0}</b></div><div class="${st && st.wait ? "wn" : ""}"><small>الباقي</small><b>${money(st ? st.wait : 0)}</b></div></div>
-    <footer>${camps.length ? camps.slice(0, 3).map(c => `<span class="ms-ch" data-notr>${E(c)}</span>`).join("") + (camps.length > 3 ? `<span class="ms-ch">+${camps.length - 3}</span>` : "") : `<span class="ms-mu">لم يشارك في حملة بعد</span>`}<span class="ms-sp"></span>${st && st.L.length ? btn("pone", "عرض تحويلاته", {c: "sm", v: p.n}) : ""}</footer></article>` }).join("")}</div>` : empty("لا نتائج", "جرّب كلمة أخرى أو فلتراً آخر."));
 }
 
 // 🤝 (v362) صفحة واحدة: المؤثرون + التحويلات (للمالية تفتح على التحويلات)
