@@ -113,6 +113,7 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}td.l{d
 .bx2{display:inline-block;width:24px;height:24px;border:2.5px solid #666;border-radius:6px;vertical-align:middle}.cm3{color:var(--mut);font-size:14px}
 .grp{columns:auto;column-gap:0;overflow-x:auto;padding:6px 0 12px}
 #pa{display:none}
+#em .et input.catw{box-shadow:inset 0 0 0 2px #d99a1c;background:color-mix(in srgb,#d99a1c 12%,var(--field,#fff))}#emw{margin:8px 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,#d99a1c 14%,transparent);font-size:14px;line-height:1.6}#emw[hidden]{display:none}
 #em{display:none;position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);overflow:auto;padding:18px}#em.on{display:block}
 .eb{max-width:920px;margin:0 auto;background:var(--card);border-radius:18px;padding:20px 22px}.eb h3{margin:0 0 4px}.eb label{display:block;color:var(--mut);font-size:13px;margin:14px 0 4px}
 .eb textarea{width:100%;background:var(--field);border:1.5px solid transparent;border-radius:11px;padding:10px 12px;min-height:60px;font:inherit;color:var(--ink)}
@@ -168,7 +169,7 @@ const stockMount=h=>{if(!h)return;if(!STK.open()){if(!h.firstChild)h.innerHTML=L
 const sheetTexts=async f=>(await STK.load()).sheetTexts(f);
 const initTg=c=>TGM.init(c),stopTg=()=>TGM.stop(),tgView=()=>TGM.open()?TGM.m.tgView():LZW;
 const initHf=c=>HFM.init(c),stopHf=()=>HFM.stop(),hfView=()=>HFM.open()?HFM.m.hfView():LZW;
-import {initCat,catAdminView,catLoad,catCodes} from "./cat.js";
+import {initCat,catAdminView,catLoad,catCodes,catNow,catCode,catColors,catSizes,catCheck,catColorKey,catUpc} from "./cat.js";
 import {initHealth,stopHealth,healthView} from "./health.js";
 import {initPwSelf,stopPwSelf} from "./pwself.js";
 import {initCall,stopCall,earlyCall} from "./call.js";
@@ -847,9 +848,45 @@ function drawEd(){
  const m=g("em");if(!ED){m.className="";m.innerHTML="";return}
  m.className="on";
  const inp=(f,i,v,ex="")=>`<input data-f="${f}" data-i="${i}" value="${E(v)}" ${ex}>`;
- m.innerHTML=`<div class="eb"><h3>تعديل طلب <bdi dir="ltr">${E(ED.no)}</bdi> — <bdi dir="ltr">${E(ED.brn)}</bdi></h3><div class="off" style="font-size:14px">أي تعديل سيظهر لدى الفرع أيضاً، وسيُعلَّم "عدّله المستودع".</div><div class="off" style="font-size:14px;margin-top:6px">🚫 = الصنف غير متوفر: يظهر للفرع مشطوباً، ولا يُطبع في الورقة ولا يُحسب في العدد. ➕ = صنف أضافه المستودع.</div><div class="tw"><table class="et"><thead><tr><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>ملاحظات</th><th>متوفر؟</th><th></th></tr></thead><tbody>${ED.rows.map((x,i)=>`<tr class="${x.na?"na":""}${x.add?" ad":""}"><td>${x.add?'<span class="adm" title="أضافه المستودع">➕</span>':""}${inp("k",i,x.k,'dir="ltr" maxlength="40" list="dkd" placeholder="كود"')}</td><td>${inp("c",i,x.c,'dir="ltr" maxlength="40" list="dcl" placeholder="لون"')}</td><td>${inp("z",i,x.z,'dir="ltr" maxlength="20" list="dsz" placeholder="مقاس"')}</td><td>${inp("q",i,x.q,'type="number" min="0" max="99999" inputmode="numeric"')}${!x.add&&x._o!==NUM(x.q)&&x.q!==""?`<small class="oqm">كانت ${x._o}</small>`:""}</td><td>${inp("n",i,x.n,'maxlength="200"')}</td><td><button class="bt s ${x.na?"r":""} nab" data-na="${i}" type="button" title="${x.na?"إعادته متوفراً":"تعليمه غير متوفر"}">${x.na?"🚫 غير متوفر":"✓ متوفر"}</button></td><td><button class="bt s r" data-rm="${i}" type="button">✕</button></td></tr>`).join("")}</tbody></table></div><datalist id="dkd">${[...new Set(ED.rows.map(x=>x.k).filter(Boolean))].map(v=>`<option value="${E(v)}">`).join("")}</datalist><datalist id="dcl">${COL.map(v=>`<option value="${E(v)}">`).join("")}</datalist><datalist id="dsz">${SZ.map(v=>`<option value="${E(v)}">`).join("")}</datalist><button class="bt s" id="eadd" type="button">+ سطر</button> <span class="off" style="font-size:13px">السطر الجديد ينسخ الكود واللون من السطر السابق، غيّر ما تحتاجه (المقاس والكمية).</span><label for="egn">ملاحظات عامة</label><textarea id="egn" maxlength="1000">${E(ED.gn)}</textarea><div class="rf" style="margin-top:14px;border-radius:12px"><button class="bt p" id="esv" type="button">حفظ التعديلات</button><button class="bt" id="ecx" type="button">إلغاء</button></div></div>`;
+ m.innerHTML=`<div class="eb"><h3>تعديل طلب <bdi dir="ltr">${E(ED.no)}</bdi> — <bdi dir="ltr">${E(ED.brn)}</bdi></h3><div class="off" style="font-size:14px">أي تعديل سيظهر لدى الفرع أيضاً، وسيُعلَّم "عدّله المستودع".</div><div class="off" style="font-size:14px;margin-top:6px">🚫 = الصنف غير متوفر: يظهر للفرع مشطوباً، ولا يُطبع في الورقة ولا يُحسب في العدد. ➕ = صنف أضافه المستودع.</div><div class="tw"><table class="et"><thead><tr><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th><th>ملاحظات</th><th>متوفر؟</th><th></th></tr></thead><tbody>${ED.rows.map((x,i)=>`<tr class="${x.na?"na":""}${x.add?" ad":""}"><td>${x.add?'<span class="adm" title="أضافه المستودع">➕</span>':""}${inp("k",i,x.k,'dir="ltr" maxlength="40" list="dkd" placeholder="كود"')}</td><td>${inp("c",i,x.c,'dir="ltr" maxlength="40" list="dcl" placeholder="لون"')}</td><td>${inp("z",i,x.z,'dir="ltr" maxlength="20" list="dsz" placeholder="مقاس"')}</td><td>${inp("q",i,x.q,'type="number" min="0" max="99999" inputmode="numeric"')}${!x.add&&x._o!==NUM(x.q)&&x.q!==""?`<small class="oqm">كانت ${x._o}</small>`:""}</td><td>${inp("n",i,x.n,'maxlength="200"')}</td><td><button class="bt s ${x.na?"r":""} nab" data-na="${i}" type="button" title="${x.na?"إعادته متوفراً":"تعليمه غير متوفر"}">${x.na?"🚫 غير متوفر":"✓ متوفر"}</button></td><td><button class="bt s r" data-rm="${i}" type="button">✕</button></td></tr>`).join("")}</tbody></table></div><div id="emw" role="status" hidden></div><datalist id="dkd">${edCodes()}</datalist><datalist id="dcl">${COL.map(v=>`<option value="${E(v)}">`).join("")}</datalist><datalist id="dsz">${SZ.map(v=>`<option value="${E(v)}">`).join("")}</datalist><button class="bt s" id="eadd" type="button">+ سطر</button> <span class="off" style="font-size:13px">السطر الجديد ينسخ الكود واللون من السطر السابق، غيّر ما تحتاجه (المقاس والكمية).</span><label for="egn">ملاحظات عامة</label><textarea id="egn" maxlength="1000">${E(ED.gn)}</textarea><div class="rf" style="margin-top:14px;border-radius:12px"><button class="bt p" id="esv" type="button">حفظ التعديلات</button><button class="bt" id="ecx" type="button">إلغاء</button></div></div>`;
+ edMark();
 }
-g("em").addEventListener("input",e=>{const t=e.target;if(ED&&t.dataset&&t.dataset.f){ED.rows[+t.dataset.i][t.dataset.f]=t.value}if(ED&&t.id==="egn")ED.gn=t.value});
+// 📦 (v438) ربط تعديل الطلب بالكتالوج زي الطلب الجديد (محمد: «لما بعدل على طلب الأصناف مش بتكون مربوطة بالألوان والمقاسات»):
+// اللون = ألوان الكود ده بس، والمقاس = مقاسات الكود واللون دول بس، والـ UPC بيملّى الصنف، واللي مش في النظام بيتعلّم بالأصفر (تحذير بس، مش منع). نفس طريقة po.js.
+function edCodes(){const CC=catCodes(),seen=new Set(CC.map(x=>String(x[0]).toUpperCase()));
+ return CC.map(x=>`<option value="${E(x[0])}"${x[1]?` label="${E(x[1])}"`:""}>`).join("")+[...new Set(ED.rows.map(x=>x.k).filter(Boolean))].filter(k=>!seen.has(String(k).toUpperCase())).map(v=>`<option value="${E(v)}">`).join("")}
+const edEl=(i,f)=>g("em").querySelector(`input[data-i="${i}"][data-f="${f}"]`);
+const edSet=(i,f,v)=>{const x=ED&&ED.rows[i];if(!x)return;x[f]=v;const el=edEl(i,f);if(el&&el.value!==v)el.value=v};
+let EDMT=0;
+function edMark(){
+ if(!ED)return;let bad=0,nw=0;const has=!!catNow();
+ ED.rows.forEach((x,i)=>{const K=edEl(i,"k"),C=edEl(i,"c"),Z=edEl(i,"z");if(!K)return;
+  const r=has?catCheck(x.k,x.c,x.z):{k:false,c:false,z:false,o:null};
+  const w=(el,on,t)=>{if(!el)return;el.classList.toggle("catw",!!on);if(on)el.title=t;else if(el===K)el.title=r.o&&r.o.n?r.o.n:"";else el.removeAttribute("title")};
+  w(K,r.k,"الكود غير موجود في نظام الشركة (ربما صنف جديد)");w(C,r.c,"هذا اللون غير موجود لهذا الكود في النظام");w(Z,r.z,"هذا المقاس غير موجود لهذا الكود واللون في النظام");
+  if(r.k)nw++;else if(r.c||r.z)bad++});
+ const n=g("emw");if(n){const P=[];if(nw)P.push(`${nw} ${nw===1?"كود غير موجود":"أكواد غير موجودة"} في نظام الشركة (صنف جديد؟)`);if(bad)P.push(`${bad} ${bad===1?"سطر فيه":"أسطر فيها"} لون أو مقاس غير مسجّل لهذا الكود`);n.hidden=!P.length;n.textContent=P.length?"⚠️ "+P.join(" · ")+". مُعلَّمة بالأصفر، ويمكنك الحفظ.":""}
+}
+const edMarkLater=()=>{clearTimeout(EDMT);EDMT=setTimeout(edMark,150)};
+// الكود اتكتب/اتغيّر: نكتبه زي النظام، ولو ليه لون واحد أو مقاس واحد والخانة فاضية نملاها
+function edAuto(i,f){
+ const x=ED&&ED.rows[i];if(!x||!catNow())return;const o=catCode(x.k);if(!o)return;
+ if(f==="k"&&o.c!==x.k)edSet(i,"k",o.c);
+ const cols=catColors(x.k)||[];
+ if(!String(x.c||"").trim()&&cols.length===1)edSet(i,"c",cols[0]);
+ else if(String(x.c||"").trim()){const k=catColorKey(x.k,x.c);if(k&&k!==x.c)edSet(i,"c",k)}
+ const S=catSizes(x.k,x.c)||[];if(!String(x.z||"").trim()&&S.length===1)edSet(i,"z",S[0]);
+}
+// خانة اللون/المقاس اتفتحت: القايمة = اختيارات الكود ده بس (كود مش معروف ← القايمة العامة زي الأول)
+g("em").addEventListener("focusin",e=>{const t=e.target;if(!ED||!t.dataset||t.dataset.i==null)return;const i=+t.dataset.i,x=ED.rows[i];if(!x)return;
+ const o=catNow()?catCode(x.k):null,opt=L=>L.map(v=>`<option value="${E(v)}">`).join("");
+ if(t.dataset.f==="c"){const d=g("dcl");if(d)d.innerHTML=opt(o?catColors(x.k)||[]:COL)}
+ if(t.dataset.f==="z"){const d=g("dsz");if(d)d.innerHTML=opt(o?catSizes(x.k,x.c)||[]:SZ)}
+});
+g("em").addEventListener("change",e=>{const t=e.target;if(!ED||!t.dataset||t.dataset.i==null)return;if(t.dataset.f==="k"||t.dataset.f==="c")edAuto(+t.dataset.i,t.dataset.f);edMarkLater()});
+g("em").addEventListener("input",e=>{const t=e.target;if(ED&&t.dataset&&t.dataset.f){const i=+t.dataset.i;ED.rows[i][t.dataset.f]=t.value;
+ if(t.dataset.f==="k"&&catNow()){const v=t.value.trim();if(/^\d{8,20}$/.test(v)){const h=catUpc(v);if(h){edSet(i,"k",h.c);edSet(i,"c",h.cl||"");edSet(i,"z",h.z||"");const q=edEl(i,"q");if(q)q.focus()}}}
+ edMarkLater()}if(ED&&t.id==="egn")ED.gn=t.value});
 g("em").addEventListener("click",async e=>{
  const t=e.target.closest("[data-rm],[data-na],#eadd,#esv,#ecx");if(!t||!ED)return;
  if(t.dataset.na!==undefined){const x=ED.rows[+t.dataset.na];if(x){x.na=x.na?0:1;drawEd()}}
