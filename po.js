@@ -7,6 +7,7 @@
 import {collection,doc,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {multiPick,saveExtras,loadExtras,dropExtras,PO_FILE_MAX} from "./att.js";
 import {zoomGallery} from "./zoom.js";
+import {fltD,fltRange,PRE as FPRE} from "./tzflt.js";
 import {rqMount,rqSum,rqBox,rqClear} from "./porcv.js";
 import {catLoad,catNow,catCode,catColors,catSizes,catUpc,catColorKey,catCodes,catCheck,catUpcOf,catName} from "./cat.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -37,7 +38,7 @@ const PODS=["الدمام","جدة","الرياض (الميناء الجاف)","
 const CTYPE=[["20","20 قدم"],["40","40 قدم"],["40HC","40 قدم عالية (HC)"],["LCL","شحنة جزئية (LCL)"]];
 const CUR=["USD","EUR","CNY","TRY","SAR"];
 const INC=["FOB","CIF","CFR","EXW","DAP","DDP"];
-let X=null,A=new Map(),S=new Map(),un=[],F={st:"open",sup:"",cty:"",q:"",more:false},V="list",PK=null,busy=false,openH=new Set();
+let X=null,A=new Map(),S=new Map(),un=[],F={st:"open",sup:"",cty:"",q:"",more:false,df:"",dt:"",dp:"",dk:"dt"},V="list",PK=null,busy=false,openH=new Set();
 // 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
 export const poSubs=()=>X?[["list","الأوامر"],["stats","مدة الوصول"]]:[];
 export const poSub=()=>V;
@@ -106,6 +107,7 @@ const CSS=`
 .pq-rt .on .pq-nd{background:var(--c);color:#fff;border-color:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 24%,transparent)}
 .pq-rt .on small{color:var(--ink);font-weight:700}
 .pq-fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.pq-dd{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut);min-width:0}.pq-dd input{flex:1;width:100%}
 .pq-fl input,.pq-fl select{font:inherit;font-size:15px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:13px;padding:8px 12px;min-height:44px;min-width:0;max-width:100%}
 .pq-fl input{flex:1 1 220px}
 .pq-fl .pq-x{display:flex;gap:8px;flex-wrap:wrap}
@@ -323,7 +325,9 @@ function inSt(r,k){if(k==="all")return true;if(k==="open")return isOpen(r);if(k=
  if(k==="whm")return r.st==="wh"&&!!r.rcv&&N(r.rcv.at)>=monStart();
  const p=PH.find(x=>x[0]===k);return p?p[4].indexOf(r.st)>=0:r.st===k}
 const inQ=(r,q)=>!q||[r.no,r.supn,r.desc,r.ref,r.bl,r.cnos,r.line,r.ves,r.by&&r.by.n,stOf(r.st)[1],ctyOf(r.cty)[1],Array.isArray(r.it)?r.it.map(x=>[x.c,x.cl,x.z,x.n].filter(Boolean).join(" ")).join(" "):""].join(" ").toLowerCase().indexOf(q)>=0;
-const shown=L=>{const q=toEn(F.q).trim().toLowerCase();return L.filter(r=>inSt(r,F.st)&&(!F.sup||r.sup===F.sup)&&(!F.cty||r.cty===F.cty)&&inQ(r,q))};
+// (v441) الفترة: dk = dt تاريخ الأمر / wh تاريخ الاستلام في المستودع
+const inD=r=>{if(!F.df&&!F.dt)return true;const d=fltD(F.dk==="wh"?r.rcv&&r.rcv.at:r.dt||r.ts);return !!d&&(!F.df||d>=F.df)&&(!F.dt||d<=F.dt)};
+const shown=L=>{const q=toEn(F.q).trim().toLowerCase();return L.filter(r=>inSt(r,F.st)&&(!F.sup||r.sup===F.sup)&&(!F.cty||r.cty===F.cty)&&inD(r)&&inQ(r,q))};
 export function poView(){
  if(!X)return "";
  const L=all();
@@ -332,17 +336,18 @@ export function poView(){
 }
 function listView(L){
  const cnt=k=>L.filter(r=>inSt(r,k)).length,late=cnt("late"),sups=[...S.values()].sort((a,b)=>String(a.n).localeCompare(String(b.n),"ar"));
- const ST=[["open","المفتوحة"],["wh","المستلمة"],["x","الملغاة"],["all","كل الأوامر"]],cur=ST.some(s=>s[0]===F.st)?F.st:"",nf=(F.sup?1:0)+(F.cty?1:0);
+ const ST=[["open","المفتوحة"],["wh","المستلمة"],["x","الملغاة"],["all","كل الأوامر"]],cur=ST.some(s=>s[0]===F.st)?F.st:"",nf=(F.sup?1:0)+(F.cty?1:0)+(F.df||F.dt?1:0);
  return `<div class="pq-rt" role="group" aria-label="مراحل الأوامر">${PH.map(p=>{const n=cnt(p[0]);return `<button type="button" data-po="fst" data-v="${p[0]}" aria-pressed="${F.st===p[0]}" class="${F.st===p[0]?"on ":""}${n?"pq-has":"pq-zr"}" style="--c:${p[3]}"><span class="pq-nd">${p[2]}</span><b>${n}</b><small>${p[1]}</small></button>`}).join("")}</div>
  ${late||F.st==="late"?`<button type="button" class="pq-lt ${F.st==="late"?"on":""}" data-po="fst" data-v="late" aria-pressed="${F.st==="late"}"><span>⚠️</span><span>أوامر متأخرة عن المعتاد</span><b>${late}</b><span>${F.st==="late"?"عرض كل المفتوحة":"عرضها فقط"}</span></button>`:""}
  <div class="pq-fl ${F.more?"on":""}" id="pq-fl"><input id="po-q" type="search" placeholder="بحث: رقم الأمر، المورد، الكود، البوليصة..." aria-label="بحث في أوامر الشراء" value="${E(F.q)}"><button type="button" class="pq-b pq-ftb" data-po="more" aria-expanded="${!!F.more}" aria-controls="pq-fl">🗂 <span>تصفية</span>${nf?` <span>(${nf})</span>`:""}</button>
  <div class="pq-x"><select id="po-fst" aria-label="حالة الأوامر">${cur?"":`<option value="" selected>حسب المرحلة</option>`}${ST.map(s=>`<option value="${s[0]}" ${cur===s[0]?"selected":""}>${s[1]}</option>`).join("")}</select>
  <select id="po-fs" aria-label="المورد"><option value="">كل الموردين</option>${sups.map(s=>`<option value="${E(s.id)}" ${F.sup===s.id?"selected":""}>${E(s.n)}</option>`).join("")}</select>
- <select id="po-fc" aria-label="الدولة"><option value="">كل الدول</option>${CTY.map(c=>`<option value="${c[0]}" ${F.cty===c[0]?"selected":""}>${c[1]}</option>`).join("")}</select></div></div>
+ <select id="po-fc" aria-label="الدولة"><option value="">كل الدول</option>${CTY.map(c=>`<option value="${c[0]}" ${F.cty===c[0]?"selected":""}>${c[1]}</option>`).join("")}</select>
+ <select id="po-dk" data-st="1" aria-label="نوع التاريخ"><option value="dt"${F.dk!=="wh"?" selected":""}>حسب تاريخ الأمر</option><option value="wh"${F.dk==="wh"?" selected":""}>حسب تاريخ الاستلام</option></select><select id="po-dp" data-st="1" aria-label="الفترة"><option value="">كل الفترات</option>${FPRE.map(p=>`<option value="${p[0]}"${F.dp===p[0]?" selected":""}>${p[1]}</option>`).join("")}<option value="c"${F.dp==="c"?" selected":""}>فترة محددة</option></select><label class="pq-dd"><span>من</span><input type="date" id="po-df" data-st="1" value="${E(F.df)}"></label><label class="pq-dd"><span>إلى</span><input type="date" id="po-dt" data-st="1" value="${E(F.dt)}"></label></div></div>
  <div id="po-list">${listHtml(L)}</div>`;
 }
 function listHtml(L){const R=shown(L);if(R.length)return R.map(card).join("");
- const fil=F.q||F.sup||F.cty||F.st!=="open";
+ const fil=F.q||F.sup||F.cty||F.df||F.dt||F.st!=="open";
  return `<div class="po-e">🚢<br>${L.length&&fil?`لا توجد أوامر بهذه التصفية<br><button type="button" class="pq-b" data-po="clr">عرض كل المفتوحة</button>`:L.length?"لا توجد أوامر مفتوحة الآن":canEdit()?"لا توجد أوامر شراء بعد. ابدأ بـ «➕ أمر شراء جديد»":"لا توجد أوامر شراء بعد"}</div>`}
 // الموعد: ما يهم الآن (المتوقع، المتأخر، أو متى وصل)
 function eta(r){
@@ -900,7 +905,7 @@ document.addEventListener("click",e=>{
  if(a==="close")return void closeM();
  if(a==="v"){V=t.dataset.v==="stats"?"stats":"list";if(X.redraw)X.redraw();return}
  if(a==="fst"){F.st=F.st===t.dataset.v?"open":t.dataset.v;if(X.redraw)X.redraw();return}// الضغط على المختار يرجع للمفتوحة
- if(a==="clr"){F.st="open";F.sup="";F.cty="";F.q="";const q=g("po-q");if(q)q.value="";if(X.redraw)X.redraw();return}
+ if(a==="clr"){F.st="open";F.sup="";F.cty="";F.q="";F.df="";F.dt="";F.dp="";const q=g("po-q");if(q)q.value="";if(X.redraw)X.redraw();return}
  if(a==="more"){F.more=!F.more;const w=g("pq-fl");if(w)w.classList.toggle("on",F.more);t.setAttribute("aria-expanded",F.more?"true":"false");return}
  if(a==="open")return void openD(id);
  if(a==="closeD")return void closeD();
@@ -938,7 +943,10 @@ document.addEventListener("click",e=>{
  if(a==="supsave")return void supSave(id);
 });
 document.addEventListener("change",e=>{if(!X)return;const t=e.target;
- if(t.id==="po-fst"){if(t.value){F.st=t.value;if(X.redraw)X.redraw()}}else if(t.id==="po-fs"){F.sup=t.value;if(X.redraw)X.redraw()}else if(t.id==="po-fc"){F.cty=t.value;if(X.redraw)X.redraw()}});
+ if(t.id==="po-fst"){if(t.value){F.st=t.value;if(X.redraw)X.redraw()}}else if(t.id==="po-fs"){F.sup=t.value;if(X.redraw)X.redraw()}else if(t.id==="po-fc"){F.cty=t.value;if(X.redraw)X.redraw()}
+ else if(t.id==="po-dk"){F.dk=t.value;if(X.redraw)X.redraw()}
+ else if(t.id==="po-dp"){F.dp=t.value;if(t.value!=="c"){const r=fltRange(t.value);F.df=r[0];F.dt=r[1]}if(X.redraw)X.redraw()}
+ else if(t.id==="po-df"||t.id==="po-dt"){F[t.id==="po-df"?"df":"dt"]=t.value;F.dp=F.df||F.dt?"c":"";if(F.df&&F.dt&&F.df>F.dt){const x=F.df;F.df=F.dt;F.dt=x}if(X.redraw)X.redraw()}});
 document.addEventListener("toggle",e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.poH)return;if(d.open)openH.add(d.dataset.poH);else openH.delete(d.dataset.poH)},true);
 document.addEventListener("input",e=>{if(!X||e.target.id!=="po-q")return;F.q=e.target.value;const L=g("po-list");if(!L)return;
  // بحث فوري من غير إعادة رسم الصفحة (علشان الخانة ماتفقدش التركيز). في كل بيانات الأمر لا في نص الكارت

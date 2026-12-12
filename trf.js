@@ -3,6 +3,9 @@
 // واللي السائق استلمها… وبعد كده أطلع تقرير يومي أو أسبوعي أو شهري».
 // نفس بيانات الطلبات (requests بحقل tr) بلا قواعد ولا سيرفر جديد. الأزرار data-a (طباعة/تعديل/حذف/استلمه المستودع) يعالجها admin.html كما في «الطلبات».
 import {printStmt} from "./cust.js";
+import {fltNew,fltClear,fltHit,fltBar} from "./tzflt.js";
+// (v441) الفلتر الموحّد FT: بحث + فترة (ts الإنشاء / ok الاكتمال) + فرع (المُرسِل أو المستلم)
+const FT=fltNew();FT.o._dk="ts";
 import {N,H,D,isTr,STAGES,stageOf,stageAt,lateOf,needsMe,toWh,stepsOf,dursOf,periodOf,shiftRef,reportOf,dayStart} from "./trfcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
@@ -122,12 +125,10 @@ function listView(){
  const now=Date.now(),A=TR(),open=A.filter(r=>stageOf(r)!=="ok"),t0=dayStart(now);
  const cnt={need:A.filter(r=>stageOf(r)!=="ok"&&needsMe(r,now)).length,open:open.length,mine:A.filter(r=>mine(r)&&stageOf(r)!=="ok").length,done:A.filter(r=>stageOf(r)==="ok").length,all:A.length};
  if(F==="need"&&!cnt.need&&!FOC)F="open";
- const q=Q.trim().toLowerCase();
  let L=A.filter(r=>{const s=stageOf(r);
   if(F==="need"&&!(s!=="ok"&&needsMe(r,now)))return false;if(F==="open"&&s==="ok")return false;if(F==="mine"&&!(mine(r)&&s!=="ok"))return false;if(F==="done"&&s!=="ok")return false;
   if(STAGES.includes(F)&&s!==F)return false;
-  if(BF&&cd(r.brn)!==BF&&cd(r.tr.frn||r.tr.fr)!==BF)return false;
-  if(q&&[r.no,r.brn,r.tr.frn,r.byn,r.asg&&r.asg.drvn].join(" ").toLowerCase().indexOf(q)<0)return false;return true});
+  return fltHit(FT,{t:[r.no,r.brn,r.br,r.tr.frn,r.tr.fr,r.byn,r.asg&&r.asg.drvn,SL[s]],d:FT.o._dk==="ok"?r.rcv&&r.rcv.at:r.ts,o:{br:[cd(r.brn||r.br),cd(r.tr.frn||r.tr.fr)]}})});
  // المفتوحة: الأقدم في مرحلته أولاً (الأحوج للمتابعة)، والمكتملة: الأحدث أولاً
  L.sort((a,b)=>{const sa=stageOf(a),sb=stageOf(b);if((sa==="ok")!==(sb==="ok"))return sa==="ok"?1:-1;if(sa==="ok")return N(b.rcv&&b.rcv.at)-N(a.rcv&&a.rcv.at);const la=lateOf(a,now),lb=lateOf(b,now);if(!!la!==!!lb)return la?-1:1;return stageAt(a)-stageAt(b)});
  const brs=[...new Set(A.reduce((o,r)=>o.concat([String(r.tr.frn||r.tr.fr),String(r.brn||r.br)]),[]))].sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
@@ -138,7 +139,7 @@ function listView(){
  <details class="trf-how"><summary>❔ كيف يعمل التحويل؟ (5 خطوات)</summary><ol>${HOW.map((x,i)=>`<li><b><i>${i+1}</i>${E(x[0])}</b>${E(x[1])}</li>`).join("")}</ol></details>
  <div class="trf-k">${["prep","drv","pick","road","ack"].map(tile).join("")}<button type="button" class="trf-kc s-ok${F==="done"?" on":""}" data-trf="f" data-v="done" aria-pressed="${F==="done"}"><b>${fmt(okToday)}</b><span>${SI.ok} اكتمل اليوم</span><small>المكتملة كلها: ${fmt(cnt.done)}</small></button></div>
  <div class="trf-f" role="group" aria-label="عرض">${chip("need","⚡ تحتاج إجراءً")}${chip("open","المفتوحة")}${chip("mine","أنشأتُها أنا")}${chip("done","المكتملة")}${chip("all","الكل")}</div>
- <div class="trf-f2"><input type="search" id="trfq" data-st value="${E(Q)}" placeholder="ابحث برقم التحويل أو الفرع أو السائق" aria-label="بحث"><select id="trfb" data-st aria-label="الفرع"><option value="">كل الفروع</option>${brs.map(b=>`<option value="${E(cd(b))}" ${cd(b)===BF?"selected":""} data-notr>${E(b)}</option>`).join("")}</select></div>
+  ${fltBar("trf",FT,{ph:"ابحث برقم التحويل أو الفرع أو السائق أو من أنشأه",d:FT.o._dk==="ok"?"تاريخ الاكتمال":"تاريخ الإنشاء",sel:[{k:"_dk",l:"حسب تاريخ الإنشاء",v:[["ts","حسب تاريخ الإنشاء",1],["ok","حسب تاريخ الاكتمال",1]]},{k:"br",l:"كل الفروع",v:brs.map(b=>[cd(b),b])}],n:L.length,tot:A.length},X.redraw)}
  ${X.older?`<div class="trf-mo">${X.older()}</div>`:""}
  ${L.length?L.map(r=>cardHtml(r,now)).join(""):`<div class="trf-em"><b>${A.length?"لا توجد تحويلات مطابقة":"لا توجد تحويلات بعد"}</b>${A.length?"غيّر الفلتر أو البحث لترى غيرها.":"أنشئ أول تحويل من «➕ تحويل جديد»، وسيظهر هنا وتتابعه خطوة بخطوة."}</div>`}`;
 }
@@ -220,12 +221,12 @@ export function initTrf(ctx){
  X=ctx;css();
  if(!initTrf.on){initTrf.on=true;document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput)}
 }
-export function stopTrf(){X=null;F="need";Q="";BF="";VW="list";OPEN=new Set();FOC="";REP={k:"day",ref:0,a:"",b:""}}
+export function stopTrf(){X=null;F="need";Q="";BF="";fltClear(FT);VW="list";OPEN=new Set();FOC="";REP={k:"day",ref:0,a:"",b:""}}
 export function trfView(){if(!X)return "";css();return `<section class="trf" aria-label="التحويلات بين الفروع">${VW==="rep"?repView():listView()}</section>`}
 // العدد في القائمة الجانبية: ما يحتاج إجراءً من المستودع
 export function trfCount(){if(!X)return 0;const now=Date.now();return TR().filter(r=>stageOf(r)!=="ok"&&needsMe(r,now)).length}
 // المتأخرة عن مرحلتها (عدا «جاهز بلا سائق» فله تنبيه خاص)
 export function trfLate(){if(!X)return 0;const now=Date.now();return TR().filter(r=>{const s=stageOf(r);return s!=="ok"&&s!=="drv"&&lateOf(r,now)>0}).length}
 // فتح تحويل بعينه (من إشعار): يظهر في «الكل» ويلمع
-export function trfFocus(id){if(!X)return;VW="list";F="all";Q="";BF="";FOC=id;OPEN.add(id);
+export function trfFocus(id){if(!X)return;VW="list";F="all";Q="";BF="";fltClear(FT);FOC=id;OPEN.add(id);
  setTimeout(()=>{const a=document.querySelector(`[data-trfi="${CSS.escape(id)}"]`);if(a){a.scrollIntoView({block:"center"});a.classList.add("tzflash");setTimeout(()=>a.classList.remove("tzflash"),3600)}},350)}

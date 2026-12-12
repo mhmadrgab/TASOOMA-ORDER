@@ -9,6 +9,9 @@
 // القائمة ليست لحظية (دالة لا سماع): تتحدّث عند فتح التبويب، وكل 3 دقائق والتبويب ظاهر، وبزر «تحديث».
 import {doc,updateDoc,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {E} from "./cust.js";
+import {fltNew,fltOn,fltHit,fltBar} from "./tzflt.js";
+// (v441) الفلتر الموحّد FR: بحث (القادمة والمستلمة) + فترة الاستلام (المستلمة فقط)
+const FR=fltNew();const frT=r=>[r.no,r.supn,r.desc,r.ref,r.bl,r.cnos,r.ctype,r.rcv&&r.rcv.n];
 import {multiPick,saveExtras,PO_FILE_MAX} from "./att.js";
 const N=x=>Number.isFinite(+x)?+x:0;
 const g=id=>document.getElementById(id);
@@ -109,14 +112,14 @@ function card(r){const sg=STG[r.st]||["📦",""],s=itSum(r),op=OPEN.has(r.id);
 export function poRcvView(){
  if(!X)return "";css();
  if(LOADED&&!LOADING&&Date.now()-AT>60000)setTimeout(()=>load(true),0);// فُتح التبويب والقائمة قديمة: نحدّثها في الخلفية
- const open=L.filter(r=>r.st!=="wh"),done=L.filter(r=>r.st==="wh");
+ const fo=fltOn(FR),open=L.filter(r=>r.st!=="wh"&&fltHit(Object.assign({},FR,{f:"",t:""}),{t:frT(r)})&&!(fo&&(FR.f||FR.t))),done=L.filter(r=>r.st==="wh"&&fltHit(FR,{t:frT(r),d:r.rcv&&r.rcv.at}));
  const body=!LOADED&&ERR!=="fail"?`<div class="prc-e">⏳ جاري تحميل الحاويات…</div>`
   :ERR==="fail"&&!LOADED?`<div class="prc-e">تعذّر تحميل الحاويات. تأكد من الاتصال ثم أعد المحاولة.<br><button class="bt p" data-prc="reload" type="button">إعادة المحاولة</button></div>`
   :ERR==="no"?`<div class="prc-e">لم يعد استلام الحاويات متاحاً لحسابك. راجع مالك النظام.</div>`
-  :open.length?open.map(card).join(""):`<div class="prc-e">📦<br>لا توجد حاويات قادمة الآن.<br>عند شحن حاوية ستظهر هنا، ويصلك إشعار عند وصولها الميناء وعند توجهها إلى المستودع.</div>`;
+  :open.length?open.map(card).join(""):fo?`<div class="prc-e">لا حاويات قادمة بهذا الفلتر</div>`:`<div class="prc-e">📦<br>لا توجد حاويات قادمة الآن.<br>عند شحن حاوية ستظهر هنا، ويصلك إشعار عند وصولها الميناء وعند توجهها إلى المستودع.</div>`;
  return `<div class="pan prc"><div class="prc-hd"><h3>📦 استلام الحاويات</h3><button class="bt s" data-prc="reload" type="button" ${LOADING?"disabled":""}>${LOADING?"⏳":"🔄"} تحديث</button></div>
  <p class="off" style="margin:0;font-size:14px;line-height:1.8">تظهر هنا الحاويات القادمة إلى المستودع وما يلزم لاستلامها. عند وصول الحاوية اضغط «استلام مبدئي»، وبعد العدّ والمطابقة اكتب الكميات واضغط «تأكيد الاستلام».</p>
- ${body}</div>
+ ${LOADED&&L.length?fltBar("prc",FR,{ph:"ابحث برقم الأمر أو المورد أو رقم الحاوية أو البوليصة",d:"تاريخ الاستلام"},()=>{if(X&&X.redraw)X.redraw()}):""}${body}</div>
  ${done.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 6px">استُلمت مؤخراً</h3>${done.map(r=>`<div class="prc-dn"><span>✅</span><b>🏭 <bdi data-notr>${E(r.supn||"")}</bdi></b><bdi dir="ltr" class="off">${E(r.no||"")}</bdi><span>${Math.max(1,N(r.cn))} × <bdi dir="ltr">${E(r.ctype||"")}</bdi></span><small><bdi dir="ltr">${dstr(r.rcv&&r.rcv.at)}</bdi>${r.rcv&&r.rcv.n?` · <span data-notr>${E(r.rcv.n)}</span>`:""}${r.rcv&&r.rcv.ok===false?" · ⚠️ بملاحظات":""}</small></div>`).join("")}</div>`:""}`;
 }
 // ---------- نافذة التأكيد ----------

@@ -6,6 +6,7 @@
 //   الرصيد = آخر إقفال + ما سُلِّم في الفترة − المصروف المعتمد. المرفوض لا يُخصم، والمنتظر يظهر منفصلاً.
 import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
+import {fltNew,fltClear,fltHit,fltBar} from "./tzflt.js";
 import {stmtHtml,printStmt,stmtCsv} from "./cust.js";// 📊 (v306) كشف الفترة المقفولة PDF وإكسل
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const N=v=>Number.isFinite(+v)?+v:0;
@@ -83,6 +84,10 @@ function tiles(c){
  return `<div class="bcx-t"><div class="${c.bal<0?"neg":""}"><small>الرصيد الآن</small><b>${money(c.bal)}</b></div><div><small>استُلم في هذه الفترة</small><b>${money(c.inn)}</b></div><div><small>المصروف المعتمد</small><b>${money(c.ok)}</b></div><div class="pend"><small>بانتظار المراجعة (${c.pend})</small><b>${money(c.pendA)}</b></div></div>
  <p class="off" style="margin:0 0 12px;font-size:13px">${c.last?`الرصيد الافتتاحي <b dir="ltr">${money(c.open)}</b> من إقفال ${E(dts(c.last.at))}`:"لا توجد فترة مُقفلة بعد: الرصيد الافتتاحي صفر"}</p>`;
 }
+// (v441) الفلتر الموحّد FB على حركات الفترة المفتوحة: بحث + فترة (تاريخ الحركة) + الحالة + البند
+const FB=fltNew();
+function rowsF(L,br){const cats=[...new Set(L.map(r=>r.cat).filter(Boolean))],V=L.filter(r=>fltHit(FB,{t:[r.note,r.cat,r.amt,money(r.amt),r.by&&r.by.n,r.rv&&r.rv.n,r.rv&&r.rv.note,r.inv],d:r.dt||r.ts,o:{st:r.k==="in"?"in":r.st,cat:r.cat}}));
+ return fltBar("bcus",FB,{ph:"ابحث في البيان أو المبلغ أو اسم من سجّل",d:"تاريخ الحركة",sel:[{k:"st",l:"كل الحالات",v:[["in","تسليم عهدة",1],["pend","بانتظار المراجعة",1],["ok","معتمد",1],["no","مرفوض",1]]},{k:"cat",l:"كل البنود",v:cats.map(c=>[c,c,1])}],n:V.length,tot:L.length},paint)+(V.length||!L.length?rowsHtml(V,br,false):`<div class="bcx-e">لا حركات بهذا الفلتر</div>`)}
 function rowsHtml(L,br,closed){
  const R=L.slice().sort((a,b)=>String(b.dt).localeCompare(String(a.dt))||N(b.ts)-N(a.ts));
  if(!R.length)return `<div class="bcx-e">${closed?"لا حركات في هذه الفترة":"لا حركات في الفترة المفتوحة بعد"}</div>`;
@@ -106,7 +111,7 @@ function viewHtml(){
 }
 function branchHtml(){
  const c=calc(X.code);
- return `<div class="bcx-h"><h2>💼 عهدة الفرع</h2><button type="button" class="b p" data-bx="new">➕ تسجيل مصروف</button><button type="button" class="b" data-bx="csv" data-b="${E(X.code)}">⬇️ إكسل</button></div>${tiles(c)}${rowsHtml(c.L,X.code,false)}${viewHtml()}${setsHtml(c,X.code)}
+ return `<div class="bcx-h"><h2>💼 عهدة الفرع</h2><button type="button" class="b p" data-bx="new">➕ تسجيل مصروف</button><button type="button" class="b" data-bx="csv" data-b="${E(X.code)}">⬇️ إكسل</button></div>${tiles(c)}${rowsF(c.L,X.code)}${viewHtml()}${setsHtml(c,X.code)}
  <p class="off" style="font-size:13px;margin-top:14px">صورة الفاتورة إجبارية مع كل مصروف. يمكنك تعديل المصروف أو حذفه حتى يراجعه المحاسب. يسجّل المحاسب المبالغ التي تستلمها، ويقفل الفترة فيُرحَّل الرصيد.</p>`;
 }
 // اللوحة: كل الفروع ثم تفاصيل الفرع المختار
@@ -120,7 +125,7 @@ export function bcusView(){
  if(!SEL)return `<div class="pan bcx">${head}<p class="off" style="margin:0 0 10px">${pendT?`<b>${pendT}</b> مصروف بانتظار المراجعة في كل الفروع. `:""}اختر فرعاً لعرض كشف حسابه${canAct()?" وتسليم عهدة أو المراجعة أو الإقفال":""}.${canAct()?"":" التسليم والمراجعة والإقفال للمحاسب والمدير المالي فقط."}</p>
   ${sum.length?`<div style="overflow-x:auto"><table class="bcx-br"><thead><tr><th>الفرع</th><th>الرصيد الآن</th><th>بانتظار المراجعة</th><th>آخر إقفال</th></tr></thead><tbody>${sum.sort((a,b)=>b.c.pend-a.c.pend||a.b.localeCompare(b.b)).map(x=>`<tr data-bx="pick" data-b="${E(x.b)}"><td data-notr>‎${E(brName(x.b))}</td><td class="n">${money(x.c.bal)}</td><td>${x.c.pend?`<span class="bcx-s pend">${x.c.pend} · ${money(x.c.pendA)}</span>`:"—"}</td><td>${x.c.last?E(dts(x.c.last.at)):"—"}</td></tr>`).join("")}</tbody></table></div>`:`<div class="bcx-e">لا توجد حركات عهدة لأي فرع بعد.${canAct()?" اختر فرعاً وسلّمه عهدة.":""}</div>`}</div>`;
  const c=calc(SEL);
- return `<div class="pan bcx">${head}${tiles(c)}${rowsHtml(c.L,SEL,false)}${viewHtml()}${setsHtml(c,SEL)}</div>`;
+ return `<div class="pan bcx">${head}${tiles(c)}${rowsF(c.L,SEL)}${viewHtml()}${setsHtml(c,SEL)}</div>`;
 }
 // (v323) لتنبيه ذيب: القسم لم يُفتح = قراءة صغيرة كل 10 دقائق
 let PKN=0,PKT=0,PKW=null;
@@ -184,7 +189,7 @@ async function onClick(e){
   try{const d=await getDoc(doc(X.db,"bledimg",id)),im=d.exists()?String(d.data().img||""):"";
    if(im)zoomOpen(im,"فاتورة: "+(r0.cat||""));else X.toast("الصورة غير موجودة","er")}catch(x){X.toast("تعذّر فتح الصورة","er")}return}
  if(a==="csv"){const br=t.dataset.b;csv(br,[...OPEN.values()].filter(x=>x.br===br));return}
- if(a==="pick"){SEL=t.dataset.b||"";VIEW=null;if(X.redraw)X.redraw();return}
+ if(a==="pick"){SEL=t.dataset.b||"";VIEW=null;fltClear(FB);if(X.redraw)X.redraw();return}
  if(a==="set"){VIEW={id,br:t.dataset.b,L:null};paint();try{const s=await getDocs(query(collection(X.db,"bled"),where("sid","==",id)));if(VIEW&&VIEW.id===id){VIEW.L=s.docs.map(d=>Object.assign({id:d.id},d.data()));paint()}}catch(x){X.toast("تعذّرت قراءة الفترة","er")}return}
  if(a==="vx"){VIEW=null;paint();return}
  if((a==="vpdf"||a==="vxls")&&VIEW&&VIEW.L){const s=SETS.get(VIEW.id)||{},L=VIEW.L;
@@ -227,5 +232,5 @@ function onChange(e){
   if(!/^image\//.test(f.type||"")&&!/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name||"")){X.toast("اختر صورة (JPG أو PNG). ملفات PDF غير مقبولة هنا","er");return}
   PICK=f;const pv=g("bcx-pv"),pn=g("bcx-pn");if(pv){const u=URL.createObjectURL(f);pv.onload=()=>URL.revokeObjectURL(u);pv.onerror=()=>{URL.revokeObjectURL(u);pv.hidden=true};pv.src=u;pv.hidden=false}
   if(pn){pn.textContent="✅ "+(t.id==="bcx-f1"?"صورة من الكاميرا":String(f.name||"صورة").slice(0,60));pn.hidden=false}return}
- if(t.matches&&t.matches("[data-bx-sel]")){SEL=t.value||"";VIEW=null;if(X.redraw)X.redraw()}
+ if(t.matches&&t.matches("[data-bx-sel]")){SEL=t.value||"";VIEW=null;fltClear(FB);if(X.redraw)X.redraw()}
 }

@@ -4,6 +4,7 @@
 //   البيانات والقواعد: hrq / hrx / hremp / hrfile في 002_rules.sql (قسم v332). كل خطوة سطر في h باسم صاحبها، ولا تُعدَّل.
 //   المبالغ النهائية (hrx) للمالية والموارد البشرية والأدمن ومالك النظام فقط؛ الفرع يرى المرحلة فقط.
 import {collection,doc,getDoc as fbGet,getDocs,setDoc as fbSet,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch as fbBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+import {fltNew,fltHit,fltBar} from "./tzflt.js";
 import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {hpDoc,hpCss} from "./hrprint.js";// 🖨 (v399) قالب الطباعة بالألوان
@@ -28,7 +29,9 @@ const own=()=>!!(X&&X.own);
 // 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
 export const hrSubs=()=>!X||isBr()?[]:[["q","الطلبات"],["cal","تقويم الإجازات",own()||P("hr")||P("hs")],["adv","السلف القائمة",own()||P("hr")||P("hf")],["arc","الأرشيف"],["flow","مسار الاعتماد",own()]].filter(t=>t[2]!==false).map(t=>[t[0],t[1]]);
 export const hrSub=()=>UI.tab;
-export function hrGo(v){if(!hrSubs().some(t=>t[0]===v))return;UI.tab=v;UI.q=""}
+// (v441) الفلتر الموحّد للطلبات: FQ (بحث + فترة + نوع + فرع)، والتاريخ حسب FQ.o._dk (ts تاريخ الطلب / lv بداية الإجازة)
+const FQ=fltNew();FQ.o._dk="ts";
+export function hrGo(v){if(!hrSubs().some(t=>t[0]===v))return;UI.tab=v;FQ.q=""}
 const turn=d=>!!d&&STG.indexOf(d.st)>=0&&(own()||P(SK[d.st]))&&!selfReq(d);
 const mine=d=>!!d&&STG.indexOf(d.st)>=0&&P(SK[d.st])&&!selfReq(d);
 const finSee=()=>own()||P("hf")||P("hr");
@@ -236,10 +239,9 @@ export function hrView(){
  <div class="hrs-tabs" role="tablist">${T.map(t=>`<button type="button" role="tab" aria-selected="${UI.tab===t[0]}" class="hrs-chip${UI.tab===t[0]?" on":""}" data-hr="tab" data-v="${t[0]}">${t[1]}${t[2]?` <span data-notr>${t[2]}</span>`:""}</button>`).join("")}</div>
  ${UI.tab==="q"?qView(L,my):UI.tab==="cal"?calView():UI.tab==="adv"?advView():UI.tab==="arc"?arcView():flowView()}</div>`;
 }
-const srch=d=>!UI.q||nrm([d.en,d.no,d.brn,d.eno,d.job].join(" ")).indexOf(nrm(UI.q))>=0;
-const filt=L=>L.filter(d=>(!UI.br||d.br===UI.br)&&(!UI.fk||d.k===UI.fk)&&srch(d));
-function filters(id){const B=(X.branches?X.branches():[]);
- return `<div class="hrs-f"><input id="${id}" type="search" data-hrf="q" value="${E(UI.q)}" placeholder="ابحث باسم الموظف أو رقم الطلب" aria-label="بحث" autocomplete="off"><select data-hrf="fk" aria-label="نوع الطلب"><option value="">كل الأنواع</option><option value="lv"${UI.fk==="lv"?" selected":""}>الإجازات</option><option value="adv"${UI.fk==="adv"?" selected":""}>السلف</option><option value="rs"${UI.fk==="rs"?" selected":""}>الاستقالات</option></select><select data-hrf="br" aria-label="الفرع"><option value="">كل الفروع</option>${B.map(b=>{const c=String(b).split("-")[0];return `<option data-notr value="${E(c)}"${UI.br===c?" selected":""}>‎${E(b)}</option>`}).join("")}</select></div>`}
+const filt=(L,noD)=>L.filter(d=>fltHit(noD?Object.assign({},FQ,{f:"",t:""}):FQ,{t:[d.en,d.no,d.brn,d.br,d.eno,d.job,d.amt],d:FQ.o._dk==="lv"?d.from:d.ts,o:{k:d.k,br:d.br}}));
+function filters(id,noD){const B=(X.branches?X.branches():[]);
+ return fltBar("hr",FQ,{ph:"ابحث باسم الموظف أو رقم الطلب أو الرقم الوظيفي",d:noD?false:FQ.o._dk==="lv"?"بداية الإجازة":"تاريخ الطلب",sel:[noD?null:{k:"_dk",l:"حسب تاريخ الطلب",v:[["ts","حسب تاريخ الطلب",1],["lv","حسب بداية الإجازة",1]]},{k:"k",l:"كل الأنواع",v:[["lv","الإجازات",1],["adv","السلف",1],["rs","الاستقالات",1]]},{k:"br",l:"كل الفروع",v:B.map(b=>[String(b).split("-")[0],"\u200e"+b])}]},paint)}
 function qView(L,my){
  const A=all(),F=filt(UI.fs==="mine"?my:STG.indexOf(UI.fs)>=0?L.filter(d=>d.st===UI.fs):UI.fs==="fix"?A.filter(d=>d.st==="fix"):UI.fs==="out"?A.filter(d=>d.k==="lv"&&d.st==="ok"):L).sort((a,b)=>lastAt(a)-lastAt(b));
  const out=A.filter(d=>d.k==="lv"&&d.st==="ok"),fix=A.filter(d=>d.st==="fix"),lb=out.filter(lateBack);
@@ -251,7 +253,7 @@ function qView(L,my){
 }
 function calView(){
  const ym=UI.cm||today().slice(0,7),first=ym+"-01",nx=ymAdd(ym,1)+"-01",n=diffD(first,nx),td=today();
- const L=filt(all().concat(ARC||[])).filter((d,i,a)=>a.findIndex(x=>x.id===d.id)===i&&d.k==="lv"&&["no","x","fix"].indexOf(d.st)<0&&d.from<nx&&d.to>=first).sort((a,b)=>a.br.localeCompare(b.br)||a.from.localeCompare(b.from));
+ const L=filt(all().concat(ARC||[]),true).filter((d,i,a)=>a.findIndex(x=>x.id===d.id)===i&&d.k==="lv"&&["no","x","fix"].indexOf(d.st)<0&&d.from<nx&&d.to>=first).sort((a,b)=>a.br.localeCompare(b.br)||a.from.localeCompare(b.from));
  const days=[...Array(n)].map((_,i)=>addD(first,i));
  const row=d=>{const s=Math.max(0,diffD(first,d.from)),e=Math.min(n-1,diffD(first,d.to)),ov=overlaps(d,L).length;return `<div class="hrs-cn" style="grid-column:1"><b data-notr>${E(d.en)}</b><small data-notr>‎${E(brName(d.br))}${ov?" ⚠️":""}</small></div><div style="grid-column:2/-1;display:grid;grid-template-columns:repeat(${n},minmax(0,1fr))"><button type="button" class="hrs-bar${STG.indexOf(d.st)>=0?" hw":""}" style="grid-column:${s+1}/${e+2}" data-hr="open" data-i="${E(d.id)}" title="${E(d.en)}">${E(LT[d.t]||"")} · ${dN(N(d.days))}</button></div>`};
  return `<div class="hrs-f"><button type="button" class="hrs-b sm" data-hr="cm" data-v="${ymAdd(ym,-1)}" aria-label="الشهر السابق">›</button><b style="align-self:center;min-width:130px;text-align:center">${E(mName(ym))}</b><button type="button" class="hrs-b sm" data-hr="cm" data-v="${ymAdd(ym,1)}" aria-label="الشهر التالي">‹</button></div>${filters("hrc-s")}
@@ -623,7 +625,7 @@ async function onClick(e){
  if(a==="mylv"||a==="myadv"||a==="myrs"){reqForm(a.slice(2),null,true);return}
  if(a==="open"&&d){openDet(id);return}
  if(a==="edit"&&d&&req(d)){reqForm(d.k,d);return}
- if(a==="tab"){UI.tab=t.dataset.v;UI.q="";paint();return}
+ if(a==="tab"){UI.tab=t.dataset.v;FQ.q="";paint();return}
  if(a==="fs"){UI.fs=UI.fs===t.dataset.v&&STG.indexOf(t.dataset.v)>=0?"":t.dataset.v;paint();return}
  if(a==="cm"){UI.cm=t.dataset.v;if(!ARC)loadArc();paint();return}
  if(a==="eoff"){UI.eoff=!UI.eoff;paint();return}

@@ -6,6 +6,9 @@
 import {collection,query,orderBy,limit,onSnapshot,withTimeout} from "./fb.js";
 import {E} from "./cust.js";
 import {avatar} from "./prof.js";
+import {fltNew,fltHit,fltBar,fltD} from "./tzflt.js";
+// (v441) الفلتر الموحّد FL: بحث + فترة + شخص + نوع
+const FL=fltNew();
 const PAGE=150;
 const CN={requests:"طلب",ledger:"حركة عهدة",settlements:"إقفال عهدة",staff:"موظف",secrets:"كلمة مرور",branches:"فرع",drivers:"سائق",cars:"سيارة",trips:"رحلة",fuel:"تعبئة بنزين",workers:"عامل",wrate:"تقييم العمال",hrq:"طلب موظف",hrx:"تصفية موظف",hremp:"موظف فرع",hrfile:"ملف موظف",brv:"تقييم فرع",pnl:"قرار جزاء",tgt:"تارجت الفروع",kzc:"إعداد كنز الذيب",blc:"إعداد البلياردو"};
 const STN={new:"جديد",prep:"قيد التجهيز",go:"في الطريق",done:"تم التسليم",recv:"تم الاستلام"};
@@ -74,11 +77,10 @@ export function view(){
   if(!X)return "";if(!un&&!tm)listen();else if(tm&&Date.now()-last>15000)setTimeout(pull,0);
   if(L===null)return `<div class="pan">⚠️ تعذر قراءة السجل. تأكد من نشر القواعد (Rules) الجديدة.</div>`;
   const ppl=[...new Map(L.map(o=>[o.e,o.n||o.e])).entries()],cs=[...new Set(L.map(o=>o.c))];
-  const q=fq.toLowerCase(),F=L.filter(o=>(!fp||o.e===fp)&&(!fc||o.c===fc)&&(!q||`${o.n} ${o.t} ${say(o).a.replace(/<[^>]+>/g,"")}`.toLowerCase().includes(q)));
+  const F=L.filter(o=>fltHit(FL,{t:[o.n,o.e,o.t,say(o).a.replace(/<[^>]+>/g,"")],d:N(o.ts),o:{p:o.e,c:o.c}})),oldest=L.length?fltD(N(L[L.length-1].ts)):"",more=L.length>=LIM&&FL.f&&oldest&&oldest>FL.f;
   return `<div class="pan lgw"><h3 style="margin:0 0 4px">📜 السجل: من فعل ماذا</h3><p class="off" style="margin:0 0 12px;font-size:14px">كل إضافة وتعديل وحذف من أي حساب في المستودع تُسجَّل هنا تلقائياً باسم من قام بها. هذا السجل تراه أنت فقط، ولا يستطيع أحد تعديله أو حذفه.</p>
-  <div class="fl"><select id="lgp"><option value="">كل الأشخاص</option>${ppl.map(([e,n])=>`<option value="${E(e)}" ${fp===e?"selected":""}>${E(n)}</option>`).join("")}</select>
-  <select id="lgc"><option value="">كل الأنواع</option>${cs.map(c=>`<option value="${E(c)}" ${fc===c?"selected":""}>${E(CN[c]||c)}</option>`).join("")}</select>
-  <input id="lgq" type="search" placeholder="🔎 ابحث (رقم طلب، اسم...)" value="${E(fq)}" style="flex:1;min-width:160px"></div>
+  ${fltBar("log",FL,{ph:"ابحث برقم طلب أو اسم أو أي كلمة",sel:[{k:"p",l:"كل الأشخاص",v:ppl.map(p=>[p[0],p[1]])},{k:"c",l:"كل الأنواع",v:cs.map(c=>[c,CN[c]||c,CN[c]?1:0])}],n:F.length,tot:L.length},X.redraw)}
+  ${more?`<div class="off" style="margin:0 0 10px;font-size:14px">⚠️ <span>المحمّل من السجل يبدأ من</span> <bdi data-notr>${E(oldest.split("-").reverse().join("/"))}</bdi>. <span>اضغط «⬇ أقدم» في الأسفل لتحميل ما قبله.</span></div>`:""}
   ${F.length?F.map(o=>{const s=say(o);return `<div class="lgr">${avatar(o.e,o.n,36)}<span class="ic">${s.i}</span><div class="tx"><b>${E(o.n||o.e)}</b> ${s.a}<small dir="ltr" style="text-align:right">${E(o.e)}</small></div><span class="tm">${when(N(o.ts))}</span></div>`}).join("")
     :`<div class="off" style="text-align:center;padding:24px">${L.length?"لا يوجد شيء بهذا الفلتر":"لا يوجد شيء في السجل بعد. فور إجراء أي تعديل سيظهر هنا."}</div>`}
   ${L.length>=LIM?`<div style="text-align:center;margin-top:12px"><button class="bt" data-lgmore type="button">⬇ أقدم</button></div>`:""}</div>`;

@@ -39,7 +39,7 @@ async function load(){
   if(META&&META.q&&N(META.q.parts)>0){const z=await getParts(fb,"q",N(META.q.parts));if(z){loadQ(DATA,JSON.parse(await gun(z)));QD=null;await qdFetch(fb)}}// ⚡ (v401) ومعها «آخر العمليات»
   }catch(e){if(!DATA)DATA=newData();REP=[{kind:"r",t:"تعذّر تحميل بيانات المخزون. تأكد من الإنترنت ومن لصق القواعد الجديدة، ثم أعد فتح القسم."}];UI.tab="up"}
  LOADED=true;
- LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);slpLoad(true).then(c=>{if(c&&!BUSY)paint()});if(!X.ro)alLoad(true).then(c=>{if(c&&!BUSY)paint()});
+ LOADING=false;if(!DATA||!DATA.has)UI.tab="up";paint();setTimeout(histEnsure,2500);slpLoad(true).then(c=>{if(c&&!BUSY)paint()});if(alCan())alLoad(true).then(c=>{if(c&&!BUSY)paint()});
 }
 // تحميل شهور ملفات التاريخ عند الحاجة فقط
 async function needMonths(from,to){
@@ -728,7 +728,7 @@ const ring=(p,big,sub,lb,col,go,an,tip)=>{p=Math.max(0,Math.min(1,p||0));return 
 /* ============ (v392) 🎯 «المطلوب اليوم» + ⭐ الأصناف المهمة + أقسام المديول الستة ============ */
 // الأقسام الستة في القائمة، وكل قسم يجمع تبويباته القديمة (UI.tab ما زال معرّف التبويب، فكل المعالجات القديمة تعمل)
 const SECS=[["sum","🏠","صباح الخير",["sum"],["dash","more"]],["sht","🧺","نواقص الفروع",["shn"],["plan","home","need","out"]],["dst","🔎","توزيع الأكواد",["dsb"],["bal","stl","stale"]],["trn","🔄","التحويلات المقترحة",["trp"],["tr"]],["rcv","📥","الاستلامات",["slp"],[]],["sal","💰","المبيعات",["sal"],["best","sales","val","rpt"]],["prc","🛒","المشتريات",["prc","buy","dist"],["pur"]],["my","⭐","أدواتي",["myt","al","codes"],["imp","hid"]],["crd","🔎","بطاقة الصنف",["crd"],["cod","item","brh","bst"],1],["set","⚙","الإعدادات والربط",["up","cfg"],[],1],["find","🔍","البحث",["ask"],[]]];/* 🧭 (v430) 4 خطوات اليوم + الاستلامات والمبيعات والمشتريات وأدواتي في الشريط. الصفحات المكررة خرجت من كل القوائم (تبويباتها القديمة إضافية تحت قسمها). الخانة السادسة = لا يظهر في الشريط ولا القائمة الجانبية */
-const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&(id==="cfg"||id==="al"))&&!(id==="val"&&!X.sv);
+const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&id==="cfg")&&!(id==="al"&&!alCan())&&!(id==="val"&&!X.sv);
 const secOf=id=>{for(const s of SECS)if(s[3].indexOf(id)>=0||(s[4]&&s[4].indexOf(id)>=0))return s;return SECS[0]};
 const secTabs=(s,has)=>s[3].filter(id=>tabOk(id,has));
 const tabLb=id=>{const a=TABS.find(x=>x[0]===id);return a?a[1]+" "+a[2]:id};
@@ -869,13 +869,15 @@ function vHid(){const L=hidList(CFG),wh=DATA.sti.get(CFG.wh),can=!X.ro,ex=exSet(
 // والسيرفر يرسل إشعاراً عاجلاً لجواله بالجديد فقط، ويكتب ما نبّه به في stkals/{بريده}. الشرح الكامل في push-server/src/stkal.js
 let AL=null,ALT=0;const AL_MAX=30;
 const alMe=()=>String(X&&X.me&&X.me.e||"").toLowerCase();
+// (v440) التنبيهات العاجلة: مالك النظام (ro=false) أو من مُنح صلاحية sal مع تحليل المخزون
+const alCan=()=>!!X&&(!X.ro||X.al===true);
 async function alLoad(force){
- if(!X||X.ro||!alMe())return false;const now=Date.now();if(!force&&now-ALT<55000)return false;ALT=now;
+ if(!alCan()||!alMe())return false;const now=Date.now();if(!force&&now-ALT<55000)return false;ALT=now;
  try{const fb=await FB(),a=await fb.getDoc(fb.doc(X.db,"stkal",alMe()));let f={};try{const s=await fb.getDoc(fb.doc(X.db,"stkals",alMe()));if(s.exists()&&s.data().f)f=s.data().f}catch(e){}
   const l=a.exists()&&Array.isArray(a.data().l)?a.data().l:[],ch=!AL||!!AL.err||JSON.stringify(AL.l)!==JSON.stringify(l)||JSON.stringify(AL.f)!==JSON.stringify(f);AL={l,f};return ch}
  catch(e){const err=e&&e.code==="permission-denied"?2:1;if(!AL||AL.err!==err){AL={l:[],f:{},err};return true}return false}}
 async function alSave(L,ok){
- if(!X||X.ro)return false;const old=AL;AL={l:L,f:AL?AL.f:{}};paint(false);
+ if(!alCan())return false;const old=AL;AL={l:L,f:AL?AL.f:{}};paint(false);
  try{const fb=await FB();await fb.setDoc(fb.doc(X.db,"stkal",alMe()),{v:1,l:L,at:Date.now()});if(X.toast&&ok)X.toast(ok);ALT=0;return true}
  catch(e){AL=old;paint(false);if(X.toast)X.toast(e&&e.code==="permission-denied"?"تعذّر الحفظ: الصق القواعد الجديدة في Supabase":"تعذّر حفظ التنبيه، حاول مرة أخرى");return false}}
 const alCodes=s=>{const o=[];String(s||"").split(/[\s,،;]+/).forEach(c=>{c=c.trim().slice(0,40);if(!c)return;if(DATA&&!DATA.code.has(c)&&DATA.code.has(c.toUpperCase()))c=c.toUpperCase();if(o.indexOf(c)<0)o.push(c)});return o};
@@ -1140,7 +1142,7 @@ async function liveTick(){
   if(UI.tab==="up"){try{const c=await fb.getDoc(fb.doc(X.db,"stk","sched"));const n=c.exists()?c.data():null;if(JSON.stringify(n)!==JSON.stringify(SCHED)){SCHED=n;if(typing()||UI.sch)LIVEDIRTY=true;else paint()}}catch(e){}}// تغيّرت من جهاز آخر: يُعاد رسم الكارت
   if(!DATA||!DATA.has)return;
   if(await slpLoad(false)){if(typing())LIVEDIRTY=true;else paint()}// 🚚 (v412) السندات في الطريق
-  if(!X.ro&&UI.tab==="al"&&await alLoad(false)){if(typing()||UI.alf)LIVEDIRTY=true;else paint()}// 🚨 (v418) ما نبّه به السيرفر
+  if(alCan()&&UI.tab==="al"&&await alLoad(false)){if(typing()||UI.alf)LIVEDIRTY=true;else paint()}// 🚨 (v418) ما نبّه به السيرفر
   const s=await fb.getDoc(fb.doc(X.db,"stk","qd"));const d=s.exists()?s.data():null;if(!d)return;
   if(META&&META.q&&N(d.base)>N(META.q.at)){LOADED=false;QD=null;load();return}// لقطة كاملة أحدث وصلت: تُحمَّل كلها من جديد
   if(!d.z){if(META&&META.q&&N(d.base)===N(META.q.at))QD={at:N(d.at),n:0,base:N(d.base)};return}
@@ -2400,7 +2402,7 @@ function sxHead(t,has){
  const tip=q?`آخر ملف كميات: ${dts(q.at)} · ${fmt(q.skus)} صنف${q.to?` · المبيعات حتى ${addDays(q.to,-1)}`:""}`:"";
  const age=live?`<span class="gz-live" title="${E(tip)}"><i></i>مباشر من النظام · آخر تحديث ${E(lnAgo(QD.at))}</span>`:q&&q.at?`<span class="gz-live gz-off" title="${E(tip)}"><i></i>آخر تحديث ${E(lnAgo(q.at))}</span>`:"";
  const nAl=AL&&AL.l?AL.l.filter(x=>x.on!==0).length:0;
- const r1=`<div class="sx-cmd"><div class="sx-r1"><button type="button" class="sx-th" data-sk="tab" data-t="ask" title="اسأل ذيب" aria-label="اسأل ذيب"></button><div class="gz-ask sx-ask"><input type="search" id="stk-gzq" autocomplete="off" list="stk-codes" placeholder="اسأل ذيب، أو اكتب كوداً أو اسم فرع… مثلاً: 13016، نواقص الملقا" aria-label="بحث في تحليل المخزون"><button class="bt p" type="button" data-sk="gzask" aria-label="اسأل ذيب">🔍 <span class="sx-bl">اسأل ذيب</span></button></div>${X.ro?"":`<button type="button" class="sx-ib${t==="al"?" on":""}" data-sk="tab" data-t="al" title="التنبيهات العاجلة" aria-label="التنبيهات العاجلة">🚨 <span class="sx-bl">التنبيهات</span> <b data-notr>${fmt(nAl)}</b></button>`}<button type="button" class="sx-ib${sc[0]==="set"?" on":""}" data-sk="sec" data-v="set" title="الإعدادات والربط" aria-label="الإعدادات والربط">⚙</button></div>${t==="ask"?`<div class="sx-qs"><span>جرّب:</span>${SXQS.map(x=>`<button type="button" class="gz-chip" data-sk="sxq" data-v="${E(x)}">${E(x)}</button>`).join("")}</div>`:""}</div>`;
+ const r1=`<div class="sx-cmd"><div class="sx-r1"><button type="button" class="sx-th" data-sk="tab" data-t="ask" title="اسأل ذيب" aria-label="اسأل ذيب"></button><div class="gz-ask sx-ask"><input type="search" id="stk-gzq" autocomplete="off" list="stk-codes" placeholder="اسأل ذيب، أو اكتب كوداً أو اسم فرع… مثلاً: 13016، نواقص الملقا" aria-label="بحث في تحليل المخزون"><button class="bt p" type="button" data-sk="gzask" aria-label="اسأل ذيب">🔍 <span class="sx-bl">اسأل ذيب</span></button></div>${!alCan()?"":`<button type="button" class="sx-ib${t==="al"?" on":""}" data-sk="tab" data-t="al" title="التنبيهات العاجلة" aria-label="التنبيهات العاجلة">🚨 <span class="sx-bl">التنبيهات</span> <b data-notr>${fmt(nAl)}</b></button>`}<button type="button" class="sx-ib${sc[0]==="set"?" on":""}" data-sk="sec" data-v="set" title="الإعدادات والربط" aria-label="الإعدادات والربط">⚙</button></div>${t==="ask"?`<div class="sx-qs"><span>جرّب:</span>${SXQS.map(x=>`<button type="button" class="gz-chip" data-sk="sxq" data-v="${E(x)}">${E(x)}</button>`).join("")}</div>`:""}</div>`;
  let flt="";
  if(SXMAIN.indexOf(t)>=0){const more=UI.sxm||!!(UI.vn||UI.q||myOn),per=SXPER.indexOf(t)>=0;
   if(per&&UI.gp==="c"&&!(UI.gf&&UI.gt)){const P0=rtPer({s:"s",per:"m"});UI.gf=UI.gf||P0.from;UI.gt=UI.gt||P0.to}
@@ -2477,7 +2479,7 @@ function vDay(){
   return `<div class="dyp-li"><span>${x.imp?star():""}<a href="#" data-sk="code" data-c="${E(x.code)}"><b><bdi dir="ltr" data-notr>${E(x.code)}</bdi></b></a> <span data-notr>${E(nmOf(x.code)||"")}</span><small>${zb?`نفد في ${rpCt(zb,DYW.b)}`:sb?`سينفد قريباً في ${rpCt(sb,DYW.b)}`:`ناقص عن الحد في ${rpCt(x.brs.length,DYW.b)}`} · المقترح ${nb(x.pcs)} قطعة</small></span>${stPill(st)}</div>`}).join("");
  const buy=D.buy?`<div class="dyp-li"><span><b>${rpCt(D.buy,DYW.c)}</b> نفد من كل مكان ويُباع<small>لا يُحل بالتوزيع، ويحتاج شراء</small></span><button class="bt s" type="button" data-sk="shf" data-v="d">افتحها</button></div>`:"";
  const att=`<section class="dyp-c"><h3>ذيب: ما يحتاج انتباهك أولاً</h3>${I||buy?I+buy:`<div class="stk-em">كل شيء على ما يرام 👌</div>`}</section>`;
- let al="";if(!X.ro&&AL&&AL.l){const on=AL.l.filter(x=>x.on!==0),hit=on.filter(x=>{const s=AL.f[x.id];return s&&Array.isArray(s.k)&&s.k.length});let last=null;for(const x of on){const s=AL.f[x.id];if(s&&s.at&&(!last||s.at>last.at))last=s}
+ let al="";if(alCan()&&AL&&AL.l){const on=AL.l.filter(x=>x.on!==0),hit=on.filter(x=>{const s=AL.f[x.id];return s&&Array.isArray(s.k)&&s.k.length});let last=null;for(const x of on){const s=AL.f[x.id];if(s&&s.at&&(!last||s.at>last.at))last=s}
   al=`<div class="dyp-li"><span>${hit.length?`<b>${nb(hit.length)}</b> من تنبيهاتك ينطبق الآن`:on.length?`${nb(on.length)} من تنبيهاتك تعمل، ولا شيء ينطبق الآن`:"لا تنبيهات عاجلة بعد"}<small>${last?`آخر إشعار ${E(lnAgo(last.at))}: <span data-notr>${E(last.t||"")}</span>`:"إشعار على جوالك لحظة نزول الرصيد إلى حد تحدده"}</small></span><button class="bt s" type="button" data-sk="tab" data-t="al">${on.length?"افتحها":"تنبيه جديد"}</button></div>`}
  const SL=SLP&&SLP.at?slpCalc():null,sl=SL?`<div class="dyp-li"><span>${SL.L.length?`<b>${nb(SL.L.length)}</b> ${sxW(SL.L.length,["سند لم يُستلم","سندان لم يُستلما","سندات لم تُستلم","سنداً لم يُستلم"])}`:"كل السندات مستلمة 👌"}<small>${SL.L.length?`${nb(SL.pcs)} قطعة في الطريق${SL.old?` · ${nb(SL.old)} متأخر`:""}`:"لا بضاعة معلّقة في الطريق"}</small></span><button class="bt s" type="button" data-sk="sxt" data-t="slp">السندات</button></div>`:"";
  const side=`<section class="dyp-c"><h3>تنبيهاتك وسنداتك</h3>${al+sl||`<div class="stk-em">لا شيء هنا بعد.</div>`}</section>`;
@@ -2614,7 +2616,7 @@ function vCrd(){
  <p class="stk-src">«استلم» و«باع» من لقطة الأرصدة نفسها (${qf?`من <span data-notr dir="ltr">${E(qf)}</span> إلى <span data-notr dir="ltr">${E(qEnd())}</span>`:`حتى <span data-notr dir="ltr">${E(qEnd())}</span>`})، و«عنده» الرصيد الآن، و«يكفيه» بمعدل بيع الفترة المختارة.${K.rc?"":" ملف الأرصدة الحالي بلا عمود «المستلم»، فخانة «استلم» فارغة."}${flt?"":" اضغط اسم الفرع لترى ألوانه ومقاساته."}</p></div>`}
 function body(){
  if(LOADING&&!DATA)return `<div class="stk-busy">جاري تحميل بيانات المخزون…</div>`;
- if(DATA&&DATA.has&&SXOLD.indexOf(UI.tab)>=0)sxFromOld(UI.tab);if(UI.tab==="imp"||UI.tab==="hid")UI.tab="codes";/* 🧭 (v421) الصفحات القديمة ← الأقسام الخمسة */if(X.ro&&(UI.tab==="cfg"||UI.tab==="al"))UI.tab="sum";if(UI.tab==="plan")UI.tab="shn";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
+ if(DATA&&DATA.has&&SXOLD.indexOf(UI.tab)>=0)sxFromOld(UI.tab);if(UI.tab==="imp"||UI.tab==="hid")UI.tab="codes";/* 🧭 (v421) الصفحات القديمة ← الأقسام الخمسة */if((X.ro&&UI.tab==="cfg")||(UI.tab==="al"&&!alCan()))UI.tab="sum";if(UI.tab==="plan")UI.tab="shn";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
  const has=DATA&&DATA.has,t=has?UI.tab:"up",q=META&&META.q;if(has)envSync();
  const top=sxHead(t,has);// 🧭 (v421) البحث و🚨 و⚙ والفلاتر العامة والأقسام في رأس واحد
  const busy=BUSY?`<div class="stk-busy">${E(BUSY)} <span id="stk-pg" data-notr></span></div>`:"";
@@ -2625,6 +2627,7 @@ function body(){
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return top+busy+(t!=="cfg"?stl:"")+fail+v;
 }
+const AL_ACT=["albAll","albNone","alcsx","alnew","aled","alsave","aldel","alon"];// (v440) أزرار التنبيهات العاجلة: لصاحب صلاحية sal
 const RO_ACT=["albAll","albNone","alcsx","alnew","aled","alsave","aldel","alon","cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","mkc","pgo","pdst","impadd","impx","impclr","hidadd","hidx","hidclr","hid1"];// ما لا يفعله صاحب صلاحية المشاهدة (والقواعد ترفضه أصلاً)
 let PT=0;
 function paint(keepFocus){
@@ -2660,7 +2663,7 @@ function wire(){
  ROOT.addEventListener("drop",e=>{if(!RTDG)return;const m=e.target.closest&&e.target.closest(".rp-mi"),f=RTDG;RTDG="";if(!m)return;e.preventDefault();const r=m.getBoundingClientRect();rtDrop(f,m.dataset.rpc,e.clientY>r.top+r.height/2)});
  ROOT.addEventListener("dragend",()=>{RTDG=""});
  ROOT.addEventListener("click",e=>{const t=e.target.closest("[data-sk]");if(!t)return;const a=t.dataset.sk;
-  if(X.ro&&RO_ACT.indexOf(a)>=0){e.preventDefault();if(X.toast)X.toast("هذا الإجراء للأدمن ومالك النظام فقط");return}// (v194) صلاحية المشاهدة
+  if(X.ro&&RO_ACT.indexOf(a)>=0&&!(AL_ACT.indexOf(a)>=0&&alCan())){e.preventDefault();if(X.toast)X.toast("هذا الإجراء للأدمن ومالك النظام فقط");return}// (v194) صلاحية المشاهدة
   if(/^rt/.test(a)){rtClick(a,t,e);return}// (v407) «التقارير»
   if(a==="fclr"){String(t.dataset.k||"").split(",").forEach(k=>{if(k==="st"||k==="vn"||k==="q"||k==="min"||k==="fr"||k==="tt"||k==="son"||k==="fcl"||k==="fz"||k==="ccl"||k==="cz")UI[k]=""});UI.trx=null;UI.lim=200;paint(false)}
   else if(a==="trf"){UI.trf=t.dataset.v||"";UI.tro="";UI.prs=0;paint(false)}

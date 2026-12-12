@@ -6,6 +6,9 @@
 import {collection,doc,getDoc,setDoc,updateDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {multiPick,saveExtras,loadExtras} from "./att.js";
 import {zoomGallery} from "./zoom.js";
+import {fltNew,fltHit,fltBar} from "./tzflt.js";
+// (v441) الفلتر الموحّد FM: بحث + فترة (تاريخ الطلب) + فرع + القسم
+const FM=fltNew();
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const N=x=>Number.isFinite(+x)?+x:0;
 const g=id=>document.getElementById(id);
@@ -103,14 +106,14 @@ export function mntView(){
  const cnt=k=>L.filter(r=>r.st===k).length;
  const K=[["new","جديد","#8a5a83"],["ok","مجدول","#3d7cc9"],["go","قيد التنفيذ","#1d8a99"],["done","بانتظار تأكيد الفرع","#6f7d45"]];
  const brs=[...new Set(L.map(r=>r.brn||r.br))].sort();
- const q=F.q.trim().toLowerCase();
- const V=L.filter(r=>(F.st==="all"||(F.st==="open"?["new","ok","go","done"].includes(r.st):r.st===F.st))&&(!F.br||(r.brn||r.br)===F.br)&&(!q||[r.no,r.brn,r.item,r.desc,r.cat].join(" ").toLowerCase().includes(q)));
+ const cats=[...new Set(L.map(r=>r.cat).filter(Boolean))].sort();
+ const V=L.filter(r=>(F.st==="all"||(F.st==="open"?["new","ok","go","done"].includes(r.st):r.st===F.st))&&fltHit(FM,{t:[r.no,r.brn,r.br,r.item,r.desc,r.cat,r.by&&r.by.n],d:r.ts,o:{br:r.brn||r.br,cat:r.cat}}));
  return `<div class="mt-h"><h2>🔧 طلبات الصيانة</h2>${canAct()?`<button class="bt p" data-mt="new" type="button">➕ طلب صيانة جديد</button>`:""}</div>
  <div class="mt-k">${K.map(([k,l,c])=>`<button type="button" data-mt="fst" data-v="${k}" class="${F.st===k?"on":""}" style="--c:${c}"><b>${cnt(k)}</b><small>${l}</small></button>`).join("")}</div>
  <div class="mt-f">${[["open","المفتوحة"],["all","الكل"],["conf","المؤكدة"],["no","المرفوضة"]].map(([k,l])=>`<button type="button" class="ch ${F.st===k?"on":""}" data-mt="fst" data-v="${k}">${l}</button>`).join("")}
- <select id="mt-br" aria-label="الفرع"><option value="">كل الفروع</option>${brs.map(b=>`<option ${F.br===b?"selected":""}>${E(b)}</option>`).join("")}</select>
- <input id="mt-q" type="search" placeholder="بحث: رقم، فرع، صنف..." value="${E(F.q)}" style="flex:1;min-width:160px"></div>
- <div id="mt-list">${V.length?V.map(card).join(""):`<div class="mt-e">🔧<br>${L.length?"لا توجد طلبات بهذا الفلتر":"لا توجد طلبات صيانة بعد"}</div>`}</div>`;
+</div>
+ ${fltBar("mnt",FM,{ph:"ابحث برقم الطلب أو الفرع أو الصنف أو الوصف",d:"تاريخ الطلب",sel:[{k:"br",l:"كل الفروع",v:brs.map(b=>[b,b])},{k:"cat",l:"كل الأقسام",v:cats.map(c=>[c,c,1])}],n:V.length},X.redraw)}
+ <div id="mt-list">${V.length?V.map(card).join(""):`<div class="mt-e">🔧<br>${L.length?"لا توجد طلبات بهذا الفلتر. جرّب «الكل» أو غيّر الفترة.":"لا توجد طلبات صيانة بعد"}</div>`}</div>`;
 }
 function card(r){
  const s=ST[r.st]||ST.new,p=PRI[r.pri]||PRI.n,pl=r.plan||{},fn=r.fin||{},cf=r.conf||{},rj=r.rj||{},wh=isWh();

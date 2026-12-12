@@ -308,7 +308,7 @@ button.b.sd{background:var(--acc);border-color:var(--acc);color:#2a1d2c;flex:2}
  <div class="sg"><span>أمين المستودع</span><span>المستلم</span></div>
 </div>
 <div id="my"><h3>طلباتي وحالتها</h3><div id="ml"><small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small></div></div>
-<div class="hist" id="hist"><div class="hh"><h3>سجل الأوراق</h3><div class="hf"><input id="hq" placeholder="ابحث: رقم أو فرع أو تاريخ"><input id="hd" type="date" aria-label="اليوم"></div></div><div id="hs"></div><div id="hl"></div><div class="hb"><button class="b sm2" id="bk" type="button">نسخة احتياطية</button><button class="b sm2" id="rs2" type="button">استعادة</button></div></div>
+<div class="hist" id="hist"><div class="hh"><h3>سجل الأوراق</h3><div class="hf"><input id="hq" placeholder="ابحث: رقم أو فرع أو تاريخ"><input id="hd" type="date" aria-label="من تاريخ" title="من تاريخ"><input id="hd2" type="date" aria-label="إلى تاريخ" title="إلى تاريخ"></div></div><div id="hs"></div><div id="hl"></div><div class="hb"><button class="b sm2" id="bk" type="button">نسخة احتياطية</button><button class="b sm2" id="rs2" type="button">استعادة</button></div></div>
 <p class="tip">نصيحة: انسخ 4 أعمدة (كود، لون، مقاس، كمية) من إكسل والصقها في أول خانة كود، وستمتلئ الورقة تلقائياً. و Enter ينقلك إلى الخانة التالية.</p>
 <div class="sb" id="sb"><button class="b p" id="sv" type="button">📷 حفظ كصورة (جودة عالية)</button><button class="b" id="xs" type="button">رجوع</button></div>
 <div class="ov" id="ov"><div class="ob"><p>الصورة جاهزة بأعلى جودة ✅ بدأ التنزيل تلقائياً. إن لم يبدأ اضغط "تنزيل الصورة".</p><img id="oi" alt="الورقة"><div class="act2"><a class="b p" id="od" href="#" download>⬇️ تنزيل الصورة</a><button class="b" id="oc" type="button">إغلاق</button></div></div></div>
@@ -441,11 +441,11 @@ $("#cp").addEventListener("click",async()=>{
 function loadUI(){$("#ty").value=st.ty||"load";$("#fr").value=st.fr||BR[0];$("#br").value=st.br;$("#dt").value=st.dt;$("#dr").value=st.dr||"";$("#gn").value=st.gn||"";draw();hist()}
 $("#gn").addEventListener("input",e=>{st.gn=e.target.value;save();totals()});
 function hist(){
- const q=($("#hq").value||"").trim().toLowerCase(),d=$("#hd").value||"";
+ const q=($("#hq").value||"").trim().toLowerCase(),d=$("#hd").value||"",d2=$("#hd2").value||"";// (v441) d2 = إلى تاريخ
  const L=lib.sheets.map(x=>{const f=x.rows.filter(r=>r.k&&+r.q>0);return{s:x,n:new Set(f.map(r=>r.k.trim())).size,t:f.reduce((a,r)=>a+(+r.q),0)}}).filter(x=>x.t>0||x.s===st).sort((a,b)=>b.s.dt.localeCompare(a.s.dt)||b.s.no-a.s.no);
  const day=d||today(),D=L.filter(x=>x.s.dt===day&&x.t>0),by={};D.forEach(x=>by[x.s.br]=(by[x.s.br]||0)+x.t);
  $("#hs").innerHTML=`<div class="sm"><b>${E(day)}</b>: ${D.length} ورقة · ${D.reduce((a,x)=>a+x.t,0).toLocaleString("en-US")} قطعة${Object.keys(by).length?"<br>"+Object.entries(by).map(([b,t])=>`<bdi>${E(b)}</bdi> ${t}`).join(" &nbsp;|&nbsp; "):""}</div>`;
- const F=L.filter(x=>(!q||`${x.s.no} ${x.s.br} ${x.s.dt}`.toLowerCase().includes(q))&&(!d||x.s.dt===d));
+ const F=L.filter(x=>(!q||`${x.s.no} ${x.s.br} ${x.s.fr||""} ${x.s.dt}`.toLowerCase().includes(q))&&(d2?(!d||x.s.dt>=d)&&x.s.dt<=d2:(!d||x.s.dt===d)));
  $("#hl").innerHTML=F.length?F.map(x=>`<div class="hr${x.s===st?" cur":""}"><div><b>ورقة ${x.s.no}</b> ${x.s.ty==="tr"?`تحويل <bdi>${E(x.s.fr||"?")}</bdi> ← <bdi>${E(x.s.br)}</bdi>`:`<bdi>${E(x.s.br)}</bdi>`}<small>${E(x.s.dt)} · ${x.n} صنف · ${x.t.toLocaleString("en-US")} قطعة${x.s===st?" · مفتوحة الآن":""}</small></div><div><button class="b sm2" data-o="${x.s.id}" type="button">فتح</button><button class="b sm2" data-x="${x.s.id}" type="button">حذف</button></div></div>`).join(""):'<div class="tip" style="margin:0">لا توجد أوراق محفوظة لهذا البحث.</div>';
 }
 document.addEventListener("click",e=>{
@@ -453,7 +453,7 @@ document.addEventListener("click",e=>{
  if(o){const t=lib.sheets.find(y=>y.id===o.dataset.o);if(t){st=t;lib.cur=t.id;save();loadUI();window.scrollTo(0,0)}}
  if(x&&confirm("حذف هذه الورقة نهائياً؟")){lib.sheets=lib.sheets.filter(y=>y.id!==x.dataset.x);if(!lib.sheets.length)mk();if(st.id===x.dataset.x)st=lib.sheets[lib.sheets.length-1];save();loadUI()}
 });
-["hq","hd"].forEach(id=>$("#"+id).addEventListener("input",hist));
+["hq","hd","hd2"].forEach(id=>$("#"+id).addEventListener("input",hist));
 $("#bk").addEventListener("click",async()=>{
  const t=JSON.stringify(lib);
  try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();document.execCommand("copy");a.remove()}
