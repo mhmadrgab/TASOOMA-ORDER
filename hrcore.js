@@ -161,3 +161,33 @@ export function brMatch(name,alias,codes){const W=words(name),has=c=>!codes||cod
  Object.keys(alias||{}).forEach(c=>{if(!has(c))return;(alias[c]||[]).forEach(a=>{const A=words(a);if(!A.length)return;
   for(let i=0;i+A.length<=W.length;i++){if(A.every((x,j)=>W[i+j]===x)){const L=A.join(" ").length;if(L>best){best=L;hit=[c]}else if(L===best&&hit.indexOf(c)<0)hit.push(c);break}}})});
  return hit.length===1?hit[0]:""}
+// 💰 (v434) المستحقات داخل خطوة الموارد البشرية لكل إجازة رايحة للتأشيرات (محمد: «خطوة للموارد البشرية فايز قبل ما يعمّد للتأشيرات وهي المستحقات»).
+//   بيانات الموظف بنفس ترتيب نموذج الشركة (req = البنود المرقّمة في النموذج، إجبارية)، والبنود يكتبها الموارد البشرية والإجمالي يُحسب وحده.
+//   تُحفظ في hrx/{id}.ent (لا يراها الفرع ولا التأشيرات)، والناقص من بيانات الموظف يُحفظ في ملفه (hremp: job,no · hrfile: iqn,dob,mob,em,hd,wh,sal).
+export const ENTF=[{k:"n",l:"اسم الموظف",req:1,ro:1},{k:"iqn",l:"رقم الهوية",req:1,src:"f"},{k:"dob",l:"تاريخ الميلاد",src:"f",d:1},{k:"mob",l:"رقم الجوال",src:"f"},
+ {k:"em",l:"البريد الإلكتروني",src:"f"},{k:"job",l:"مسمى الوظيفة",req:1,src:"e"},{k:"hd",l:"تاريخ المباشرة",req:1,src:"f",d:1},{k:"wp",l:"مكان العمل",req:1,ro:1},
+ {k:"wh",l:"ساعات العمل",req:1,src:"f"},{k:"sal",l:"الراتب الإجمالي",req:1,src:"f",n:1},{k:"no",l:"الرقم الوظيفي",req:1,src:"e"}];
+export const ENT_ROWS=["راتب الإجازة","رواتب مستحقة","بدل تذاكر السفر","خصم سلف","خصومات أخرى"];
+export const ENT_MAX=20;
+export const entNeed=(d,nv)=>!!d&&d.k==="lv"&&!!nv;// تشمل طلبات «لنفسي» (لا يكتب أحد مستحقات طلبه هو: القواعد)
+export const isDob=s=>/^(19|20)\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s||""));// تاريخ الميلاد يقبل 19xx (isDate لا يقبل إلا 20xx)
+export const emOk=s=>!s||(String(s).length<=80&&/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(String(s)));
+// البيانات من ملف الموظف (e = hremp، f = hrfile)، والمكان من اسم فرع الطلب
+export function entEmp(e,f,brn){e=e||{};f=f||{};const o={n:String(e.n||""),wp:String(brn||"")};
+ ENTF.forEach(x=>{if(x.src==="e"&&e[x.k]!=null&&e[x.k]!=="")o[x.k]=String(e[x.k]);if(x.src==="f"&&f[x.k]!=null&&f[x.k]!=="")o[x.k]=x.n?N(f[x.k]):String(f[x.k])});return o}
+// الناقص أو الغلط في البيانات: [{k,l,why}]
+export function entMiss(o){const out=[];ENTF.forEach(x=>{const v=o[x.k],emp=v==null||v==="";
+  if(emp){if(x.req)out.push({k:x.k,l:x.l,why:"مطلوب"});return}
+  if(x.k==="iqn"&&!/^[12]\d{9}$/.test(String(v)))out.push({k:x.k,l:x.l,why:"10 أرقام تبدأ بـ 1 أو 2"});
+  else if(x.d&&!(x.k==="dob"?isDob(v):isDate(v)))out.push({k:x.k,l:x.l,why:"تاريخ غير صحيح"});
+  else if(x.k==="sal"&&!(N(v)>0&&N(v)<=1000000))out.push({k:x.k,l:x.l,why:"مبلغ أكبر من صفر"});
+  else if(x.k==="em"&&!emOk(v))out.push({k:x.k,l:x.l,why:"بريد غير صحيح"});
+  else if(x.k==="mob"&&!telOk(String(v)))out.push({k:x.k,l:x.l,why:"أرقام فقط"});
+  else if(!x.n&&String(v).length>(x.k==="em"?80:60))out.push({k:x.k,l:x.l,why:"طويل"})});return out}
+export const entNet=L=>r2((L||[]).reduce((a,x)=>a+N(x.a),0));
+export const dayRate=sal=>N(sal)>0?r2(N(sal)/30):0;// الأجر اليومي إرشاد فقط
+// السجل المحفوظ: {emp, ln:[{t,a}], net, by:{e,n}, at}. نفس فحص hr_ent_ok في القواعد
+export function entRec(emp,ln,w,at){const o={};ENTF.forEach(x=>{const v=emp[x.k];if(v!=null&&v!=="")o[x.k]=x.n?r2(v):String(v).slice(0,x.k==="em"?80:60)});
+ const L=(ln||[]).map(x=>({t:String(x.t||"").slice(0,60),a:r2(x.a)}));return {emp:o,ln:L,net:entNet(L),by:{e:w.e,n:w.n},at}}
+export function entBad(ln){if(!ln.length)return "اكتب بنداً واحداً على الأقل";if(ln.length>ENT_MAX)return "الحد "+ENT_MAX+" بنداً";
+ if(ln.some(x=>!x.t||/[<>]/.test(x.t)||!Number.isFinite(x.a)||Math.abs(x.a)>1000000))return "راجع البنود: اسم البند والمبلغ رقماً";return ""}

@@ -10,13 +10,15 @@ const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp
 const COL = ["#fffaf3", "#d99a1c", "#3d7cc9", "#c4362b", "#8a5a83", "#b8720f", "#1d8a99", "#8a2218", "#141015"];
 const colOf = id => id === 0 ? COL[0] : id === 8 ? COL[8] : COL[id > 8 ? id - 8 : id];
 const M = 44;                                   // عرض إطار الطاولة بوحداتها
-const FINE = 0.004;                             // خطوة زرّي التصويب الدقيق (راديان)
+const FINE = 0.004;
+const PULL = 230;                               // مسافة السحب للخلف (بوحدات الطاولة) لأقصى قوة
+const MOUSE = (() => { try { return matchMedia("(hover:hover) and (pointer:fine)").matches } catch (e) { return false } })();                             // خطوة زرّي التصويب الدقيق (راديان)
 
 // ===== الحالة =====
 let P = null;                                   // الربط بالمنصة (bllink.js)
 let G = null, S = null, evI = 0;                // اللعبة والضربة الجارية
 let mode = "", level = 1, seat = 0, names = ["", ""], phase = "menu";
-let ang = 0, pw = 0, drag = "", need = true, lastT = 0, acc = 0, cueShow = 1;
+let ang = 0, pw = 0, drag = "", lock = false, need = true, lastT = 0, acc = 0, cueShow = 1;
 let V = { s: 1, ox: 0, oy: 0, e: 0, f: 0, port: false, cw: 0, ch: 0, dpr: 1 }, layer = null, spr = [];
 let sndOn = true, AC = null, sndN = 0, aiT = 0, aiA = null, note = "", noteW = false;
 // الشبكة
@@ -64,6 +66,7 @@ function say() {
   else if (G.turn === seat) t = "دورك";
   else t = mode === "ai" ? "الكمبيوتر يفكّر…" : "دور المنافس";
   if (act()) h = G.brk ? "الكسر: ضع الكرة البيضاء خلف الخط ثم اضرب." : G.hand ? "الكرة بيدك: اسحب الكرة البيضاء إلى المكان الذي تريده." : "";
+  if (act() && MOUSE && !G.brk && !G.hand) h = lock ? "التصويب مثبّت: اضغط على الطاولة واسحب للخلف ثم اترك للضرب، أو انقر لفكّ التثبيت." : drag === "pull" ? "اسحب للخلف لزيادة القوة، واترك للضرب. Esc للإلغاء." : "حرّك الماوس للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب.";
   el.innerHTML = (note ? `<span class="${noteW ? "w" : ""}">${note}</span>` : "") + (t ? `<span>${t}</span>` : "") + (h ? `<span>${h}</span>` : "");
   $("bl-pw").classList.toggle("off", !act());
 }
@@ -145,7 +148,7 @@ function start(m, o) {
   $("bl-hud").hidden = false; $("bl-ctl").hidden = false; $("bl-menu").hidden = false; ov(""); hud(); need = true;
   if (mode === "ai" && G.turn === 1) aiTurn();
 }
-function begin(dx, dy, p) { S = C.startShot(G, dx, dy, p, 0); evI = 0; phase = "sim"; acc = 0; lastT = 0; pw = 0; setPw(0); note = ""; sndN = 0; snd("cue", 0.4 + p * 0.6); say(); need = true }
+function begin(dx, dy, p) { lock = false; S = C.startShot(G, dx, dy, p, 0); evI = 0; phase = "sim"; acc = 0; lastT = 0; pw = 0; setPw(0); note = ""; sndN = 0; snd("cue", 0.4 + p * 0.6); say(); need = true }
 function shoot() {
   if (!act() || pw < 0.04) { pw = 0; setPw(0); need = true; return }
   const dx = Math.cos(ang), dy = Math.sin(ang), p = pw;
@@ -216,18 +219,34 @@ function sendAim(force) { if (mode !== "net" || !act()) return; const t = Date.n
 function bind() {
   const cv = $("bl-cv");
   const pos = e => { const r = cv.getBoundingClientRect(); return toTab(e.clientX - r.left, e.clientY - r.top) };
+  let p0 = [0, 0], moved = 0;
   const aimTo = q => { const c = G.b[0], dx = q[0] - c.x, dy = q[1] - c.y; if (dx * dx + dy * dy > 16) { ang = Math.atan2(dy, dx); need = true; sendAim() } };
   cv.addEventListener("pointerdown", e => { if (!act()) return; e.preventDefault(); const q = pos(e), c = G.b[0], d = Math.sqrt((q[0] - c.x) * (q[0] - c.x) + (q[1] - c.y) * (q[1] - c.y));
-    drag = G.hand && d < R * (e.pointerType === "mouse" ? 1.6 : 3) ? "ball" : "aim"; try { cv.setPointerCapture(e.pointerId) } catch (x) { } if (drag === "aim") aimTo(q) });
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    try { const ae = document.activeElement; if (ae && ae !== document.body && ae.blur) ae.blur() } catch (x) { }
+    drag = G.hand && d < R * (e.pointerType === "mouse" ? 1.6 : 3) ? "ball" : e.pointerType === "mouse" ? "pull" : "aim"; try { cv.setPointerCapture(e.pointerId) } catch (x) { }
+    if (drag === "aim") aimTo(q); else if (drag === "pull") { p0 = q; moved = 0; say() } });
   cv.addEventListener("pointermove", e => { if (!act()) return; const q = pos(e);
     if (drag === "ball") { const x = Math.max(R + 1, Math.min((G.kit ? C.HEAD : W - R - 1), q[0])), y = Math.max(R + 1, Math.min(H - R - 1, q[1])); if (C.place(G, x, y)) { need = true; sendAim() } }
-    else if (drag === "aim" || (e.pointerType === "mouse" && !e.buttons)) aimTo(q) });
-  const up = () => { if (drag === "ball") sendAim(true); drag = "" };
-  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    else if (drag === "pull") { const dx = Math.cos(ang), dy = Math.sin(ang), bx = p0[0] - q[0], by = p0[1] - q[1]; moved = Math.max(moved, Math.sqrt(bx * bx + by * by));
+      pw = Math.max(0, Math.min(1, (bx * dx + by * dy) / PULL)); setPw(pw); need = true; sendAim() }
+    else if (drag === "aim" || (e.pointerType === "mouse" && !e.buttons && !lock)) aimTo(q) });
+  const up = () => { const k = drag; drag = ""; if (k === "ball") sendAim(true);
+    else if (k === "pull") { if (pw >= 0.04) shoot(); else { pw = 0; setPw(0); if (moved < 6) lock = !lock; need = true; sendAim(true); say() } } };
+  const cancel = () => { if (drag !== "pull") return; drag = ""; pw = 0; setPw(0); need = true; sendAim(true); say() };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", cancel);
+  cv.addEventListener("contextmenu", e => { e.preventDefault(); cancel() });
+  // الكيبورد: الأسهم تصويب دقيق (Shift أسرع)، المسطرة مطولاً تشحن القوة وتركها يضرب، Esc يلغي
+  let chg = 0;
+  window.addEventListener("keydown", e => { const t = e.target, tg = t && t.tagName; if (!act() || tg === "INPUT" || tg === "TEXTAREA" || tg === "BUTTON" || (t && t.id === "bl-pw") || $("bl-ov").classList.contains("on")) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); ang += (e.key === "ArrowRight" ? 1 : -1) * FINE * (e.shiftKey ? 8 : 1); need = true; sendAim() }
+    else if (e.key === " " || e.code === "Space") { e.preventDefault(); if (!chg) { chg = setInterval(() => { if (!act()) { clearInterval(chg); chg = 0; return } pw = Math.min(1, pw + 0.02); setPw(pw); need = true; sendAim() }, 30) } }
+    else if (e.key === "Escape") { if (drag === "pull") cancel(); else if (chg) { clearInterval(chg); chg = 0; pw = 0; setPw(0); need = true } } });
+  window.addEventListener("keyup", e => { if ((e.key === " " || e.code === "Space") && chg) { clearInterval(chg); chg = 0; if (act()) shoot() } });
   // شريط القوة: اسحب ثم اترك
   const bar = $("bl-pw"); let pd = false;
-  const pv = e => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) };
-  bar.addEventListener("pointerdown", e => { if (!act()) return; e.preventDefault(); pd = true; try { bar.setPointerCapture(e.pointerId) } catch (x) { } pw = pv(e); setPw(pw); need = true; sendAim() });
+  let bx0 = 0; const pv = e => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, Math.abs(e.clientX - bx0) / (r.width * 0.7))) };
+  bar.addEventListener("pointerdown", e => { if (!act()) return; e.preventDefault(); pd = true; bx0 = e.clientX; try { bar.setPointerCapture(e.pointerId) } catch (x) { } pw = pv(e); setPw(pw); need = true; sendAim() });
   bar.addEventListener("pointermove", e => { if (!pd) return; pw = pv(e); setPw(pw); need = true; sendAim() });
   bar.addEventListener("pointerup", () => { if (!pd) return; pd = false; shoot() });
   bar.addEventListener("pointercancel", () => { pd = false; pw = 0; setPw(0); need = true });
@@ -250,7 +269,7 @@ function ov(h) { const o = $("bl-ov"); o.innerHTML = h; o.classList.toggle("on",
 const RULES = "أدخل كرات مجموعتك السبع (سادة أو مخططة) ثم الكرة السوداء لتفوز. إدخال السوداء قبل وقتها خسارة.";
 function menu() {
   netClose(); clearTimeout(aiT); aiA = null; G = null; S = null; phase = "menu"; mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; say(); need = true;
-  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}</b>${xpBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات</button><small>${RULES}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة.</small></div>`);
+  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}</b>${xpBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اسحب على الطاولة للتصويب، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة.</small></div>`);
 }
 // الخزانة: العِصِيّ والطاولات (تُفتح بالمستوى، والاختيار يُحفظ على هذا الجهاز)
 function shop() {
@@ -344,6 +363,6 @@ Promise.resolve(window.BLP).then(api => {
   prefs(); resize(); menu();
 });
 // للاختبار الآلي فقط (لا يغيّر شيئاً في المنصة)
-window.__bl = { get G() { return G }, get phase() { return phase }, get mode() { return mode }, get seat() { return seat }, get view() { return V }, get names() { return names }, get code() { return code }, get me() { return me }, get skin() { return [cueId, tabId, oppCue] }, toScr, C, SK,
+window.__bl = { get G() { return G }, get phase() { return phase }, get aim() { return { ang, pw, lock, drag } }, get mode() { return mode }, get seat() { return seat }, get view() { return V }, get names() { return names }, get code() { return code }, get me() { return me }, get skin() { return [cueId, tabId, oppCue] }, toScr, C, SK,
   look(c, t) { cueId = c; tabId = t; resize() },
   shot(a, p) { if (!act()) return false; ang = a; pw = p; shoot(); return true }, place(x, y) { return act() && C.place(G, x, y) }, end() { if (S) { while (C.tick(S)) { } finish() } } };

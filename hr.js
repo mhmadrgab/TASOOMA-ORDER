@@ -8,7 +8,7 @@ import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {hpDoc,hpCss} from "./hrprint.js";// 🖨 (v399) قالب الطباعة بالألوان
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
-import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON} from "./hrcore.js";
+import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON,ENTF,ENT_ROWS,ENT_MAX,entNeed,entEmp,entMiss,entRec,entBad,dayRate,emOk,isDob} from "./hrcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const V=id=>{const e=g(id);return e?String(e.value||"").trim():""};
@@ -107,6 +107,8 @@ const CSS=`
 .hrs-ty{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.hrs-ty label,.hrs-sg label{position:relative;display:flex;align-items:center;gap:8px;border:1.5px solid var(--line);border-radius:13px;padding:10px 12px;min-height:46px;cursor:pointer;font-size:14.5px;font-weight:700}.hrs-ty input,.hrs-sg input{flex:none;width:18px!important;height:18px;min-height:0!important;padding:0!important;margin:0;accent-color:var(--acc);cursor:pointer}.hrs-ty label:has(:checked),.hrs-sg label:has(:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent)}.hrs-ty label:has(:focus-visible),.hrs-sg label:has(:focus-visible){box-shadow:0 0 0 3px var(--ring)}
 .hrs-sg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.hrs-sg label{justify-content:center;text-align:center}
 .hrs-sum{margin:16px 0 0;border-radius:16px;padding:14px 16px;background:var(--soft);display:flex;gap:6px 22px;flex-wrap:wrap;align-items:baseline;font-size:14.5px}.hrs-sum b{font-size:21px;font-variant-numeric:tabular-nums}.hrs-sum .er{color:var(--hr);font-weight:700}
+.hrs-ent{margin:14px 0 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}.hrs-ent h4{margin:0 0 6px}.hrs-ent h4 small{color:var(--mut);font-weight:400;font-size:13.5px}.hrs-eg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin:0 0 10px}.hrs-eg input:disabled{opacity:.75}.hrs-rq{color:var(--hr);font-style:normal}.hrs-eh{margin:4px 0 10px;color:var(--mut);font-size:14px}
+@media (max-width:560px){.hrs-eg{grid-template-columns:minmax(0,1fr)}}
 .hrs-ln{display:grid;grid-template-columns:minmax(0,1fr) 150px 44px;gap:8px;margin:0 0 8px}.hrs-ln input{min-height:44px}.hrs-ln .a{direction:ltr;text-align:end}
 .hrs-tb{width:100%;border-collapse:collapse;font-size:14.5px}.hrs-tb th{text-align:start;font-size:13px;color:var(--mut);font-weight:600;padding:8px;border-bottom:1px solid var(--line)}.hrs-tb td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}.hrs-tb .n{font-variant-numeric:tabular-nums;direction:ltr;text-align:end;white-space:nowrap}.hrs-tb tfoot td{font-weight:800;border:0}
 .hrs-tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 8px}
@@ -310,6 +312,8 @@ async function emForm(e,from){
  <div><label class="hl" for="em-hd">تاريخ التعيين</label><input id="em-hd" type="date" value="${E(f.hd||"")}"${d}></div><div><label class="hl" for="em-ent">أيام السنوية في السنة</label><input id="em-ent" type="number" min="0" max="90" inputmode="numeric" value="${f.ent===undefined?21:N(f.ent)}"${d}></div>
  <div><label class="hl" for="em-op">رصيد الإجازات الحالي (يوم)</label><input id="em-op" inputmode="decimal" dir="ltr" value="${f.op===undefined?"":N(f.op)}"${d}></div><div><label class="hl" for="em-opd">الرصيد حتى تاريخ</label><input id="em-opd" type="date" value="${E(f.opd||(e?"":today()))}"${d}></div>
  <div><label class="hl" for="em-iqn">رقم الإقامة أو الهوية</label><input id="em-iqn" maxlength="10" inputmode="numeric" dir="ltr" value="${E(f.iqn||"")}"${d}></div><div><label class="hl" for="em-mob">رقم الجوال</label><input id="em-mob" maxlength="20" inputmode="tel" dir="ltr" value="${E(f.mob||"")}"${d}></div>
+ <div><label class="hl" for="em-dob">تاريخ الميلاد</label><input id="em-dob" type="date" value="${E(f.dob||"")}"${d}></div><div><label class="hl" for="em-em">البريد الإلكتروني</label><input id="em-em" type="email" maxlength="80" dir="ltr" value="${E(f.em||"")}"${d}></div>
+ <div><label class="hl" for="em-wh">ساعات العمل</label><input id="em-wh" maxlength="40" placeholder="مثال: 8 ساعات يومياً" value="${E(f.wh||"")}"${d}></div>${finSee()?`<div><label class="hl" for="em-sal">الراتب الإجمالي (ريال)</label><input id="em-sal" inputmode="decimal" dir="ltr" value="${f.sal===undefined?"":N(f.sal)}"${d}></div>`:""}
  <div><label class="hl" for="em-iq">انتهاء الإقامة</label><input id="em-iq" type="date" value="${E(f.iq||"")}"${d}></div><div><label class="hl" for="em-ps">انتهاء الجواز</label><input id="em-ps" type="date" value="${E(f.ps||"")}"${d}></div></div>
  ${pbBox(f,e,ed,d)}
  <label class="hrs-ck" style="margin-top:14px"><input type="checkbox" id="em-sa"${s.sa?" checked":""}${d}><div><b>سعودي الجنسية</b><small>لا يحتاج تأشيرة خروج وعودة</small></div></label><label class="hrs-ck"><input type="checkbox" id="em-on"${!e||s.on?" checked":""}${d}><div><b>على رأس العمل</b><small id="em-onh"${depN(s.br||(e?"":UI.ebr))?" style=display:none":""}>يظهر للفرع عند تقديم الطلب</small></div></label>
@@ -340,7 +344,9 @@ async function emSave(t,dec){
  if(opv!==null&&(isNaN(opv)||!isDate(V("em-opd")))){X.toast("اكتب الرصيد رقماً ومعه تاريخه","er");return}
  const id=FM.id||doc(collection(X.db,"hremp")).id,w=who(),now=Date.now();
  const a=Object.assign({n,br,on:g("em-on").checked,sa:g("em-sa").checked,by:w,ts:FM.ts||now,upd:now},V("em-job")?{job:clean(V("em-job"),40)}:{},V("em-no")?{no:clean(V("em-no"),20)}:{});
- const f={by:w,ts:now};if(isDate(V("em-hd")))f.hd=V("em-hd");if(ent>=0&&ent<=90)f.ent=ent;if(opv!==null){f.op=opv;f.opd=V("em-opd")}const iqn=V("em-iqn").replace(/\s/g,"");if(iqn&&!/^[12]\d{9}$/.test(iqn)){X.toast("رقم الإقامة أو الهوية 10 أرقام يبدأ بـ 1 أو 2","er");return}if(iqn)f.iqn=iqn;const mob=telOf(V("em-mob"));if(!telOk(mob)){X.toast("رقم الجوال أرقام فقط (من 5 إلى 15 رقماً)","er");return}if(mob)f.mob=mob;if(isDate(V("em-iq")))f.iq=V("em-iq");if(isDate(V("em-ps")))f.ps=V("em-ps");if(V("em-nt"))f.nt=clean(V("em-nt"),400);
+ const f={by:w,ts:now};if(isDate(V("em-hd")))f.hd=V("em-hd");if(ent>=0&&ent<=90)f.ent=ent;if(opv!==null){f.op=opv;f.opd=V("em-opd")}const iqn=V("em-iqn").replace(/\s/g,"");if(iqn&&!/^[12]\d{9}$/.test(iqn)){X.toast("رقم الإقامة أو الهوية 10 أرقام يبدأ بـ 1 أو 2","er");return}if(iqn)f.iqn=iqn;const mob=telOf(V("em-mob"));if(!telOk(mob)){X.toast("رقم الجوال أرقام فقط (من 5 إلى 15 رقماً)","er");return}if(mob)f.mob=mob;if(isDob(V("em-dob")))f.dob=V("em-dob");const em=V("em-em").trim();if(!emOk(em)){X.toast("البريد الإلكتروني غير صحيح","er");return}if(em)f.em=em;if(V("em-wh").trim())f.wh=clean(V("em-wh"),40);
+ if(g("em-sal")){const sv=V("em-sal").trim();if(sv!==""){const n=num(sv);if(!(n>0&&n<=1000000)){X.toast("الراتب الإجمالي مبلغ أكبر من صفر","er");return}f.sal=r2(n)}}else{const o=FL.get(FM.id);if(o&&o.sal!==undefined)f.sal=o.sal}// 💰 (v434)
+ if(isDate(V("em-iq")))f.iq=V("em-iq");if(isDate(V("em-ps")))f.ps=V("em-ps");if(V("em-nt"))f.nt=clean(V("em-nt"),400);
  {const o=FM.pb||{},pd=V("em-pbd");// ⏳ (v364) فترة التجربة
   if(pd!==""){const dd=num(pd),s0=V("em-pbs");if(!(dd>=1&&dd<=PB_MAX)||dd!==Math.round(dd)){X.toast("مدة فترة التجربة عدد أيام من 1 إلى 180","er");return}if(!isDate(s0)){X.toast("اختر تاريخ بداية فترة التجربة","er");return}
    const pb={s:s0,d:dd},base=N(o.d0)||N(o.d);if(base&&dd>base)pb.d0=base;
@@ -443,7 +449,7 @@ function openDet(id){const d=find(id);if(!d)return;DET=id;ACT="";FM=null;MP=null
 function ensure(d){
  if(!isBr()&&(own()||P("hr")||P("hv")||P("hf")||P("hs"))&&!ARC)loadArc();
  const e=LINK.get(d.id)||d.emp;if(e&&fileSee()&&!FL.has(e))getDoc(doc(X.db,"hrfile",e)).then(s=>{FL.set(e,s.exists()?s.data():{});if(DET===d.id)paintDet(true)}).catch(()=>{});
- if(finSee()){if(d.fn)needFx(d.id);else FX.delete(d.id)}
+ if(finSee()){if(d.fn||d.nv)needFx(d.id);else FX.delete(d.id)}
  if(!ATT.has(d.id))loadAt(d.id);
 }
 function needFx(id){if(!finSee()||FX.has(id))return;FX.set(id,null);getDoc(doc(X.db,"hrx",id)).then(s=>{FX.set(id,s.exists()?s.data():null);if(DET===id)paintDet(true);else paint()}).catch(()=>FX.delete(id))}
@@ -461,7 +467,7 @@ function paintDet(force){
  <div class="hrs-dl">${d.k==="rs"?cell("آخر يوم عمل",E(dmy(d.to)),0,1)+cell("قُدِّم في",E(dtm(d.ts).slice(0,10)),0,1)+cell("فترة الإشعار",`<span data-notr>${Math.max(0,notice(d))}</span> ${uD(Math.max(0,notice(d)))}${notice(d)<NOTICE?` · أقل من المعتاد`:""}`):d.k==="lv"?cell("المدة",dN(N(d.days)))+cell("من",E(dmy(d.from)),0,1)+cell("إلى",E(dmy(d.to)),0,1)+cell("المكان",d.dst==="out"?`خارج المملكة${d.city?` · <span data-notr>${E(d.city)}</span>`:""}`:"داخل المملكة")+cell("يغطي مكانه",E(d.sub||""),0,1):cell("المبلغ المطلوب",`<span data-notr>${mny(d.amt)}</span> ريال · ${mN(N(d.ins))}`)+(d.ap?cell("المعتمد",`<span data-notr>${mny(p.amt)}</span> ريال · ${mN(p.ins)}`):"")+cell("القسط",`<span data-notr>${mny(p.m)}</span> ريال`)+cell("الخصم",`${E(mName(p.fm))} ← ${E(mName(p.to))}`)}
  ${cell("الوظيفة",E(d.job||""),0,1)}${cell("الرقم الوظيفي",E(d.eno||""),0,1)}${cell("الجوال",d.tel?`<bdi dir="ltr">${E(d.tel)}</bdi>`:"",0,1)}${bal?cell("رصيده عند بدايتها",`<span data-notr>${bal.bal}</span> يوم`):""}${f&&isDate(f.hd)?cell("سنوات الخدمة",`<span data-notr>${svcYears(f.hd,today())}</span>`):""}${f&&isDate(f.ps)&&d.dst==="out"?cell("الجواز حتى",E(dmy(f.ps)),0,1):""}${f&&f.iqn&&d.dst==="out"?cell("رقم الإقامة",`<bdi dir="ltr">${E(f.iqn)}</bdi>`,0,1):""}${f&&isDate(f.iq)&&d.dst==="out"?cell("الإقامة حتى",E(dmy(f.iq)),0,1):""}${d.vp?cell("رسوم التأشيرة",req(d)?"سُدِّدت":`<span data-notr>${mny(d.vp.a)}</span> ريال · <span data-notr>${E(dmy(d.vp.dt))}</span>${d.vp.ref?` · <span data-notr dir="ltr">${E(d.vp.ref)}</span>`:""}`):""}${d.vs?cell("التأشيرة",`${d.vs.kind==="has"?"لديه تأشيرة سارية":d.vs.kind==="multi"?"متعددة":"مفردة"}${d.vs.no?` · <span data-notr dir="ltr">${E(d.vs.no)}</span>`:""} · العودة قبل <span data-notr dir="ltr">${E(dmy(d.vs.until))}</span>`):""}${d.rt?cell("باشر العمل",`<span data-notr>${E(dmy(d.rt.dt))}</span>${diffD(addD(d.to,1),d.rt.dt)>0?` · تأخر ${diffD(addD(d.to,1),d.rt.dt)} يوم`:""}`):""}${cell("السبب والملاحظات",E(d.why||""),1,1)}</div>
  <div id="hrm-a"></div>
- ${finSee()&&x?fxHtml(d,x):""}
+ ${finSee()&&x&&x.ent?entHtml(x.ent):""}${finSee()&&x&&x.ln?fxHtml(d,x):""}
  <div class="hrs-sec"><h4>المرفقات</h4>${!at?"جارٍ التحميل…":at.a.length?atHtml(d.id,at.a,canDel,"a"):`<span style="color:var(--mut)">لا مرفقات</span>`}${canAdd?`<div style="margin-top:10px"><button type="button" class="hrs-b sm" data-hr="atadd" data-i="${E(d.id)}" data-w="a">📎 إضافة مرفق</button></div>`:""}</div>
  <div class="hrs-sec"><h4>سجل الطلب</h4><ol class="hrs-tl">${d.h.slice().reverse().map(h=>`<li class="s-${E(h.s)}"><i></i><div><b data-notr>${E(h.n)}</b> ${hl(h)}${h.s==="ok"||h.s==="fix"||h.s==="no"?` <span style="color:var(--mut)">(${E(SN[h.f]||"")})</span>`:""}${h.s==="un"?` <b>${E(unTo(d,h.to))}</b>`:""}<small data-notr><bdi dir="ltr">${E(dtm(h.at))}</bdi></small>${h.nt?`<q data-notr>${E(h.nt)}</q>`:""}</div></li>`).join("")}</ol></div>
  <div class="hrs-btns">${req(d)?`${d.st==="fix"?`<button type="button" class="hrs-b p gw" data-hr="edit" data-i="${E(d.id)}">استكمال وإعادة الإرسال</button>`:""}${d.k==="lv"&&d.st==="ok"&&today()>d.from?`<button type="button" class="hrs-b ok gw" data-hr="back" data-i="${E(d.id)}">تأكيد العودة إلى العمل</button>`:""}${["sup","fix","hr"].indexOf(d.st)>=0?`<button type="button" class="hrs-b bad" data-hr="cancel" data-i="${E(d.id)}">إلغاء الطلب</button>`:""}`
@@ -485,18 +491,51 @@ function actHtml(d,f,x){
   const opts=[...EM.values()].filter(e=>e.br===d.br).sort((a,b)=>(nrm(b.n)===nrm(d.en)?1:0)-(nrm(a.n)===nrm(d.en)?1:0)||String(a.n).localeCompare(String(b.n),"ar")),lb={g:"مطابق",a:"انتبه",r:"مشكلة",n:"يدوي"},p=d.k==="adv"?plan(d):null;
   return `<div class="hrs-act hrs-fm"><h4>تدقيق الموارد البشرية</h4>${sub}<div class="hrs-g2" style="align-items:end;margin-bottom:12px"><div><label class="hl" for="ha-e" style="margin-top:0">ملف الموظف</label><select id="ha-e" data-hrlink="${E(d.id)}"><option value="">غير مربوط</option>${opts.map(e=>`<option data-notr value="${E(e.id)}"${lk===e.id?" selected":""}>${E(e.n)}${e.no?" · "+E(e.no):""}</option>`).join("")}</select></div><div>${lk?"":`<button type="button" class="hrs-b" style="width:100%" data-hr="emfrom" data-i="${E(d.id)}">إنشاء ملف من الطلب</button>`}</div></div>
   ${C.map(c=>`<label class="hrs-ck"><input type="checkbox" data-hck="${c.k}"><div><b>${E(c.t)}</b><small>${E(c.d)}</small></div><u class="c-${c.s}">${lb[c.s]}</u></label>`).join("")}
-  ${d.k==="rs"?`<div class="hrs-g2"><div><label class="hl" for="ha-to">آخر يوم عمل المعتمد</label><input id="ha-to" type="date" value="${E(d.to)}"></div></div><p style="margin:0 0 10px;color:var(--mut);font-size:14px">بعد الاعتماد يذهب الطلب إلى المالية للمخالصة النهائية، ويُقفل ملف الموظف تلقائياً بعد آخر يوم عمل.</p>`:d.k==="lv"?`<label class="hrs-ck"><input type="checkbox" id="ha-nv"${d.dst==="out"&&!(em&&em.sa)?" checked":""}><div><b>يحتاج تأشيرة خروج وعودة</b><small>تسدّد المالية الرسوم، ثم يصدرها مسؤول التأشيرات</small></div></label>${noFin(d)?`<label class="hrs-ck"><input type="checkbox" id="ha-nf" disabled><div><b>يحتاج تصفية وصرف</b><small>الإجازة المرضية لا تمر على المالية</small></div></label>`:`<label class="hrs-ck"><input type="checkbox" id="ha-nf" checked><div><b>يحتاج تصفية وصرف</b><small>يُرسل للمالية. أزلها للإجازات القصيرة بلا مستحقات</small></div></label>`}`
+  ${d.k==="rs"?`<div class="hrs-g2"><div><label class="hl" for="ha-to">آخر يوم عمل المعتمد</label><input id="ha-to" type="date" value="${E(d.to)}"></div></div><p style="margin:0 0 10px;color:var(--mut);font-size:14px">بعد الاعتماد يذهب الطلب إلى المالية للمخالصة النهائية، ويُقفل ملف الموظف تلقائياً بعد آخر يوم عمل.</p>`:d.k==="lv"?`<label class="hrs-ck"><input type="checkbox" id="ha-nv"${d.dst==="out"&&!(em&&em.sa)?" checked":""}><div><b>يحتاج تأشيرة خروج وعودة</b><small>تسدّد المالية الرسوم، ثم يصدرها مسؤول التأشيرات</small></div></label>${noFin(d)?`<label class="hrs-ck"><input type="checkbox" id="ha-nf" disabled><div><b>يحتاج تصفية وصرف</b><small>الإجازة المرضية لا تمر على المالية</small></div></label>`:`<label class="hrs-ck"><input type="checkbox" id="ha-nf" checked><div><b>يحتاج تصفية وصرف</b><small>يُرسل للمالية. أزلها للإجازات القصيرة بلا مستحقات</small></div></label>`}${entBox(d,lk,em,d.dst==="out"&&!(em&&em.sa))}`
   :`<div class="hrs-g3"><div><label class="hl" for="ha-am">المبلغ المعتمد</label><input id="ha-am" inputmode="decimal" dir="ltr" value="${p.amt}"></div><div><label class="hl" for="ha-in">أشهر السداد</label><input id="ha-in" type="number" min="1" max="36" inputmode="numeric" value="${p.ins}"></div><div><label class="hl" for="ha-fm">أول شهر خصم</label><select id="ha-fm">${[...new Set([p.fm].concat([...Array(6)].map((_,i)=>ymAdd(today().slice(0,7),i))))].sort().map(m=>`<option value="${m}"${m===p.fm?" selected":""}>${E(mName(m))}</option>`).join("")}</select></div></div>`}
   ${ntBox(" (إجبارية إذا تركت بنداً بلا علامة)")}${btns("اعتماد وتحويل",d)}</div>`}
  if(d.st==="vf")return `<div class="hrs-act hrs-fm"><h4>سداد رسوم الخروج والعودة</h4>${sub}${f&&f.iqn?`<p style="margin:0 0 10px">رقم الإقامة: <b data-notr dir="ltr">${E(f.iqn)}</b></p>`:`<div class="hrs-warn">رقم الإقامة غير مسجّل في ملف الموظف.</div>`}<div class="hrs-g3"><div><label class="hl" for="ha-fa">المبلغ المسدَّد (ريال)</label><input id="ha-fa" inputmode="decimal" dir="ltr"></div><div><label class="hl" for="ha-fd">تاريخ السداد</label><input id="ha-fd" type="date" value="${today()}"></div><div><label class="hl" for="ha-fr">رقم العملية (اختياري)</label><input id="ha-fr" maxlength="60" dir="ltr"></div></div><label class="hl">إيصال السداد (اختياري)</label><div id="ha-at"></div>${ntBox(" (إجبارية عند الرفض أو الإعادة)")}${btns("تم السداد، تحويل للتأشيرات",d)}</div>`;
  if(d.st==="visa")return `<div class="hrs-act hrs-fm"><h4>تأشيرة الخروج والعودة</h4>${sub}<div class="hrs-sg"><label><input type="radio" name="ha-v" value="one" checked>مفردة</label><label><input type="radio" name="ha-v" value="multi">متعددة</label><label><input type="radio" name="ha-v" value="has">لديه سارية</label></div><div class="hrs-g2"><div><label class="hl" for="ha-vu">العودة قبل تاريخ</label><input id="ha-vu" type="date" min="${E(addD(d.to,1))}"></div><div><label class="hl" for="ha-vn">رقم التأشيرة (اختياري)</label><input id="ha-vn" maxlength="30" dir="ltr"></div></div><label class="hl">صورة التأشيرة (تظهر للفرع)</label><div id="ha-at"></div>${ntBox(" (إجبارية عند الرفض أو الإعادة)")}${btns("صدرت التأشيرة، تحويل",d)}</div>`;
  if(d.st==="fin"){const p=d.k==="adv"?plan(d):null,od=d.k!=="adv"?all().filter(q=>q.k==="adv"&&q.st==="ok"&&sameEmp(q,d)):[];od.forEach(q=>needFx(q.id));
   const owe=od.reduce((a,q)=>a+nextIns(q,FX.get(q.id)).left,0);
-  const rows=p?[["قيمة السلفة",p.amt]]:d.k==="rs"?[["رواتب مستحقة",""],["مكافأة نهاية الخدمة",""],["بدل إجازات غير مستخدمة",""],["خصم سلف",owe?-owe:""],["خصومات أخرى",""]]:[["راتب الإجازة",""],["رواتب مستحقة",""],["تذاكر السفر",""],["خصم سلف",owe?-owe:""],["خصومات أخرى",""]];
-  return `<div class="hrs-act hrs-fm"><h4>${p?"صرف السلفة":d.k==="rs"?"المخالصة النهائية والصرف":"تصفية المستحقات والصرف"}</h4>${sub}${od.length?`<div class="hrs-warn">على الموظف سلف قائمة، المتبقي <b data-notr>${mny(owe)}</b> ريال. عدّل خصمها أو احذفه حسب الاتفاق.</div>`:""}<p style="margin:0 0 10px;color:var(--mut);font-size:14px">اكتب الخصم بعلامة سالبة. البنود الفارغة لا تُحفظ. هذه المبالغ لا يراها الفرع.</p><div id="ha-ls">${rows.map(r=>lnHtml(r[0],r[1])).join("")}</div><button type="button" class="hrs-b sm" data-hr="lnadd">➕ بند</button><div class="hrs-sum"><span>الصافي <b data-notr id="ha-net">0</b> ريال</span></div>
+  const en=!p&&x&&x.ent&&Array.isArray(x.ent.ln)?x.ent.ln:null;
+  const rows=p?[["قيمة السلفة",p.amt]]:en?en.map(l=>[l.t,l.a]).concat(owe&&!en.some(l=>/سلف/.test(l.t))?[["خصم سلف",-owe]]:[],[["خصومات أخرى",""]]):d.k==="rs"?[["رواتب مستحقة",""],["مكافأة نهاية الخدمة",""],["بدل إجازات غير مستخدمة",""],["خصم سلف",owe?-owe:""],["خصومات أخرى",""]]:[["راتب الإجازة",""],["رواتب مستحقة",""],["تذاكر السفر",""],["خصم سلف",owe?-owe:""],["خصومات أخرى",""]];
+  return `<div class="hrs-act hrs-fm"><h4>${p?"صرف السلفة":d.k==="rs"?"المخالصة النهائية والصرف":"تصفية المستحقات والصرف"}</h4>${sub}${od.length?`<div class="hrs-warn">على الموظف سلف قائمة، المتبقي <b data-notr>${mny(owe)}</b> ريال. عدّل خصمها أو احذفه حسب الاتفاق.</div>`:""}${en?`<p style="margin:0 0 10px;font-size:14px">البنود من حساب الموارد البشرية للمستحقات (الإجمالي <b data-notr>${mny(x.ent.net)}</b> ريال). راجعها قبل الصرف.</p>`:""}<p style="margin:0 0 10px;color:var(--mut);font-size:14px">اكتب الخصم بعلامة سالبة. البنود الفارغة لا تُحفظ. هذه المبالغ لا يراها الفرع.</p><div id="ha-ls">${rows.map(r=>lnHtml(r[0],r[1])).join("")}</div><button type="button" class="hrs-b sm" data-hr="lnadd">➕ بند</button><div class="hrs-sum"><span>الصافي <b data-notr id="ha-net">0</b> ريال</span></div>
   <label class="hl">طريقة الصرف</label><div class="hrs-sg"><label><input type="radio" name="ha-p" value="bank" checked>تحويل بنكي</label><label><input type="radio" name="ha-p" value="cash">نقداً</label><label><input type="radio" name="ha-p" value="roll">مع الراتب</label></div><div class="hrs-g2"><div><label class="hl" for="ha-d">تاريخ الصرف</label><input id="ha-d" type="date" value="${today()}"></div><div><label class="hl" for="ha-r">رقم السند أو التحويل (اختياري)</label><input id="ha-r" maxlength="60" dir="ltr"></div></div><label class="hl">مستندات الصرف (خاصة بالمالية والموارد البشرية)</label><div id="ha-at"></div>${ntBox(" (إجبارية عند الرفض أو الإعادة)")}${btns("تم الصرف، إقفال الطلب",d)}</div>`}
  return "";
 }
+// 💰 (v434) المستحقات: بيانات الموظف من ملفه (الناقص يُكتب هنا ويُحفظ في الملف) + بنود يكتبها الموارد البشرية والإجمالي يُحسب وحده
+function entBox(d,lk,em,on){const f=lk?FL.get(lk):null,o=entEmp(em,f,d.brn),dd=N(d.days);
+ const fld=x=>{const v=o[x.k]==null?"":o[x.k],id="ha-x-"+x.k,lb=`<label class="hl" for="${id}">${x.l}${x.req?' <i class="hrs-rq" aria-hidden="true">*</i>':""}</label>`;
+  return `<div>${lb}<input id="${id}"${x.ro?" disabled":""}${x.d?' type="date"':x.k==="em"?' type="email" maxlength="80" dir="ltr"':x.n?' inputmode="decimal" dir="ltr"':x.k==="iqn"?' inputmode="numeric" maxlength="10" dir="ltr"':x.k==="mob"?' inputmode="tel" maxlength="20" dir="ltr"':x.k==="no"?' maxlength="20" dir="ltr"':x.k==="job"?' maxlength="40"':' maxlength="40"'}${x.ro?' dir="auto"':""}${x.ro||x.k==="job"||x.k==="wh"?" data-notr":""} value="${E(v)}"></div>`};
+ return `<div class="hrs-ent" id="ha-ent"${on?"":" hidden"}><h4><span aria-hidden="true">💰</span> <span>المستحقات</span> <small>لا يراها الفرع ولا مسؤول التأشيرات</small></h4>
+ ${lk?`<p class="hrs-eh">البيانات من ملف الموظف، والناقص منها يُحفظ في ملفه عند الاعتماد.</p>`:`<div class="hrs-warn">اربط الطلب بملف الموظف أعلاه لتظهر بياناته.</div>`}
+ <div class="hrs-eg">${ENTF.map(fld).join("")}</div>
+ <p class="hrs-eh">الأجر اليومي (الراتب ÷ 30): <b data-notr id="ha-dr">${o.sal?mny(dayRate(o.sal)):"—"}</b> ريال · أيام الإجازة <b data-notr>${dd}</b></p>
+ <p class="hrs-eh">اكتب الخصم بعلامة سالبة. البنود الفارغة لا تُحفظ، وتظهر للمالية عند التصفية.</p>
+ <div id="ha-ls" data-max="${ENT_MAX}">${ENT_ROWS.map(t=>lnHtml(t,"")).join("")}</div><button type="button" class="hrs-b sm" data-hr="lnadd">➕ بند</button><div class="hrs-sum"><span>إجمالي المستحقات <b data-notr id="ha-net">0</b> ريال</span></div></div>`}
+function drPaint(){const e=g("ha-dr"),v=num(V("ha-x-sal"));if(e)e.textContent=v>0?mny(dayRate(v)):"—"}
+// يجمع الصندوق ويجهّز الكتابة: {pre(b), post()} أو null (مع رسالة)
+async function entCollect(d,id){
+ if(!id){X.toast("اربط الطلب بملف الموظف أولاً لحساب المستحقات","er");const e=g("ha-e");if(e)e.focus();return null}
+ const e=EM.get(id);if(!e){X.toast("ملف الموظف غير متاح. أعد فتح الطلب","er");return null}
+ let f={};try{const s=await withTimeout(getDoc(doc(X.db,"hrfile",id)),15000);f=s.exists()?s.data():{}}catch(x){X.toast("تعذّر قراءة ملف الموظف. أعد المحاولة","er");return null}
+ const o=entEmp(e,f,d.brn);
+ ENTF.forEach(x=>{if(x.ro)return;const el=g("ha-x-"+x.k);if(!el)return;let v=String(el.value).trim();if(x.k==="iqn")v=v.replace(/\s/g,"");if(x.k==="mob")v=telOf(v);if(v==="")delete o[x.k];else o[x.k]=x.n?num(v):v});
+ const m=entMiss(o).concat(o.job&&o.job.length>40?[{k:"job",l:"مسمى الوظيفة",why:"40 حرفاً على الأكثر"}]:[],o.no&&o.no.length>20?[{k:"no",l:"الرقم الوظيفي",why:"20 حرفاً على الأكثر"}]:[],o.wh&&o.wh.length>40?[{k:"wh",l:"ساعات العمل",why:"40 حرفاً على الأكثر"}]:[]);
+ if(m.length){X.toast("المستحقات: "+m.map(z=>z.l+" ("+z.why+")").join("، "),"er");const el=g("ha-x-"+m[0].k);if(el)el.focus();return null}
+ const L=lines(),bad=entBad(L);if(bad){X.toast("المستحقات: "+bad,"er");return null}
+ const w=who(),now=Date.now(),rec=entRec(o,L,w,now),nf=Object.assign({},f),ne=Object.assign({},e);let cf=false,ce=false;delete ne.id;
+ ENTF.forEach(x=>{if(x.ro||o[x.k]==null||o[x.k]==="")return;const v=o[x.k],t=x.src==="f"?nf:ne,old=t[x.k];if(String(old==null?"":old)!==String(v)){t[x.k]=v;if(x.src==="f")cf=true;else ce=true}});
+ if(cf){nf.by=w;nf.ts=now}if(ce){ne.by=w;ne.upd=now}
+ const x={br:d.br,k:"lv",ent:rec};
+ return {pre:b=>{if(cf)b.set(doc(X.db,"hrfile",id),nf);if(ce)b.set(doc(X.db,"hremp",id),ne);b.set(doc(X.db,"hrx",d.id),x)},
+  post:()=>{if(cf)FL.set(id,nf);if(ce)EM.set(id,Object.assign({id},ne));FX.set(d.id,x)}}}
+// عرض المستحقات المحفوظة (الموارد البشرية والمالية وإدارة المنصة)
+function entHtml(t){const o=t.emp||{},c=(l,v,nt)=>v===""||v==null?"":`<div><small>${l}</small><b${nt?" data-notr":""}>${v}</b></div>`;
+ return `<div class="hrs-sec"><h4>المستحقات <small style="color:var(--mut);font-weight:400">من الموارد البشرية · لا يراها الفرع</small></h4><div class="hrs-dl" style="margin:0 0 10px">${ENTF.map(x=>{const v=o[x.k];if(v==null||v==="")return "";return c(x.l,x.n?`<span data-notr>${mny(v)}</span> ريال`:x.d?E(dmy(v)):`<bdi${/^(iqn|mob|em|no)$/.test(x.k)?' dir="ltr"':""}>${E(v)}</bdi>`,1)}).join("")}</div>
+ <div class="hrs-tw"><table class="hrs-tb"><tbody>${(t.ln||[]).map(l=>`<tr><td data-notr>${E(l.t)}</td><td class="n" data-notr>${mny(l.a)}</td></tr>`).join("")}</tbody><tfoot><tr><td>إجمالي المستحقات</td><td class="n" data-notr>${mny(t.net)}</td></tr></tfoot></table></div>
+ ${t.by?`<p style="color:var(--mut);font-size:14px;margin:8px 0 0"><span data-notr>${E(t.by.n)}</span> · <bdi data-notr dir="ltr">${E(dtm(t.at))}</bdi></p>`:""}</div>`}
 const lnHtml=(t,a)=>`<div class="hrs-ln"><input class="t" maxlength="60" value="${E(t)}" aria-label="البند" placeholder="البند"><input class="a" inputmode="decimal" value="${E(a)}" aria-label="المبلغ" placeholder="0"><button type="button" class="hrs-x" data-hr="lnx" aria-label="حذف البند">✕</button></div>`;
 const lines=()=>[...document.querySelectorAll("#ha-ls .hrs-ln")].map(r=>({t:clean(r.querySelector(".t").value,60),s:String(r.querySelector(".a").value).trim()})).filter(x=>x.s!=="").map(x=>({t:x.t,a:num(x.s)}));
 function netPaint(){const e=g("ha-net");if(e){const L=lines(),n=L.some(x=>isNaN(x.a))?NaN:r2(L.reduce((a,x)=>a+x.a,0));e.textContent=isNaN(n)?"—":mny(n)}}
@@ -518,12 +557,13 @@ async function run(t,fn,msg){if(BUSY)return;BUSY=true;if(t)t.disabled=true;try{c
 async function putFiles(col,id,ex){if(!ex.length)return 0;let st=2;try{const l=await loadAtts(X.db,col,id,"x");st=l.reduce((a,x)=>Math.max(a,x.k+1),2)}catch(e){}const bad=await saveExtras(X.db,col,id,ex,st);ATT.delete(id);return bad}
 async function approve(d,t){
  const nt=V("ha-n"),ex=MP?MP.imgs().concat(MP.files()):[];if(MP&&MP.busy()){X.toast("انتظر تجهيز المرفقات","er");return}
- let extra={},pre=null,col="";
+ let extra={},pre=null,post=null,col="";
  if(d.st==="hr"){
   const ck=[...document.querySelectorAll("#hrm [data-hck]")],on=ck.filter(c=>c.checked).map(c=>c.dataset.hck);
   if(on.length<ck.length&&nt.length<3){X.toast("علّم كل بنود التدقيق، أو اكتب ملاحظة بسبب ما تركته","er");const e=g("ha-n");if(e)e.focus();return}
   extra.hrc=on;const lk=V("ha-e");if(lk){const e=EM.get(lk);extra.emp=lk;if(e&&e.no)extra.eno=e.no}
-  if(d.k==="lv"){extra.nv=g("ha-nv").checked;extra.nf=noFin(d)?false:g("ha-nf").checked}
+  if(d.k==="lv"){extra.nv=g("ha-nv").checked;extra.nf=noFin(d)?false:g("ha-nf").checked
+   if(entNeed(d,extra.nv)){const r=await entCollect(d,lk||d.emp);if(!r)return;pre=r.pre;post=r.post}}// 💰 (v434)
   else if(d.k==="rs"){if(!extra.emp&&!d.emp){X.toast("اربط الطلب بملف الموظف أولاً، ليُقفل بعد آخر يوم عمل","er");const e=g("ha-e");if(e)e.focus();return}// 🚪 (v398)
    const lt=V("ha-to");if(!isDate(lt)){X.toast("اختر آخر يوم عمل","er");return}if(lt!==d.to)extra.to=lt;extra.nf=true}
   else{const a=num(V("ha-am")),i=Math.round(num(V("ha-in")));if(!(a>0)||!(i>=1&&i<=36)){X.toast("راجع المبلغ المعتمد وعدد الأشهر","er");return}extra.nf=true;extra.ap={amt:a,ins:i,fm:V("ha-fm")}}
@@ -534,7 +574,8 @@ async function approve(d,t){
   const net=r2(L.reduce((a,x)=>a+x.a,0)),dt=V("ha-d");if(!isDate(dt)){X.toast("اختر تاريخ الصرف","er");return}
   if(d.k==="adv"&&Math.abs(net-plan(d).amt)>=.01&&!confirm(`الصافي ${mny(net)} لا يساوي السلفة المعتمدة ${mny(plan(d).amt)}. متابعة؟`))return;
   if(!confirm(`تسجيل صرف ${mny(net)} ريال وإقفال مرحلة المالية؟ لا يمكن تعديل المبلغ بعدها.`))return;
-  const w=who(),rec=Object.assign({br:d.br,k:d.k,ln:L,net,pay:rad("ha-p"),dt,by:w,ts:Date.now()},V("ha-r")?{ref:clean(V("ha-r"),60)}:{},nt?{nt:clean(nt,400)}:{});
+  let ent0=null;try{const s=await withTimeout(getDoc(doc(X.db,"hrx",d.id)),15000);if(s.exists()&&s.data().ent)ent0=s.data().ent}catch(e){X.toast("تعذّر التحقق من المستحقات. أعد المحاولة","er");return}// 💰 (v434)
+  const w=who(),rec=Object.assign({br:d.br,k:d.k,ln:L,net,pay:rad("ha-p"),dt,by:w,ts:Date.now()},V("ha-r")?{ref:clean(V("ha-r"),60)}:{},nt?{nt:clean(nt,400)}:{},ent0?{ent:ent0}:{});
   extra.fn={e:w.e,n:w.n,at:Date.now()};pre=b=>b.set(doc(X.db,"hrx",d.id),rec);FX.set(d.id,rec);col="hrx"}
  const to=nextOf(d,extra.nv,extra.nf);
  // صورة التأشيرة قبل الاعتماد (بعده تتغيّر المرحلة)؛ مستندات الصرف بعده
@@ -542,7 +583,7 @@ async function approve(d,t){
   const r=await step(d.id,"ok",to,extra,d.st==="fin"?"":nt,pre);if(r===false){if(d.st==="fin")FX.delete(d.id);return false}
   if(col==="hrx"&&ex.length){const bad=await putFiles("hrx",d.id,ex);if(bad)X.toast("تم الصرف، وتعذّر حفظ بعض المستندات","er")}},to==="ok"?"✅ اكتمل الطلب وأُبلغ الفرع":"✅ حُوّل إلى "+(to==="vf"?"المالية لسداد رسوم التأشيرة":SN[to]));
  if(!ok&&d.st==="fin"&&!RQ.has(d.id))FX.delete(d.id);
- if(ok){LINK.delete(d.id);closeM();paint()}
+ if(ok){if(post)post();LINK.delete(d.id);closeM();paint()}
 }
 function ask(title,body,okT,cb){FM={k:"ask",t:0};modal(`<div class="hrs-mh"><i>${ICE}</i><div><h3>${title}</h3></div><button type="button" class="hrs-x" data-hr="mx" data-close aria-label="إغلاق">✕</button></div><div class="hrs-mb hrs-fm">${body}<div class="hrs-btns"><button type="button" class="hrs-b p gw" data-hr="askok">${okT}</button><button type="button" class="hrs-b" data-hr="mx">رجوع</button></div></div>`);ASK=cb;DET=""}
 let ASK=null;
@@ -560,7 +601,8 @@ function printForm(d){
   :[F("المبلغ المطلوب",mny(d.amt)+" ريال")].concat(d.ap?[F("المبلغ المعتمد",mny(p.amt)+" ريال")]:[]).concat([F("السداد",mN(p.ins)+" · القسط "+mny(p.m)+" ريال"),F("من / إلى",mName(p.fm)+" — "+mName(p.to))]);
  const secs=[{t:"بيانات الموظف",f:[F("الموظف",d.en,0,1),F("الفرع أو القسم",d.brn,0,1),F("الوظيفة",d.job||"",0,1),F("الرقم الوظيفي",d.eno||"")]},
   {t:d.k==="lv"?"تفاصيل الإجازة":d.k==="rs"?"تفاصيل الاستقالة":"تفاصيل السلفة",f:det,ar:[{l:d.k==="rs"?"سبب الاستقالة":"السبب",v:d.why||"",n:2,nt:1}]}];
- if(x){const ln=(x.ln||[]).map(r=>[r.t,mny(r.a)]);secs.push({t:d.k==="rs"?"المخالصة النهائية":"التصفية والصرف",tb:{h:["البند","المبلغ (ريال)"],cw:["70%","30%"],num:[1],rows:ln,foot:["الصافي",mny(x.net)]},f:[F("طريقة الصرف",PAY[x.pay]||""),F("تاريخ الصرف",dmy(x.dt)),F("رقم السند أو التحويل",x.ref||"")]})}
+ if(x&&x.ent){const o=x.ent.emp||{};secs.push({t:"المستحقات",f:ENTF.filter(k=>o[k.k]!=null&&o[k.k]!=="").map(k=>F(k.l,k.n?mny(o[k.k])+" ريال":k.d?dmy(o[k.k]):String(o[k.k]),0,1)),tb:{h:["البند","المبلغ (ريال)"],cw:["70%","30%"],num:[1],rows:(x.ent.ln||[]).map(r=>[r.t,mny(r.a)]),foot:["إجمالي المستحقات",mny(x.ent.net)]}})}// 💰 (v434)
+ if(x&&x.ln){const ln=(x.ln||[]).map(r=>[r.t,mny(r.a)]);secs.push({t:d.k==="rs"?"المخالصة النهائية":"التصفية والصرف",tb:{h:["البند","المبلغ (ريال)"],cw:["70%","30%"],num:[1],rows:ln,foot:["الصافي",mny(x.net)]},f:[F("طريقة الصرف",PAY[x.pay]||""),F("تاريخ الصرف",dmy(x.dt)),F("رقم السند أو التحويل",x.ref||"")]})}
  const sigs=[{t:"توقيع الموظف"}].concat(d.self?[]:[sg("sup","مشرف الفروع")],[sg("hr","الموارد البشرية")],d.nv&&d.vp?[sg("vf","سداد الرسوم")]:[],d.nv?[sg("visa","التأشيرات")]:[],d.nf===false?[]:[sg("fin","المالية")]);
  hpCss();printStmt(hpDoc({title:d.k==="lv"?"نموذج طلب إجازة":d.k==="rs"?"نموذج طلب استقالة":"نموذج طلب سلفة",code:d.k==="lv"?"HR-01":d.k==="adv"?"HR-02":"HR-03",no:d.no,date:dtm(d.ts).slice(0,10),logo:X.logo,tags:[STL[d.st]||""].filter(Boolean),secs,sigs,printed:dtm(Date.now())}));
 }
@@ -586,7 +628,7 @@ async function onClick(e){
  if(a==="emopen"&&EM.get(id)){emForm(EM.get(id));return}
  if(a==="emfrom"&&d){emForm(null,{n:d.en,br:d.br,job:d.job||"",no:d.eno||"",rq:d.id});return}
  if(a==="print"&&d){printForm(d);return}
- if(a==="lnadd"){const L=g("ha-ls");if(L&&L.children.length<14){L.insertAdjacentHTML("beforeend",lnHtml("",""));const i=L.lastElementChild.querySelector(".t");if(i)i.focus()}return}
+ if(a==="lnadd"){const L=g("ha-ls");if(L&&L.children.length<(+L.dataset.max||14)){L.insertAdjacentHTML("beforeend",lnHtml("",""));const i=L.lastElementChild.querySelector(".t");if(i)i.focus()}return}
  if(a==="lnx"){const r=t.closest(".hrs-ln");if(r)r.remove();if(FM)FM.t=1;netPaint();return}
  if(a==="att"){const A=ATT.get(id),x=A&&A[t.dataset.w][+t.dataset.n];if(!x)return;if(x.file)openRef(X.db,x.src,x.nm,"open",X.toast);else zoomOpen(x.src,d?d.en:"");return}
  if(BUSY)return;
@@ -626,6 +668,7 @@ function onChange(e){
   if(FM&&FM.k==="emp"&&/^em-(pbd|pbs|hd)$/.test(t.id))pbLive(t.id);
   if(t.id==="em-br"&&g("em-onh"))g("em-onh").style.display=depN(t.value)?"none":"";
   if(t.id==="hq-e"){const w=g("hq-ow");if(w)w.hidden=t.value!=="_"}
+  if(t.id==="ha-nv"){const b=g("ha-ent");if(b)b.hidden=!t.checked;return}
   if(t.dataset.hrlink){const id=t.dataset.hrlink;if(t.value)LINK.set(id,t.value);else LINK.delete(id);FM.t=0;const d=find(id);if(d){ensure(d);paintDet(true)}return}
   if(FM&&(FM.k==="lv"||FM.k==="adv"||FM.k==="rs"))sumPaint();return}
  if(t.dataset&&t.dataset.hrf&&t.tagName==="SELECT"){UI[t.dataset.hrf]=t.value;paint();return}
@@ -634,6 +677,6 @@ function onChange(e){
 let TM=0;
 function onInput(e){
  const t=e.target;if(!X||!t)return;
- if(t.closest&&t.closest("#hrm")){if(FM)FM.t=1;if(FM&&FM.k==="emp"&&/^em-(pbd|pbs|hd)$/.test(t.id))pbLive(t.id);else if(FM&&(FM.k==="lv"||FM.k==="adv"||FM.k==="rs"))sumPaint();else if(t.closest("#ha-ls"))netPaint();return}
+ if(t.closest&&t.closest("#hrm")){if(FM)FM.t=1;if(FM&&FM.k==="emp"&&/^em-(pbd|pbs|hd)$/.test(t.id))pbLive(t.id);else if(FM&&(FM.k==="lv"||FM.k==="adv"||FM.k==="rs"))sumPaint();else if(t.closest("#ha-ls"))netPaint();else if(t.id==="ha-x-sal")drPaint();return}
  if(t.dataset&&t.dataset.hrf&&t.tagName==="INPUT"){UI[t.dataset.hrf]=t.value;clearTimeout(TM);TM=setTimeout(()=>{const id=t.id,p=t.selectionStart;paint();setTimeout(()=>{const n=g(id);if(n&&document.activeElement!==n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}},40)},250)}
 }
