@@ -19,7 +19,7 @@ let P = null;                                   // الربط بالمنصة (bl
 let G = null, S = null, evI = 0;                // اللعبة والضربة الجارية
 let mode = "", level = 1, seat = 0, names = ["", ""], phase = "menu";
 let ang = 0, pw = 0, drag = "", lock = false, need = true, lastT = 0, acc = 0, cueShow = 1;
-let V = { s: 1, ox: 0, oy: 0, e: 0, f: 0, port: false, cw: 0, ch: 0, dpr: 1 }, layer = null, spr = [];
+let V = { s: 1, ox: 0, oy: 0, e: 0, f: 0, port: false, cw: 0, ch: 0, dpr: 1 }, layer = null, spr = [], ROT = [], LP = [], DIRTY = [], SH = null, DROP = [];
 let sndOn = true, AC = null, sndN = 0, aiT = 0, aiA = null, note = "", noteW = false;
 // الشبكة
 // النقاط والمستوى والعصا والطاولة (الاختيار محفوظ على الجهاز، والنقاط في سجل اللاعب على المنصة)
@@ -82,21 +82,61 @@ function resize() {
   V = { s, port, cw, ch, dpr, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2, e: (cw + H * s) / 2, f: (ch - W * s) / 2 };
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   layer = D.createElement("canvas"); layer.width = cv.width; layer.height = cv.height; { const lc = layer.getContext("2d"); tabTf(lc); SK.drawTable(lc, SK.TABLES[tabId] || SK.TABLES[0], { W, H, M, HEAD: C.HEAD, FOOT: C.FOOT, POCKETS: C.POCKETS, px: s * dpr }) }
-  spr = []; for (let i = 0; i < 16; i++) spr.push(sprite(i));
+  spr = []; SH = null; for (let i = 0; i < 16; i++) { spr.push(D.createElement("canvas")); DIRTY[i] = true; if (!ROT[i]) ROT[i] = [1, 0, 0, 0, 1, 0, 0, 0, 1] }
   need = true;
 }
 function tabTf(c) { const k = V.s * V.dpr; if (V.port) c.setTransform(0, k, -k, 0, V.e * V.dpr, V.f * V.dpr); else c.setTransform(k, 0, 0, k, V.ox * V.dpr, V.oy * V.dpr) }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r); c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r); c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r); c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath() }
-// صورة كل كرة جاهزة بمقاس الشاشة (الرقم معتدل دائماً حتى والطاولة بالطول)
-function sprite(id) {
-  const r = R * V.s * V.dpr, n = Math.ceil(r * 2) + 4, cv = D.createElement("canvas"); cv.width = cv.height = n; const c = cv.getContext("2d"), m = n / 2;
-  c.beginPath(); c.arc(m, m, r, 0, 7); c.closePath(); c.save(); c.clip();
-  c.fillStyle = id > 8 ? COL[0] : colOf(id); c.fillRect(0, 0, n, n);
-  if (id > 8) { c.fillStyle = colOf(id); c.fillRect(0, m - r * 0.56, n, r * 1.12) }
-  if (id) { c.beginPath(); c.arc(m, m, r * 0.54, 0, 7); c.fillStyle = COL[0]; c.fill(); c.fillStyle = "#141015"; c.font = "800 " + Math.round(r * 0.82) + "px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(id), m, m + r * 0.05) }
-  let g = c.createRadialGradient(m, m, r * 0.55, m, m, r); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.34)"); c.fillStyle = g; c.fillRect(0, 0, n, n);
-  g = c.createRadialGradient(m - r * 0.38, m - r * 0.42, 0, m - r * 0.38, m - r * 0.42, r * 0.7); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, n, n);
-  c.restore(); c.beginPath(); c.arc(m, m, r - 0.5, 0, 7); c.strokeStyle = "rgba(0,0,0,.38)"; c.lineWidth = Math.max(1, r * 0.07); c.stroke(); return cv;
+// (v435) الكرة ثلاثية الأبعاد: ROT[i] مصفوفة دوران (عالم ← الكرة)، والرقم والخط يلفّان مع حركتها. z للأمام نحو الطاولة، والمشاهد من z السالب.
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function shade(n, r) { // ظل وإضاءة ثابتة على الشاشة (المصباح فوق يساراً) لكل بكسل
+  const m = n / 2, L = [-0.42, -0.5, -0.757], hl = Math.sqrt(L[0] * L[0] + L[1] * L[1] + (L[2] - 1) * (L[2] - 1)), Hv = [L[0] / hl, L[1] / hl, (L[2] - 1) / hl], a = [];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const sx = (x + 0.5 - m) / r, sy = (y + 0.5 - m) / r, q = sx * sx + sy * sy, dd = Math.sqrt(q) * r;
+    if (dd > r + 0.5) { a.push(null); continue }
+    const sz = -Math.sqrt(Math.max(0, 1 - Math.min(1, q))), lam = Math.max(0, sx * L[0] + sy * L[1] + sz * L[2]), hs = Math.max(0, sx * Hv[0] + sy * Hv[1] + sz * Hv[2]);
+    a.push([sx, sy, sz, Math.min(1.1, 0.34 + 0.76 * lam), Math.pow(hs, 48) * 0.9 + Math.pow(hs, 6) * 0.08, Math.max(0, Math.min(1, r + 0.5 - dd))]);
+  }
+  return a;
+}
+function paintBall(i) {
+  const r = R * V.s * V.dpr, n = Math.ceil(r * 2) + 4, cv = spr[i]; if (cv.width !== n) { cv.width = cv.height = n; SH = SH && SH.n === n ? SH : null }
+  if (!SH) SH = { n, a: shade(n, r) };
+  const c = cv.getContext("2d"), im = c.createImageData(n, n), d = im.data, M = ROT[i], W0 = hex(COL[0]), BC = hex(colOf(i)), A = SH.a, port = V.port;
+  for (let k = 0; k < A.length; k++) {
+    const p = A[k]; if (!p) continue;
+    const tx = port ? p[1] : p[0], ty = port ? -p[0] : p[1], tz = p[2];          // البكسل باتجاه الطاولة
+    const ly = M[1] * tx + M[4] * ty + M[7] * tz, lz = M[2] * tx + M[5] * ty + M[8] * tz; // نفس النقطة على سطح الكرة
+    const az = lz < 0 ? -lz : lz, ay = ly < 0 ? -ly : ly;
+    let col = W0;
+    if (i && i < 9) col = az > 0.84 ? W0 : BC; else if (i > 8) col = az > 0.84 ? W0 : ay < 0.5 ? BC : W0;
+    const k4 = k * 4, sh = p[3], sp = p[4] * 255;
+    d[k4] = Math.min(255, col[0] * sh + sp); d[k4 + 1] = Math.min(255, col[1] * sh + sp); d[k4 + 2] = Math.min(255, col[2] * sh + sp); d[k4 + 3] = 255 * p[5];
+  }
+  c.putImageData(im, 0, 0);
+  if (i) { // الرقم على الوجه الظاهر من دائرته البيضاء، بانحناء حسب ميله
+    const sg = M[8] < 0 ? 1 : -1, px = M[2] * sg, py = M[5] * sg, pz = M[8] * sg, f = -pz;
+    if (f > 0.22) {
+      const m = n / 2, ox = port ? -py : px, oy = port ? px : py, cx = m + ox * 0.84 * r, cy = m + oy * 0.84 * r, phi = Math.atan2(oy, ox);
+      let ux = -M[1], uy = -M[4]; if (port) { const t = ux; ux = -uy; uy = t } const psi = Math.atan2(ux, -uy);
+      c.save(); c.beginPath(); c.arc(m, m, r, 0, 7); c.clip(); c.translate(cx, cy); c.rotate(phi); c.scale(f, 1); c.rotate(psi - phi);
+      c.fillStyle = "#141015"; c.font = "800 " + Math.round(r * 0.74) + "px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.globalAlpha = Math.min(1, (f - 0.22) * 4); c.fillText(String(i), 0, r * 0.04); c.restore();
+    }
+  }
+  c.beginPath(); c.arc(n / 2, n / 2, r - 0.5, 0, 7); c.strokeStyle = "rgba(0,0,0,.32)"; c.lineWidth = Math.max(1, r * 0.06); c.stroke();
+  DIRTY[i] = false;
+}
+// تلف الكرة بقدر ما تحركت (تدحرج بلا انزلاق في الرسم): المحور عمودي على الحركة، والزاوية = المسافة ÷ نصف القطر
+function rollBall(i, x, y) {
+  const lp = LP[i]; LP[i] = [x, y]; if (!lp) return;
+  const dx = x - lp[0], dy = y - lp[1], dl = Math.sqrt(dx * dx + dy * dy); if (dl < 0.02) return;
+  if (dl > 3 * R) return;                                                       // انتقال (وضع باليد/إعادة) بلا لف
+  const th = dl / R, ax = dy / dl, ay = -dx / dl, cs = Math.cos(th), sn = Math.sin(th), t = 1 - cs, M = ROT[i];
+  const Q = [t * ax * ax + cs, t * ax * ay, sn * ay, t * ax * ay, t * ay * ay + cs, -sn * ax, -sn * ay, sn * ax, cs], N = new Array(9);
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) N[r * 3 + k] = Q[r * 3] * M[k] + Q[r * 3 + 1] * M[3 + k] + Q[r * 3 + 2] * M[6 + k];
+  // إعادة تعامد خفيفة حتى لا تتراكم أخطاء التقريب
+  for (let k = 0; k < 3; k++) { const l = Math.sqrt(N[k] * N[k] + N[3 + k] * N[3 + k] + N[6 + k] * N[6 + k]) || 1; N[k] /= l; N[3 + k] /= l; N[6 + k] /= l }
+  ROT[i] = N; DIRTY[i] = true;
 }
 function draw() {
   const cv = $("bl-cv"), c = cv.getContext("2d"), d = V.dpr;
@@ -118,7 +158,12 @@ function draw() {
   // الظلال ثم الكرات
   c.fillStyle = "rgba(0,0,0,.28)";
   for (let i = 0; i < 16; i++) { const o = B[i]; if (!o.on) continue; const q = toScr(o.x, o.y); c.beginPath(); c.ellipse(q[0] + r * 0.18, q[1] + r * 0.3, r * 0.98, r * 0.9, 0, 0, 7); c.fill() }
-  for (let i = 0; i < 16; i++) { const o = B[i]; if (!o.on || !spr[i]) continue; const q = toScr(o.x, o.y), n = spr[i].width / d; c.drawImage(spr[i], q[0] - n / 2, q[1] - n / 2, n, n) }
+  const now = performance.now(); DROP = DROP.filter(q => now - q.t0 < 260);
+  for (let j = 0; j < DROP.length; j++) { const q = DROP[j], a = (now - q.t0) / 260, P = C.POCKETS[q.k], x = q.x + (P[0] - q.x) * a, y = q.y + (P[1] - q.y) * a, sc = 1 - 0.42 * a; if (!spr[q.id] || !spr[q.id].width) continue;
+    const s0 = toScr(x, y), n = spr[q.id].width / d * sc; c.globalAlpha = 1 - 0.85 * a; c.drawImage(spr[q.id], s0[0] - n / 2, s0[1] - n / 2, n, n); c.globalAlpha = 1 }
+  if (DROP.length) need = true;
+  const ex = phase === "sim" && S ? acc : 0; // (v435) تنعيم: نرسم الكرة حيث ستكون بعد ما تبقّى من خطوة المحاكاة
+  for (let i = 0; i < 16; i++) { const o = B[i]; if (!o.on || !spr[i]) { LP[i] = null; continue } let x = o.x + (o.vx || 0) * ex, y = o.y + (o.vy || 0) * ex; x = x < R ? R : x > W - R ? W - R : x; y = y < R ? R : y > H - R ? H - R : y; rollBall(i, x, y); if (DIRTY[i]) paintBall(i); const q = toScr(x, y), n = spr[i].width / d; c.drawImage(spr[i], q[0] - n / 2, q[1] - n / 2, n, n) }
   // العصا
   if (aiming && B[0].on && !G.over && cueShow > 0 && (act() || phase === "wait" || (mode === "net" && G.turn !== seat))) {
     const q0 = toScr(B[0].x, B[0].y), dx = Math.cos(ang), dy = Math.sin(ang), sx = V.port ? -dy : dx, sy = V.port ? dx : dy, a0 = r + (7 + pw * 95) * V.s;
@@ -136,7 +181,7 @@ function snd(kind, v) {
     g.gain.setValueAtTime(Math.max(0.02, Math.min(1, v)) * K[4], t); g.gain.exponentialRampToValueAtTime(0.0008, t + K[3]);
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + K[3] + 0.02) } catch (e) { }
 }
-function sounds() { sndN = 0; for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "pot") snd("pot", 1); else if (e.s > 40) snd(e.k, e.s / 1400) } }
+function sounds() { sndN = 0; for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "pot") { snd("pot", 1); const o = S.b[e.id]; if (o) DROP.push({ id: e.id, x: o.x, y: o.y, k: e.p, t0: performance.now() }) } else if (e.s > 40) snd(e.k, e.s / 1400) } }
 
 // ===== سير اللعب =====
 function start(m, o) {

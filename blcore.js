@@ -2,11 +2,14 @@
 // بلا DOM ولا شبكة: يتحمّل في المتصفح وفي node (الاختبار dev-tools/pg/test-blcore.mjs).
 // الحساب داخل المحاكاة بالجمع والضرب والقسمة والجذر فقط (بلا sin/cos/hypot) حتى تطلع نفس النتيجة على كل الأجهزة في اللعب أونلاين.
 // الوحدات: الطاولة W×H، الكرة 0 = البيضاء، 1–7 سادة، 8 السوداء، 9–15 مخططة.
-export const W = 1000, H = 500, R = 12.5, DT = 1 / 240, VMAX = 2400, HEAD = W / 4, FOOT = W * 3 / 4;
+export const W = 1000, H = 500, R = 12.5, DT = 1 / 240, VMAX = 2900, HEAD = W / 4, FOOT = W * 3 / 4;
 const D2 = 4 * R * R;
-const FA = 230, FK = 0.35, STOP = 5;        // الاحتكاك: تباطؤ ثابت + جزء يتناسب مع السرعة، وحد التوقف
-const EB = 0.95, EW = 0.76, EJ = 0.6;       // ارتداد كرة-كرة، كرة-حافة، كرة-فك الجيب
-const ROLL = 0.12, SPIN = 0.3;              // ما تحتفظ به البيضاء من اندفاعها بعد أول صدمة (دوران طبيعي + دوران اللاعب)
+// (v435) كل كرة لها سرعة (vx,vy) و«سرعة الدوران» (ux,uy) = نصف القطر × السرعة الزاوية. لو تساوتا الكرة تتدحرج، وإلا تنزلق على القماش.
+const MUS = 560;                            // الانزلاق: تباطؤ احتكاك القماش (وحدة/ث²)، والدوران يكسب 2.5 ضعفه (كرة مصمتة)
+const FA = 70, FK = 0.2, STOP = 3;          // التدحرج: تباطؤ ثابت صغير + جزء يتناسب مع السرعة (ناعم بلا وقفة مفاجئة)، وحد التوقف
+const EB = 0.95, EJ = 0.62;                 // ارتداد كرة-كرة، كرة-فك الجيب
+const EW0 = 0.88, EW1 = 0.18, CT = 0.95, CU = 0.3; // الحافة: الارتداد يقل مع السرعة (0.88 ← 0.70)، الاحتكاك على طولها، وما يبقى من الدوران معكوساً
+const SPINV = 1.3;                          // أقصى دوران من العصا (دفع/سحب) نسبة إلى سرعة الضربة
 const MC = 36, MS = 29;                     // فتحة الجيب: الركن (على طول الحافة) والأوسط (نصف العرض)
 // الجيوب: [x, y, نصف قطر الالتقاط]
 export const POCKETS = [[-3, -3, 30], [W / 2, -12, 25], [W + 3, -3, 30], [-3, H + 3, 30], [W / 2, H + 12, 25], [W + 3, H + 3, 30]];
@@ -63,23 +66,37 @@ function freeSpot(G, x0, y0, id) {
 }
 
 // ===== المحاكاة =====
-// يبدأ ضربة: (dx,dy) اتجاه بطول 1، p القوة من 0 إلى 1، spin من -1 (سحب) إلى 1 (دفع)
+// يبدأ ضربة: (dx,dy) اتجاه بطول 1، p القوة من 0 إلى 1 (منحنى: الضربات الخفيفة أدق، والكسر أقوى ×1.35)، spin من -1 (سحب) إلى 1 (دفع)
 export function startShot(G, dx, dy, p, spin) {
-  const b = G.b.map(o => ({ id: o.id, x: o.x, y: o.y, vx: 0, vy: 0, on: o.on }));
-  const v = VMAX * Math.max(0.04, Math.min(1, p));
+  const b = G.b.map(o => ({ id: o.id, x: o.x, y: o.y, vx: 0, vy: 0, ux: 0, uy: 0, on: o.on }));
+  const q = Math.max(0.04, Math.min(1, p)), v = VMAX * q * (0.58 + 0.42 * q) * (G.brk ? 1.35 : 1), sp = Math.max(-1, Math.min(1, spin || 0));
   b[0].vx = dx * v; b[0].vy = dy * v;
-  return { b, t: 0, first: -1, pots: [], rails: 0, ev: [], spin: Math.max(-1, Math.min(1, spin || 0)), hit: false };
+  // الضربة في المنتصف: الكرة تبدأ منزلقة بلا دوران ثم تتدحرج. الدفع/السحب يعطيها دوراناً للأمام/للخلف
+  b[0].ux = dx * v * sp * SPINV; b[0].uy = dy * v * sp * SPINV;
+  return { b, t: 0, first: -1, pots: [], rails: 0, ev: [], spin: sp, hit: false };
 }
-function pot(S, o, k) { o.on = false; o.vx = 0; o.vy = 0; S.pots.push(o.id); S.ev.push({ k: "pot", id: o.id, p: k, t: S.t }) }
+function pot(S, o, k) { o.on = false; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; S.pots.push(o.id); S.ev.push({ k: "pot", id: o.id, p: k, t: S.t }) }
+// الارتداد من الحافة: العمودي ينعكس بمعامل يقل مع السرعة، والموازي يخسر شوية احتكاك، ودوران الكرة العمودي ينعكس جزئياً
+function railX(o) { const v = o.vx < 0 ? -o.vx : o.vx, e = EW0 - EW1 * (v > VMAX ? 1 : v / VMAX); o.vx = -o.vx * e; o.vy *= CT; o.ux = -o.ux * CU; o.uy *= CT }
+function railY(o) { const v = o.vy < 0 ? -o.vy : o.vy, e = EW0 - EW1 * (v > VMAX ? 1 : v / VMAX); o.vy = -o.vy * e; o.vx *= CT; o.uy = -o.uy * CU; o.ux *= CT }
 // خطوة واحدة (DT). ترجع true ما دام شيء يتحرك
 export function tick(S) {
   const b = S.b; let moving = false; S.t++;
   for (let i = 0; i < 16; i++) {
     const o = b[i]; if (!o.on) continue;
-    const sp2 = o.vx * o.vx + o.vy * o.vy; if (sp2 === 0) continue;
-    const sp = Math.sqrt(sp2), ns = sp - (FA + FK * sp) * DT;
-    if (ns <= STOP) { o.vx = 0; o.vy = 0; continue }
-    const f = ns / sp; o.vx *= f; o.vy *= f; o.x += o.vx * DT; o.y += o.vy * DT; moving = true;
+    const sx = o.vx - o.ux, sy = o.vy - o.uy, sl2 = sx * sx + sy * sy;
+    if (sl2 > 1) {
+      // انزلاق: الاحتكاك يبطّئ الكرة في اتجاه الانزلاق ويزوّد دورانها حتى تتدحرج (تفقد 2/7 من فرق السرعتين)
+      const sl = Math.sqrt(sl2), a = MUS * DT;
+      if (3.5 * a >= sl) { o.vx -= sx / 3.5; o.vy -= sy / 3.5; o.ux = o.vx; o.uy = o.vy }
+      else { const kx = sx / sl, ky = sy / sl; o.vx -= kx * a; o.vy -= ky * a; o.ux += kx * a * 2.5; o.uy += ky * a * 2.5 }
+    } else {
+      const sp2 = o.vx * o.vx + o.vy * o.vy; if (sp2 === 0) { o.ux = 0; o.uy = 0; continue }
+      const sp = Math.sqrt(sp2), ns = sp - (FA + FK * sp) * DT;
+      if (ns <= STOP) { o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; continue }
+      const f = ns / sp; o.vx *= f; o.vy *= f; o.ux = o.vx; o.uy = o.vy;
+    }
+    o.x += o.vx * DT; o.y += o.vy * DT; moving = true;
     // الجيوب
     let gone = false;
     for (let k = 0; k < 6; k++) { const P = POCKETS[k], dx = o.x - P[0], dy = o.y - P[1]; if (dx * dx + dy * dy < P[2] * P[2]) { pot(S, o, k); gone = true; break } }
@@ -88,12 +105,12 @@ export function tick(S) {
     // الحواف (خارج فتحات الجيوب)
     const midY = o.y > MC && o.y < H - MC, sideX = o.x - W / 2, midX = o.x > MC && o.x < W - MC && (sideX > MS || sideX < -MS);
     if (midY) {
-      if (o.x < R && o.vx < 0) { o.x = R; S.ev.push({ k: "rail", id: o.id, s: -o.vx, t: S.t }); o.vx = -o.vx * EW; S.rails++ }
-      else if (o.x > W - R && o.vx > 0) { o.x = W - R; S.ev.push({ k: "rail", id: o.id, s: o.vx, t: S.t }); o.vx = -o.vx * EW; S.rails++ }
+      if (o.x < R && o.vx < 0) { o.x = R; S.ev.push({ k: "rail", id: o.id, s: -o.vx, t: S.t }); railX(o); S.rails++ }
+      else if (o.x > W - R && o.vx > 0) { o.x = W - R; S.ev.push({ k: "rail", id: o.id, s: o.vx, t: S.t }); railX(o); S.rails++ }
     }
     if (midX) {
-      if (o.y < R && o.vy < 0) { o.y = R; S.ev.push({ k: "rail", id: o.id, s: -o.vy, t: S.t }); o.vy = -o.vy * EW; S.rails++ }
-      else if (o.y > H - R && o.vy > 0) { o.y = H - R; S.ev.push({ k: "rail", id: o.id, s: o.vy, t: S.t }); o.vy = -o.vy * EW; S.rails++ }
+      if (o.y < R && o.vy < 0) { o.y = R; S.ev.push({ k: "rail", id: o.id, s: -o.vy, t: S.t }); railY(o); S.rails++ }
+      else if (o.y > H - R && o.vy > 0) { o.y = H - R; S.ev.push({ k: "rail", id: o.id, s: o.vy, t: S.t }); railY(o); S.rails++ }
     }
     // فكوك الجيوب (نقط ثابتة)
     if (!midY || !midX) for (let k = 0; k < 12; k++) {
@@ -101,7 +118,7 @@ export function tick(S) {
       if (d2 >= R * R || d2 === 0) continue;
       const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, vn = o.vx * nx + o.vy * ny;
       o.x = J[0] + nx * R; o.y = J[1] + ny * R;
-      if (vn < 0) { o.vx -= (1 + EJ) * vn * nx; o.vy -= (1 + EJ) * vn * ny; S.ev.push({ k: "rail", id: o.id, s: -vn, t: S.t }) }
+      if (vn < 0) { o.vx -= (1 + EJ) * vn * nx; o.vy -= (1 + EJ) * vn * ny; const un = o.ux * nx + o.uy * ny; o.ux -= (1 + CU) * un * nx; o.uy -= (1 + CU) * un * ny; S.ev.push({ k: "rail", id: o.id, s: -vn, t: S.t }) }
     }
   }
   // كرة مع كرة
@@ -115,7 +132,7 @@ export function tick(S) {
       a.x -= nx * ov; a.y -= ny * ov; c.x += nx * ov; c.y += ny * ov;
       const rel = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny; if (rel <= 0) continue;
       let ja = (1 + EB) / 2 * rel; const jc = ja;
-      if (i === 0) { if (S.first < 0) S.first = j; const keep = ROLL + (S.hit ? 0 : SPIN * S.spin); S.hit = true; ja -= keep * rel }
+      if (i === 0) { if (S.first < 0) S.first = j; S.hit = true }
       a.vx -= ja * nx; a.vy -= ja * ny; c.vx += jc * nx; c.vy += jc * ny;
       S.ev.push({ k: "hit", a: i, b: j, s: rel, t: S.t }); moving = true;
     }
@@ -127,7 +144,7 @@ export function tick(S) {
 // why: scratch البيضاء سقطت · nohit لم تلمس كرة · wrong لمست كرة غير مسموحة · eight فاز بالسوداء · early السوداء قبل وقتها · eightfoul السوداء مع خطأ
 export function endShot(G, S) {
   const me = G.turn, op = 1 - me, own = G.grp[me], ownLeft = own ? left(G, own) : -1, others = G.b.filter(x => x.on && x.id !== 0 && x.id !== 8).length;
-  for (let i = 0; i < 16; i++) { const o = G.b[i], s = S.b[i]; o.x = s.x; o.y = s.y; o.on = s.on; o.vx = 0; o.vy = 0 }
+  for (let i = 0; i < 16; i++) { const o = G.b[i], s = S.b[i]; o.x = s.x; o.y = s.y; o.on = s.on; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0 }
   const pots = S.pots.slice(), cueIn = pots.indexOf(0) >= 0, eightIn = pots.indexOf(8) >= 0, obj = pots.filter(i => i !== 0 && i !== 8), f = S.first;
   let foul = "", assigned = 0;
   if (cueIn) foul = "scratch"; else if (f < 0) foul = "nohit";
@@ -168,7 +185,7 @@ const num = v => typeof v === "number" && isFinite(v);
 export function load(G, s) {
   if (!s || !Array.isArray(s.b) || s.b.length !== 16 || !Array.isArray(s.grp)) return false;
   for (let i = 0; i < 16; i++) { const q = s.b[i]; if (!Array.isArray(q) || !num(q[0]) || !num(q[1])) return false }
-  for (let i = 0; i < 16; i++) { const o = G.b[i], q = s.b[i]; o.x = q[0]; o.y = q[1]; o.on = !!q[2]; o.vx = 0; o.vy = 0 }
+  for (let i = 0; i < 16; i++) { const o = G.b[i], q = s.b[i]; o.x = q[0]; o.y = q[1]; o.on = !!q[2]; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0 }
   G.turn = s.turn === 1 ? 1 : 0; G.grp = [s.grp[0] | 0, s.grp[1] | 0]; G.brk = !!s.brk; G.hand = !!s.hand; G.kit = !!s.kit; G.over = !!s.over; G.win = s.win === 0 || s.win === 1 ? s.win : -1; G.why = String(s.why || "").slice(0, 12); G.n = s.n | 0;
   return true;
 }
@@ -195,7 +212,7 @@ export function shots(G, cx, cy) {
       let vx = gx - cx, vy = gy - cy; const d1 = Math.sqrt(vx * vx + vy * vy); if (d1 < 1) continue; vx /= d1; vy /= d1;
       const cos = vx * ux + vy * uy; if (cos < 0.3) continue;
       if (!clear(G, cx, cy, gx, gy, T.id, -1) || !clear(G, T.x, T.y, AIM[k][0], AIM[k][1], T.id, -1)) continue;
-      const p = Math.max(0.22, Math.min(0.95, 0.2 + (d1 + d2 * 1.4) / 1900 / Math.max(cos, 0.4)));
+      const p = Math.max(0.14, Math.min(0.9, 0.6 * (0.2 + (d1 + d2 * 1.4) / 1900 / Math.max(cos, 0.4))));   // (v435) معايَرة على الفيزياء الجديدة
       out.push({ dx: vx, dy: vy, p, score: cos * cos / (1 + (d1 + d2) / 1400), t: T.id, k, d2 });
     }
   }
