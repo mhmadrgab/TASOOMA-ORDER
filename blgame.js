@@ -1,0 +1,349 @@
+// 🎱 (v432) بلياردو تاسومة: الواجهة (الرسم على canvas، التصويب بالماوس واللمس، الصوت، القوائم، اللعب أونلاين).
+// الفيزياء والقواعد والكمبيوتر في blcore.js (نقي)، التصميم في blcss.js، والربط بالمنصة في bllink.js (window.BLP).
+// كل نص يظهر للمستخدم نص ثابت في DOM حتى يترجمه i18n.js؛ الأسماء عليها data-notr.
+import * as C from "./blcore.js";
+import { CSS } from "./blcss.js";
+import * as SK from "./blskin.js";
+const { W, H, R } = C, D = document, $ = id => D.getElementById(id);
+const E = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// ألوان الكرات 1–7 (ونفسها للمخططة 9–15) من لوحة المنصة
+const COL = ["#fffaf3", "#d99a1c", "#3d7cc9", "#c4362b", "#8a5a83", "#b8720f", "#1d8a99", "#8a2218", "#141015"];
+const colOf = id => id === 0 ? COL[0] : id === 8 ? COL[8] : COL[id > 8 ? id - 8 : id];
+const M = 44;                                   // عرض إطار الطاولة بوحداتها
+const FINE = 0.004;                             // خطوة زرّي التصويب الدقيق (راديان)
+
+// ===== الحالة =====
+let P = null;                                   // الربط بالمنصة (bllink.js)
+let G = null, S = null, evI = 0;                // اللعبة والضربة الجارية
+let mode = "", level = 1, seat = 0, names = ["", ""], phase = "menu";
+let ang = 0, pw = 0, drag = "", need = true, lastT = 0, acc = 0, cueShow = 1;
+let V = { s: 1, ox: 0, oy: 0, e: 0, f: 0, port: false, cw: 0, ch: 0, dpr: 1 }, layer = null, spr = [];
+let sndOn = true, AC = null, sndN = 0, aiT = 0, aiA = null, note = "", noteW = false;
+// الشبكة
+// النقاط والمستوى والعصا والطاولة (الاختيار محفوظ على الجهاز، والنقاط في سجل اللاعب على المنصة)
+let me = { w: 0, l: 0, p: 0 }, cueId = 0, tabId = 0, oppCue = 0, lvs = [0, 0], fl = [0, 0];
+const myLv = () => SK.rankOf(me.p).lv;
+const AICUE = [0, 3, 6];
+function prefs() { let a = 0, b = 0; try { a = +localStorage.getItem("bl_cue") || 0; b = +localStorage.getItem("bl_tab") || 0 } catch (e) { } const lv = myLv(); cueId = SK.okItem(SK.CUES, a, lv) ? a : 0; tabId = SK.okItem(SK.TABLES, b, lv) ? b : 0 }
+let net = null, myId = "p" + Math.random().toString(36).slice(2, 10), peer = "", host = false, code = "", lastSeen = 0, netT = 0, hiT = 0, hiN = 0, Q = [], stash = {}, aimAt = 0, games = 0;
+
+// ===== الهيكل =====
+function build() {
+  const st = D.createElement("style"); st.textContent = CSS; D.head.appendChild(st);
+  $("bl").innerHTML = `<div class="bl-top"><a class="bl-bk" id="bl-bk" href="./admin.html?tab=bl">رجوع</a><b class="bl-tt">بلياردو تاسومة</b><span class="bl-sp"></span><button type="button" class="bl-ib" id="bl-menu" hidden>القائمة</button><button type="button" class="bl-ib" id="bl-snd" aria-pressed="true">الصوت</button><span id="bl-lang"></span></div>
+<div class="bl-hud" id="bl-hud" hidden><div class="bl-pl" id="bl-p0"><span class="bl-nm"><em class="bl-lvb" id="bl-v0" data-notr hidden></em><b data-notr id="bl-n0"></b></span><small id="bl-g0"></small><div class="bl-bs" id="bl-b0"></div></div><div class="bl-pl" id="bl-p1"><span class="bl-nm"><em class="bl-lvb" id="bl-v1" data-notr hidden></em><b data-notr id="bl-n1"></b></span><small id="bl-g1"></small><div class="bl-bs" id="bl-b1"></div></div></div>
+<div class="bl-msg" id="bl-msg" role="status" aria-live="polite"></div>
+<div class="bl-stage" id="bl-stage"><canvas id="bl-cv" aria-label="طاولة البلياردو"></canvas></div>
+<div class="bl-ctl" id="bl-ctl" hidden><button type="button" class="bl-fn" id="bl-l" aria-label="تصويب أدق عكس عقارب الساعة" data-notr>↺</button><div class="bl-pw" id="bl-pw" tabindex="0" role="slider" aria-label="القوة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bl-pf"></i><span>اسحب للقوة ثم اترك للضرب</span></div><button type="button" class="bl-fn" id="bl-r" aria-label="تصويب أدق مع عقارب الساعة" data-notr>↻</button></div>
+<div class="bl-ov" id="bl-ov" role="dialog" aria-modal="true"></div>`;
+  try { sndOn = localStorage.getItem("bl_snd") !== "0" } catch (e) { }
+  $("bl-snd").setAttribute("aria-pressed", sndOn ? "true" : "false");
+  try { if (window.TZL && TZL.btn) $("bl-lang").innerHTML = TZL.btn("bl-ib") } catch (e) { }
+}
+const NM = { you: "أنت", ai: "الكمبيوتر", p1: "اللاعب الأول", p2: "اللاعب الثاني", opp: "المنافس" };
+function nameHtml(i) { const n = names[i]; return NM[n] ? `<span>${NM[n]}</span>` : E(n) }
+function hud() {
+  if (!G) return;
+  for (let i = 0; i < 2; i++) {
+    const g = G.grp[i], el = $("bl-n" + i);
+    if (NM[names[i]]) { el.removeAttribute("data-notr"); el.innerHTML = nameHtml(i) } else { el.setAttribute("data-notr", ""); el.textContent = names[i] }
+    const lb = $("bl-v" + i); lb.hidden = !lvs[i]; lb.textContent = lvs[i] ? String(lvs[i]) : "";
+    $("bl-g" + i).textContent = g === 1 ? "سادة" : g === 2 ? "مخططة" : "الطاولة مفتوحة";
+    const L = C.mine(G, i), done = g && !L.length;
+    $("bl-b" + i).innerHTML = (done ? [8] : L).map(id => `<i class="bl-b c${id > 8 ? id - 8 : id}${id > 8 ? " st" : ""}"></i>`).join("");
+    $("bl-p" + i).classList.toggle("on", !G.over && G.turn === i);
+  }
+  say();
+}
+// سطر الحالة: ملاحظة الخطأ (إن وُجدت) + الدور + التلميح
+function say() {
+  const el = $("bl-msg"); if (!G || phase === "menu") { el.innerHTML = ""; return }
+  let t = "", h = "";
+  if (G.over) t = "";
+  else if (mode === "local") t = G.turn ? "دور اللاعب الثاني" : "دور اللاعب الأول";
+  else if (G.turn === seat) t = "دورك";
+  else t = mode === "ai" ? "الكمبيوتر يفكّر…" : "دور المنافس";
+  if (act()) h = G.brk ? "الكسر: ضع الكرة البيضاء خلف الخط ثم اضرب." : G.hand ? "الكرة بيدك: اسحب الكرة البيضاء إلى المكان الذي تريده." : "";
+  el.innerHTML = (note ? `<span class="${noteW ? "w" : ""}">${note}</span>` : "") + (t ? `<span>${t}</span>` : "") + (h ? `<span>${h}</span>` : "");
+  $("bl-pw").classList.toggle("off", !act());
+}
+const act = () => !!G && phase === "aim" && !G.over && (mode === "local" || G.turn === seat);
+
+// ===== المقاسات والرسم =====
+const toScr = (x, y) => V.port ? [V.e - y * V.s, V.f + x * V.s] : [V.ox + x * V.s, V.oy + y * V.s];
+const toTab = (px, py) => V.port ? [(py - V.f) / V.s, (V.e - px) / V.s] : [(px - V.ox) / V.s, (py - V.oy) / V.s];
+function resize() {
+  const st = $("bl-stage"), cv = $("bl-cv"), cw = st.clientWidth, ch = st.clientHeight; if (!cw || !ch) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1), port = ch > cw;
+  const s = port ? Math.min(cw / (H + 2 * M), ch / (W + 2 * M)) : Math.min(cw / (W + 2 * M), ch / (H + 2 * M));
+  V = { s, port, cw, ch, dpr, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2, e: (cw + H * s) / 2, f: (ch - W * s) / 2 };
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  layer = D.createElement("canvas"); layer.width = cv.width; layer.height = cv.height; { const lc = layer.getContext("2d"); tabTf(lc); SK.drawTable(lc, SK.TABLES[tabId] || SK.TABLES[0], { W, H, M, HEAD: C.HEAD, FOOT: C.FOOT, POCKETS: C.POCKETS, px: s * dpr }) }
+  spr = []; for (let i = 0; i < 16; i++) spr.push(sprite(i));
+  need = true;
+}
+function tabTf(c) { const k = V.s * V.dpr; if (V.port) c.setTransform(0, k, -k, 0, V.e * V.dpr, V.f * V.dpr); else c.setTransform(k, 0, 0, k, V.ox * V.dpr, V.oy * V.dpr) }
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r); c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r); c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r); c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath() }
+// صورة كل كرة جاهزة بمقاس الشاشة (الرقم معتدل دائماً حتى والطاولة بالطول)
+function sprite(id) {
+  const r = R * V.s * V.dpr, n = Math.ceil(r * 2) + 4, cv = D.createElement("canvas"); cv.width = cv.height = n; const c = cv.getContext("2d"), m = n / 2;
+  c.beginPath(); c.arc(m, m, r, 0, 7); c.closePath(); c.save(); c.clip();
+  c.fillStyle = id > 8 ? COL[0] : colOf(id); c.fillRect(0, 0, n, n);
+  if (id > 8) { c.fillStyle = colOf(id); c.fillRect(0, m - r * 0.56, n, r * 1.12) }
+  if (id) { c.beginPath(); c.arc(m, m, r * 0.54, 0, 7); c.fillStyle = COL[0]; c.fill(); c.fillStyle = "#141015"; c.font = "800 " + Math.round(r * 0.82) + "px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(String(id), m, m + r * 0.05) }
+  let g = c.createRadialGradient(m, m, r * 0.55, m, m, r); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.34)"); c.fillStyle = g; c.fillRect(0, 0, n, n);
+  g = c.createRadialGradient(m - r * 0.38, m - r * 0.42, 0, m - r * 0.38, m - r * 0.42, r * 0.7); g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(1, "rgba(255,255,255,0)"); c.fillStyle = g; c.fillRect(0, 0, n, n);
+  c.restore(); c.beginPath(); c.arc(m, m, r - 0.5, 0, 7); c.strokeStyle = "rgba(0,0,0,.38)"; c.lineWidth = Math.max(1, r * 0.07); c.stroke(); return cv;
+}
+function draw() {
+  const cv = $("bl-cv"), c = cv.getContext("2d"), d = V.dpr;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); if (layer) c.drawImage(layer, 0, 0);
+  if (!G) return;
+  c.setTransform(d, 0, 0, d, 0, 0);
+  const B = S ? S.b : G.b, r = R * V.s, aiming = phase === "aim" || phase === "wait";
+  // منطقة الوضع باليد
+  if (act() && G.hand && G.kit) { const a = toScr(0, 0), b = toScr(C.HEAD, H); c.fillStyle = "rgba(255,250,243,.09)"; c.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) }
+  // خط التصويب
+  if (aiming && B[0].on && !G.over && (act() || phase === "wait" || mode === "net")) {
+    const dx = Math.cos(ang), dy = Math.sin(ang), p = C.predict(G, dx, dy), a = toScr(B[0].x, B[0].y), g = toScr(p.x, p.y), bad = p.ball > 0 && C.legal(G).indexOf(p.ball) < 0;
+    c.lineCap = "round"; c.strokeStyle = "rgba(255,250,243,.8)"; c.lineWidth = 1.6; c.setLineDash([2, 7]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(g[0], g[1]); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = bad ? "#ec8070" : "rgba(255,250,243,.9)"; c.lineWidth = 1.6; c.beginPath(); c.arc(g[0], g[1], r - 0.8, 0, 7); c.stroke();
+    if (p.ball > 0 && !bad) { const o = G.b[p.ball], k = Math.max(0.25, p.cut || 0), t0 = toScr(o.x, o.y), t1 = toScr(o.x + p.tx * 120 * k, o.y + p.ty * 120 * k), c1 = toScr(p.x + p.cx * 70 * (1.1 - k), p.y + p.cy * 70 * (1.1 - k));
+      c.strokeStyle = "rgba(255,250,243,.85)"; c.lineWidth = 2.2; c.beginPath(); c.moveTo(t0[0], t0[1]); c.lineTo(t1[0], t1[1]); c.stroke();
+      c.strokeStyle = "rgba(255,250,243,.45)"; c.lineWidth = 1.6; c.beginPath(); c.moveTo(g[0], g[1]); c.lineTo(c1[0], c1[1]); c.stroke() }
+  }
+  // الظلال ثم الكرات
+  c.fillStyle = "rgba(0,0,0,.28)";
+  for (let i = 0; i < 16; i++) { const o = B[i]; if (!o.on) continue; const q = toScr(o.x, o.y); c.beginPath(); c.ellipse(q[0] + r * 0.18, q[1] + r * 0.3, r * 0.98, r * 0.9, 0, 0, 7); c.fill() }
+  for (let i = 0; i < 16; i++) { const o = B[i]; if (!o.on || !spr[i]) continue; const q = toScr(o.x, o.y), n = spr[i].width / d; c.drawImage(spr[i], q[0] - n / 2, q[1] - n / 2, n, n) }
+  // العصا
+  if (aiming && B[0].on && !G.over && cueShow > 0 && (act() || phase === "wait" || (mode === "net" && G.turn !== seat))) {
+    const q0 = toScr(B[0].x, B[0].y), dx = Math.cos(ang), dy = Math.sin(ang), sx = V.port ? -dy : dx, sy = V.port ? dx : dy, a0 = r + (7 + pw * 95) * V.s;
+    const mine = mode === "local" || G.turn === seat, q = SK.CUES[mine ? cueId : mode === "ai" ? AICUE[level] || 0 : oppCue] || SK.CUES[0];
+    SK.drawCue(c, q0[0] - sx * a0, q0[1] - sy * a0, -sx, -sy, 380 * V.s, V.s, q, cueShow);
+  }
+}
+
+// ===== الصوت (مولَّد، بلا ملفات) =====
+function snd(kind, v) {
+  if (!sndOn || sndN > 3) return; sndN++;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), K = { hit: ["triangle", 1900, 800, 0.05, 0.3], rail: ["sine", 240, 110, 0.09, 0.3], pot: ["sine", 150, 55, 0.28, 0.45], cue: ["triangle", 750, 280, 0.07, 0.35], up: ["sine", 520, 1100, 0.4, 0.3] }[kind];
+    o.type = K[0]; o.frequency.setValueAtTime(K[1], t); o.frequency.exponentialRampToValueAtTime(K[2], t + K[3]);
+    g.gain.setValueAtTime(Math.max(0.02, Math.min(1, v)) * K[4], t); g.gain.exponentialRampToValueAtTime(0.0008, t + K[3]);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + K[3] + 0.02) } catch (e) { }
+}
+function sounds() { sndN = 0; for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "pot") snd("pot", 1); else if (e.s > 40) snd(e.k, e.s / 1400) } }
+
+// ===== سير اللعب =====
+function start(m, o) {
+  o = o || {}; mode = m; seat = o.seat || 0; level = o.level == null ? level : o.level;
+  G = C.newGame(o.seed || (1 + Math.floor(Math.random() * 2147483000))); if (o.first === 1) G.turn = 1;
+  names = m === "ai" ? ["you", "ai"] : m === "local" ? ["p1", "p2"] : o.names;
+  S = null; phase = "aim"; ang = 0; pw = 0; note = ""; Q = []; stash = {}; clearTimeout(aiT); aiA = null; cueShow = 1; fl = [0, 0];
+  lvs = m === "ai" ? [myLv(), 0] : m === "net" ? [o.lvs ? o.lvs[0] : 0, o.lvs ? o.lvs[1] : 0] : [0, 0]; if (m === "net" && o.cue != null) oppCue = o.cue;
+  $("bl-hud").hidden = false; $("bl-ctl").hidden = false; $("bl-menu").hidden = false; ov(""); hud(); need = true;
+  if (mode === "ai" && G.turn === 1) aiTurn();
+}
+function begin(dx, dy, p) { S = C.startShot(G, dx, dy, p, 0); evI = 0; phase = "sim"; acc = 0; lastT = 0; pw = 0; setPw(0); note = ""; sndN = 0; snd("cue", 0.4 + p * 0.6); say(); need = true }
+function shoot() {
+  if (!act() || pw < 0.04) { pw = 0; setPw(0); need = true; return }
+  const dx = Math.cos(ang), dy = Math.sin(ang), p = pw;
+  if (mode === "net") tx({ k: "shot", n: G.n, dx, dy, p, x: G.b[0].x, y: G.b[0].y });
+  begin(dx, dy, p);
+}
+const FOUL = { scratch: "خطأ: الكرة البيضاء سقطت في الجيب.", nohit: "خطأ: لم تُلمس أي كرة.", wrong: "خطأ: أول كرة تُلمس يجب أن تكون من مجموعة اللاعب." };
+function finish() {
+  const mover = G.turn, n0 = G.n, res = C.endShot(G, S); S = null; phase = "aim"; cueShow = 0;
+  note = res.foul ? FOUL[res.foul] : ""; noteW = !!res.foul; if (res.foul) fl[mover]++;
+  if (mode === "net") {
+    if (mover === seat) tx({ k: "st", n: n0, s: C.snap(G) });
+    else if (stash[n0]) { if (!C.same(G, stash[n0])) C.load(G, stash[n0]); delete stash[n0] }
+  }
+  aimDefault(); hud(); need = true;
+  if (G.over) { over(); return }
+  if (mode === "ai" && G.turn === 1) aiTurn(); else if (mode === "net") pump();
+}
+// اتجاه مبدئي معقول: نحو أقرب كرة مسموحة
+function aimDefault() { const c = G.b[0], L = C.legal(G); let bd = 1e18; for (let i = 0; i < L.length; i++) { const o = G.b[L[i]], d = (o.x - c.x) * (o.x - c.x) + (o.y - c.y) * (o.y - c.y); if (d < bd) { bd = d; ang = Math.atan2(o.y - c.y, o.x - c.x) } } }
+function aiTurn() {
+  phase = "wait"; say(); need = true; clearTimeout(aiT);
+  aiT = setTimeout(() => { if (!G || G.over || mode !== "ai" || phase !== "wait") return;
+    const s = C.aiShot(G, level, Math.random); if (s.place) C.place(G, s.place[0], s.place[1]);
+    ang = Math.atan2(s.dy, s.dx); aiA = { t0: performance.now(), s }; cueShow = 1; need = true }, 650);
+}
+const PART = { win: "فوز", clean: "مباراة نظيفة", big: "فوز بفارق كبير", play: "نقاط المشاركة" };
+// شريط المستوى: الشارة واللقب والنقاط والتقدّم للمستوى التالي
+function xpBox() {
+  const k = SK.rankOf(me.p);
+  return `<div class="bl-xpw"><div class="bl-xpl"><em class="bl-lvb" data-notr>${k.lv}</em><span>${k.name}</span><i></i><bdi dir="ltr" data-notr>${k.p}</bdi><span>نقطة</span></div><div class="bl-xp"><i style="width:${k.pct}%"></i></div>${k.next ? `<small><span>ينقصك</span> <bdi dir="ltr" data-notr>${k.left}</bdi> <span>نقطة للمستوى التالي</span></small>` : `<small>وصلت إلى أعلى مستوى.</small>`}</div>`;
+}
+function over() {
+  phase = "over"; const meWin = G.win === seat, t = mode === "local" ? (G.win ? "فاز اللاعب الثاني" : "فاز اللاعب الأول") : meWin ? "فزت بالمباراة" : "خسرت هذه المرة";
+  const why = { eight: "دخلت السوداء بعد إنهاء المجموعة.", early: "دخلت السوداء قبل وقتها.", eightfoul: "دخلت السوداء مع خطأ." }[G.why] || "";
+  const opp = 1 - seat, pp = SK.ptsFor({ mode, level, win: meWin, clean: fl[seat] === 0, big: !!G.grp[opp] && C.mine(G, opp).length >= 4 }), cnt = pp.t > 0;
+  const gain = cnt ? `<div class="bl-gain"><b dir="ltr" data-notr>+${pp.t}</b><span>نقطة</span></div><div class="bl-parts">${pp.parts.map(x => `<span><span>${PART[x[0]]}</span> <bdi dir="ltr" data-notr>+${x[1]}</bdi></span>`).join("")}</div>` : "";
+  ov(`<div class="bl-card"><h1 class="bl-win">${t}</h1><p>${why}</p>${gain}<div id="bl-xpb"></div><small id="bl-sv">${cnt ? "جاري تسجيل النتيجة…" : "هذه المباراة للتدريب ولا تمنح نقاطاً."}</small><button type="button" class="bl-btn" data-a="again">العب مرة أخرى</button><button type="button" class="bl-btn s" data-a="menu">القائمة</button></div>`);
+  if (!cnt) return;
+  const bad = () => { const e = $("bl-sv"); if (e) e.textContent = "تعذّر تسجيل النتيجة." };
+  if (!(P && P.save)) { bad(); return }
+  const lv0 = myLv();
+  P.save(meWin, pp.t).then(r => {
+    if (!r) { bad(); return } me = { w: +r.w || 0, l: +r.l || 0, p: +r.p || 0 };
+    const e = $("bl-sv"), b = $("bl-xpb"), k = SK.rankOf(me.p); if (e) e.textContent = "سُجّلت النتيجة في لوحة الأبطال."; if (!b) return;
+    let h = ""; if (k.lv > lv0) { const u = SK.unlocksAt(k.lv), nn = u.cues.map(n => `<span>عصا</span> «<span>${n}</span>»`).concat(u.tables.map(n => `<span>طاولة</span> «<span>${n}</span>»`)); h = `<div class="bl-up"><b><span>ترقيت إلى المستوى</span> <bdi dir="ltr" data-notr>${k.lv}</bdi></b>${nn.length ? `<small><span>فُتح لك:</span> ${nn.join("<i> · </i>")}</small>` : ""}</div>`; snd("up", 1) }
+    b.innerHTML = h + xpBox();
+  }, bad);
+}
+
+// ===== الحلقة =====
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (phase === "sim" && S) {
+    const dt = lastT ? (t - lastT) / 1000 : 0.016; lastT = t; let n, moving = true;
+    if (dt > 0.5) n = 1e6; else { acc += dt; n = Math.floor(acc / C.DT); acc -= n * C.DT; if (n > 16) n = 16 }
+    for (let i = 0; i < n && moving; i++) moving = C.tick(S);
+    sounds(); if (!moving || S.t > 240 * 40) finish(); need = true;
+  } else lastT = 0;
+  if (aiA) { const k = (t - aiA.t0) / 750; pw = Math.min(1, Math.max(0, k)) * aiA.s.p; need = true; if (k >= 1.15) { const s = aiA.s; aiA = null; begin(s.dx, s.dy, s.p) } }
+  if (cueShow < 1 && phase !== "sim") { cueShow = Math.min(1, cueShow + 0.08); need = true }
+  if (need) { need = false; draw() }
+}
+
+// ===== الإدخال =====
+function setPw(v) { const f = $("bl-pf"); if (f) f.style.width = Math.round(v * 100) + "%"; const b = $("bl-pw"); if (b) b.setAttribute("aria-valuenow", String(Math.round(v * 100))) }
+function sendAim(force) { if (mode !== "net" || !act()) return; const t = Date.now(); if (!force && t - aimAt < 110) return; aimAt = t; tx({ k: "aim", n: G.n, a: ang, p: pw, x: G.b[0].x, y: G.b[0].y }) }
+function bind() {
+  const cv = $("bl-cv");
+  const pos = e => { const r = cv.getBoundingClientRect(); return toTab(e.clientX - r.left, e.clientY - r.top) };
+  const aimTo = q => { const c = G.b[0], dx = q[0] - c.x, dy = q[1] - c.y; if (dx * dx + dy * dy > 16) { ang = Math.atan2(dy, dx); need = true; sendAim() } };
+  cv.addEventListener("pointerdown", e => { if (!act()) return; e.preventDefault(); const q = pos(e), c = G.b[0], d = Math.sqrt((q[0] - c.x) * (q[0] - c.x) + (q[1] - c.y) * (q[1] - c.y));
+    drag = G.hand && d < R * (e.pointerType === "mouse" ? 1.6 : 3) ? "ball" : "aim"; try { cv.setPointerCapture(e.pointerId) } catch (x) { } if (drag === "aim") aimTo(q) });
+  cv.addEventListener("pointermove", e => { if (!act()) return; const q = pos(e);
+    if (drag === "ball") { const x = Math.max(R + 1, Math.min((G.kit ? C.HEAD : W - R - 1), q[0])), y = Math.max(R + 1, Math.min(H - R - 1, q[1])); if (C.place(G, x, y)) { need = true; sendAim() } }
+    else if (drag === "aim" || (e.pointerType === "mouse" && !e.buttons)) aimTo(q) });
+  const up = () => { if (drag === "ball") sendAim(true); drag = "" };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  // شريط القوة: اسحب ثم اترك
+  const bar = $("bl-pw"); let pd = false;
+  const pv = e => { const r = bar.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) };
+  bar.addEventListener("pointerdown", e => { if (!act()) return; e.preventDefault(); pd = true; try { bar.setPointerCapture(e.pointerId) } catch (x) { } pw = pv(e); setPw(pw); need = true; sendAim() });
+  bar.addEventListener("pointermove", e => { if (!pd) return; pw = pv(e); setPw(pw); need = true; sendAim() });
+  bar.addEventListener("pointerup", () => { if (!pd) return; pd = false; shoot() });
+  bar.addEventListener("pointercancel", () => { pd = false; pw = 0; setPw(0); need = true });
+  bar.addEventListener("keydown", e => { if (!act()) return; if (e.key === "ArrowRight" || e.key === "ArrowUp") { pw = Math.min(1, pw + 0.05); setPw(pw); need = true; e.preventDefault() } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { pw = Math.max(0, pw - 0.05); setPw(pw); need = true; e.preventDefault() } else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); shoot() } });
+  // التصويب الدقيق (ضغطة أو ضغط مستمر)
+  const fine = (id, s) => { const b = $(id); let iv = 0; const go = () => { if (!act()) return; ang += s * FINE; need = true; sendAim() }, stop = () => { clearInterval(iv); iv = 0 };
+    b.addEventListener("pointerdown", e => { e.preventDefault(); go(); stop(); iv = setInterval(go, 55) }); b.addEventListener("pointerup", stop); b.addEventListener("pointerleave", stop); b.addEventListener("pointercancel", stop);
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go() } }) };
+  fine("bl-l", -1); fine("bl-r", 1);
+  $("bl-snd").addEventListener("click", () => { sndOn = !sndOn; $("bl-snd").setAttribute("aria-pressed", sndOn ? "true" : "false"); try { localStorage.setItem("bl_snd", sndOn ? "1" : "0") } catch (e) { } });
+  $("bl-menu").addEventListener("click", () => { if (G && !G.over && phase !== "menu") ov(`<div class="bl-card"><h1>إنهاء المباراة؟</h1><p>لن تُحسب هذه المباراة.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="menu">إنهاء والعودة للقائمة</button></div>`); else menu() });
+  $("bl-ov").addEventListener("click", onOv);
+  $("bl-ov").addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "bl-code") { e.preventDefault(); join() } });
+  window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(resize).observe($("bl-stage"));
+  window.addEventListener("pagehide", () => { if (net) tx({ k: "bye" }) });
+}
+
+// ===== القوائم =====
+function ov(h) { const o = $("bl-ov"); o.innerHTML = h; o.classList.toggle("on", !!h); if (h) { const b = o.querySelector("button,input"); if (b) try { b.focus({ preventScroll: true }) } catch (e) { } } }
+const RULES = "أدخل كرات مجموعتك السبع (سادة أو مخططة) ثم الكرة السوداء لتفوز. إدخال السوداء قبل وقتها خسارة.";
+function menu() {
+  netClose(); clearTimeout(aiT); aiA = null; G = null; S = null; phase = "menu"; mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; say(); need = true;
+  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}</b>${xpBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات</button><small>${RULES}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة.</small></div>`);
+}
+// الخزانة: العِصِيّ والطاولات (تُفتح بالمستوى، والاختيار يُحفظ على هذا الجهاز)
+function shop() {
+  const lv = myLv();
+  const row = (kind, list, cur) => list.map((q, i) => { const open = q.lv <= lv, on = i === cur;
+    return `<button type="button" class="bl-it${on ? " on" : ""}${open ? "" : " lk"}" data-a="${kind}" data-v="${i}"${open ? "" : " disabled"}><canvas class="bl-pv" data-k="${kind}" data-i="${i}"></canvas><b>${q.n}</b><small>${on ? "مستخدمة الآن" : open ? "اضغط للاختيار" : `<span>تُفتح في المستوى</span> <bdi dir="ltr" data-notr>${q.lv}</bdi>`}</small></button>` }).join("");
+  ov(`<div class="bl-card w"><h1>العِصِيّ والطاولات</h1><p>تُفتح بالمستوى. يتغيّر الشكل فقط، واللعب عادل للجميع.</p>${xpBox()}<h2>العِصِيّ</h2><div class="bl-its">${row("cue", SK.CUES, cueId)}</div><h2>الطاولات</h2><div class="bl-its t">${row("tab", SK.TABLES, tabId)}</div><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`);
+  paintShop();
+}
+function paintShop() {
+  const L = $("bl-ov").querySelectorAll("canvas.bl-pv"), d = Math.min(2, window.devicePixelRatio || 1);
+  for (let n = 0; n < L.length; n++) { const cv = L[n], w = cv.clientWidth, h = cv.clientHeight, i = +cv.getAttribute("data-i"); if (!w || !h) continue; cv.width = Math.round(w * d); cv.height = Math.round(h * d); const c = cv.getContext("2d");
+    if (cv.getAttribute("data-k") === "cue") { c.setTransform(d, 0, 0, d, 0, 0); SK.drawCue(c, 8, h / 2 - 1, 1, 0, w - 16, (w - 16) / 350 * 1.5, SK.CUES[i], 1, true) }
+    else { const k = w / (W + 2 * M) * d; c.setTransform(k, 0, 0, k, M * k, M * k); SK.drawTable(c, SK.TABLES[i], { W, H, M, HEAD: C.HEAD, FOOT: C.FOOT, POCKETS: C.POCKETS, px: k, mini: 1 }) } }
+}
+function onOv(e) {
+  const b = e.target.closest && e.target.closest("[data-a]"); if (!b) return; const a = b.getAttribute("data-a");
+  if (a === "ai") ov(`<div class="bl-card"><h1>مستوى الكمبيوتر</h1><p>مستوى المبتدئ للتدريب ولا يمنح نقاطاً. الفوز على اللاعب المتوسط 20 نقطة، وعلى المحترف 35 نقطة.</p><button type="button" class="bl-btn s" data-a="lv" data-v="0">مبتدئ</button><button type="button" class="bl-btn" data-a="lv" data-v="1">لاعب متوسط</button><button type="button" class="bl-btn s" data-a="lv" data-v="2">محترف</button><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`);
+  else if (a === "lv") start("ai", { level: +b.getAttribute("data-v") });
+  else if (a === "local") start("local");
+  else if (a === "net") ov(`<div class="bl-card"><h1>أونلاين مع زميل</h1><p>أنشئ غرفة وأرسل رمزها لزميلك، أو اكتب الرمز الذي أرسله لك. الفوز أونلاين 50 نقطة.</p><button type="button" class="bl-btn" data-a="host">إنشاء غرفة</button><div class="bl-row"><input class="bl-in" id="bl-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="رمز الغرفة" data-notr><button type="button" class="bl-btn" data-a="join">انضم</button></div><div class="bl-er" id="bl-er" role="alert"></div><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`);
+  else if (a === "host") hostRoom();
+  else if (a === "join") join();
+  else if (a === "menu") { if (net) tx({ k: "bye" }); menu() }
+  else if (a === "close") ov("");
+  else if (a === "shop") shop();
+  else if (a === "cue" || a === "tab") { const i = +b.getAttribute("data-v"), lv = myLv();
+    if (a === "cue" && SK.okItem(SK.CUES, i, lv)) { cueId = i; try { localStorage.setItem("bl_cue", String(i)) } catch (x) { } }
+    else if (a === "tab" && SK.okItem(SK.TABLES, i, lv)) { tabId = i; try { localStorage.setItem("bl_tab", String(i)) } catch (x) { } resize() }
+    shop() }
+  else if (a === "again") { if (mode === "net") { if (host) rematch(); else { tx({ k: "again" }); const s = $("bl-sv"); if (s) s.textContent = "في انتظار المنافس…" } } else start(mode, { level }) }
+}
+
+// ===== اللعب أونلاين =====
+// غرفة بث برمز من 5 (قناة خاصة على المنصة). صاحب الغرفة يرسل البذرة، وكل ضربة تُرسل (اتجاه + قوة) وتُحاكى على الجهازين بنفس المحرك،
+// ثم يرسل الضارب لقطة الحالة بعد الضربة ليتطابق الجهازان مهما حصل.
+const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const tx = m => { if (net) { m.f = myId; try { net.send(m) } catch (e) { } } };
+function netOpen(c) { netClose(); if (!P || !P.net) return false; net = P.net(c); if (!net) return false; code = c; peer = ""; lastSeen = Date.now(); net.on(onMsg);
+  netT = setInterval(() => { if (!net) return; if (peer) { tx({ k: "ping" }); if (Date.now() - lastSeen > 15000 && G && !G.over) lost("انقطع الاتصال بالمنافس.") } }, 3000); return true }
+function netClose() { clearInterval(netT); clearInterval(hiT); if (net) { try { net.close() } catch (e) { } } net = null; peer = ""; Q = []; stash = {} }
+function lost(t) { netClose(); clearTimeout(aiT); phase = "over"; ov(`<div class="bl-card"><h1>${t}</h1><p>لن تُحسب هذه المباراة.</p><button type="button" class="bl-btn" data-a="menu">القائمة</button></div>`) }
+function hostRoom() {
+  let c = ""; for (let i = 0; i < 5; i++) c += ABC[Math.floor(Math.random() * ABC.length)];
+  if (!netOpen(c)) { ov(`<div class="bl-card"><h1>أونلاين مع زميل</h1><p>اللعب أونلاين يحتاج اتصالاً بالمنصة.</p><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`); return }
+  host = true; games = 0;
+  ov(`<div class="bl-card"><h1>رمز الغرفة</h1><p>أرسل هذا الرمز لزميلك ليدخل به:</p><b class="bl-code" data-notr>${E(c)}</b><p>في انتظار دخول زميلك…</p><button type="button" class="bl-btn s" data-a="menu">إلغاء</button></div>`);
+}
+function join() {
+  const inp = $("bl-code"), er = $("bl-er"), c = String(inp && inp.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length !== 5) { if (er) er.textContent = "اكتب رمز الغرفة المكوّن من 5 حروف وأرقام."; return }
+  if (!netOpen(c)) { if (er) er.textContent = "اللعب أونلاين يحتاج اتصالاً بالمنصة."; return }
+  host = false; hiN = 0; if (er) er.textContent = "جاري البحث عن الغرفة…";
+  const hi = () => { if (++hiN > 9) { clearInterval(hiT); netClose(); const x = $("bl-er"); if (x) x.textContent = "لم نجد غرفة بهذا الرمز."; return } tx({ k: "hi", nm: P.nm, lv: myLv(), cue: cueId }) };
+  hi(); hiT = setInterval(hi, 1200);
+}
+const ci = (v, lo, hi) => { v = Math.floor(+v); return v >= lo && v <= hi ? v : lo };
+let oppLv = 0;
+const clean = s => String(s == null ? "" : s).replace(/[<>&"'`]/g, "").slice(0, 40) || "…";
+function rematch() { const seed = 1 + Math.floor(Math.random() * 2147483000), first = games % 2; games++; tx({ k: "go", to: peer, seed, first, nm: P.nm, lv: myLv(), cue: cueId }); start("net", { seat: 0, seed, first, names: [clean(P.nm), names[1]], lvs: [myLv(), oppLv], cue: oppCue }) }
+const fin = v => typeof v === "number" && isFinite(v);
+function onMsg(m) {
+  if (!m || typeof m !== "object" || !m.f || m.f === myId) return;
+  if (m.k === "hi") { if (!host) return; if (!peer) { peer = String(m.f).slice(0, 20); names = ["", clean(m.nm)]; oppLv = ci(m.lv, 1, SK.RANKS.length); oppCue = ci(m.cue, 0, SK.CUES.length - 1); lastSeen = Date.now(); rematch() } else if (m.f === peer && G && G.n === 0 && !S) tx({ k: "go", to: peer, seed: G.seed, first: G.turn, nm: P.nm, lv: myLv(), cue: cueId }); return }
+  if (m.k === "go") { if (host || m.to !== myId || !fin(m.seed)) return; if (peer && m.f !== peer) return; if (G && mode === "net" && G.seed === m.seed) return; clearInterval(hiT); peer = String(m.f).slice(0, 20); lastSeen = Date.now(); start("net", { seat: 1, seed: m.seed, first: m.first === 1 ? 1 : 0, names: [clean(m.nm), clean(P.nm)], lvs: [ci(m.lv, 1, SK.RANKS.length), myLv()], cue: ci(m.cue, 0, SK.CUES.length - 1) }); return }
+  if (m.f !== peer) return; lastSeen = Date.now();
+  if (m.k === "bye") { if (G && !G.over) lost("المنافس غادر المباراة."); else { netClose(); menu() } return }
+  if (m.k === "again") { if (host && G && G.over) rematch(); return }
+  if (!G || mode !== "net") return;
+  if (m.k === "aim") { if (phase === "aim" && G.turn !== seat && m.n === G.n && fin(m.a) && fin(m.p)) { ang = m.a; pw = Math.max(0, Math.min(1, m.p)); if (G.hand && fin(m.x) && fin(m.y)) C.place(G, m.x, m.y); need = true } }
+  else if (m.k === "shot") { if (fin(m.n) && fin(m.dx) && fin(m.dy) && fin(m.p) && Q.length < 8) { Q.push(m); pump() } }
+  else if (m.k === "st") { if (fin(m.n) && m.s) { if (m.n === G.n - 1 && phase === "aim" && !S) { if (!C.same(G, m.s) && C.load(G, m.s)) { aimDefault(); hud(); need = true; if (G.over) over() } } else if (m.n >= G.n - 1) stash[m.n] = m.s } }
+}
+// ينفّذ ضربة المنافس المنتظرة عندما يحين وقتها
+function pump() {
+  if (!G || mode !== "net" || phase !== "aim" || S || G.turn === seat) return;
+  for (let i = 0; i < Q.length; i++) { const m = Q[i]; if (m.n < G.n) { Q.splice(i--, 1); continue } if (m.n !== G.n) continue; Q.splice(i, 1);
+    const d = Math.sqrt(m.dx * m.dx + m.dy * m.dy); if (!(d > 0.99 && d < 1.01) || !(m.p > 0 && m.p <= 1)) return;
+    if (G.hand && fin(m.x) && fin(m.y)) C.place(G, m.x, m.y);
+    ang = Math.atan2(m.dy, m.dx); begin(m.dx, m.dy, m.p); return }
+}
+
+// ===== التشغيل =====
+build(); bind(); resize(); requestAnimationFrame(frame);
+ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1><p>جاري التحميل…</p></div>`);
+Promise.resolve(window.BLP).then(api => {
+  P = api || {};
+  if (P.back) $("bl-bk").setAttribute("href", P.back);
+  if (P.block) { ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1><p>${P.block}</p><a class="bl-btn" href="${E(P.back || "./admin.html")}">رجوع</a></div>`); return }
+  if (P.me) me = { w: +P.me.w || 0, l: +P.me.l || 0, p: +P.me.p || 0 };
+  prefs(); resize(); menu();
+});
+// للاختبار الآلي فقط (لا يغيّر شيئاً في المنصة)
+window.__bl = { get G() { return G }, get phase() { return phase }, get mode() { return mode }, get seat() { return seat }, get view() { return V }, get names() { return names }, get code() { return code }, get me() { return me }, get skin() { return [cueId, tabId, oppCue] }, toScr, C, SK,
+  look(c, t) { cueId = c; tabId = t; resize() },
+  shot(a, p) { if (!act()) return false; ang = a; pw = p; shoot(); return true }, place(x, y) { return act() && C.place(G, x, y) }, end() { if (S) { while (C.tick(S)) { } finish() } } };

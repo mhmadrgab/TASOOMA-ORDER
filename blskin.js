@@ -1,0 +1,142 @@
+// 🎱 (v432) بلياردو تاسومة: النقاط والمستويات + العِصِيّ والطاولات (ما يُفتح بالمستوى) ورسمها على canvas.
+// الجزء الأول نقي (يتحمّل في node ويُختبر في dev-tools/pg/test-blskin.mjs)، والرسم لا يلمس document إلا عند النداء.
+// الألوان كلها من لوحة المنصة. العِصِيّ والطاولات شكل فقط: لا تغيّر الفيزياء ولا خط التصويب، فاللعب عادل للجميع.
+
+// ===== المستويات: [النقاط المطلوبة، اللقب] =====
+export const RANKS = [[0, "ناشئ"], [100, "هاوٍ"], [250, "متمرّس"], [500, "ماهر"], [900, "خبير"], [1500, "أستاذ"], [2400, "بطل"], [3600, "أسطورة"]];
+export function rankOf(p) {
+  p = Math.max(0, Math.floor(+p || 0)); let i = 0; while (i < RANKS.length - 1 && p >= RANKS[i + 1][0]) i++;
+  const cur = RANKS[i][0], next = i < RANKS.length - 1 ? RANKS[i + 1][0] : 0;
+  return { lv: i + 1, name: RANKS[i][1], p, cur, next, left: next ? next - p : 0, pct: next ? Math.floor((p - cur) * 100 / (next - cur)) : 100 };
+}
+// ===== النقاط: نفس الحدود في القواعد (فوز حتى 60، خسارة حتى 10 في التسجيل الواحد) =====
+export const WINMAX = 60, LOSSMAX = 10;
+// o = {mode:"ai"|"net"|"local", level, win, clean (بلا أي خطأ من اللاعب), big (بقي للمنافس 4 كرات أو أكثر)}
+export function ptsFor(o) {
+  const b = o.mode === "net" ? [50, 8] : o.mode === "ai" && o.level === 2 ? [35, 6] : o.mode === "ai" && o.level === 1 ? [20, 4] : null;
+  if (!b) return { t: 0, parts: [] };
+  if (!o.win) return { t: Math.min(LOSSMAX, b[1]), parts: [["play", b[1]]] };
+  const parts = [["win", b[0]]]; if (o.clean) parts.push(["clean", 5]); if (o.big) parts.push(["big", 5]);
+  return { t: Math.min(WINMAX, parts.reduce((s, x) => s + x[1], 0)), parts };
+}
+// ===== العِصِيّ: sh الساق، fo المقدّمة الملوّنة، ac التطعيم، wr اللفّة، rg الحلقات، bt المؤخرة =====
+export const CUES = [
+  { lv: 1, n: "القيقب الكلاسيكي", sh: "#e3d5c3", fo: "#b8720f", ac: "#fff1d6", wr: "#3d2b40", rg: "#a498a7", bt: "#2a1d2c" },
+  { lv: 2, n: "الزيتوني", sh: "#e3d5c3", fo: "#3f4a22", ac: "#b9c68a", wr: "#262a1b", rg: "#a4b46e", bt: "#262a1b" },
+  { lv: 3, n: "البحري", sh: "#f2e9dd", fo: "#1c4f86", ac: "#9cc7f0", wr: "#14304d", rg: "#e3f0fb", bt: "#14304d" },
+  { lv: 4, n: "الموف الملكي", sh: "#f2e9dd", fo: "#5f3a59", ac: "#e3c8dd", wr: "#2a1d2c", rg: "#d99a1c", bt: "#3d2b40" },
+  { lv: 5, n: "الياقوتي", sh: "#f6eee3", fo: "#8a2218", ac: "#f6c770", wr: "#40191a", rg: "#d99a1c", bt: "#40191a" },
+  { lv: 6, n: "الفيروزي", sh: "#f6eee3", fo: "#0f5357", ac: "#4cc0d1", wr: "#12383f", rg: "#8bd3e0", bt: "#12383f" },
+  { lv: 7, n: "الأبنوس الذهبي", sh: "#e3d5c3", fo: "#141015", ac: "#d99a1c", wr: "#282029", rg: "#f6c770", bt: "#141015", gold: 1 },
+  { lv: 8, n: "عصا الذيب", sh: "#3d2b40", fo: "#2a1d2c", ac: "#f6c770", wr: "#5f3a59", rg: "#f6c770", bt: "#141015", gold: 1, glow: "#b48aab" }
+];
+// ===== الطاولات: f القماش، hi إضاءته، lo ظله والحواف المطاطية، r0/r1 خشب الإطار، tr الزينة المعدنية =====
+export const TABLES = [
+  { lv: 1, n: "الزيتوني", f: "#6f7d45", hi: "#a4b46e", lo: "#3f4a22", r0: "#5f3a59", r1: "#2a1d2c", tr: "#d99a1c" },
+  { lv: 2, n: "الأزرق البطولي", f: "#1c4f86", hi: "#3d7cc9", lo: "#14304d", r0: "#3d2b40", r1: "#141015", tr: "#e3d5c3" },
+  { lv: 3, n: "الفيروزي", f: "#0f5357", hi: "#1d8a99", lo: "#12383f", r0: "#8a5a00", r1: "#3a2a08", tr: "#f6c770" },
+  { lv: 5, n: "الموف الملكي", f: "#5f3a59", hi: "#8a5a83", lo: "#3d2b40", r0: "#382d3b", r1: "#141015", tr: "#d99a1c" },
+  { lv: 7, n: "نادي المحترفين", f: "#3f4a22", hi: "#6f7d45", lo: "#262a1b", r0: "#282029", r1: "#141015", tr: "#f6c770" }
+];
+export const okItem = (list, i, lv) => i >= 0 && i < list.length && i === Math.floor(i) && list[i].lv <= lv;
+// ما يُفتح عند الوصول إلى مستوى بعينه (لرسالة الترقية)
+export const unlocksAt = lv => ({ cues: CUES.filter(q => q.lv === lv).map(q => q.n), tables: TABLES.filter(t => t.lv === lv).map(t => t.n) });
+
+// ===== الرسم =====
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r); c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r); c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r); c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath() }
+const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;   // عشوائي ثابت: نفس الخشب والقماش في كل رسم
+let NZ = null;
+function noise() {
+  if (NZ) return NZ; const n = 128, cv = document.createElement("canvas"); cv.width = cv.height = n; const c = cv.getContext("2d"), im = c.createImageData(n, n), r = rnd(4321);
+  for (let i = 0; i < n * n; i++) { const v = r(), w = v > 0.5 ? 255 : 0; im.data[i * 4] = w; im.data[i * 4 + 1] = w; im.data[i * 4 + 2] = w; im.data[i * 4 + 3] = Math.floor(Math.abs(v - 0.5) * 2 * r() * 34) }
+  c.putImageData(im, 0, 0); NZ = cv; return cv;
+}
+// c جاهز بتحويل وحدات الطاولة. K = {W,H,M,HEAD,FOOT,POCKETS,px (بكسل لكل وحدة), mini}
+export function drawTable(c, T, K) {
+  const W = K.W, H = K.H, M = K.M, px = K.px || 1, MC = 36, MS = 29, CU = 15;
+  // ظل الطاولة ثم خشب الإطار
+  c.save(); c.shadowColor = "rgba(0,0,0,.42)"; c.shadowBlur = 22 * px; c.shadowOffsetY = 8 * px; rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.fillStyle = T.r1; c.fill(); c.restore();
+  let g = c.createLinearGradient(0, -M, 0, H + M); g.addColorStop(0, T.r0); g.addColorStop(0.09, T.r1); g.addColorStop(0.91, T.r1); g.addColorStop(1, T.r0);
+  rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.fillStyle = g; c.fill();
+  g = c.createLinearGradient(-M, 0, W + M, 0); g.addColorStop(0, T.r0); g.addColorStop(0.045, "rgba(0,0,0,0)"); g.addColorStop(0.955, "rgba(0,0,0,0)"); g.addColorStop(1, T.r0);
+  c.save(); c.globalAlpha = 0.85; rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.fillStyle = g; c.fill(); c.restore();
+  // عروق الخشب (داخل الإطار فقط)
+  if (!K.mini) {
+    c.save(); rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.clip(); const r = rnd(977); c.lineWidth = 0.8;
+    for (let i = 0; i < 46; i++) { const top = i % 2 === 0, y = (top ? -M : H + CU) + r() * (M - CU), a = r() * W, len = 120 + r() * 420; c.strokeStyle = i % 3 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.07)"; c.beginPath(); c.moveTo(a - M, y); c.quadraticCurveTo(a + len / 2, y + (r() - 0.5) * 5, a + len, y + (r() - 0.5) * 3); c.stroke() }
+    for (let i = 0; i < 30; i++) { const lf = i % 2 === 0, x = (lf ? -M : W + CU) + r() * (M - CU), a = r() * H, len = 80 + r() * 260; c.strokeStyle = i % 3 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.07)"; c.beginPath(); c.moveTo(x, a - M); c.quadraticCurveTo(x + (r() - 0.5) * 5, a + len / 2, x + (r() - 0.5) * 3, a + len); c.stroke() }
+    c.restore();
+  }
+  // حافة لامعة خارجية وخط الزينة المعدني
+  rr(c, -M + 1.5, -M + 1.5, W + 2 * M - 3, H + 2 * M - 3, 29); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1.6; c.stroke();
+  c.save(); c.globalAlpha = 0.75; rr(c, -M + 7, -M + 7, W + 2 * M - 14, H + 2 * M - 14, 24); c.strokeStyle = T.tr; c.lineWidth = 1.4; c.stroke(); c.restore();
+  // قاع الحواف ثم القماش
+  rr(c, -CU - 2, -CU - 2, W + 2 * CU + 4, H + 2 * CU + 4, 13); c.fillStyle = "rgba(0,0,0,.5)"; c.fill();
+  rr(c, -CU, -CU, W + 2 * CU, H + 2 * CU, 12); c.fillStyle = T.lo; c.fill();
+  c.fillStyle = T.f; c.fillRect(0, 0, W, H);
+  // إضاءة المصباح فوق الطاولة: وسط مضيء وأطراف أغمق
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
+  c.globalAlpha = 0.5; g = c.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, W * 0.5); g.addColorStop(0, T.hi); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.globalAlpha = 0.42; g = c.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W * 0.66); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, T.lo); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  // نسيج القماش
+  if (!K.mini) { c.globalAlpha = 1; c.fillStyle = c.createPattern(noise(), "repeat"); c.fillRect(0, 0, W, H) }
+  // اسم المنصة منسوجاً في القماش
+  if (!K.mini) { c.globalAlpha = 0.07; c.fillStyle = "#fffaf3"; c.font = "800 54px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
+  // ظل الحواف على القماش
+  c.globalAlpha = 1; const sh = (x0, y0, x1, y1, a, b, w, h) => { const q = c.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, "rgba(0,0,0,.3)"); q.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = q; c.fillRect(a, b, w, h) };
+  sh(0, 0, 0, 16, 0, 0, W, 16); sh(0, H, 0, H - 12, 0, H - 12, W, 12); sh(0, 0, 14, 0, 0, 0, 14, H); sh(W, 0, W - 14, 0, W - 14, 0, 14, H);
+  c.restore();
+  // خط الكسر ونقطة المثلث
+  c.strokeStyle = "rgba(255,250,243,.2)"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(K.HEAD, 0); c.lineTo(K.HEAD, H); c.stroke();
+  c.fillStyle = "rgba(255,250,243,.32)"; c.beginPath(); c.arc(K.FOOT, H / 2, 3.2, 0, 7); c.fill();
+  // الحواف المطاطية: ستة مقاطع بوجه مائل عند الجيوب، أفتح عند الأنف
+  const cush = (pts, gx0, gy0, gx1, gy1) => { const q = c.createLinearGradient(gx0, gy0, gx1, gy1); q.addColorStop(0, T.lo); q.addColorStop(1, T.f); c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fillStyle = q; c.fill();
+    c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(pts[4], pts[5]); c.lineTo(pts[6], pts[7]); c.stroke() };
+  const a0 = MC - 14, b0 = W / 2 - MS + 6, a1 = W / 2 + MS - 6, b1 = W - MC + 14;
+  cush([a0, -CU, b0, -CU, W / 2 - MS, 0, MC, 0], 0, -CU, 0, 0); cush([a1, -CU, b1, -CU, W - MC, 0, W / 2 + MS, 0], 0, -CU, 0, 0);
+  cush([a0, H + CU, b0, H + CU, W / 2 - MS, H, MC, H], 0, H + CU, 0, H); cush([a1, H + CU, b1, H + CU, W - MC, H, W / 2 + MS, H], 0, H + CU, 0, H);
+  cush([-CU, a0, -CU, H - a0, 0, H - MC, 0, MC], -CU, 0, 0, 0); cush([W + CU, a0, W + CU, H - a0, W, H - MC, W, MC], W + CU, 0, W, 0);
+  // الجيوب: قطعة معدنية، حلقة جلد، ثم الحفرة
+  for (let k = 0; k < 6; k++) {
+    const p = K.POCKETS[k], mid = k === 1 || k === 4, x = mid ? p[0] : p[0] + (p[0] < 0 ? 6 : -6), y = p[1] + (p[1] < 0 ? 6 : -6);
+    c.save(); c.globalAlpha = 0.9; c.beginPath(); c.arc(x, y, mid ? 27.5 : 29.5, 0, 7); c.fillStyle = T.tr; c.fill(); c.restore();
+    c.beginPath(); c.arc(x, y, mid ? 25.5 : 27, 0, 7); c.fillStyle = "#2a1d2c"; c.fill();
+    g = c.createRadialGradient(x, y + 3, 4, x, y, 21); g.addColorStop(0, "#141015"); g.addColorStop(0.8, "#141015"); g.addColorStop(1, "#282029"); c.beginPath(); c.arc(x, y, 21, 0, 7); c.fillStyle = g; c.fill();
+    c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 1; c.beginPath(); c.arc(x, y, mid ? 25.5 : 27, 0, 7); c.stroke();
+  }
+  // علامات الإطار (معيّنات)
+  c.fillStyle = K.mini ? T.tr : "#f6eee3"; const dia = (x, y) => { c.beginPath(); c.moveTo(x, y - 4.2); c.lineTo(x + 3, y); c.lineTo(x, y + 4.2); c.lineTo(x - 3, y); c.closePath(); c.fill() };
+  const dy = -(M + CU) / 2 - 2;
+  for (let i = 1; i < 8; i++) { if (i === 4) continue; const x = W * i / 8; dia(x, dy); dia(x, H - dy) }
+  for (let i = 1; i < 4; i++) { const y = H * i / 4; c.save(); c.translate(dy, y); c.rotate(Math.PI / 2); dia(0, 0); c.restore(); c.save(); c.translate(W - dy, y); c.rotate(Math.PI / 2); dia(0, 0); c.restore() }
+}
+// عصا من الرأس (x,y) باتجاه (ux,uy) نحو المؤخرة، طولها L، s = بكسل لكل وحدة
+export function drawCue(c, x, y, ux, uy, L, s, q, al, flat) {
+  const w0 = 3.1 * s, w1 = 7 * s, A = al == null ? 1 : al;
+  c.save(); c.globalAlpha = A;
+  // الظل على القماش
+  c.fillStyle = flat ? "rgba(0,0,0,0)" : "rgba(0,0,0,.26)"; const nx = -uy, ny = ux, ox = 3.5 * s, oy = 4.5 * s; c.beginPath(); c.moveTo(x + nx * w0 + ox, y + ny * w0 + oy); c.lineTo(x + ux * L + nx * w1 + ox, y + uy * L + ny * w1 + oy); c.lineTo(x + ux * L - nx * w1 + ox, y + uy * L - ny * w1 + oy); c.lineTo(x - nx * w0 + ox, y - ny * w0 + oy); c.closePath(); c.fill();
+  c.translate(x, y); c.transform(ux, uy, -uy, ux, 0, 0);
+  const shape = () => { c.beginPath(); c.moveTo(0, -w0); c.lineTo(L - w1 * 0.7, -w1); c.quadraticCurveTo(L, -w1, L, 0); c.quadraticCurveTo(L, w1, L - w1 * 0.7, w1); c.lineTo(0, w0); c.closePath() };
+  if (q.glow) { c.save(); c.shadowColor = q.glow; c.shadowBlur = 12 * s; shape(); c.fillStyle = q.fo; c.fill(); c.restore() }
+  shape(); c.clip();
+  const band = (a, b, col) => { c.fillStyle = col; c.fillRect(a * L, -w1, (b - a) * L + 0.6, 2 * w1) };
+  band(0, 0.014, q.glow ? q.ac : "#3d7cc9"); band(0.014, 0.042, "#fffaf3"); band(0.042, 0.56, q.sh);
+  // عروق خفيفة على الساق
+  c.fillStyle = q.glow ? "rgba(255,255,255,.07)" : "rgba(138,90,0,.13)"; for (let i = -1; i <= 1; i++) c.fillRect(0.05 * L, i * w0 * 0.55, 0.5 * L, Math.max(0.5, 0.3 * s));
+  band(0.56, 0.566, "#141015"); band(0.566, 0.578, q.rg); band(0.578, 0.584, "#141015");
+  band(0.584, 0.78, q.fo);
+  // التطعيم: ثلاث «نقاط» طويلة نحو الرأس ومعيّنات صغيرة
+  c.fillStyle = q.ac; const base = 0.778 * L, hw = w1 * 0.86;
+  for (let i = -1; i <= 1; i++) { const yc = i * hw * 0.64, b = hw * 0.27, tip = (i ? 0.655 : 0.612) * L; c.beginPath(); c.moveTo(base, yc - b); c.lineTo(tip, yc); c.lineTo(base, yc + b); c.closePath(); c.fill() }
+  if (q.gold) { c.fillStyle = q.rg; const dx = 0.598 * L, d = w1 * 0.24; c.beginPath(); c.moveTo(dx - d * 1.6, 0); c.lineTo(dx, -d); c.lineTo(dx + d * 1.6, 0); c.lineTo(dx, d); c.closePath(); c.fill() }
+  band(0.78, 0.786, "#141015"); band(0.786, 0.798, q.rg); band(0.798, 0.804, "#141015");
+  band(0.804, 0.93, q.wr);
+  c.fillStyle = "rgba(255,255,255,.1)"; for (let t = 0.806 * L; t < 0.93 * L; t += 2.4 * s) c.fillRect(t, -w1, 1 * s, 2 * w1);
+  band(0.93, 0.936, "#141015"); band(0.936, 0.948, q.rg); band(0.948, 0.954, "#141015");
+  band(0.954, 1, q.bt); if (q.gold) band(0.972, 0.979, q.rg); band(0.988, 1.01, "#141015");
+  // استدارة العصا: ضوء من فوق وظل من تحت
+  const g = c.createLinearGradient(0, -w1, 0, w1); g.addColorStop(0, "rgba(255,255,255,.1)"); g.addColorStop(0.28, "rgba(255,255,255,.4)"); g.addColorStop(0.5, "rgba(255,255,255,0)"); g.addColorStop(0.62, "rgba(0,0,0,.06)"); g.addColorStop(1, "rgba(0,0,0,.48)");
+  c.fillStyle = g; c.fillRect(0, -w1, L, 2 * w1);
+  c.restore();
+}
