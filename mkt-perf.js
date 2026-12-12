@@ -18,16 +18,16 @@ const td = (l, v, cls) => `<td${cls ? ` class="${cls}"` : ""}><small class="mpf-
 const rb = (q, i, inner, extra) => `<button type="button" class="mpf-rb" data-mkq="${q}"${i != null ? ` data-mki="${E(i)}"` : ""}${extra || ""}>${inner}</button>`;
 
 // ---------- الأرقام الكبيرة ----------
-function hero(A, P) {
+export function hero(A, P, short) {// (v444) short = أربعة أرقام في صفحة «اليوم» (بلا «إنفاق يحتاج مراجعة»)
   const t = P.tot, s = P.sales, has = s && !s.wait, parts = [t.ad ? "إعلانات " + money(t.ad) : "", t.inf ? "مؤثرون " + money(t.inf) : "", t.oth ? "أخرى " + money(t.oth) : ""].filter(Boolean).join(" · ");
   const delta = has && s.up != null ? `<i class="mpf-dl ${s.up >= 0 ? "up" : "dn"}">${num((s.up >= 0 ? "+" : "") + s.up + "%")}</i>` : "";
   const noSales = !A.role.mgr ? "تظهر لمدير التسويق فقط" : s && s.wait ? "ملف قيمة المبيعات لم يصل إلى هذه الفترة بعد" : "تظهر بعد رفع ملف قيمة المبيعات في «تحليل المخزون»";
-  return `<section class="mpf-hero" aria-label="ملخّص الفترة">
+  return `<section class="mpf-hero${short ? " c4" : ""}" aria-label="ملخّص الفترة">
   <div class="mpf-k main"><small>الإنفاق</small><b>${mny(t.a)}<em>ريال</em></b><span>${parts || "لا إنفاق مسجّل في هذه الفترة"}</span></div>
   <div class="mpf-k"><small>مبيعات الفروع</small><b>${has ? mny(s.cur) : "—"}${has ? "<em>ريال</em>" : ""}${delta}</b><span>${has ? (s.pok ? "مقابل " + money(s.prev) + " في الفترة السابقة" : "لا بيانات كافية للفترة السابقة") + (s.part ? " · حتى " + dm(s.last) : "") : noSales}</span></div>
   <div class="mpf-k"><small>مبيعات لكل ريال إنفاق</small><b>${P.roas == null ? "—" : f1(P.roas)}</b><span>${P.roas == null ? "تُحسب عند توفّر الإنفاق والمبيعات معاً" : "إجمالي مبيعات الفترة ÷ إجمالي الإنفاق"}</span></div>
   <div class="mpf-k"><small>تكلفة النقرة</small><b>${f2(t.cpc)}${t.cpc == null ? "" : "<em>ريال</em>"}</b><span>${t.ck || t.vw ? big(t.ck) + " نقرة · " + big(t.vw) + " مشاهدة" + (t.cpm == null ? "" : " · الألف بـ " + t.cpm.toFixed(1)) : "سجّل المشاهدات والنقرات مع صرف كل يوم"}${t.lk ? " · " + big(t.lk) + " نقرة حقيقية على روابط التتبّع" : ""}</span></div>
-  <div class="mpf-k${P.review > 0 ? " warn" : ""}"><small>إنفاق يحتاج مراجعة</small><b>${mny(P.review)}<em>ريال</em></b><span>${P.review > 0 ? pct(P.review, t.a) + "% من الإنفاق أغلى من المتوسط بوضوح" : "لا شيء أغلى من المتوسط بوضوح"}</span></div>
+  ${short ? "" : `<div class="mpf-k${P.review > 0 ? " warn" : ""}"><small>إنفاق يحتاج مراجعة</small><b>${mny(P.review)}<em>ريال</em></b><span>${P.review > 0 ? pct(P.review, t.a) + "% من الإنفاق أغلى من المتوسط بوضوح" : "لا شيء أغلى من المتوسط بوضوح"}</span></div>`}
   </section>`;
 }
 
@@ -136,7 +136,8 @@ html.tz-en .mpf-ch svg{transform:scaleX(-1)}.mpf-ax{display:flex;justify-content
 .mpf-st{font-size:12px;font-weight:700;color:var(--mut)}.mpf-st.live,.mpf-st.doing{color:var(--ok)}.mpf-st.rev{color:var(--w)}.mpf-t .pos{color:var(--ok);font-weight:700}.mpf-t .neg{color:var(--r);font-weight:700}
 .mpf-nt{margin:10px 0 0;font-size:12px;line-height:1.7;color:var(--mut)}.mpf-how{margin:0 0 14px;font-size:13px;color:var(--mut)}.mpf-how summary{cursor:pointer;font-weight:700;padding:6px 0}.mpf-how ul{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
 [data-theme=dark] .mpf-k{background:#261c28}[data-theme=dark] .mpf-k.main{background:linear-gradient(135deg,#3d2b40,#261c28)}[data-theme=dark] .mpf-hero{box-shadow:none;border:1px solid var(--line)}
-@media (max-width:1100px){.mpf-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mpf-k.main{grid-column:1/-1}}
+.mpf-hero.c4{grid-template-columns:1.25fr repeat(3,minmax(0,1fr))}.mpf-top.mtd{margin:0 0 10px}.mpf-top.mtd .mpf-h{font-size:16px}.mpf-top.mtd .ms-b{margin-inline-start:4px}
+@media (max-width:1100px){.mpf-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mpf-k.main{grid-column:1/-1}.mpf-hero.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.mpf-hero.c4 .mpf-k.main{grid-column:auto}}
 @media (max-width:760px){.mpf-top .ms-seg,.mpf-th .ms-seg{flex:1 1 100%;margin:0}.mpf-k{padding:14px}.mpf-k b{font-size:24px}.mpf-k.main b{font-size:30px}.mpf-ch svg{height:130px}
  .mpf-tw{overflow:visible;margin:0}.mpf-t,.mpf-t tbody,.mpf-t tfoot{display:block}.mpf-t thead{display:none}.mpf-t tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
  .mpf-t th,.mpf-t td{padding:0;border:0;white-space:normal;min-width:0}.mpf-t tbody th,.mpf-t tfoot th{grid-column:1/-1;font-size:15px}.mpf-t td.x{display:none}.mpf-l{display:block;font-size:11px;color:var(--mut);font-weight:600}.mpf-t td.real{background:none}

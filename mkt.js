@@ -19,7 +19,7 @@ export {CH, ibanOk, ibanNorm} from "./mkt-core.js";
 const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
 const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map(), L: new Map(), LS: {}, LSOK: false}, IBC = new Map();// 🔗 (v390) L روابط التتبّع، LS نقراتها
-const S = {pg: "perf", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
+const S = {pg: "home", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", iv: "", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", pq: "", pf: "all", pv: "deals", iq: "", if: "all"};
 const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
 const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
 let WEL = null;// (v362) ترحيب أول مرة مخفي؟ (يُحفظ على الجهاز لكل حساب)
@@ -128,7 +128,7 @@ export function mkCount() { guard(); return X ? queue(M, role(), me(), today()).
 export function mkOpen(id, item) { if (!X) return; id = String(id || ""); item = /^[td]:[A-Za-z0-9_-]{1,64}$/.test(String(item || "")) ? String(item) : ""; PEND = {c: id, it: item}; changed() }
 function go(p) { Object.assign(S, p); saveUi(); render(); if (p.pg || p.c) window.scrollTo(0, 0) }
 // 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
-export const mkSubs = () => { if (!X) return []; const r = role(); return r.all ? [["perf", "الأداء"], ["home", "اليوم"], ["camps", "الحملات"], ["inf", r.fin && !r.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات"], ["team", "الفريق"]] : [["home", "مهامي"], ["camps", "حملاتي"]] };
+export const mkSubs = () => { if (!X) return []; const r = role(); return r.all ? [["home", "اليوم"], ["camps", "الحملات"], ["inf", r.fin && !r.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات"], ["team", "الفريق"], ["perf", "الأداء"]] : [["home", "مهامي"], ["camps", "حملاتي"]] };
 export const mkSub = () => X ? pgOf({role: role()}, S.pg) : "";
 export function mkGo(v) { if (!X || !mkSubs().some(x => x[0] === v)) return; if (DR.k) closeDrawer(true); go({pg: v, c: "", q: v === "camps" ? S.q : ""}) }
 function openItem(ref) { const k = ref[0], id = ref.slice(2); if ((k === "t" && M.T.has(id)) || (k === "d" && M.D.has(id))) openDrawer(k, id) }

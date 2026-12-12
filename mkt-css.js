@@ -301,5 +301,11 @@ details.msx-adv{margin-top:12px;border:1px dashed var(--line);border-radius:12px
 .msx-hl{margin:0;padding:0 18px 0 0;display:grid;gap:6px}html.tz-en .msx-hl{padding:0 0 0 18px}.msx-hl li{line-height:1.75;font-size:14px}.msx-hl li b{display:block}.msx-hl li span{color:var(--mut)}
 @media (max-width:760px){.msx-wel ol{gap:6px;grid-template-columns:minmax(0,1fr)}.msx-wel li{grid-template-columns:auto minmax(0,1fr);column-gap:10px;padding:8px 10px}.msx-wel li i{grid-row:1/3;font-size:20px;align-self:center}.msx-wel .h b{font-size:14.5px}}
 @media (max-width:760px){.msx-qa{grid-template-columns:repeat(2,minmax(0,1fr))}.msx-tk{grid-template-columns:auto minmax(0,1fr)}.msx-tk .mt{grid-column:2;justify-content:flex-start}.msx-tk .msx-go{grid-column:1/-1}.msx-tk .msx-go .ms-b{width:100%}.msx-hd .ms-nav{order:3;width:100%}.msx-wz button{font-size:12px;padding:7px}}
+/* (v444) «اليوم»: قائمة واحدة + كروت الأداء */
+.msx-hero.mtd-h{background:none;border:0;padding:2px 2px 0;margin:0 0 12px}.mtd-pf{margin:0 0 14px}.mtd-pf .mpf-hero{margin:0}
+.msx-cr.mtd-cr{gap:2px;padding:11px 12px}.msx-cr.mtd-cr>small .ov{color:var(--r);font-weight:700}
+details.msx-more.mtd-new>div{min-width:200px}details.msx-more.mtd-new[open]>summary{filter:brightness(.94)}
+@media (max-width:1500px){.msx-hd .ms-nav{order:3;width:100%}}
+@media (max-width:760px){.msx-hd details.mtd-new{order:2;flex:1 1 auto}.msx-hd details.mtd-new>summary{width:100%;justify-content:center}.msx-hd details.mtd-new>div{inset-inline:0;min-width:0}.mpf-top.mtd .ms-seg{order:3}}
 @media (prefers-reduced-motion:reduce){.msx-qb,.msx-tyb{transition:none}}
 `;

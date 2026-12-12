@@ -2,8 +2,8 @@
 // A = {M:{C,T,D,X}, S (حالة العرض), DR (الدرج), WD (الأسماء), IBC (آيبانات مكشوفة), role:{mgr,team,fin,all,ro}, me, t (اليوم), now, loaded, seen(id)}
 // كل زر عليه data-mkq (الفعل) و data-mki (الرقم) و data-mkv / data-mks (قيمة)، والأحداث كلها في mkt.js.
 import {E, N, money, big, pct, dmy, dm, days, addD, CH, PF, RL, XK, CST, DST, TST, TCOL, PRI, CLR, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName, isLate, clStat,
-  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales, LKP, lkUrl, lkSum, linksOf, BKS, bkOf, bkLock} from "./mkt-core.js";
-import {perfPage} from "./mkt-perf.js";// 📊 (v389) صفحة الأداء
+  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales, LKP, lkUrl, lkSum, linksOf, BKS, bkOf, bkLock, PRG, perf, perfRange, perfLinks} from "./mkt-core.js";
+import {perfPage, hero as perfHero} from "./mkt-perf.js";// 📊 (v389) صفحة الأداء
 
 // ---------- قطع صغيرة ----------
 const vals = m => Array.from(m.values());
@@ -46,12 +46,12 @@ const sortC = L => L.slice().sort((a, b) => ({live: 0, plan: 1, done: 2, x: 3})[
 export const pgOf = (A, pg) => pg === "c" ? "camps" : pg === "appr" ? "home" : pg === "pay" ? "inf" : pg === "perf" && !A.role.all ? "home" : pg;
 export function topHtml(A) {
   const S = A.S, q = queue(A.M, A.role, A.me, A.t), nPay = q.filter(x => x.k === "pay").length;
-  const tabs = A.role.all ? [["perf", "الأداء", 0, "📊"], ["home", "اليوم", q.length, "☀️"], ["camps", "الحملات", 0, "📣"], ["inf", A.role.fin && !A.role.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات", nPay, "🤝"], ["team", "الفريق", 0, "👥"]]
+  const tabs = A.role.all ? [["home", "اليوم", q.length + adMiss(A).length, "☀️"], ["camps", "الحملات", 0, "📣"], ["inf", A.role.fin && !A.role.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات", nPay, "🤝"], ["team", "الفريق", 0, "👥"], ["perf", "الأداء", 0, "📊"]]// (v444) «اليوم» أولاً وهي صفحة الفتح
     : [["home", "مهامي", q.length, "✅"], ["camps", "حملاتي", 0, "📣"]];
   const cur = pgOf(A, S.pg);
   return `<div class="ms-hd msx-hd"><div class="msx-tt"><h2 class="ms-ttl">استوديو التسويق</h2><small>${A.role.mgr ? "أدر الحملات والفريق والمؤثرين من مكان واحد" : A.role.fin ? "التحويلات المطلوبة للمؤثرين ومصروفات الحملات" : A.role.all ? "متابعة الحملات (عرض فقط)" : "مهامك في الحملات وما ينتظرك اليوم"}</small></div>
   <nav class="ms-nav msx-nav" aria-label="أقسام استوديو التسويق">${tabs.map(x => `<button type="button" class="${cur === x[0] ? "on" : ""}" data-mkq="pg" data-mkv="${x[0]}"${cur === x[0] ? ' aria-current="page"' : ""}><span class="msx-ni" aria-hidden="true">${x[3]}</span>${x[1]}${x[2] ? `<b class="ms-n">${x[2]}</b>` : ""}</button>`).join("")}</nav>
-  <span class="ms-sp"></span>${btn("help", "❔ كيف يعمل", {c: "msx-hb", t: "شرح مختصر لطريقة العمل"})}${A.role.mgr && !A.role.ro ? btn("new", "＋ حملة جديدة", {c: "p"}) : ""}</div>`;
+  <span class="ms-sp"></span>${btn("help", "❔ كيف يعمل", {c: "msx-hb", t: "شرح مختصر لطريقة العمل"})}${A.role.mgr && !A.role.ro ? `<details class="msx-more mtd-new"><summary class="ms-b p" aria-label="إضافة جديد">＋ جديد</summary><div>${btn("new", "📣 حملة جديدة")}${btn("qtask", "✅ مهمة جديدة")}${btn("qdeal", "🤝 اتفاق مع مؤثر")}${btn("padd", "⭐ إضافة مؤثر")}</div></details>` : ""}</div>`;
 }
 
 // ---------- الصفحات ----------
@@ -102,20 +102,31 @@ export function helpHtml(A) {
 }
 
 // ☀️ اليوم: لمن يرى الكل (مدير التسويق، المالية، المتابع، الأدمن)
+const adMiss = A => A.role.mgr && !A.role.ro ? vals(A.M.T).filter(x => x.r === "ad" && x.st === "doing" && (!x.sd || x.sd <= A.t) && A.M.C.has(x.c) && A.M.C.get(x.c).st === "live" && !adOf(A.M, x.id).some(e => e.dt === A.t)).map(x => ({k: "adm", x})) : [];
 function todayPage(A) {
   const M = A.M, t = A.t, me = A.me, q = queue(M, A.role, me, t), ap = q.filter(x => x.k === "rev" || x.k === "deal" || x.k === "pay" || x.k === "bkno"), mine = q.filter(x => x.k !== "rev" && x.k !== "deal" && x.k !== "pay" && x.k !== "bkno");
   const live = sortC(camps(A).filter(c => c.st === "live" || c.st === "plan")), allT = vals(M.T), late = allT.filter(x => isLate(x, t) && M.C.has(x.c) && (M.C.get(x.c).st === "live" || M.C.get(x.c).st === "plan"));
-  const nPay = ap.filter(x => x.k === "pay").length, nRev = ap.length - nPay;
-  const sum = [nRev ? plural(nRev, "أمر واحد ينتظر اعتمادك", "أمران ينتظران اعتمادك", "أمور تنتظر اعتمادك") : "", nPay ? plural(nPay, "تحويل واحد مطلوب", "تحويلان مطلوبان", "تحويلات مطلوبة") : "", late.length ? plural(late.length, "مهمة متأخرة في الفريق", "مهمتان متأخرتان في الفريق", "مهام متأخرة في الفريق") : ""].filter(Boolean);
-  const hero = `<section class="msx-hero"><div><h3>${hello(A)} 👋</h3><p>${sum.length ? sum.join(" · ") : "لا شيء معلّق الآن. كل شيء على المسار."}</p></div>
-  ${A.role.mgr && !A.role.ro ? `<div class="msx-qa">${[["new", "📣", "حملة جديدة"], ["qtask", "✅", "مهمة جديدة"], ["qdeal", "🤝", "اتفاق مع مؤثر"], ["padd", "⭐", "إضافة مؤثر"]].map(x => `<button type="button" class="msx-qb" data-mkq="${x[0]}"><i aria-hidden="true">${x[1]}</i><span>${x[2]}</span></button>`).join("")}</div>` : ""}</section>`;
-  const inbox = `<section class="ms-bx msx-inb"><h3>📥 ${A.role.fin && !A.role.mgr ? "مطلوب منك" : "بانتظار قرارك"} <small>${ap.length}</small></h3>${ap.length ? `<div class="ms-ql">${ap.slice(0, 10).map(it => qItem(A, it)).join("")}</div>${ap.length > 10 ? `<p class="ms-mu">+${ap.length - 10} أمور أخرى.</p>` : ""}` : `<div class="ms-ok0">✓ لا شيء بانتظارك الآن</div>`}</section>`;
-  const my = mine.length ? `<section class="ms-bx"><h3>🗂 مهامي أنا <small>${mine.length}</small></h3><div class="ms-ql">${mine.slice(0, 6).map(it => qItem(A, it)).join("")}</div></section>` : "";
-  const cs = `<section class="ms-bx"><h3>📣 الحملات الآن <small>${live.length}</small><span class="ms-sp"></span>${btn("pg", "كل الحملات", {c: "sm", v: "camps"})}</h3>${live.length ? `<div class="msx-cl">${live.slice(0, 6).map(c => campLine(A, c)).join("")}</div>` : empty("لا حملات جارية", A.role.mgr ? "ابدأ بإنشاء أول حملة." : "", A.role.mgr && !A.role.ro ? btn("new", "＋ حملة جديدة", {c: "p"}) : "")}</section>`;
+  // (v444) الإعلانات الجارية بلا صرف مسجّل اليوم (كانت في «القرار الآن» بصفحة الأداء فقط): تظهر للمدير ضمن «المطلوب منك»
+  const adm = adMiss(A);
+  const nPay = ap.filter(x => x.k === "pay").length, nRev = ap.length - nPay, todo = ap.concat(adm, mine);
+  const sum = [nRev ? plural(nRev, "أمر واحد ينتظر اعتمادك", "أمران ينتظران اعتمادك", "أمور تنتظر اعتمادك") : "", nPay ? plural(nPay, "تحويل واحد مطلوب", "تحويلان مطلوبان", "تحويلات مطلوبة") : "", adm.length ? plural(adm.length, "إعلان واحد بلا صرف مسجّل اليوم", "إعلانان بلا صرف مسجّل اليوم", "إعلانات بلا صرف مسجّل اليوم") : "", late.length ? plural(late.length, "مهمة متأخرة في الفريق", "مهمتان متأخرتان في الفريق", "مهام متأخرة في الفريق") : ""].filter(Boolean);
+  const hero = `<section class="msx-hero mtd-h"><div><h3>${hello(A)} 👋</h3><p>${sum.length ? sum.join(" · ") : "لا شيء معلّق الآن. كل شيء على المسار."}</p></div></section>`;
+  // 📊 كروت الأداء (نفس حساب صفحة «الأداء» ونفس الفترة المختارة)
+  const rg = perfRange(A.S.pr, t, M), P = M.C.size ? perfLinks(M, perf(M, rg, t)) : null;
+  const pf = P ? `<div class="mpf mtd-pf"><div class="mpf-top mtd"><div><h3 class="mpf-h">📊 الأداء</h3></div><span class="ms-sp"></span><div class="ms-seg sm" role="tablist" aria-label="الفترة">${PRG.map(x => `<button type="button" role="tab" class="${rg.k === x[0] ? "on" : ""}" aria-selected="${rg.k === x[0]}" data-mkq="prg" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div>${btn("pg", "التفاصيل", {c: "sm", v: "perf"})}</div>${perfHero(A, P, true)}</div>` : "";
+  const inbox = `<section class="ms-bx msx-inb"><h3>📥 المطلوب منك <small>${todo.length}</small></h3>${todo.length ? `<div class="ms-ql">${todo.slice(0, 12).map(it => qItem(A, it)).join("")}</div>${todo.length > 12 ? `<p class="ms-mu">+${todo.length - 12} أمور أخرى.</p>` : ""}` : `<div class="ms-ok0">✓ لا شيء بانتظارك الآن</div>`}</section>`;
+  const cs = `<section class="ms-bx"><h3>📣 ${A.role.mgr ? "حملاتك" : "الحملات"} <small>${live.length}</small><span class="ms-sp"></span>${btn("pg", "كل الحملات", {c: "sm", v: "camps"})}</h3>${live.length ? `<div class="msx-cl">${live.slice(0, 6).map(c => campRow(A, c)).join("")}</div>` : empty("لا حملات جارية", A.role.mgr ? "ابدأ بإنشاء أول حملة." : "", A.role.mgr && !A.role.ro ? btn("new", "＋ حملة جديدة", {c: "p"}) : "")}</section>`;
   const W = workload(M, live.map(c => c.id), t).filter(p => p.od || p.rev).slice(0, 5);
-  const tm = W.length ? `<section class="ms-bx"><h3>👥 من يحتاج متابعة <span class="ms-sp"></span>${btn("pg", "الفريق", {c: "sm", v: "team"})}</h3>${W.map(p => `<div class="msx-pr">${av(A, p.e)}<b data-notr>${E(nameOf(A, p.e))}</b><span class="ms-sp"></span>${p.od ? `<span class="ms-ch r">⏰ ${p.od} متأخرة</span>` : ""}${p.rev ? `<span class="ms-ch wn">📥 ${p.rev} للاعتماد</span>` : ""}</div>`).join("")}</section>` : "";
+  const tm = W.length ? `<section class="ms-bx"><h3>👥 الفريق <small>${plural(W.length, "واحد يحتاج متابعة", "اثنان يحتاجان متابعة", "يحتاجون متابعة")}</small><span class="ms-sp"></span>${btn("pg", "الفريق", {c: "sm", v: "team"})}</h3>${W.map(p => `<div class="msx-pr">${av(A, p.e)}<b data-notr>${E(nameOf(A, p.e))}</b><span class="ms-sp"></span>${p.od ? `<span class="ms-ch r">⏰ ${p.od} متأخرة</span>` : ""}${p.rev ? `<span class="ms-ch wn">📥 ${p.rev} للاعتماد</span>` : ""}</div>`).join("")}</section>` : "";
   const fd = `<details class="ms-bx msx-dt"><summary><h3>🕒 آخر النشاط</h3></summary>${feedList(A, null, 12)}</details>`;
-  return `${welcome(A)}${hero}<div class="ms-2"><div>${inbox}${my}</div><div>${cs}${tm}${fd}</div></div>`;
+  return `${welcome(A)}${hero}${pf}<div class="ms-2"><div>${inbox}</div><div>${cs}${tm}${fd}</div></div>`;
+}
+// (v444) سطر حملة بجملة واحدة بدل ثلاثة أشرطة: كم صُرف من الميزانية، كم بقي من الوقت، وكم أُنجز
+function campRow(A, c) {
+  const M = A.M, t = A.t, ts = tkStat(M, c.id, t), st = camState(A, c), s = A.role.all ? spend(M, c.id) : null, bud = N(c.bud), p = s && bud ? pct(s.tot, bud) : 0;
+  const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
+  const parts = [s && bud ? `<span${p > 100 ? ' class="ov"' : ""}>صُرف ${p}% من الميزانية</span>` : s && s.tot ? "صُرف " + money(s.tot) + " ريال" : s ? "لم يُصرف شيء بعد" : "", left, ts.n ? "أُنجزت " + ts.done + " من " + ts.n + " مهمة" : "بلا مهام بعد"].filter(Boolean);
+  return `<article class="msx-cr mtd-cr ${st[0]}" style="--cc:${ccol(c)}" data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button"><div class="r1"><b data-notr>${E(c.n)}</b><span class="msx-st ${st[0]}">${st[1]}</span></div><small>${parts.join(" · ")}</small></article>`;
 }
 // سطر حملة مختصر: الاسم، حالتها بكلمات، 3 أشرطة، وأهم ملاحظة
 function campLine(A, c) {
@@ -161,6 +172,7 @@ function tRow(A, x, o) {
 // عنصر في «يحتاج قرارك»
 function qItem(A, it) {
   const now = A.now;
+  if (it.k === "adm") { const x = it.x; return `<div class="ms-qi pay" data-mkq="topen" data-mki="${E(x.id)}" tabindex="0" role="button"><span class="k">📢 صرف اليوم لم يُسجَّل</span><div class="t"><b data-notr>${E(x.t)}</b><small><span data-notr>${E(cname(A, x.c))}</span> · ${adPf(x).map(k => E(ADS[k] || k)).join(" · ") || "إعلان ممول"} · المسؤول <b data-notr>${E(nameOf(A, x.as))}</b></small></div><div class="a">${btn("adnew", "سجّل الصرف", {c: "sm", i: x.id})}</div></div>` }
   if (it.k === "rev" || it.k === "ret" || it.k === "due") {
     const x = it.x, head = it.k === "rev" ? ["rev", "📥 بانتظار اعتمادك"] : it.k === "ret" ? ["ret", "↩️ أُعيد إليك للتعديل"] : isLate(x, A.t) ? ["late", "⏰ متأخرة"] : ["due", "🗓 موعدها قريب"];
     const sub = it.k === "rev" ? `أرسله <b data-notr>${E(x.sb && x.sb.n || nameOf(A, x.as))}</b> · ${ago(x.sb && x.sb.at, now)}${N(x.rn) ? " · بعد التعديل (الجولة " + (N(x.rn) + 1) + ")" : ""}`
