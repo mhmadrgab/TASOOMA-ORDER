@@ -2,7 +2,7 @@
 // A = {M:{C,T,D,X}, S (حالة العرض), DR (الدرج), WD (الأسماء), IBC (آيبانات مكشوفة), role:{mgr,team,fin,all,ro}, me, t (اليوم), now, loaded, seen(id)}
 // كل زر عليه data-mkq (الفعل) و data-mki (الرقم) و data-mkv / data-mks (قيمة)، والأحداث كلها في mkt.js.
 import {E, N, money, big, pct, dmy, dm, days, addD, CH, PF, RL, XK, CST, DST, TST, TCOL, PRI, CLR, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName, isLate, clStat,
-  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales, LKP, lkUrl, lkSum, linksOf} from "./mkt-core.js";
+  spend, timeP, tkStat, kpP, health, insights, queue, buckets, workload, feed, monthGrid, MONTHS, WDAYS, taskCan, ibanFmt, ibanMask, PTY, normName, dealKey, parties, ADP, adOf, adSum, ADS, adPf, adBud, adGrid, campSales, LKP, lkUrl, lkSum, linksOf, BKS, bkOf, bkLock} from "./mkt-core.js";
 import {perfPage} from "./mkt-perf.js";// 📊 (v389) صفحة الأداء
 
 // ---------- قطع صغيرة ----------
@@ -94,7 +94,7 @@ export function helpHtml(A) {
   const r = A.role, sec = (t, L) => `<h4>${t}</h4><ol class="msx-hl">${L.map(x => `<li><b>${x[0]}</b><span>${x[1]}</span></li>`).join("")}</ol>`;
   const mgr = sec("📣 الحملة", [["أنشئ الحملة", "«＋ حملة جديدة»: الاسم والمدة، ثم الميزانية والأهداف، ثم الفريق. بعدها تقترح عليك المنصة المهام المعتادة لتضيفها بضغطة."], ["ابدأ الحملة", "الحملة الجديدة «مخطط لها»، وعند يوم البداية اضغط «بدء الحملة»، وفي آخرها «إنهاء الحملة»."], ["حالة الحملة", "🟢 تسير جيداً · 🟠 تحتاج انتباهك (مهمة متأخرة أو عمل ينتظرك) · 🔴 متعثرة (تجاوزت الميزانية أو تأخر كثير)."]])
     + sec("✅ المهام", [["أضف مهمة", "اختر نوعها أولاً (تصوير، محتوى، مؤثر، إعلان ممول…) ثم المسؤول والموعد. التفاصيل الأخرى اختيارية."], ["الاعتماد", "مهام التصوير والمحتوى والإعلانات تمر عليك قبل أن تنتهي: يرسلها المسؤول فتظهر لك في «اليوم»، فتعتمدها أو تعيدها بملاحظة."], ["العروض", "المهام قائمة مرتبة بالحالة، ويمكنك تحويلها إلى لوحة أعمدة (اسحب البطاقة لتغيير حالتها) أو تقويم."]])
-    + sec("🤝 المؤثرون والفلوس", [["مهمة مؤثر", "أسند مهمة من نوع «المؤثرون» واختر المؤثر. المسؤول يسجّل الاتفاق والآيبان من المهمة."], ["الاعتماد ثم التحويل", "تعتمد الاتفاق ← يصل للمالية لتحوّل وتسجّل المرجع ← يُخصم من ميزانية الحملة تلقائياً."], ["الإعلانات الممولة", "مهمة «إعلان ممول» بمنصة أو أكثر، والمسؤول يسجّل كل يوم ما صرفته كل منصة (والمشاهدات والنقرات)."]]);
+    + sec("🤝 المؤثرون والفلوس", [["مهمة مؤثر", "أسند مهمة من نوع «المؤثرون» واختر المؤثر. المسؤول يسجّل الاتفاق والآيبان من المهمة."], ["الاعتماد ثم التحويل", "تعتمد الاتفاق ← يُرسَل طلب التحويل فوراً إلى «التحويلات البنكية» ليعمّده مالك النظام ويحوّله ← يُخصم من ميزانية الحملة تلقائياً."], ["الإعلانات الممولة", "مهمة «إعلان ممول» بمنصة أو أكثر، والمسؤول يسجّل كل يوم ما صرفته كل منصة (والمشاهدات والنقرات)."]]);
   const team = sec("✅ مهامك", [["أين أجد مهامي؟", "في «مهامي»: المتأخرة أولاً ثم اليوم ثم هذا الأسبوع. كل مهمة عليها زر واحد للخطوة التالية."], ["ابدأ", "اضغط «ابدأ» عندما تبدأ العمل."], ["سلّم العمل", "افتح المهمة وارفع الصور أو الملفات أو اكتب الرابط، ثم «أرسل للاعتماد». إن أعاده المدير ستجد ملاحظته في أعلى «مهامي»."], ["تعليقات", "اكتب أي سؤال للمدير داخل المهمة نفسها، ويصله إشعار."]])
     + sec("🤝 مهمة مؤثر أو إعلان", [["مؤثر", "بعد الاتفاق اضغط «سجّل الاتفاق»: المبلغ والآيبان والمطلوب منه وتاريخ النشر."], ["إعلان ممول", "كل يوم اضغط «سجّل صرف اليوم» واكتب مبلغ كل منصة. يصلك تذكير الساعة 8 مساءً لو نسيت."]]);
   const fin = sec("💸 التحويلات", [["ما يصلك", "كل اتفاق اعتمده مدير التسويق يظهر في «اليوم» وفي «التحويلات» بإطار كهرماني."], ["التحويل", "اضغط «سدّد الآن» لترى الآيبان واسم صاحب الحساب، وبعد التحويل اكتب رقم المرجع (اختياري) وأرفق الإيصال."], ["البحث", "ابحث باسم المشهور أو الشركة أو المبلغ أو رقم المرجع، أو اعرض «حسب الجهة» لترى كم حُوّل لكل واحد والباقي له."]]);
@@ -103,7 +103,7 @@ export function helpHtml(A) {
 
 // ☀️ اليوم: لمن يرى الكل (مدير التسويق، المالية، المتابع، الأدمن)
 function todayPage(A) {
-  const M = A.M, t = A.t, me = A.me, q = queue(M, A.role, me, t), ap = q.filter(x => x.k === "rev" || x.k === "deal" || x.k === "pay"), mine = q.filter(x => x.k !== "rev" && x.k !== "deal" && x.k !== "pay");
+  const M = A.M, t = A.t, me = A.me, q = queue(M, A.role, me, t), ap = q.filter(x => x.k === "rev" || x.k === "deal" || x.k === "pay" || x.k === "bkno"), mine = q.filter(x => x.k !== "rev" && x.k !== "deal" && x.k !== "pay" && x.k !== "bkno");
   const live = sortC(camps(A).filter(c => c.st === "live" || c.st === "plan")), allT = vals(M.T), late = allT.filter(x => isLate(x, t) && M.C.has(x.c) && (M.C.get(x.c).st === "live" || M.C.get(x.c).st === "plan"));
   const nPay = ap.filter(x => x.k === "pay").length, nRev = ap.length - nPay;
   const sum = [nRev ? plural(nRev, "أمر واحد ينتظر اعتمادك", "أمران ينتظران اعتمادك", "أمور تنتظر اعتمادك") : "", nPay ? plural(nPay, "تحويل واحد مطلوب", "تحويلان مطلوبان", "تحويلات مطلوبة") : "", late.length ? plural(late.length, "مهمة متأخرة في الفريق", "مهمتان متأخرتان في الفريق", "مهام متأخرة في الفريق") : ""].filter(Boolean);
@@ -170,9 +170,9 @@ function qItem(A, it) {
       : can.submit ? btn("tgo", x.st === "todo" ? "ابدأ العمل" : "أرسل للاعتماد", {c: "p sm", i: x.id, s: x.st === "todo" ? "start" : "submit"}) : can.start ? btn("tgo", "ابدأ العمل", {c: "p sm", i: x.id, s: "start"}) : can.finish ? btn("tgo", "✓ أنجزتها", {c: "ok sm", i: x.id, s: "finish"}) : "";
     return `<div class="ms-qi ${head[0]}" data-mkq="topen" data-mki="${E(x.id)}" tabindex="0" role="button"><span class="k">${head[1]}</span><div class="t"><b data-notr>${E(x.t)}</b><small><span data-notr>${E(cname(A, x.c))}</span> · ${sub}</small></div><div class="a">${acts}</div></div>`;
   }
-  const d = it.d, head = it.k === "deal" ? ["rev", "🤝 اتفاق بانتظار اعتمادك"] : it.k === "pay" ? ["pay", "💸 تحويل مطلوب"] : ["ret", "↩️ رُفض اتفاقك"];
-  const sub = it.k === "deal" ? `سجّله <b data-notr>${E(d.by && d.by.n || "")}</b> · ${ago(d.upd || d.ts, now)}` : it.k === "pay" ? `اعتمده <b data-notr>${E(d.ap && d.ap.n || "")}</b> · ${ago(d.ap && d.ap.at, now)}` : `<span data-notr>${E(d.ap && d.ap.note || "")}</span>`;
-  const acts = A.role.ro ? "" : it.k === "deal" ? btn("dok", "✓ اعتماد", {c: "ok sm", i: d.id}) + btn("dno", "رفض", {c: "sm", i: d.id}) : it.k === "pay" ? btn("pay", "بيانات التحويل", {c: "p sm", i: d.id}) : btn("dedit", "تصحيح وإعادة الإرسال", {c: "p sm", i: d.id});
+  const d = it.d, head = it.k === "deal" ? ["rev", "🤝 اتفاق بانتظار اعتمادك"] : it.k === "pay" ? ["pay", "💸 تحويل مطلوب"] : it.k === "bkno" ? ["ret", "🏦 رُفض طلب التحويل"] : ["ret", "↩️ رُفض اتفاقك"];
+  const sub = it.k === "deal" ? `سجّله <b data-notr>${E(d.by && d.by.n || "")}</b> · ${ago(d.upd || d.ts, now)}` : it.k === "pay" ? `اعتمده <b data-notr>${E(d.ap && d.ap.n || "")}</b> · ${ago(d.ap && d.ap.at, now)}` : it.k === "bkno" ? `<span data-notr>${E(d.bk.nt || "")}</span>` : `<span data-notr>${E(d.ap && d.ap.note || "")}</span>`;
+  const acts = A.role.ro ? "" : it.k === "deal" ? btn("dok", "✓ اعتماد", {c: "ok sm", i: d.id}) + btn("dno", "رفض", {c: "sm", i: d.id}) : it.k === "pay" ? btn("pay", "بيانات التحويل", {c: "p sm", i: d.id}) : it.k === "bkno" ? btn("dxl", "إلغاء الاتفاق", {c: "sm", i: d.id}) : btn("dedit", "تصحيح وإعادة الإرسال", {c: "p sm", i: d.id});
   return `<div class="ms-qi ${head[0]}" data-mkq="dopen" data-mki="${E(d.id)}" tabindex="0" role="button"><span class="k">${head[1]}</span><div class="t"><b><span data-notr>${E(d.n)}</span> · ${money(d.amt)} ريال</b><small><span data-notr>${E(cname(A, d.c))}</span> · ${sub}</small></div><div class="a">${acts}</div></div>`;
 }
 function feedList(A, cids, lim, ref) {
@@ -241,11 +241,11 @@ function partyBox(A, d) {
 function payRow(A, d, P) {
   const p = P.get(dealKey(d)), paid = d.st === "paid", fin = A.role.fin && !A.role.ro;
   return `<article class="ms-py ${paid ? "paid" : "wait"}" data-mkq="dopen" data-mki="${E(d.id)}" tabindex="0" role="button">
-  <div class="st">${paid ? `<b>✔ تم السداد</b><small>${ago(d.pd && d.pd.at, A.now)}</small>` : `<b>⏳ بانتظار التحويل</b><small>${ago(d.ap && d.ap.at, A.now)}</small>`}</div>
+  <div class="st">${paid ? `<b>✔ تم السداد</b><small>${ago(d.pd && d.pd.at, A.now)}</small>` : `<b>${bkOf(d) ? `🏦 <span>${BKS[d.bk.st]}</span>` : "⏳ بانتظار التحويل"}</b><small>${ago(d.ap && d.ap.at, A.now)}</small>`}</div>
   <div class="nm"><b data-notr>${E(d.n)}</b><span>${tyChip(A, d)}<span class="ms-ws" style="--wc:#8a5a83">${E(lab(PF, d.pf))}</span></span><small><span data-notr>${E(cname(A, d.c))}</span> · ${paid ? `حوّله <span data-notr>${E(d.pd && d.pd.n || "")}</span>${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}` : `اعتمده <span data-notr>${E(d.ap && d.ap.n || "")}</span>`}</small></div>
   <div class="amo"><b>${money(d.amt)}</b><small>ريال</small></div>
   <div class="pl">${p ? partyLine(p) : ""}</div>
-  <div class="ac">${!paid && fin ? btn("pay", "💸 سدّد الآن", {c: "p", i: d.id}) : ""}</div></article>`;
+  <div class="ac">${!paid && fin && !d.bk ? btn("pay", "💸 سدّد الآن", {c: "p", i: d.id}) : ""}</div></article>`;
 }
 function payPage(A) {
   const S = A.S, P = parties(A.M), all = vals(A.M.D).filter(d => d.st === "ok" || d.st === "paid"), raw = String(S.pq || "").trim(), q = normName(raw), dig = raw.replace(/[٠-٩]/g, x => "٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/[^0-9]/g, "");
@@ -294,7 +294,7 @@ function infPage(A) {
 function infHub(A) {
   const S = A.S, nW = vals(A.M.D).filter(d => d.st === "ok").length, nP = vals(A.M.D).filter(d => d.st === "pend").length, iv = S.iv === "pay" || S.iv === "inf" ? S.iv : (A.role.fin && !A.role.mgr ? "pay" : "inf");
   const tabs = `<div class="msx-sw"><div class="ms-seg">${[["inf", "⭐ المؤثرون وشركات الدعاية", 0], ["pay", "💸 التحويلات", nW]].map(x => `<button type="button" class="${iv === x[0] ? "on" : ""}" data-mkq="iv" data-mkv="${x[0]}">${x[1]}${x[2] ? ` <i class="hot">${x[2]}</i>` : ""}</button>`).join("")}</div>
-  <p class="ms-mu">${iv === "pay" ? "كل اتفاق يعتمده مدير التسويق يصل هنا للمالية: تحوّل المبلغ للآيبان ثم تسجّل المرجع والإيصال." : "سجّل المشاهير وشركات الدعاية مرة واحدة، ثم اخترهم في مهام الحملات."}${nP && A.role.mgr ? ` <b>${plural(nP, "اتفاق واحد ينتظر اعتمادك", "اتفاقان ينتظران اعتمادك", "اتفاقات تنتظر اعتمادك")} في «اليوم».</b>` : ""}</p></div>`;
+  <p class="ms-mu">${iv === "pay" ? "كل اتفاق يعتمده مدير التسويق يُرسَل فوراً إلى «التحويلات البنكية»: يعمّده مالك النظام ويحوّله، وحالته تظهر هنا أولاً بأول." : "سجّل المشاهير وشركات الدعاية مرة واحدة، ثم اخترهم في مهام الحملات."}${nP && A.role.mgr ? ` <b>${plural(nP, "اتفاق واحد ينتظر اعتمادك", "اتفاقان ينتظران اعتمادك", "اتفاقات تنتظر اعتمادك")} في «اليوم».</b>` : ""}</p></div>`;
   return tabs + (iv === "pay" ? payPage(A) : infPage(A));
 }
 
@@ -507,15 +507,22 @@ function lkBox(A, k, x, add) {
   ${rows ? `<div class="mlk-l">${rows}</div><small class="ms-mu">النقرات حقيقية: تُعدّ عند فتح الرابط، بلا تكرار نفس الزائر خلال نصف ساعة وبلا برامج المعاينة.</small>`
     : `<p class="ms-mu">${k === "t" ? "ضع في الإعلان رابطاً قصيراً بدل رابط المتجر: يوصل العميل للمتجر ويعدّ النقرات الحقيقية، فتقارنها بما تقوله المنصة." : "أعطِ المؤثر رابطاً قصيراً يضعه في منشوره: يوصل العميل للمتجر ويعدّ النقرات الحقيقية التي جاءت منه."}</p>`}</section>`;
 }
+// 🔗 (v443) الاتفاق المعتمد: حالة طلب التحويل في «التحويلات البنكية» (والاتفاق القديم بلا طلب كما كان)
+function bkBox(A, d) {
+  const b = bkOf(d); if (!b) return `<div class="ms-wait"><b>⏳ بانتظار التحويل من المالية</b><small>${stampTxt(A, d.ap, "اعتمده")}</small></div>`;
+  const no = b.no ? `<span>رقم الطلب في التحويلات البنكية</span> <bdi dir="ltr" data-notr>${E(b.no)}</bdi>` : "";
+  if (b.st === "no") return `<div class="ms-nt ret"><b>🏦 <span>${BKS.no}</span></b><p data-notr>${E(b.nt || "")}</p><small>${no}</small>${A.role.mgr && !A.role.ro ? `<small>ألغِ الاتفاق، أو اطلب من مالك النظام التراجع عن الرفض.</small>` : ""}</div>`;
+  return `<div class="ms-wait"><b>🏦 <span>${BKS[b.st]}</span></b><small>${stampTxt(A, d.ap, "اعتمده")}</small>${no ? `<small>${no}</small>` : ""}${bkLock(d) && A.role.mgr && !A.role.ro ? `<small>لإلغاء الاتفاق الآن: اطلب من مالك النظام رفض الطلب أو التراجع عنه أولاً.</small>` : ""}</div>`;
+}
 function dealDrawer(A, d) {
-  const ro = A.role.ro, mine = d.by && d.by.e === A.me, mg = A.role.mgr, fin = A.role.fin, ib = A.IBC.get(d.id), canIb = mg || fin || mine, steps = [["pend", "بانتظار الاعتماد"], ["ok", "بانتظار التحويل"], ["paid", "تم التحويل"]], cur = d.st === "paid" ? 2 : d.st === "ok" ? 1 : 0, off = d.st === "no" || d.st === "x";
+  const ro = A.role.ro, mine = d.by && d.by.e === A.me, mg = A.role.mgr, fin = A.role.fin, ib = A.IBC.get(d.id), canIb = mg || fin || mine, steps = [["pend", "بانتظار الاعتماد"], ["ok", d.bk ? "في التحويلات البنكية" : "بانتظار التحويل"], ["paid", "تم التحويل"]], cur = d.st === "paid" ? 2 : d.st === "ok" ? 1 : 0, off = d.st === "no" || d.st === "x";
   const head = `<div class="msd-top">${tyChip(A, d)}<span class="ms-ws" style="--wc:#8a5a83">${E(lab(PF, d.pf))}</span><span class="cn" data-notr>${E(cname(A, d.c))}</span><span class="ms-sp"></span><button type="button" class="ms-ib" data-mkq="dx" aria-label="إغلاق">✕</button></div>
   <h3><span data-notr>${E(d.n)}</span>${d.h ? ` <bdi dir="ltr" class="ms-mu" data-notr>${E(d.h)}</bdi>` : ""}</h3>${off ? `<div class="ms-nt ret"><b>${d.st === "no" ? "↩️ رُفض الاتفاق" : "⛔ أُلغي الاتفاق"}</b><p data-notr>${E(d.ap && d.ap.note || "")}</p>${stamp(A, d.ap, "")}</div>` : `<ol class="ms-stp">${steps.map((k, i) => `<li class="${i < cur || d.st === "paid" ? "dn" : i === cur ? "on" : ""}"><i></i>${k[1]}</li>`).join("")}</ol>`}`;
-  const acts = ro ? "" : [mg && d.st === "pend" ? btn("dok", "✓ اعتماد الاتفاق", {c: "ok", i: d.id}) + btn("dno", "رفض", {i: d.id}) : "", fin && d.st === "ok" ? btn("pay", "💸 بيانات التحويل وتسجيله", {c: "p", i: d.id}) : "",
-    (mine || mg) && (d.st === "pend" || d.st === "no") ? btn("dedit", d.st === "no" ? "تصحيح وإعادة الإرسال" : "✏️ تعديل", {c: d.st === "no" ? "p" : "", i: d.id}) : "", mg && d.st === "ok" ? btn("dxl", "إلغاء الاتفاق", {i: d.id}) : "",
+  const acts = ro ? "" : [mg && d.st === "pend" ? btn("dok", "✓ اعتماد الاتفاق", {c: "ok", i: d.id}) + btn("dno", "رفض", {i: d.id}) : "", fin && d.st === "ok" && !d.bk ? btn("pay", "💸 بيانات التحويل وتسجيله", {c: "p", i: d.id}) : "",
+    (mine || mg) && (d.st === "pend" || d.st === "no") ? btn("dedit", d.st === "no" ? "تصحيح وإعادة الإرسال" : "✏️ تعديل", {c: d.st === "no" ? "p" : "", i: d.id}) : "", mg && d.st === "ok" && !bkLock(d) ? btn("dxl", "إلغاء الاتفاق", {i: d.id}) : "",
     (mine || mg || A.role.team) && (d.st === "ok" || d.st === "paid") ? btn("dres", "📊 نتائج المؤثر", {i: d.id}) : "", (mg && (d.st === "pend" || off)) || (mine && (d.st === "pend" || d.st === "no")) ? btn("ddel", "🗑 حذف", {i: d.id}) : ""].join("");
   const r = d.rs || {}, canAt = !ro && (mg || mine || (fin && (d.st === "ok" || d.st === "paid")));
-  const main = `${d.st === "paid" ? `<div class="ms-paid"><b>✔ تم السداد</b><span>${money(d.amt)} ريال${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}</span><small>${stampTxt(A, d.pd, "حوّله")}</small></div>` : d.st === "ok" ? `<div class="ms-wait"><b>⏳ بانتظار التحويل من المالية</b><small>${stampTxt(A, d.ap, "اعتمده")}</small></div>` : ""}${acts ? `<div class="msd-ac">${acts}</div>` : ""}
+  const main = `${d.st === "paid" ? `<div class="ms-paid"><b>✔ تم السداد</b><span>${money(d.amt)} ريال${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}</span><small>${stampTxt(A, d.pd, "حوّله")}</small></div>` : d.st === "ok" ? bkBox(A, d) : ""}${acts ? `<div class="msd-ac">${acts}</div>` : ""}
   ${partyBox(A, d)}${!off || linksOf(A.M, "d", d.id).length ? lkBox(A, "d", d, !ro && !off && (mg || A.role.team || mine)) : ""}
   <div class="ms-amt"><b>${money(d.amt)}</b><small>ريال</small>${d.fl ? `<span class="ms-mu">عدد المتابعين ${big(d.fl)}</span>` : ""}</div>
   <dl class="ms-meta"><div class="wd2"><dt>المطلوب منه</dt><dd data-notr>${E(d.dl)}</dd></div><div><dt>تاريخ النشر</dt><dd>${d.dt ? E(dmy(d.dt)) : "—"}</dd></div><div><dt>سجّله</dt><dd data-notr>${E(d.by && d.by.n || "")}</dd></div>

@@ -9,7 +9,7 @@
 import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, query, where, withTimeout} from "./fb.js";
 import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, attMs, FILE_ACCEPT} from "./att.js";
 import {E, N, money, today, dmy, addD, nid, num, CH, PF, KP, RL, XK, DST, PRI, CLR, TPL, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName,
-  spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey, LKP, lkId, lkUrl, lkTo, lkDirect} from "./mkt-core.js";
+  spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey, LKP, lkId, lkUrl, lkTo, lkDirect, bkLock} from "./mkt-core.js";
 import {topHtml, pgOf, bodyHtml, drawerHtml, reportHtml, viewsOf, helpHtml, nameOf as nameOfA, av as avA} from "./mkt-views.js";
 import {CSS} from "./mkt-css.js";
 import {PCSS} from "./mkt-perf.js";// 📊 (v389)
@@ -43,7 +43,7 @@ const saveSeen = () => { try { const k = Object.keys(SEEN); if (k.length > 400) 
 // ---------- التشغيل والبيانات ----------
 // ctx: {db, toast, me:{e,n}, mgr, team, fin, all, ro, ping(list), redraw(), show()}
 export function initMk(ctx) {
-  stopMk(); X = ctx; if (!g("mkp-css")) { const s = document.createElement("style"); s.id = "mkp-css"; s.textContent = CSS + PCSS; document.head.appendChild(s) }
+  stopMk(); X = ctx; try { window.__tzMkPing = pg } catch (e) {} /* 🔗 (v443) مديول البنوك يبلّغ «تم السداد» للتسويق */ if (!g("mkp-css")) { const s = document.createElement("style"); s.id = "mkp-css"; s.textContent = CSS + PCSS; document.head.appendChild(s) }
   loadUi(); loadSeen();
   document.addEventListener("click", onClick); document.addEventListener("change", onChange); document.addEventListener("input", onInput); document.addEventListener("keydown", onKey);
   ["dragstart", "dragend", "dragover", "dragleave", "drop"].forEach(k => document.addEventListener(k, onDrag));
@@ -511,14 +511,21 @@ async function dealSave(did) {
     await withTimeout(b.commit()); IBC.delete(id);
     closeM(); toast(old && old.st !== "no" ? "✅ حُفظ الاتفاق" : "✅ أُرسل الاتفاق لمدير التسويق للاعتماد"); pg(["d:" + id]); if (!old) setTimeout(() => openItem("d:" + id), 400) } catch (e) { BUSY = false; errM(errTxt(e)) }
 }
-async function dealOk(id) { const d = M.D.get(id); if (!d || BUSY) return; if (!confirm(`اعتماد الاتفاق مع ${d.n} بمبلغ ${money(d.amt)} ريال؟ سيصل للمالية للتحويل.`)) return; BUSY = true;
+async function dealOk(id) { const d = M.D.get(id); if (!d || BUSY) return;
+  // 🔗 (v443) الاعتماد يرسل طلب تحويل إلى «التحويلات البنكية» في نفس اللحظة (تنشئه القاعدة)، فالآيبان لازم يكون سليماً قبله
+  const ib0 = await loadIb(id).catch(() => null); if (ib0 && !ibanOk(ib0.ib)) { toast("الآيبان لا يجتاز فحص الصحة. صحّحه من «تعديل» قبل الاعتماد.", "er"); return }
+  if (BUSY || !confirm(`اعتماد الاتفاق مع ${d.n} بمبلغ ${money(d.amt)} ريال؟ سيُرسَل طلب التحويل فوراً إلى «التحويلات البنكية» ليعمّده مالك النظام.`)) return; BUSY = true;
   try { const b = writeBatch(X.db); b.update(doc(X.db, "mkd", id), {st: "ok", ap: stampMe(), upd: Date.now()}); const T = d.tk ? M.T.get(d.tk) : null; if (T && T.st !== "done") b.update(tRef(T.id), {st: "done", dn: stampMe(), ok: stampMe(), upd: Date.now()});
-    await withTimeout(b.commit()); BUSY = false; toast(T ? "✅ اعتُمد الاتفاق وأُنجزت مهمته، ووصل إشعار للمالية" : "✅ اعتُمد ووصل إشعار للمالية"); pg(["d:" + id]) } catch (e) { BUSY = false; toast(errTxt(e), "er") } }
-function reasonForm(id, kind) { const d = M.D.get(id); if (!d) return; modal(`<h3>${kind === "no" ? "رفض الاتفاق" : "إلغاء الاتفاق المعتمد"}</h3><p class="sub"><bdi data-notr>${E(d.n)}</bdi> · ${money(d.amt)} ريال</p><label class="lb" for="mk-why">السبب (يصل لمن سجّله)</label><textarea id="mk-why" rows="3" maxlength="300"></textarea>${foot(["whysave", id, kind], kind === "no" ? "رفض" : "إلغاء الاتفاق")}`, "why", d.c); focusL("mk-why") }
+    await withTimeout(b.commit()); BUSY = false; toast(T ? "✅ اعتُمد الاتفاق وأُنجزت مهمته، وأُرسل طلب التحويل إلى «التحويلات البنكية»" : "✅ اعتُمد الاتفاق، وأُرسل طلب التحويل إلى «التحويلات البنكية»"); pg(["d:" + id]);
+    try { if (/^[A-Za-z0-9_-]{1,60}$/.test(id) && window.__tzBtPing) window.__tzBtPing("mk-" + id) } catch (e) {} } catch (e) { BUSY = false; toast(errTxt(e), "er") } }
+function reasonForm(id, kind) { const d = M.D.get(id); if (!d) return;
+  if (kind === "x" && bkLock(d)) { toast("عمّد مالك النظام طلب التحويل. اطلب منه رفضه أو التراجع عنه أولاً، ثم ألغِ الاتفاق.", "er"); return }
+  modal(`<h3>${kind === "no" ? "رفض الاتفاق" : "إلغاء الاتفاق المعتمد"}</h3><p class="sub"><bdi data-notr>${E(d.n)}</bdi> · ${money(d.amt)} ريال</p><label class="lb" for="mk-why">السبب (يصل لمن سجّله)</label><textarea id="mk-why" rows="3" maxlength="300"></textarea>${foot(["whysave", id, kind], kind === "no" ? "رفض" : "إلغاء الاتفاق")}`, "why", d.c); focusL("mk-why") }
 async function whySave(id, kind) { const v = String(g("mk-why").value || "").trim().slice(0, 300); if (v.length < 2) return errM("اكتب السبب"); if (BUSY) return; BUSY = true;
   try { const d = M.D.get(id), b = writeBatch(X.db); b.update(doc(X.db, "mkd", id), {st: kind, ap: stampMe({note: v}), upd: Date.now()});
     const T = d && d.tk ? M.T.get(d.tk) : null; if (T && (T.st === "rev" || T.st === "done")) { const n = Object.assign({}, T, {st: "doing", rt: stampMe({note: v}), rn: N(T.rn) + 1, upd: Date.now()}); delete n.id; delete n.dn; delete n.ok; b.set(tRef(T.id), n) }
-    await withTimeout(b.commit()); closeM(); toast(kind === "no" ? "تم الرفض ووصل السبب لمن سجّله" : "أُلغي الاتفاق"); pg(["d:" + id]) } catch (e) { BUSY = false; errM(errTxt(e)) } }
+    await withTimeout(b.commit()); closeM(); toast(kind === "no" ? "تم الرفض ووصل السبب لمن سجّله" : d && d.bk && d.bk.st === "wait" ? "أُلغي الاتفاق وسُحب طلب التحويل" : "أُلغي الاتفاق"); pg(["d:" + id]);
+    try { if (kind === "x" && d && d.bk && d.bk.st === "wait" && window.__tzBtPing) window.__tzBtPing("mk-" + id) } catch (e) {} } catch (e) { BUSY = false; errM(errTxt(e)) } }
 async function payForm(id) {
   const d = M.D.get(id); if (!d) return; modal(`<h3>💸 تحويل لمؤثر</h3><p class="sub">جاري تحميل بيانات التحويل…</p>`, "pay", id);
   const ib = await loadIb(id); if (!g("mkm") || g("mkm").dataset.mkv !== "pay") return; const c = M.C.get(d.c);

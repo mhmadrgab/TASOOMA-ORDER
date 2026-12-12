@@ -732,7 +732,6 @@ html.lite #tzn-nav .tzn-i,html.lite .tzn-ic{transition:none!important}
 .tzn-sc{padding:10px 12px 14px}
 .tzn-g,.tzn-g:first-child{margin:0}
 .tzn-g+.tzn-g{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
-.tzn-gl,button.tzn-gl{display:none!important}
 .tzn-i{gap:13px;min-height:40px;margin:2px 0;padding:0 12px;border-radius:10px;font-size:14.5px;font-weight:500;color:rgba(242,233,221,.8)}
 .tzn-ic,.tzn-i.on .tzn-ic,#tzn-nav .tzn-i.on:hover .tzn-ic,#tzn-nav .tzn-i:hover .tzn-ic{width:22px;height:22px;border-radius:0;background:none;box-shadow:none;font-size:17px}
 .tzn-ic{color:rgba(242,233,221,.72);transition:color var(--duration-quick) var(--ease-out),filter .2s ease}
@@ -751,4 +750,47 @@ html.lite .tzn-i.on{background:rgba(255,255,255,.1)}
  #tzn-nav .tzn-i.on:hover{transform:none;background:transparent!important;box-shadow:none}
  #tzn-nav .tzn-i.on:hover .tzn-ic{filter:drop-shadow(0 0 6px rgba(207,177,200,.8))}
 }
-@media (min-width:1025px){html.tzn-col .tzn-g+.tzn-g{margin-top:6px;padding-top:6px}html.tzn-col .tzn-i{min-height:40px;padding-inline:12px}}
+@media (min-width:1025px){html.tzn-col .tzn-g+.tzn-g{margin-top:6px;padding-top:6px}html.tzn-col .tzn-i{min-height:40px;padding-inline:12px}}/* 🗂 (v442) القائمة الجانبية: عنوان لكل مجموعة يطويها ويفتحها (الجسم ينزلق، السهم يدور، والأقسام تدخل واحداً بعد الآخر)، وعدّاد المجموعة يظهر وهي مطوية.
+   من يرى أقساماً قليلة يبقى بلا عناوين (خط رفيع بين المجموعات كما كان)، وفي القائمة المطوية إلى أيقونات العنوان خط فاصل والمجموعات كلها مفتوحة */
+.tzn-g+.tzn-g{margin-top:4px;padding-top:0;border-top:0}
+.tzn-g:not(.tzn-gh)+.tzn-g:not(.tzn-gh){margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+button.tzn-gl{position:relative;z-index:1;gap:11px;height:auto;min-height:38px;padding:0 12px;border-radius:10px;font-size:13.5px;font-weight:700;color:rgba(242,233,221,.72);overflow:visible;
+ transition:color var(--duration-quick) var(--ease-out),background-color var(--duration-quick) var(--ease-out),transform .16s cubic-bezier(.2,.8,.2,1)}
+.tzn-gl .tzn-gt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:start}
+.tzn-gl .tzn-gi{flex:none;width:22px;height:22px;display:grid;place-items:center;font-size:17px;line-height:1;color:rgba(242,233,221,.72);transition:color var(--duration-quick) var(--ease-out)}
+.tzn-gi span.gi{margin:0!important;vertical-align:0!important;opacity:1!important}
+.tzn-gc,button.tzn-gl:hover .tzn-gc,button.tzn-gl:focus-visible .tzn-gc,.tzn-g.gx .tzn-gc{opacity:.55}
+button.tzn-gl:hover{color:#fff;background:rgba(255,255,255,.06)}
+button.tzn-gl:hover .tzn-gi,button.tzn-gl:hover .tzn-gc{color:#fff;opacity:1}
+button.tzn-gl:active{transform:scale(.985)}
+.tzn-g.tzn-gcur>.tzn-gl{color:#fff}
+.tzn-g.tzn-gcur>.tzn-gl .tzn-gi{color:#cfb1c8}
+.tzn-g.gx.tzn-gcur>.tzn-gl{background:rgba(255,255,255,.1)}
+.tzn-gn{animation:tzn-pop var(--duration-fast) var(--ease-smooth-out) both}
+#tzn-nav.tzn-hp>tz-g.p{visibility:hidden}
+@keyframes tzn-sin{from{opacity:0;transform:translateY(-7px)}}
+.tzn-g.tzn-go>.tzn-gb>div>.tzn-i{animation:tzn-sin .3s var(--ease-smooth-out) backwards;animation-delay:calc(var(--i,0)*34ms + 40ms)}
+@media (pointer:coarse){button.tzn-gl{min-height:44px}}
+@media (min-width:1025px){
+ html.tzn-col button.tzn-gl{width:calc(100% - 16px);min-height:0;height:1px;margin:7px 8px;padding:0;border-radius:1px;background:rgba(255,255,255,.1)!important;pointer-events:none;overflow:hidden;transform:none}
+ html.tzn-col button.tzn-gl>*{display:none}
+ html.tzn-col .tzn-g+.tzn-g{margin-top:0}
+ html.tzn-col .tzn-g.gx .tzn-gb>div{opacity:1}
+ html.tzn-col #tzn-nav.tzn-hp>tz-g.p{visibility:visible}
+}
+html.lite .tzn-g.tzn-go>.tzn-gb>div>.tzn-i,html.lite .tzn-gn{animation:none!important}html.lite button.tzn-gl{transition:none!important}
+@media (prefers-reduced-motion:reduce){.tzn-g.tzn-go>.tzn-gb>div>.tzn-i,.tzn-gn{animation:none!important}button.tzn-gl{transition:none!important;transform:none!important}}
+/* (v442) الشكل ب «بطاقات»: كل مجموعة بطاقة مستديرة لها أيقونة واسم، والمفتوحة أفتح، والقسم المفتوح بكبسولة موف */
+.tzn-g.tzn-gh{margin-top:8px;padding:3px;border-radius:14px;background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:background-color var(--duration-fast) var(--ease-out),box-shadow var(--duration-fast) var(--ease-out)}
+.tzn-g.tzn-gh:first-child{margin-top:0}
+.tzn-g.tzn-gh:not(.gx){background:rgba(255,255,255,.06)}
+.tzn-g.tzn-gh.tzn-gcur{box-shadow:inset 0 0 0 1px rgba(207,177,200,.3)}
+.tzn-g:not(.tzn-gh){margin-top:8px}
+button.tzn-gl{min-height:40px;padding:0 10px;border-radius:11px;font-size:14px;color:#f2e9dd}
+.tzn-gl .tzn-gi{color:#cfb1c8}
+.tzn-g.gx.tzn-gcur>.tzn-gl{background:none}
+.tzn-g.tzn-gh .tzn-gb>div{margin-inline:0;padding-inline:0}
+.tzn-g.tzn-gh .tzn-i{min-height:38px;padding:0 10px;font-size:14px}
+#tzn-nav>tz-g.p{background:linear-gradient(135deg,rgba(180,138,171,.42),rgba(138,90,131,.34));box-shadow:inset 0 0 0 1px rgba(207,177,200,.3)}
+@media (min-width:1025px){html.tzn-col .tzn-g.tzn-gh{margin-top:0;padding:0;background:none;box-shadow:none}html.tzn-col .tzn-g:not(.tzn-gh){margin-top:0}html.tzn-col .tzn-g.tzn-gh .tzn-gb>div{margin-inline:-12px;padding-inline:12px}html.tzn-col .tzn-g.tzn-gh .tzn-i{min-height:40px;padding-inline:12px}}
+@media (pointer:coarse){button.tzn-gl{min-height:44px}.tzn-g.tzn-gh .tzn-i{min-height:44px}}

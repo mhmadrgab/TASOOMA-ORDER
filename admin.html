@@ -246,34 +246,34 @@ const see=k=>can(k)||ROLE.v===true;
 // 🧭 (v172، 18 نوفمبر 2026، طلب محمد: «قائمة زي الـ ERP المحترف») القائمة الجانبية بمجموعات.
 // كل قسم = [المعرّف، الأيقونة، الاسم، شرط الظهور (كما كان بالضبط)، دالة العدّاد أو null، المجموعة]. قسم جديد: أضف سطراً هنا وفرعاً في drawNow.
 // 🗂 (v402، 8 ديسمبر 2026، محمد: «نعيد هيكلة وترتيب القائمة الجانبية + كل مديول تحته باقي الأقسام وتتفتح وتتقفل») مجموعات أصغر وأوضح، وكل مجموعة تُطوى وتُفتح
-const NAV_G=[["ops","العمل اليومي"],["inv","المستودع والمخزون"],["fin","المالية"],["br","الفروع والتسويق"],["hr","الموارد البشرية"],["sys","التواصل والنظام"]];/* 🗂 (v409) 6 مجموعات بدل 9: wh←inv، mkt←br، com←sys (NAVM) */
-const NAVM={wh:"inv",mkt:"br",com:"sys"};const navGrp=a=>{const k=typeof a[5]==="function"?a[5]():a[5];return NAVM[k]||k};// (v254) مجموعة القسم قد تتغيّر بالدور
+const NAV_G=[["ops","الطلبات والتوصيل","🛒"],["inv","المخزون والمشتريات","🏭"],["fin","المالية","💰"],["br","الفروع","🏬"],["mkt","التسويق","📢"],["hr","الموارد البشرية","👥"],["me","مساحتي","👤"],["sys","النظام","🛠"]];/* 🗂 (v442) 8 مجموعات كل واحدة بمعنى واحد: [المفتاح، الاسم، الأيقونة]. العنوان يطوي المجموعة ويفتحها */
+const NAVM={};const navGrp=a=>{const k=typeof a[5]==="function"?a[5]():a[5];return NAVM[k]||k};// (v254) مجموعة القسم قد تتغيّر بالدور
 const TABS=[
  ["req","📦","الطلبات",()=>see("req"),null,"ops"],
- ["trf","🔄","تحويلات الفروع",()=>see("req"),()=>trfCount(),"ops"],// 🔄 (v367) التحويلات خرجت من صفحة الطلبات إلى قسمها؛ العدد = ما يحتاج إجراءً
  ["sh","📝","ورقة يدوية",()=>can("req"),null,"ops"],
- ["tk","✅","المهام والتذكيرات",()=>true,()=>tkCount(),"ops"],// 🗂 (v245) ملاحظات ومهام ودخل ومصروفات// ✅ (v243) لكل حسابات المستودع والإدارة؛ كل واحد يرى مهامه (القواعد)
+ ["trf","🔄","تحويلات الفروع",()=>see("req"),()=>trfCount(),"ops"],// 🔄 (v367) التحويلات خرجت من صفحة الطلبات إلى قسمها؛ العدد = ما يحتاج إجراءً
+ ["fl","🚚","السيارات",()=>see("fl"),null,"ops"],
  // 📊 (v173) تحليل المخزون من تقارير السيستم: للأدمن ومالك النظام فقط (والقواعد كذلك)
  ["stk","📊","تحليل المخزون",()=>ROLE.owner===true||ROLE.p.stk===true,null,"inv"],
  ["po","🚢","أوامر الشراء",()=>(ROLE.admin||ROLE.p.po===true||ROLE.p.rcv===true||ROLE.v===true)&&poFree(),()=>poCount(),"inv"],
  ["rcv","📦","استلام الحاويات",()=>rcvLim(),()=>poRcvCount(),"inv"],
- ["fl","🚚","السيارات",()=>see("fl"),null,"wh"],
- ["mnt","🔧","الصيانة",()=>(ROLE.admin||can("mt")||ROLE.v===true)&&secOk("mt"),()=>mntCount(),"wh"],
- ["wk","👷","العمال",()=>ROLE.admin||ROLE.v===true,null,"wh"],
- ["bt","🏦","التحويلات البنكية",()=>btOn(),()=>btCount(),"fin"],// 🏦 (v343) مالك النظام ومن فتحه له بالاسم فقط (btacc في القواعد)، ولا حتى الأدمن
  ["cus","💵","العهدة",()=>see("cus")&&secOk("cus"),null,"fin"],
  ["bcus","💼","عهدة الفروع",()=>see("cus")&&secOk("cus"),()=>ROLE.owner===true||ROLE.p.cus===true?bcusPend():0,"fin"],// (v218) عهدة الفروع · (v219) العدد لمن يراجع فقط: المحاسب والمالك
  ["dc","🧾","يومية الفروع",()=>ROLE.owner===true||ROLE.p.dc===true,()=>dcPend(),"fin"],// 🧾 (v241) يومية الفروع: المحاسب (p.dc) والأدمن ومالك النظام
+ ["bt","🏦","التحويلات البنكية",()=>btOn(),()=>btCount(),"fin"],// 🏦 (v343) مالك النظام ومن فتحه له بالاسم فقط (btacc في القواعد)، ولا حتى الأدمن
  ["tgt","🎯","تارجت الفروع",()=>tgAny(),null,"br"],// 🎯 (v349) p.tg يحدّد · p.tv يشاهد · الأدمن ومالك النظام
  ["ev","⭐","تقييم الفروع",()=>evAny(),()=>evCount(),"br"],// ⭐ (v335) يكتبه مشرف الفروع فقط (p.hs)، وتراه الموارد البشرية والأدمن ومالك النظام
+ ["mnt","🔧","الصيانة",()=>(ROLE.admin||can("mt")||ROLE.v===true)&&secOk("mt"),()=>mntCount(),"br"],
  ["mk","📣","الحملات التسويقية",()=>mkRole()||mkVisible(),()=>mkCount(),"mkt"],// 📣 (v246) مدير التسويق وفريقه والمالية والمتابع، ومن له مهمة في حملة
  ["gift","🎁","الهدايا",()=>(see("req")||see("gift")||can("gm")||can("ga"))&&secOk("gift"),()=>giftPend(),"mkt"],// (v254) عند مدير التسويق تحت «التسويق» · (v402) تحت «التسويق» للجميع
- ["my","🙋","طلباتي",()=>true,()=>hrMyCount(),"hr"],// 🙋 (v361) كل حساب يقدّم إجازة أو سلفة لنفسه
  ["hr","🧑‍💼","خدمات الموظفين",()=>hrAny(),()=>hrCount(),"hr"],// 🧑‍💼 (v332) مشرف الفروع والموارد البشرية والتأشيرات والمالية والأدمن ومالك النظام
  ["hre","🗂","ملفات الموظفين",()=>ROLE.owner===true||ROLE.p.hr===true||ROLE.p.hv===true,()=>hrPbCount(),"hr"],/* ⏳ (v364) عدّاد فترات التجربة */// 🧑‍💼 (v332) قسم الموارد البشرية
  ["hrf","📄","النماذج",()=>ROLE.owner===true||ROLE.p.hr===true,()=>0,"hr"],// 📄 (v399) نماذج الموارد البشرية للطباعة (فارغة أو بعد التعبئة)
- ["chat","💬","الدردشة",()=>ROLE.owner===true||ROLE.p.nc!==true,()=>bcUnread(),"com"],
- ["bl","🎱","البلياردو",()=>ROLE.v!==true||ROLE.owner===true,null,"com"],// 🎱 (v432) لعبة الإدارة (لا المتابع)
+ ["wk","👷","العمال",()=>ROLE.admin||ROLE.v===true,null,"hr"],
+ ["chat","💬","الدردشة",()=>ROLE.owner===true||ROLE.p.nc!==true,()=>bcUnread(),"me"],
+ ["tk","✅","المهام والتذكيرات",()=>true,()=>tkCount(),"me"],// 🗂 (v245) ملاحظات ومهام ودخل ومصروفات// ✅ (v243) لكل حسابات المستودع والإدارة؛ كل واحد يرى مهامه (القواعد)
+ ["my","🙋","طلباتي",()=>true,()=>hrMyCount(),"me"],// 🙋 (v361) كل حساب يقدّم إجازة أو سلفة لنفسه
+ ["bl","🎱","البلياردو",()=>ROLE.v!==true||ROLE.owner===true,null,"me"],// 🎱 (v432) لعبة الإدارة (لا المتابع)
  ["set","⚙","الإعدادات",()=>ROLE.admin,null,"sys"],
  ["log","📜","السجل",()=>(ROLE.owner===true||ROLE.v===true)&&secOk("log"),null,"sys"]];
 // أول قسم يفتح لمن لا يرى الطلبات: نفس ترتيب الشريط القديم (حتى لا يتغيّر ما يراه أحد عند الدخول)
@@ -610,27 +610,32 @@ const NSUB={
  gift:[giftSubs,giftSub,giftGo],mk:[mkSubs,mkSub,mkGo],hr:[hrSubs,hrSub,hrGo],ev:[evSubs,evSub,evGo]};
 const subsOf=t=>{const x=NSUB[t];if(!x)return [];try{const L=x[0]()||[];return L.length>1?L:[]}catch(e){return []}};
 const subCur=t=>{try{return String(NSUB[t][1]()||"")}catch(e){return ""}};
-// الطيّ والفتح محفوظ في المتصفح: المجموعات المطويّة NGX، والمديولات NX (true مفتوح / false مطوي؛ بلا قيمة = مفتوح لو هو القسم الحالي)
-let NGX=new Set(),NX={},NAVL="";try{/* (v410) المجموعات بلا طيّ */NX=JSON.parse(localStorage.getItem("tzn_nx")||"{}")||{}}catch(x){}
-const navSave=()=>{try{localStorage.setItem("tzn_gx",JSON.stringify([...NGX]));localStorage.setItem("tzn_nx",JSON.stringify(NX))}catch(x){}};
+// الطيّ والفتح محفوظ في المتصفح: المجموعات GO (v442)، والمديولات NX (true مفتوح / false مطوي؛ بلا قيمة = مفتوح لو هو القسم الحالي)
+let NX={},GO={},NGH=new Set(),NAVL="";try{NX=JSON.parse(localStorage.getItem("tzn_nx")||"{}")||{};GO=JSON.parse(localStorage.getItem("tzn_go")||"{}")||{}}catch(x){}/* 🗂 (v442) GO طيّ المجموعات */
+const navSave=()=>{try{localStorage.setItem("tzn_go",JSON.stringify(GO));localStorage.setItem("tzn_nx",JSON.stringify(NX))}catch(x){}};
+/* 🗂 (v442) المجموعة التي فيها القسم المفتوح مفتوحة، والباقي مطوي؛ فتح مجموعة بيدك يطوي ما فتحته قبلها (فالقائمة تبقى قصيرة) */
+const NAV_FLAT=7,curGrp=()=>{const a=TABS.find(x=>x[0]===tab);return a?navGrp(a):""};
+const grpOpen=k=>GO[k]===true||(GO[k]!==false&&k===curGrp());
+const navGTog=k=>{const o=!grpOpen(k),c=k===curGrp();if(o)for(const j in GO)if(j!==k&&GO[j]===true)delete GO[j];if(o===c)delete GO[k];else GO[k]=o;navSave();navSync()};
+const navHp=n=>{const c=curGrp();n.classList.toggle("tzn-hp",NGH.has(c)&&!grpOpen(c))};/* القسم المفتوح داخل مجموعة مطوية: الكبسولة تختفي والعنوان يتميّز */
 const subOpen=t=>NX[t]===true||(NX[t]!==false&&tab===t);
 const navTog=t=>{const o=!subOpen(t);if(o)Object.keys(NSUB).forEach(k=>{if(k!==t&&subOpen(k))NX[k]=false});NX[t]=o;navSave();navSync()};/* (v409) واحد مفتوح في المرة */
 /* ⚡ (v403) الكبسولة تتبع القسم المفتوح طول حركة الفتح والطيّ (كانت تبقى مكانها ثم تقفز) */
 let NAVF=0;const navFollow=()=>{if(!window.tzGlide||HT.classList.contains("lite"))return;const t0=performance.now();cancelAnimationFrame(NAVF);const f=()=>{try{tzGlide.scan()}catch(e){}if(performance.now()-t0<380)NAVF=requestAnimationFrame(f)};NAVF=requestAnimationFrame(f)};
-const navItem=a=>{const c=cntTxt(navCnt(a)),on=tab===a[0],S=subsOf(a[0]),op=!!S.length&&subOpen(a[0]),cur=S.length?subCur(a[0]):"";
- return `<button type="button" class="tzn-i${on?" on":""}${S.length?" hs":""}" data-t="${a[0]}"${on?' aria-current="page"':""}${S.length?` aria-expanded="${op}"`:""}><span class="tzn-ic" aria-hidden="true">${a[1]}</span><span class="tzn-tx">${a[2]}</span>${c?`<b class="tzn-n" data-notr data-tzn="nav:${a[0]}">${c}</b>`:""}${S.length?`<span class="tzn-ex" data-nx="${a[0]}" title="الأقسام">${IC_CHEV}</span>`:""}</button>${S.length?`<div class="tzn-sub${op?" op":""}"><div>${S.map(x=>`<button type="button" class="${on&&cur===x[0]?"on":""}" data-sb="${a[0]}|${x[0]}">${x[1]}</button>`).join("")}</div></div>`:""}`};
+const navItem=(a,j)=>{const c=cntTxt(navCnt(a)),on=tab===a[0],S=subsOf(a[0]),op=!!S.length&&subOpen(a[0]),cur=S.length?subCur(a[0]):"";
+ return `<button type="button" class="tzn-i${on?" on":""}${S.length?" hs":""}" style="--i:${j||0}" data-t="${a[0]}"${on?' aria-current="page"':""}${S.length?` aria-expanded="${op}"`:""}><span class="tzn-ic" aria-hidden="true">${a[1]}</span><span class="tzn-tx">${a[2]}</span>${c?`<b class="tzn-n" data-notr data-tzn="nav:${a[0]}">${c}</b>`:""}${S.length?`<span class="tzn-ex" data-nx="${a[0]}" title="الأقسام">${IC_CHEV}</span>`:""}</button>${S.length?`<div class="tzn-sub${op?" op":""}"><div>${S.map(x=>`<button type="button" class="${on&&cur===x[0]?"on":""}" data-sb="${a[0]}|${x[0]}">${x[1]}</button>`).join("")}</div></div>`:""}`};
 const grpCnt=k=>TABS.reduce((s,a)=>s+(navGrp(a)===k&&a[3]()?navCnt(a):0),0);
 function navHtml(){
- const vis=TABS.filter(a=>a[3]());
- return NAV_G.map(G=>{const L=vis.filter(a=>navGrp(a)===G[0]);if(!L.length)return "";const gx=NGX.has(G[0]),n=gx?grpCnt(G[0]):0;
-  return `<div class="tzn-g${gx?" gx":""}" role="group" aria-label="${G[1]}" data-g="${G[0]}"><div class="tzn-gb"><div>${L.map(navItem).join("")}</div></div></div>`}).join("");/* (v226) أقسام تحليل المخزون تحت المديول · (v402) وكل مديول له أقسام */
+ const vis=TABS.filter(a=>a[3]()),flat=vis.length<=NAV_FLAT,cg=curGrp();NGH=new Set();/* 🗂 (v442) من يرى أقساماً قليلة: بلا عناوين. والمجموعة ذات القسم الواحد: بلا عنوان */
+ return NAV_G.map(G=>{const L=vis.filter(a=>navGrp(a)===G[0]);if(!L.length)return "";const hd=!flat&&L.length>1;if(hd)NGH.add(G[0]);const gx=hd&&!grpOpen(G[0]),n=gx?grpCnt(G[0]):0;
+  return `<div class="tzn-g${hd?" tzn-gh":""}${gx?" gx":""}${hd&&G[0]===cg?" tzn-gcur":""}" role="group" aria-label="${G[1]}" data-g="${G[0]}">${hd?`<button type="button" class="tzn-gl" data-ng="${G[0]}" aria-expanded="${!gx}"><span class="tzn-gi" aria-hidden="true">${G[2]}</span><span class="tzn-gt">${G[1]}</span><b class="tzn-gn" data-notr>${n?cntTxt(n):""}</b><i class="tzn-gc" aria-hidden="true">${IC_CHEV}</i></button>`:""}<div class="tzn-gb"><div>${L.map(navItem).join("")}</div></div></div>`}).join("");/* (v226) أقسام تحليل المخزون تحت المديول · (v402) وكل مديول له أقسام */
 }
 // القائمة: لو الأقسام الظاهرة نفسها، نحدّث «المفتوح الآن» والعدّادات والطيّ في مكانها (فتعمل الحركة ولا يضيع التركيز)؛ وتُبنى من جديد فقط لو تغيّر ما يظهر
 function navSync(){
  const n=g("tzn-nav");if(!n||!authed)return;
- if(tab!==NAVL){NAVL=tab;const a=TABS.find(x=>x[0]===tab);let ch=false;if(a&&NGX.delete(navGrp(a)))ch=true;if(NX[tab]===false){delete NX[tab];ch=true}for(const k in NX)if(k!==tab&&NX[k]===true){delete NX[k];ch=true}if(ch)navSave()}/* (v402) القسم المفتوح: مجموعته وأقسامه تنفتح */
+ if(tab!==NAVL){NAVL=tab;const a=TABS.find(x=>x[0]===tab);let ch=false;if(a){const gk=navGrp(a);if(GO[gk]===false){delete GO[gk];ch=true}for(const k in GO)if(k!==gk&&GO[k]===true){delete GO[k];ch=true}}if(NX[tab]===false){delete NX[tab];ch=true}for(const k in NX)if(k!==tab&&NX[k]===true){delete NX[k];ch=true}if(ch)navSave()}/* (v402) القسم المفتوح: مجموعته وأقسامه تنفتح */
  const key=TABS.filter(a=>a[3]()).map(a=>a[0]+"@"+navGrp(a)+(NSUB[a[0]]?":"+subsOf(a[0]).map(x=>x[0]+"="+x[1]).join("."):"")).join(",");
- if(key!==NAVK){NAVK=key;const st=n.scrollTop;n.innerHTML=navHtml();n.scrollTop=st;NAVT="";navSeen();navFade();return}
+ if(key!==NAVK){NAVK=key;const st=n.scrollTop;n.innerHTML=navHtml();navHp(n);n.scrollTop=st;NAVT="";navSeen();navFade();return}
  let mv=false;
  TABS.forEach(a=>{const b=n.querySelector('[data-t="'+a[0]+'"]');if(!b)return;const on=tab===a[0];
   if(b.classList.contains("on")!==on){b.classList.toggle("on",on);if(on)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")}
@@ -638,9 +643,9 @@ function navSync(){
   if(!t){if(e)e.remove()}else{if(!e){e=document.createElement("b");e.className="tzn-n";e.setAttribute("data-notr","");e.setAttribute("data-tzn","nav:"+a[0]);b.insertBefore(e,b.querySelector(".tzn-ex"))}if(e.textContent!==t)e.textContent=t}
   if(b.classList.contains("hs")){const s=b.nextElementSibling,op=subOpen(a[0]),cur=subCur(a[0]);if(b.getAttribute("aria-expanded")!==String(op))b.setAttribute("aria-expanded",String(op));
    if(s&&s.classList.contains("tzn-sub")){if(s.classList.contains("op")!==op){s.classList.toggle("op",op);mv=true}s.querySelectorAll("[data-sb]").forEach(x=>{const o=on&&x.dataset.sb===a[0]+"|"+cur;if(x.classList.contains("on")!==o)x.classList.toggle("on",o)})}}});
- n.querySelectorAll(".tzn-g[data-g]").forEach(d=>{const k=d.dataset.g,gx=NGX.has(k);if(d.classList.contains("gx")!==gx){d.classList.toggle("gx",gx);mv=true;const h=d.querySelector(".tzn-gl");if(h)h.setAttribute("aria-expanded",String(!gx))}
+ n.querySelectorAll(".tzn-g[data-g]").forEach(d=>{const k=d.dataset.g,gx=NGH.has(k)&&!grpOpen(k),gc=NGH.has(k)&&k===curGrp();if(d.classList.contains("tzn-gcur")!==gc)d.classList.toggle("tzn-gcur",gc);if(d.classList.contains("gx")!==gx){d.classList.toggle("gx",gx);mv=true;if(!gx){d.classList.add("tzn-go");setTimeout(()=>d.classList.remove("tzn-go"),700)}/* (v442) الأقسام تدخل واحداً بعد الآخر عند الفتح */const h=d.querySelector(".tzn-gl");if(h)h.setAttribute("aria-expanded",String(!gx))}
   const e=d.querySelector(".tzn-gn"),t=gx?cntTxt(grpCnt(k)):"";if(e&&e.textContent!==t)e.textContent=t});
- if(mv)navFollow();
+ navHp(n);if(mv)navFollow();
  navSeen();navFade();
 }
 /* (v268) القائمة بلا شريط تمرير: تلاشٍ خفيف أعلى وأسفل الأقسام يبيّن أن هناك أقساماً أخرى بالتمرير (data-fd = t / b / tb) */
@@ -716,7 +721,7 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");
  if(n){const a=n.dataset.nav;if(a==="open"){if(innerWidth>1024)navCol();else navOpen(!HT.classList.contains("tzn-open"))}/* (v214) ☰ يفتح ويقفل · (v268) وعلى الحاسوب يطوي ويوسّع */else if(a==="close")navOpen(false);else if(a==="col")navCol();else if(a==="more")navMore(!HT.classList.contains("tzn-more"));return}
  /* 🗂 (v402) السهم بجانب المديول يفتح أقسامه ويطويها بلا انتقال، واسم المجموعة يطويها ويفتحها، والقسم الداخلي ينقل للمديول على قسمه */
  const x=e.target.closest("#tzn [data-nx]");if(x){e.stopImmediatePropagation();tipHide();navTog(x.dataset.nx);return}
- const gb=e.target.closest("#tzn [data-ng]");if(gb){if(HT.classList.contains("tzn-col")&&innerWidth>1024)return;const k=gb.dataset.ng;if(NGX.has(k))NGX.delete(k);else NGX.add(k);navSave();tipHide();navSync();return}
+ const gb=e.target.closest("#tzn [data-ng]");if(gb){if(HT.classList.contains("tzn-col")&&innerWidth>1024)return;tipHide();navGTog(gb.dataset.ng);return}
  const k=e.target.closest("#tzn [data-sb]");if(k){const p=k.dataset.sb.split("|"),t=p[0];if(!NSUB[t]||!okTab(t))return;try{NSUB[t][2](p[1])}catch(er){}tipHide();navOpen(false);tab=t;window.scrollTo(0,0);draw();navSync();return}
  const b=e.target.closest("#tzn [data-t]");if(b){if(subsOf(b.dataset.t).length&&tab===b.dataset.t)return;tipHide();navOpen(false);window.scrollTo(0,0)}});
 /* (v402) تغيير القسم من داخل الصفحة نفسها يحدّث القائمة الجانبية */

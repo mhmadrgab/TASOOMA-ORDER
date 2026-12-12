@@ -162,15 +162,21 @@ export function insights(M, c, t) {
 
 // 📥 ما ينتظر قرار هذا الشخص. role = {mgr, fin}. النوع k:
 //   rev عمل بانتظار اعتمادي · deal اتفاق بانتظار اعتمادي · pay تحويل مطلوب · ret عملي أُعيد للتعديل · dno اتفاقي رُفض · due مهمتي متأخرة أو قريبة
+// 🔗 (v443) طلب التحويل البنكي المربوط بالاتفاق: mkd.bk = {st, at, no, nt} تكتبها القاعدة وحدها (مرآة btr/mk-{رقم الاتفاق})
+export const BKS = {wait: "بانتظار تعميد مالك النظام", ok: "عمّده مالك النظام وينتظر المعالجة", pr: "رُفع للبنك وجارٍ المعالجة", paid: "تم التحويل", no: "رفض مالك النظام طلب التحويل", x: "سُحب طلب التحويل"};
+export const bkOf = d => d && d.bk && BKS[d.bk.st] ? d.bk : null;
+// بعد تعميد مالك النظام لا يُلغى الاتفاق من التسويق (يرفض هو أو يتراجع أولاً)
+export const bkLock = d => !!(d && d.bk && (d.bk.st === "ok" || d.bk.st === "pr"));
 export function queue(M, role, me, t) {
   const out = [], soon = addD(t, 2);
   if (role.mgr) { vals(M.T).forEach(x => { if (x.st === "rev") out.push({k: "rev", x, at: N(x.sb && x.sb.at)}) }); vals(M.D).forEach(d => { if (d.st === "pend") out.push({k: "deal", d, at: N(d.upd || d.ts)}) }) }
-  if (role.fin) vals(M.D).forEach(d => { if (d.st === "ok") out.push({k: "pay", d, at: N(d.ap && d.ap.at)}) });
+  if (role.fin) vals(M.D).forEach(d => { if (d.st === "ok" && !d.bk) out.push({k: "pay", d, at: N(d.ap && d.ap.at)}) });
+  if (role.mgr) vals(M.D).forEach(d => { if (d.st === "ok" && d.bk && d.bk.st === "no") out.push({k: "bkno", d, at: N(d.bk.at)}) });
   vals(M.T).forEach(x => { if (x.as !== me || x.st === "done" || x.st === "rev") return;
     if (x.rt && N(x.rt.at) > N(x.sb && x.sb.at) - 1 && N(x.rt.at) >= N(x.ok && x.ok.at)) out.push({k: "ret", x, at: N(x.rt.at)});
     else if (x.du && x.du <= soon) out.push({k: "due", x, at: (dOf(x.du) || new Date()).getTime()}) });
   vals(M.D).forEach(d => { if (d.st === "no" && d.by && d.by.e === me) out.push({k: "dno", d, at: N(d.ap && d.ap.at)}) });
-  const w = {ret: 0, rev: 1, deal: 2, pay: 3, dno: 4, due: 5};
+  const w = {ret: 0, rev: 1, deal: 2, bkno: 2.5, pay: 3, dno: 4, due: 5};
   return out.sort((a, b) => w[a.k] - w[b.k] || a.at - b.at);
 }
 
