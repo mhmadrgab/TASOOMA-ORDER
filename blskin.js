@@ -9,16 +9,24 @@ export function rankOf(p) {
   const cur = RANKS[i][0], next = i < RANKS.length - 1 ? RANKS[i + 1][0] : 0;
   return { lv: i + 1, name: RANKS[i][1], p, cur, next, left: next ? next - p : 0, pct: next ? Math.floor((p - cur) * 100 / (next - cur)) : 100 };
 }
-// ===== النقاط: نفس الحدود في القواعد (فوز حتى 60، خسارة حتى 10 في التسجيل الواحد) =====
-export const WINMAX = 60, LOSSMAX = 10;
-// o = {mode:"ai"|"net"|"local", level, win, clean (بلا أي خطأ من اللاعب), big (بقي للمنافس 4 كرات أو أكثر)}
+// ===== النقاط (v450): الخاسر لا يأخذ شيئاً، والفائز يجمع =====
+// ضد الكمبيوتر (تسجّله الصفحة، وحدّه في القواعد 50): المتوسط 25، المحترف 40، + 10 للمباراة النظيفة. المبتدئ ونفس الجهاز والودية بلا نقاط.
+// الرهان أونلاين (تحسبه القاعدة في bl_done بنفس الأرقام): 60 + زيادة الطاولة (10 / 20 / 30 / 40) + 10 للنظيفة = حتى 110.
+export const WINMAX = 50, LOSSMAX = 0, NETMAX = 110;
+// o = {mode:"ai"|"net"|"local", level, st (رهان الطاولة أونلاين، 0 = ودية), win, clean (بلا أي خطأ من اللاعب)}
 export function ptsFor(o) {
-  const b = o.mode === "net" ? [50, 8] : o.mode === "ai" && o.level === 2 ? [35, 6] : o.mode === "ai" && o.level === 1 ? [20, 4] : null;
+  if (!o.win) return { t: 0, parts: [] };
+  const net = o.mode === "net" && stBonus(o.st) > 0, b = net ? 60 : o.mode === "ai" && o.level === 2 ? 40 : o.mode === "ai" && o.level === 1 ? 25 : 0;
   if (!b) return { t: 0, parts: [] };
-  if (!o.win) return { t: Math.min(LOSSMAX, b[1]), parts: [["play", b[1]]] };
-  const parts = [["win", b[0]]]; if (o.clean) parts.push(["clean", 5]); if (o.big) parts.push(["big", 5]);
-  return { t: Math.min(WINMAX, parts.reduce((s, x) => s + x[1], 0)), parts };
+  const parts = [["win", b]]; if (net) parts.push(["table", stBonus(o.st)]); if (o.clean) parts.push(["clean", 10]);
+  return { t: Math.min(net ? NETMAX : WINMAX, parts.reduce((s, x) => s + x[1], 0)), parts };
 }
+// ===== العملات (v450): رصيد البداية 1000، وأربع طاولات رهان، والفائز يأخذ الرهانين =====
+export const START_CN = 1000, STAKES = [50, 100, 250, 500], LOW_CN = 50;
+export function stBonus(st) { return st === 50 ? 10 : st === 100 ? 20 : st === 250 ? 30 : st === 500 ? 40 : 0 }
+export const cnOf = v => { v = Math.floor(+v); return isFinite(v) && v >= 0 ? v : START_CN };
+// هدية الكمبيوتر لمن نفدت عملاته (رصيده أقل من أصغر طاولة): الفوز على المتوسط 25 وعلى المحترف 50 (حدّها في القواعد 50)
+export function giftFor(o) { return o.mode === "ai" && o.win && cnOf(o.cn) < LOW_CN ? (o.level === 2 ? 50 : o.level === 1 ? 25 : 0) : 0 }
 // ===== العِصِيّ: sh الساق، fo المقدّمة الملوّنة، ac التطعيم، wr اللفّة، rg الحلقات، bt المؤخرة =====
 export const CUES = [
   { lv: 1, n: "القيقب الكلاسيكي", sh: "#e3d5c3", fo: "#b8720f", ac: "#fff1d6", wr: "#3d2b40", rg: "#a498a7", bt: "#2a1d2c" },

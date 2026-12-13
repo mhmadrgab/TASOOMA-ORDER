@@ -23,11 +23,13 @@ let V = { s: 1, ox: 0, oy: 0, e: 0, f: 0, port: false, cw: 0, ch: 0, dpr: 1 }, l
 let sndOn = true, AC = null, sndN = 0, aiT = 0, aiA = null, note = "", noteW = false;
 // الشبكة
 // النقاط والمستوى والعصا والطاولة (الاختيار محفوظ على الجهاز، والنقاط في سجل اللاعب على المنصة)
-let me = { w: 0, l: 0, p: 0 }, cueId = 0, tabId = 0, oppCue = 0, lvs = [0, 0], fl = [0, 0];
+let me = { w: 0, l: 0, p: 0, cn: 1000 }, cueId = 0, tabId = 0, oppCue = 0, lvs = [0, 0], fl = [0, 0];
 const myLv = () => SK.rankOf(me.p).lv;
 const AICUE = [0, 3, 6];
 function prefs() { let a = 0, b = 0; try { a = +localStorage.getItem("bl_cue") || 0; b = +localStorage.getItem("bl_tab") || 0 } catch (e) { } const lv = myLv(); cueId = SK.okItem(SK.CUES, a, lv) ? a : 0; tabId = SK.okItem(SK.TABLES, b, lv) ? b : 0 }
 let net = null, myId = "p" + Math.random().toString(36).slice(2, 10), peer = "", host = false, code = "", lastSeen = 0, netT = 0, hiT = 0, hiN = 0, Q = [], stash = {}, aimAt = 0, games = 0;
+// 🪙 (v450) الرهان: stake طاولة الغرفة (0 = ودية)، mid رقم مباراة الرهان الجارية (الغرفة-البذرة)، pend مباراة تنتظر دفع الرهان، agreed الضيف وافق على رهان الغرفة
+let stake = 0, mid = "", pend = null, pT = 0, agreed = false;
 
 // ===== الهيكل =====
 function build() {
@@ -45,6 +47,12 @@ function build() {
 const NM = { you: "أنت", ai: "الكمبيوتر", p1: "اللاعب الأول", p2: "اللاعب الثاني", opp: "المنافس" };
 // (v449) علامة التوثيق: اسمي من حسابي (P.vf)، والمنافس أونلاين بمطابقة اسمه لأسماء الموثّقين في دليل الدردشة
 const VFB = `<svg class="bl-vf" viewBox="0 0 24 24" role="img" aria-label="حساب موثّق"><title>حساب موثّق</title><path fill="#3d7cc9" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg>`;
+// 🪙 (v450) العملة (رسم من لوحة المنصة) ورصيد اللاعب وأسماء الطاولات
+const COIN = `<svg class="bl-coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#b8720f"/><circle cx="12" cy="12" r="8.8" fill="#f6c770"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#d99a1c" stroke-width="1.4"/><path d="M12 7.4l1.4 2.8 3.1.5-2.2 2.1.5 3.1L12 14.4l-2.8 1.5.5-3.1-2.2-2.1 3.1-.5z" fill="#b8720f"/></svg>`;
+const cnBox = () => `<div class="bl-cnr">${COIN}<b dir="ltr" data-notr class="bl-cnv">${me.cn}</b><span>عملة</span></div>`;
+const TBN = { 50: "طاولة المبتدئين", 100: "طاولة الهواة", 250: "طاولة المحترفين", 500: "طاولة الأبطال" };
+const card = (h, w) => `<div class="bl-card${w ? " w" : ""}">${h}</div>`;
+const later = ms => new Promise(r => setTimeout(r, ms));
 const vfOf = n => !!(P && n && (n === clean(P.nm || "") ? P.vf : (P.vfOf && P.vfOf(n))));
 function nameHtml(i) { const n = names[i]; return NM[n] ? `<span>${NM[n]}</span>` : E(n) }
 function hud() {
@@ -223,28 +231,72 @@ function aiTurn() {
     const s = C.aiShot(G, level, Math.random); if (s.place) C.place(G, s.place[0], s.place[1]);
     ang = Math.atan2(s.dy, s.dx); aiA = { t0: performance.now(), s }; cueShow = 1; need = true }, 650);
 }
-const PART = { win: "فوز", clean: "مباراة نظيفة", big: "فوز بفارق كبير", play: "نقاط المشاركة" };
+const PART = { win: "فوز", clean: "مباراة نظيفة", table: "رهان الطاولة" };
 // شريط المستوى: الشارة واللقب والنقاط والتقدّم للمستوى التالي
 function xpBox() {
   const k = SK.rankOf(me.p);
   return `<div class="bl-xpw"><div class="bl-xpl"><em class="bl-lvb" data-notr>${k.lv}</em><span>${k.name}</span><i></i><bdi dir="ltr" data-notr>${k.p}</bdi><span>نقطة</span></div><div class="bl-xp"><i style="width:${k.pct}%"></i></div>${k.next ? `<small><span>ينقصك</span> <bdi dir="ltr" data-notr>${k.left}</bdi> <span>نقطة للمستوى التالي</span></small>` : `<small>وصلت إلى أعلى مستوى.</small>`}</div>`;
 }
+// شريط المستوى + رسالة الترقية (بعد أي تسجيل)
+function showXp(lv0) {
+  const b = $("bl-xpb"); if (!b) return; const k = SK.rankOf(me.p); let h = "";
+  if (k.lv > lv0) { const u = SK.unlocksAt(k.lv), nn = u.cues.map(n => `<span>عصا</span> «<span>${n}</span>»`).concat(u.tables.map(n => `<span>طاولة</span> «<span>${n}</span>»`)); h = `<div class="bl-up"><b><span>ترقيت إلى المستوى</span> <bdi dir="ltr" data-notr>${k.lv}</bdi></b>${nn.length ? `<small><span>فُتح لك:</span> ${nn.join("<i> · </i>")}</small>` : ""}</div>`; snd("up", 1) }
+  b.innerHTML = h + xpBox() + cnBox();
+}
 function over() {
   phase = "over"; const meWin = G.win === seat, t = mode === "local" ? (G.win ? "فاز اللاعب الثاني" : "فاز اللاعب الأول") : meWin ? "فزت بالمباراة" : "خسرت هذه المرة";
   const why = { eight: "دخلت السوداء بعد إنهاء المجموعة.", early: "دخلت السوداء قبل وقتها.", eightfoul: "دخلت السوداء مع خطأ." }[G.why] || "";
-  const opp = 1 - seat, pp = SK.ptsFor({ mode, level, win: meWin, clean: fl[seat] === 0, big: !!G.grp[opp] && C.mine(G, opp).length >= 4 }), cnt = pp.t > 0;
-  const gain = cnt ? `<div class="bl-gain"><b dir="ltr" data-notr>+${pp.t}</b><span>نقطة</span></div><div class="bl-parts">${pp.parts.map(x => `<span><span>${PART[x[0]]}</span> <bdi dir="ltr" data-notr>+${x[1]}</bdi></span>`).join("")}</div>` : "";
-  ov(`<div class="bl-card"><h1 class="bl-win">${t}</h1><p>${why}</p>${gain}<div id="bl-xpb"></div><small id="bl-sv">${cnt ? "جاري تسجيل النتيجة…" : "هذه المباراة للتدريب ولا تمنح نقاطاً."}</small><button type="button" class="bl-btn" data-a="again">العب مرة أخرى</button><button type="button" class="bl-btn s" data-a="menu">القائمة</button></div>`);
-  if (!cnt) return;
+  const st = mode === "net" && mid ? stake : 0, cln = fl[seat] === 0, pp = SK.ptsFor({ mode, level, st, win: meWin, clean: cln }), gift = SK.giftFor({ mode, level, win: meWin, cn: me.cn });
+  const gain = pp.t > 0 ? `<div class="bl-gain"><b dir="ltr" data-notr>+${pp.t}</b><span>نقطة</span></div><div class="bl-parts">${pp.parts.map(x => `<span><span>${PART[x[0]]}</span> <bdi dir="ltr" data-notr>+${x[1]}</bdi></span>`).join("")}</div>` : "";
+  const again = `<button type="button" class="bl-btn" data-a="again" id="bl-ag"${st ? " disabled" : ""}>العب مرة أخرى</button><button type="button" class="bl-btn s" data-a="menu">القائمة</button>`;
+  // 🪙 الرهان: العملات تتحرك في القاعدة بعد اتفاق الجهازين
+  if (st) {
+    const pot = meWin ? `<div class="bl-pot" id="bl-pot">${COIN}<b dir="ltr" data-notr>+${st * 2}</b><span>عملة</span></div>` : `<div class="bl-pot lo" id="bl-pot">${COIN}<span>ذهب رهانك إلى منافسك</span> <bdi dir="ltr" data-notr>${st}</bdi></div>`;
+    ov(card(`<h1 class="bl-win">${t}</h1><p>${why}</p>${pot}${gain}<div id="bl-xpb"></div><small id="bl-sv">بانتظار تأكيد النتيجة من جهاز منافسك…</small>${again}`));
+    settle(meWin ? "me" : "opp", cln); return;
+  }
+  const train = mode === "local" ? "هذه المباراة للتدريب ولا تمنح نقاطاً." : mode === "net" ? "مباراة ودية: بلا نقاط ولا عملات." : level === 0 ? "مستوى المبتدئ للتدريب ولا يمنح نقاطاً." : meWin ? "جاري تسجيل النتيجة…" : "الخسارة لا تمنح نقاطاً، وتُسجَّل في لوحة الأبطال.";
+  const gf = gift ? `<div class="bl-pot" id="bl-pot">${COIN}<b dir="ltr" data-notr>+${gift}</b><span>عملة هدية لأن عملاتك نفدت</span></div>` : "";
+  ov(card(`<h1 class="bl-win">${t}</h1><p>${why}</p>${gain}${gf}<div id="bl-xpb"></div><small id="bl-sv">${train}</small>${again}`));
+  if (mode !== "ai" || level === 0) return;
   const bad = () => { const e = $("bl-sv"); if (e) e.textContent = "تعذّر تسجيل النتيجة." };
   if (!(P && P.save)) { bad(); return }
-  const lv0 = myLv();
-  P.save(meWin, pp.t).then(r => {
-    if (!r) { bad(); return } me = { w: +r.w || 0, l: +r.l || 0, p: +r.p || 0 };
-    const e = $("bl-sv"), b = $("bl-xpb"), k = SK.rankOf(me.p); if (e) e.textContent = "سُجّلت النتيجة في لوحة الأبطال."; if (!b) return;
-    let h = ""; if (k.lv > lv0) { const u = SK.unlocksAt(k.lv), nn = u.cues.map(n => `<span>عصا</span> «<span>${n}</span>»`).concat(u.tables.map(n => `<span>طاولة</span> «<span>${n}</span>»`)); h = `<div class="bl-up"><b><span>ترقيت إلى المستوى</span> <bdi dir="ltr" data-notr>${k.lv}</bdi></b>${nn.length ? `<small><span>فُتح لك:</span> ${nn.join("<i> · </i>")}</small>` : ""}</div>`; snd("up", 1) }
-    b.innerHTML = h + xpBox();
+  const lv0 = myLv(), c0 = me.cn;
+  P.save(meWin, pp.t, gift).then(r => {
+    if (!r) { bad(); return } me = { w: +r.w || 0, l: +r.l || 0, p: +r.p || 0, cn: SK.cnOf(r.cn) };
+    const e = $("bl-sv"); if (e) e.textContent = "سُجّلت النتيجة في لوحة الأبطال."; showXp(lv0);
+    if (me.cn > c0) coinFly(c0, me.cn);
   }, bad);
+}
+// 🪙 حسم مباراة الرهان: البلاغ ثم انتظار جهاز المنافس (الاستماع للمباراة + سؤال كل 20 ثانية لما ينتهي وقته في القاعدة)
+function settle(win, cln) {
+  const id = mid, lv0 = myLv(), c0 = me.cn; let end = false, off = null, iv = 0;
+  const fin = r => {
+    if (end || !r || !(r.s === "done" || r.s === "void")) return; end = true; clearInterval(iv); if (off) try { off() } catch (e) { }
+    if (mid === id) mid = "";
+    me = { w: +r.w || 0, l: +r.l || 0, p: +r.p || 0, cn: SK.cnOf(r.cn) };
+    const e = $("bl-sv"), ag = $("bl-ag"), pot = $("bl-pot"); if (ag) ag.disabled = false;
+    if (r.s === "void") { if (e) e.textContent = "اختلفت النتيجة بين الجهازين، فأُعيدت العملات إلى الاثنين ولم تُحسب المباراة."; if (pot) pot.hidden = true; const g = $("bl-ov").querySelector(".bl-gain,.bl-parts"); if (g) g.hidden = true }
+    else if (r.wn === "me") { if (e) e.textContent = "سُجّل فوزك وأُضيفت العملات إلى رصيدك."; snd("pot", 1) }
+    else if (e) e.textContent = "سُجّلت النتيجة في لوحة الأبطال.";
+    showXp(lv0); if (me.cn > c0) coinFly(c0, me.cn);
+  };
+  const ask = w => P && P.done ? P.done(id, w, cln).then(r => { if (r && r.ok === false && r.why === "gone") { end = true; clearInterval(iv); if (mid === id) mid = ""; const e = $("bl-sv"); if (e) e.textContent = "تعذّر العثور على المباراة." } else fin(r) }, () => { }) : Promise.resolve();
+  ask(win); iv = setInterval(() => ask(null), 20000);
+  if (P && P.watch) off = P.watch(id, d => { if (d && (d.s === "done" || d.s === "void")) ask(null) });
+}
+// 🪙 طيران العملات من الجائزة إلى الرصيد، والرصيد يعدّ حتى قيمته الجديدة
+function coinFly(a, b) {
+  const v = $("bl-ov").querySelector(".bl-cnv"), from = $("bl-pot") || $("bl-ov").querySelector(".bl-card"); if (!v) return;
+  let rm = false; try { rm = matchMedia("(prefers-reduced-motion:reduce)").matches } catch (e) { }
+  if (rm || !from) { v.textContent = String(b); return }
+  v.textContent = String(a);
+  const f = from.getBoundingClientRect(), to = v.getBoundingClientRect(), n = Math.min(14, 6 + Math.floor((b - a) / 60));
+  for (let i = 0; i < n; i++) { const c = D.createElement("i"); c.className = "bl-fly"; c.innerHTML = COIN; c.style.left = (f.left + f.width / 2 - 13 + (Math.random() - 0.5) * 60) + "px"; c.style.top = (f.top + f.height / 2 - 13) + "px";
+    c.style.setProperty("--x", (to.left + to.width / 2 - f.left - f.width / 2) + "px"); c.style.setProperty("--y", (to.top + to.height / 2 - f.top - f.height / 2) + "px"); c.style.animationDelay = (i * 55) + "ms";
+    D.body.appendChild(c); setTimeout(() => c.remove(), 1400 + i * 55) }
+  const t0 = performance.now(), d = 700 + n * 55, step = t => { const k = Math.min(1, (t - t0 - 450) / d); v.textContent = String(Math.round(a + (b - a) * Math.max(0, k))); if (k < 1) requestAnimationFrame(step); else { const r = v.parentNode; if (r) { r.classList.remove("up"); void r.offsetWidth; r.classList.add("up") } } };
+  requestAnimationFrame(step);
 }
 
 // ===== الحلقة =====
@@ -305,8 +357,10 @@ function bind() {
     b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go() } }) };
   fine("bl-l", -1); fine("bl-r", 1);
   $("bl-snd").addEventListener("click", () => { sndOn = !sndOn; $("bl-snd").setAttribute("aria-pressed", sndOn ? "true" : "false"); try { localStorage.setItem("bl_snd", sndOn ? "1" : "0") } catch (e) { } });
-  $("bl-menu").addEventListener("click", () => { if (G && !G.over && phase !== "menu") ov(`<div class="bl-card"><h1>إنهاء المباراة؟</h1><p>لن تُحسب هذه المباراة.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="menu">إنهاء والعودة للقائمة</button></div>`); else menu() });
+  $("bl-menu").addEventListener("click", () => { if (G && !G.over && phase !== "menu" && mode === "net" && mid) quitAsk(); else if (G && !G.over && phase !== "menu") ov(`<div class="bl-card"><h1>إنهاء المباراة؟</h1><p>لن تُحسب هذه المباراة.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="menu">إنهاء والعودة للقائمة</button></div>`); else menu() });
   $("bl-ov").addEventListener("click", onOv);
+  // 🪙 الرجوع للوحة أثناء مباراة رهان = نفس سؤال الانسحاب
+  $("bl-bk").addEventListener("click", e => { if (G && !G.over && mode === "net" && mid) { e.preventDefault(); quitAsk(true) } });
   $("bl-ov").addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "bl-code") { e.preventDefault(); join() } });
   window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(resize).observe($("bl-stage"));
   window.addEventListener("pagehide", () => { if (net) tx({ k: "bye" }) });
@@ -316,8 +370,8 @@ function bind() {
 function ov(h) { const o = $("bl-ov"); o.innerHTML = h; o.classList.toggle("on", !!h); if (h) { const b = o.querySelector("button,input"); if (b) try { b.focus({ preventScroll: true }) } catch (e) { } } }
 const RULES = "أدخل كرات مجموعتك السبع (سادة أو مخططة) ثم الكرة السوداء لتفوز. إدخال السوداء قبل وقتها خسارة.";
 function menu() {
-  netClose(); clearTimeout(aiT); aiA = null; G = null; S = null; phase = "menu"; mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; say(); need = true;
-  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}${P.vf ? VFB : ""}</b>${xpBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اسحب على الطاولة للتصويب، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة.</small></div>`);
+  netClose(); stake = 0; pend = null; agreed = false; clearTimeout(aiT); aiA = null; G = null; S = null; phase = "menu"; mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; say(); need = true;
+  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}${P.vf ? VFB : ""}</b>${xpBox()}${cnBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اسحب على الطاولة للتصويب، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة، والخاسر لا يأخذ شيئاً. وأونلاين تلعب على العملات: الفائز يأخذ الرهانين.</small></div>`);
 }
 // الخزانة: العِصِيّ والطاولات (تُفتح بالمستوى، والاختيار يُحفظ على هذا الجهاز)
 function shop() {
@@ -335,13 +389,17 @@ function paintShop() {
 }
 function onOv(e) {
   const b = e.target.closest && e.target.closest("[data-a]"); if (!b) return; const a = b.getAttribute("data-a");
-  if (a === "ai") ov(`<div class="bl-card"><h1>مستوى الكمبيوتر</h1><p>مستوى المبتدئ للتدريب ولا يمنح نقاطاً. الفوز على اللاعب المتوسط 20 نقطة، وعلى المحترف 35 نقطة.</p><button type="button" class="bl-btn s" data-a="lv" data-v="0">مبتدئ</button><button type="button" class="bl-btn" data-a="lv" data-v="1">لاعب متوسط</button><button type="button" class="bl-btn s" data-a="lv" data-v="2">محترف</button><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`);
+  if (a === "ai") ov(`<div class="bl-card"><h1>مستوى الكمبيوتر</h1><p>مستوى المبتدئ للتدريب ولا يمنح نقاطاً. الفوز على اللاعب المتوسط 25 نقطة، وعلى المحترف 40 نقطة، والخسارة بلا نقاط.</p>${me.cn < SK.LOW_CN ? `<p class="bl-gift">${COIN}<span>نفدت عملاتك: الفوز على اللاعب المتوسط يمنحك 25 عملة، وعلى المحترف 50 عملة.</span></p>` : ""}<button type="button" class="bl-btn s" data-a="lv" data-v="0">مبتدئ</button><button type="button" class="bl-btn" data-a="lv" data-v="1">لاعب متوسط</button><button type="button" class="bl-btn s" data-a="lv" data-v="2">محترف</button><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`);
   else if (a === "lv") start("ai", { level: +b.getAttribute("data-v") });
   else if (a === "local") start("local");
-  else if (a === "net") ov(`<div class="bl-card"><h1>أونلاين مع زميل</h1><p>أنشئ غرفة وأرسل رمزها لزميلك، أو اكتب الرمز الذي أرسله لك. الفوز أونلاين 50 نقطة.</p><button type="button" class="bl-btn" data-a="host">إنشاء غرفة</button><div class="bl-row"><input class="bl-in" id="bl-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="رمز الغرفة" data-notr><button type="button" class="bl-btn" data-a="join">انضم</button></div><div class="bl-er" id="bl-er" role="alert"></div><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`);
-  else if (a === "host") hostRoom();
+  else if (a === "net") netMenu();
+  else if (a === "host") hostRoom(+b.getAttribute("data-v") || 0);
+  else if (a === "pay") pay();
+  else if (a === "nopay") { if (pend && pend.ask) tx({ k: "nopay", why: "no", seed: pend.seed }); menu() }
+  else if (a === "quit") quit();
+  else if (a === "vs") ov("");
   else if (a === "join") join();
-  else if (a === "menu") { if (net) tx({ k: "bye" }); menu() }
+  else if (a === "menu") { if (pend && pend.wait) unpay(); if (net) tx({ k: "bye" }); menu() }
   else if (a === "close") ov("");
   else if (a === "shop") shop();
   else if (a === "cue" || a === "tab") { const i = +b.getAttribute("data-v"), lv = myLv();
@@ -359,33 +417,98 @@ const tx = m => { if (net) { m.f = myId; try { net.send(m) } catch (e) { } } };
 function netOpen(c) { netClose(); if (!P || !P.net) return false; net = P.net(c); if (!net) return false; code = c; peer = ""; lastSeen = Date.now(); net.on(onMsg);
   netT = setInterval(() => { if (!net) return; if (peer) { tx({ k: "ping" }); if (Date.now() - lastSeen > 15000 && G && !G.over) lost("انقطع الاتصال بالمنافس.") } }, 3000); return true }
 function netClose() { clearInterval(netT); clearInterval(hiT); if (net) { try { net.close() } catch (e) { } } net = null; peer = ""; Q = []; stash = {} }
-function lost(t) { netClose(); clearTimeout(aiT); phase = "over"; ov(`<div class="bl-card"><h1>${t}</h1><p>لن تُحسب هذه المباراة.</p><button type="button" class="bl-btn" data-a="menu">القائمة</button></div>`) }
-function hostRoom() {
+function lost(t) {
+  const bet = !!(mid && stake && G && !G.over); netClose(); clearTimeout(aiT); phase = "over";
+  // 🪙 في مباراة الرهان: الباقي يبلّغ بفوزه، والقاعدة تحسمها (فوراً لو انسحب المنافس، أو بعد 5 دقائق بلا رد، وتُرد العملات لو اختلف الجهازان)
+  if (bet) { ov(card(`<h1>${t}</h1><p>إن انسحب منافسك فالفوز لك، وإن لم يرد جهازه خلال 5 دقائق يُحسب لك، وإن اختلفت النتيجة بين الجهازين تُعاد العملات إلى الاثنين.</p><div id="bl-xpb"></div><small id="bl-sv">بانتظار تأكيد النتيجة…</small><button type="button" class="bl-btn" data-a="menu">القائمة</button>`)); settle("me", false); return }
+  ov(`<div class="bl-card"><h1>${t}</h1><p>لن تُحسب هذه المباراة.</p><button type="button" class="bl-btn" data-a="menu">القائمة</button></div>`) }
+function quitAsk(back) { ov(card(`<h1>الانسحاب من المباراة؟</h1><p>الخروج الآن يُحسب خسارة، ويأخذ منافسك الرهان.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="quit"${back ? ` data-b="1"` : ""}>انسحب وأخسر الرهان</button>`)) }
+function quit() {
+  const id = mid, b = $("bl-ov").querySelector("[data-a=quit][data-b]"); mid = "";
+  const go = () => { if (b) location.href = $("bl-bk").getAttribute("href"); else menu() };
+  if (net) tx({ k: "bye" });
+  if (id && P && P.done) P.done(id, "opp", false).then(r => { if (r && r.cn != null) me = { w: +r.w || 0, l: +r.l || 0, p: +r.p || 0, cn: SK.cnOf(r.cn) }; go() }, go); else go();
+}
+// الطاولات: أربع برهان + ودية
+function netMenu() {
+  const t = SK.STAKES.map(st => { const ok = me.cn >= st; return `<button type="button" class="bl-tb${ok ? "" : " lk"}" data-a="host" data-v="${st}"${ok ? "" : " disabled"}><b>${TBN[st]}</b><span class="bl-tbs">${COIN}<bdi dir="ltr" data-notr>${st}</bdi></span><small>${ok ? `<span>الفائز يأخذ</span> <bdi dir="ltr" data-notr>${st * 2}</bdi>` : `<span>رصيدك لا يكفي</span>`}</small></button>` }).join("");
+  ov(card(`<h1>أونلاين مع زميل</h1>${cnBox()}<p>اختر طاولة وأنشئ غرفة وأرسل رمزها لزميلك. يدفع كل منكما رهان الطاولة، والفائز يأخذ الرهانين ونقاطاً أكثر، والخاسر لا يأخذ شيئاً.</p><div class="bl-tbl">${t}</div><button type="button" class="bl-btn s" data-a="host" data-v="0">مباراة ودية بلا رهان</button><h2>لديك رمز غرفة؟</h2><div class="bl-row"><input class="bl-in" id="bl-code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="رمز الغرفة" data-notr><button type="button" class="bl-btn" data-a="join">انضم</button></div><div class="bl-er" id="bl-er" role="alert"></div><button type="button" class="bl-btn s" data-a="menu">رجوع</button>`, 1));
+}
+// رسالة تعذّر الرهان
+function payFail(why, mine) {
+  netClose(); pend = null; mid = ""; phase = "menu";
+  const t = why === "coins" ? (mine ? "رصيدك لا يكفي لهذه الطاولة." : "رصيد زميلك لا يكفي لهذه الطاولة.") : why === "busy" ? "لديك مباراة رهان سابقة لم تُحسم بعد. حاول بعد دقائق." : why === "gone" ? "انتهت مهلة الغرفة. أنشئ غرفة جديدة." : why === "no" ? "اعتذر زميلك عن الرهان." : "تعذّر حجز الرهان. تأكّد من الإنترنت ثم أعد المحاولة.";
+  ov(card(`<h1>لم تبدأ المباراة</h1><p>${t}</p>${mine ? "" : `<p>أُعيد رهانك إلى رصيدك.</p>`}<button type="button" class="bl-btn" data-a="net">اختر طاولة</button><button type="button" class="bl-btn s" data-a="menu">القائمة</button>`));
+}
+// صاحب الغرفة يلغي رهاناً لم يدفعه زميله بعد (تُرد عملاته)
+function unpay() { const id = mid; pend = null; clearInterval(pT); mid = ""; if (id && P && P.done) P.done(id, null, false).then(r => { if (r && r.cn != null) me.cn = SK.cnOf(r.cn) }, () => { }) }
+const goMsg = (seed, first) => ({ k: "go", to: peer, seed, first, st: stake, nm: P.nm, lv: myLv(), cue: cueId });
+// يبدأ المباراة أونلاين ويعرض شاشة «ضد»
+function startNet(o) { start("net", o); showVS() }
+function showVS() {
+  const pl = i => `<div class="bl-vsp${i ? " b" : ""}"><em class="bl-lvb" data-notr${lvs[i] ? "" : " hidden"}>${lvs[i] || ""}</em><b data-notr>${E(names[i])}${vfOf(names[i]) ? VFB : ""}</b>${i === seat ? `<small>أنت</small>` : ""}</div>`;
+  ov(`<div class="bl-vs" data-a="vs" role="button" tabindex="0" aria-label="ابدأ">${pl(0)}<i class="bl-vsx">ضد</i>${pl(1)}<div class="bl-vsm">${stake ? `<span class="bl-vspot">${COIN}<bdi dir="ltr" data-notr>${stake * 2}</bdi></span><b>${TBN[stake]}</b><small>الفائز يأخذ الجائزة كاملة</small>` : `<b>مباراة ودية</b>`}</div></div>`);
+  snd("up", 0.6); setTimeout(() => { if ($("bl-ov").querySelector(".bl-vs")) ov("") }, 2800);
+}
+function hostRoom(st) {
+  st = SK.STAKES.indexOf(st) >= 0 && me.cn >= st ? st : 0;
   let c = ""; for (let i = 0; i < 5; i++) c += ABC[Math.floor(Math.random() * ABC.length)];
   if (!netOpen(c)) { ov(`<div class="bl-card"><h1>أونلاين مع زميل</h1><p>اللعب أونلاين يحتاج اتصالاً بالمنصة.</p><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`); return }
-  host = true; games = 0;
-  ov(`<div class="bl-card"><h1>رمز الغرفة</h1><p>أرسل هذا الرمز لزميلك ليدخل به:</p><b class="bl-code" data-notr>${E(c)}</b><p>في انتظار دخول زميلك…</p><button type="button" class="bl-btn s" data-a="menu">إلغاء</button></div>`);
+  host = true; games = 0; stake = st; mid = ""; pend = null;
+  ov(`<div class="bl-card"><h1>رمز الغرفة</h1>${st ? `<p class="bl-tbi">${COIN}<b>${TBN[st]}</b><span>الرهان</span> <bdi dir="ltr" data-notr>${st}</bdi></p>` : `<p class="bl-tbi"><b>مباراة ودية بلا رهان</b></p>`}<p>أرسل هذا الرمز لزميلك ليدخل به:</p><b class="bl-code" data-notr>${E(c)}</b><p>في انتظار دخول زميلك…</p><button type="button" class="bl-btn s" data-a="menu">إلغاء</button></div>`);
 }
 function join() {
   const inp = $("bl-code"), er = $("bl-er"), c = String(inp && inp.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (c.length !== 5) { if (er) er.textContent = "اكتب رمز الغرفة المكوّن من 5 حروف وأرقام."; return }
   if (!netOpen(c)) { if (er) er.textContent = "اللعب أونلاين يحتاج اتصالاً بالمنصة."; return }
-  host = false; hiN = 0; if (er) er.textContent = "جاري البحث عن الغرفة…";
+  host = false; hiN = 0; stake = 0; mid = ""; pend = null; agreed = false; if (er) er.textContent = "جاري البحث عن الغرفة…";
   const hi = () => { if (++hiN > 9) { clearInterval(hiT); netClose(); const x = $("bl-er"); if (x) x.textContent = "لم نجد غرفة بهذا الرمز."; return } tx({ k: "hi", nm: P.nm, lv: myLv(), cue: cueId }) };
   hi(); hiT = setInterval(hi, 1200);
 }
 const ci = (v, lo, hi) => { v = Math.floor(+v); return v >= lo && v <= hi ? v : lo };
 let oppLv = 0;
 const clean = s => String(s == null ? "" : s).replace(/[<>&"'`]/g, "").slice(0, 40) || "…";
-function rematch() { const seed = 1 + Math.floor(Math.random() * 2147483000), first = games % 2; games++; tx({ k: "go", to: peer, seed, first, nm: P.nm, lv: myLv(), cue: cueId }); start("net", { seat: 0, seed, first, names: [clean(P.nm), names[1]], lvs: [myLv(), oppLv], cue: oppCue }) }
+async function rematch() {
+  if (pend) return; const seed = 1 + Math.floor(Math.random() * 2147483000), first = games % 2, o = { seat: 0, seed, first, names: [clean(P.nm), names[1]], lvs: [myLv(), oppLv], cue: oppCue };
+  if (!stake) { games++; tx(goMsg(seed, first)); startNet(o); return }
+  // 🪙 صاحب الغرفة يدفع أولاً، ثم ينتظر دفع زميله (والمباراة السابقة قد تحتاج ثواني لتُحسم)
+  pend = { seed, first, o }; G = null; phase = "menu"; ov(card(`<h1>جاري حجز الرهان…</h1>`));
+  let r = null; for (let i = 0; i < 6; i++) { r = P.join ? await P.join(code + "-" + seed, stake) : null; if (r && r.ok) break; if (!r || r.why !== "busy") break; await later(2000) }
+  if (!net || !pend || pend.seed !== seed) return;
+  if (!r || !r.ok) { tx({ k: "nopay", why: "host", seed }); payFail(r ? r.why : "", true); return }
+  me.cn = SK.cnOf(r.cn); mid = code + "-" + seed; games++; pend = { seed, first, o, wait: true, t0: Date.now() };
+  ov(card(`<h1>في انتظار زميلك</h1><p class="bl-tbi">${COIN}<b>${TBN[stake]}</b><span>دفعت الرهان</span> <bdi dir="ltr" data-notr>${stake}</bdi></p><p>تبدأ المباراة عندما يدفع زميلك رهانه. إن لم يدخل تُرد عملاتك.</p><button type="button" class="bl-btn s" data-a="menu">إلغاء</button>`));
+  tx(goMsg(seed, first)); clearInterval(pT);
+  pT = setInterval(() => { if (!pend || !pend.wait || !net) { clearInterval(pT); return } if (Date.now() - pend.t0 > 100000) { unpay(); payFail("gone", false); return } tx(goMsg(pend.seed, pend.first)) }, 2000);
+}
+// الضيف يدفع رهان الغرفة (بعد موافقته في أول مباراة)
+async function pay() {
+  const q = pend; if (!q || !q.ask) return; q.ask = false; ov(card(`<h1>جاري حجز الرهان…</h1>`));
+  let r = null; for (let i = 0; i < 6; i++) { r = P.join ? await P.join(code + "-" + q.seed, stake) : null; if (r && r.ok) break; if (!r || r.why !== "busy" || !net || pend !== q) break; await later(2000) }
+  if (!net || pend !== q) return;
+  if (!r || !r.ok) { tx({ k: "nopay", why: r ? r.why : "", seed: q.seed }); payFail(r ? r.why : "", true); return }
+  me.cn = SK.cnOf(r.cn); mid = code + "-" + q.seed; agreed = true; pend = null; tx({ k: "paid", seed: q.seed }); startNet(q.o);
+}
 const fin = v => typeof v === "number" && isFinite(v);
 function onMsg(m) {
   if (!m || typeof m !== "object" || !m.f || m.f === myId) return;
-  if (m.k === "hi") { if (!host) return; if (!peer) { peer = String(m.f).slice(0, 20); names = ["", clean(m.nm)]; oppLv = ci(m.lv, 1, SK.RANKS.length); oppCue = ci(m.cue, 0, SK.CUES.length - 1); lastSeen = Date.now(); rematch() } else if (m.f === peer && G && G.n === 0 && !S) tx({ k: "go", to: peer, seed: G.seed, first: G.turn, nm: P.nm, lv: myLv(), cue: cueId }); return }
-  if (m.k === "go") { if (host || m.to !== myId || !fin(m.seed)) return; if (peer && m.f !== peer) return; if (G && mode === "net" && G.seed === m.seed) return; clearInterval(hiT); peer = String(m.f).slice(0, 20); lastSeen = Date.now(); start("net", { seat: 1, seed: m.seed, first: m.first === 1 ? 1 : 0, names: [clean(m.nm), clean(P.nm)], lvs: [ci(m.lv, 1, SK.RANKS.length), myLv()], cue: ci(m.cue, 0, SK.CUES.length - 1) }); return }
+  if (m.k === "hi") { if (!host) return; if (!peer) { peer = String(m.f).slice(0, 20); names = ["", clean(m.nm)]; oppLv = ci(m.lv, 1, SK.RANKS.length); oppCue = ci(m.cue, 0, SK.CUES.length - 1); lastSeen = Date.now(); rematch() } else if (m.f === peer && pend && pend.wait) tx(goMsg(pend.seed, pend.first)); else if (m.f === peer && G && G.n === 0 && !S) tx(goMsg(G.seed, G.turn)); return }
+  if (m.k === "go") { if (host || m.to !== myId || !fin(m.seed)) return; if (peer && m.f !== peer) return;
+    if (G && mode === "net" && G.seed === m.seed) { if (mid && stake) tx({ k: "paid", seed: m.seed }); return }
+    if (pend && pend.seed === m.seed) return;
+    clearInterval(hiT); peer = String(m.f).slice(0, 20); lastSeen = Date.now();
+    const st = SK.STAKES.indexOf(m.st) >= 0 ? m.st : 0, o = { seat: 1, seed: m.seed, first: m.first === 1 ? 1 : 0, names: [clean(m.nm), clean(P.nm)], lvs: [ci(m.lv, 1, SK.RANKS.length), myLv()], cue: ci(m.cue, 0, SK.CUES.length - 1) };
+    stake = st; if (!st) { mid = ""; startNet(o); return }
+    // 🪙 غرفة برهان: الضيف يوافق أول مرة، ثم يدفع تلقائياً مع «العب مرة أخرى»
+    pend = { seed: m.seed, o, ask: true }; G = null; phase = "menu";
+    if (agreed) { pay(); return }
+    ov(card(`<h1>${TBN[st]}</h1><p><span>زميلك</span> <b data-notr>${E(clean(m.nm))}</b> <span>أنشأ غرفة برهان.</span></p><p class="bl-tbi">${COIN}<span>الرهان</span> <bdi dir="ltr" data-notr>${st}</bdi><i> · </i><span>الفائز يأخذ</span> <bdi dir="ltr" data-notr>${st * 2}</bdi></p>${cnBox()}${me.cn >= st ? `<button type="button" class="bl-btn" data-a="pay">ادخل وادفع الرهان</button>` : `<p class="bl-er">رصيدك لا يكفي لهذه الطاولة.</p>`}<button type="button" class="bl-btn s" data-a="nopay">لا، شكراً</button>`));
+    return }
   if (m.f !== peer) return; lastSeen = Date.now();
-  if (m.k === "bye") { if (G && !G.over) lost("المنافس غادر المباراة."); else { netClose(); menu() } return }
-  if (m.k === "again") { if (host && G && G.over) rematch(); return }
+  if (m.k === "bye") { if (G && !G.over) lost("المنافس غادر المباراة."); else if (pend && pend.wait) { unpay(); payFail("no", false) } else if (pend) { netClose(); menu() } else if (!(G && G.over && mode === "net")) { netClose(); menu() } return }
+  if (m.k === "again") { if (host && G && G.over && !pend) rematch(); return }
+  if (m.k === "paid") { if (host && pend && pend.wait && m.seed === pend.seed) { const q = pend; pend = null; clearInterval(pT); startNet(q.o) } return }
+  if (m.k === "nopay") { if (host && pend && pend.wait && m.seed === pend.seed) { const w = m.why === "coins" ? "coins" : m.why === "no" ? "no" : ""; unpay(); payFail(w, false) } return }
   if (!G || mode !== "net") return;
   if (m.k === "aim") { if (phase === "aim" && G.turn !== seat && m.n === G.n && fin(m.a) && fin(m.p)) { ang = m.a; pw = Math.max(0, Math.min(1, m.p)); if (G.hand && fin(m.x) && fin(m.y)) C.place(G, m.x, m.y); need = true } }
   else if (m.k === "shot") { if (fin(m.n) && fin(m.dx) && fin(m.dy) && fin(m.p) && Q.length < 8) { Q.push(m); pump() } }
@@ -407,10 +530,10 @@ Promise.resolve(window.BLP).then(api => {
   P = api || {};
   if (P.back) $("bl-bk").setAttribute("href", P.back);
   if (P.block) { ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1><p>${P.block}</p><a class="bl-btn" href="${E(P.back || "./admin.html")}">رجوع</a></div>`); return }
-  if (P.me) me = { w: +P.me.w || 0, l: +P.me.l || 0, p: +P.me.p || 0 };
+  if (P.me) me = { w: +P.me.w || 0, l: +P.me.l || 0, p: +P.me.p || 0, cn: SK.cnOf(P.me.cn) };
   prefs(); resize(); menu();
 });
 // للاختبار الآلي فقط (لا يغيّر شيئاً في المنصة)
-window.__bl = { get G() { return G }, get phase() { return phase }, get aim() { return { ang, pw, lock, drag } }, get mode() { return mode }, get seat() { return seat }, get view() { return V }, get names() { return names }, get code() { return code }, get me() { return me }, get skin() { return [cueId, tabId, oppCue] }, toScr, C, SK,
+window.__bl = { get G() { return G }, get phase() { return phase }, get aim() { return { ang, pw, lock, drag } }, get mode() { return mode }, get seat() { return seat }, get view() { return V }, get names() { return names }, get code() { return code }, get me() { return me }, get bet() { return { stake, mid, pend, agreed } }, get skin() { return [cueId, tabId, oppCue] }, toScr, C, SK,
   look(c, t) { cueId = c; tabId = t; resize() },
-  shot(a, p) { if (!act()) return false; ang = a; pw = p; shoot(); return true }, place(x, y) { return act() && C.place(G, x, y) }, end() { if (S) { while (C.tick(S)) { } finish() } } };
+  shot(a, p) { if (!act()) return false; ang = a; pw = p; shoot(); return true }, place(x, y) { return act() && C.place(G, x, y) }, end() { if (S) { while (C.tick(S)) { } finish() } }, win(w) { if (G && !G.over) { G.over = true; G.win = w; G.why = "eight"; over() } } };
