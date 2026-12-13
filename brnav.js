@@ -14,6 +14,7 @@ const ICO={
  hr:'<circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.2M17.5 14.4c2.1.8 3.5 2.8 3.5 5.6"/>',
  ev:'<path d="M12 3l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 16.5l-5.2 2.8 1-5.9L3.5 9.2l5.9-.8z"/>',
  tgt:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+ stk:'<path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/>',// 🧺 (v470) مخزوني
  rce:'<path d="M5 21V4"/><path d="M5 4h13l-2.5 4L18 12H5"/><path d="M9 4v8M13 4v8M5 8h13"/>',
  chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/>',
  set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -58,8 +59,10 @@ html[data-bsec]:not([data-bsec="hr"]) .lock #bhr{display:none!important}
 html[data-bsec]:not([data-bsec="ev"]) .lock #bev{display:none!important}
 html[data-bsec]:not([data-bsec="tgt"]) .lock #btgt{display:none!important}
 html[data-bsec]:not([data-bsec="rce"]) .lock #brce{display:none!important}
+html[data-bsec]:not([data-bsec="stk"]) .lock #bmy{display:none!important}
 html[data-bsec]:not([data-bsec="new"]) .lock #brcem{display:none!important}
 html[data-bsec="rce"] .lock .sheet,html[data-bsec="rce"] .lock .act,html[data-bsec="rce"] .lock .tip,html[data-bsec="rce"] .lock #my,html[data-bsec="rce"] .lock #xf,html[data-bsec="rce"] .lock #hist,html[data-bsec="rce"] .lock #stkn,html[data-bsec="rce"] .lock #catn,html[data-bsec="rce"] .lock #hello,html[data-bsec="rce"] .lock #bcus{display:none!important}
+html[data-bsec="stk"] .lock .sheet,html[data-bsec="stk"] .lock .act,html[data-bsec="stk"] .lock .tip,html[data-bsec="stk"] .lock #my,html[data-bsec="stk"] .lock #xf,html[data-bsec="stk"] .lock #hist,html[data-bsec="stk"] .lock #stkn,html[data-bsec="stk"] .lock #catn,html[data-bsec="stk"] .lock #hello,html[data-bsec="stk"] .lock #bcus{display:none!important}
 html[data-bsec="tgt"] .lock .sheet,html[data-bsec="tgt"] .lock .act,html[data-bsec="tgt"] .lock .tip,html[data-bsec="tgt"] .lock #my,html[data-bsec="tgt"] .lock #xf,html[data-bsec="tgt"] .lock #hist,html[data-bsec="tgt"] .lock #stkn,html[data-bsec="tgt"] .lock #catn,html[data-bsec="tgt"] .lock #hello,html[data-bsec="tgt"] .lock #bcus{display:none!important}
 html[data-bsec="ev"] .lock .sheet,html[data-bsec="ev"] .lock .act,html[data-bsec="ev"] .lock .tip,html[data-bsec="ev"] .lock #my,html[data-bsec="ev"] .lock #xf,html[data-bsec="ev"] .lock #hist,html[data-bsec="ev"] .lock #stkn,html[data-bsec="ev"] .lock #catn,html[data-bsec="ev"] .lock #hello,html[data-bsec="ev"] .lock #bcus{display:none!important}
 html[data-bsec="hr"] .lock .sheet,html[data-bsec="hr"] .lock .act,html[data-bsec="hr"] .lock .tip,html[data-bsec="hr"] .lock #my,html[data-bsec="hr"] .lock #xf,html[data-bsec="hr"] .lock #hist,html[data-bsec="hr"] .lock #stkn,html[data-bsec="hr"] .lock #catn,html[data-bsec="hr"] .lock #hello,html[data-bsec="hr"] .lock #bcus{display:none!important}
@@ -71,14 +74,15 @@ html.bnv[data-bsec="hist"] .lock #hist{display:block!important}
 `;
 let X=null,SEC="new",OBS=null,TMR=0;
 const H=document.documentElement;
-const SECS=[["new","طلب جديد","new"],["my","طلباتي ومتابعتها","my"],["hist","سجل الأوراق","hist"],["cus","العهدة","cus"],["dc","اليومية","dc"],["hr","خدمات الموظفين","hr"],["ev","التقييمات","ev"],["tgt","التارجت","tgt"],["rce","فعالية ديسمبر","rce"]];
+const SECS=[["new","طلب جديد","new"],["my","طلباتي ومتابعتها","my"],["hist","سجل الأوراق","hist"],["cus","العهدة","cus"],["dc","اليومية","dc"],["hr","خدمات الموظفين","hr"],["ev","التقييمات","ev"],["tgt","التارجت","tgt"],["rce","فعالية ديسمبر","rce"],["stk","مخزوني","stk"]];
 function cnt(id,sel){const b=g(id);if(!b)return 0;let n=0;b.querySelectorAll(sel).forEach(s=>{const m=/\d+/.exec(String(s.textContent||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)));if(m)n+=+m[0]});return n}
 function items(){
- const L=[["الطلبات"]].concat(SECS.filter(s=>s[0]!=="cus"&&s[0]!=="dc"&&s[0]!=="hr"&&s[0]!=="ev"&&s[0]!=="tgt"&&s[0]!=="rce").map(s=>({k:s[0],t:s[1],ic:s[2],n:s[0]==="my"?(X.myCount?X.myCount():0):0})));
+ const L=[["الطلبات"]].concat(SECS.filter(s=>s[0]!=="cus"&&s[0]!=="dc"&&s[0]!=="hr"&&s[0]!=="ev"&&s[0]!=="tgt"&&s[0]!=="rce"&&s[0]!=="stk").map(s=>({k:s[0],t:s[1],ic:s[2],n:s[0]==="my"?(X.myCount?X.myCount():0):0})));
  const fr=[];
  if(g("gfbtn"))fr.push({a:"gfbtn",t:"الهدايا والعينات",ic:"gift",n:cnt("gfbtn",".bd span")});
  if(g("mtbtn"))fr.push({a:"mtbtn",t:"طلبات الصيانة",ic:"mnt",n:cnt("mtbtn",".m-bd span")});
  if(g("bday"))fr.push({k:"dc",t:"اليومية",ic:"dc",n:+(g("bday").dataset.n||0)});// 🧾 (v241) يومية الفرع = قسم (الرقم = المرجّعة للتصحيح)
+ if(g("bmy"))fr.unshift({k:"stk",t:"مخزوني",ic:"stk",n:0});// 🧺 (v470) مخزوني
  if(g("brce"))fr.unshift({k:"rce",t:"فعالية ديسمبر",ic:"rce",n:0});// 🏁 (v467) أول القسم
  if(g("btgt"))fr.push({k:"tgt",t:"التارجت",ic:"tgt",n:0});// 🎯 (v349)
  if(g("bcus"))fr.push({k:"cus",t:"العهدة",ic:"cus",n:0});// 💼 (v218) عهدة الفرع = قسم

@@ -100,3 +100,15 @@ export function parseSheet(T,ym){
  const ex=Object.keys(br).filter(c=>c==="015"||/أونلاين|اونلاين|online/i.test(br[c].n));
  return {ok:true,fr:ym+"-"+p2(days[0]),to:ym+"-"+p2(days[days.length-1]),mo:ym,br,ex,bad,n:Object.keys(br).length};
 }
+// 🖼 (v471) بوستر المتصدّر لجروب المبيعات: بطل يوم d (نسبة هدف اليوم) + ترتيب الفعالية حتى يوم d. النسب فقط بلا ريالات (الفروع لا ترى ريالات بعضها)
+//   يحتاج الأهداف والمبيعات بالريال (نموذج الإدارة). اليوم الجاري = «حتى الآن».
+export function posterInfo(M,d){
+ if(!M||!M.full||!d||M.days.indexOf(d)<0)return null;
+ const L=racers(M),D=M.days.filter(x=>x<=d&&(!M.last||x<=M.last)),prev=D.length>1?D[D.length-2]:"";
+ const upTo=(o,e)=>{let t=0,s=0;M.days.forEach((x,i)=>{if(x>e)return;t+=N(o.t&&o.t[i]);if(o.d&&o.d[x]!=null)s+=N(o.d[x])});return pct(s,t)};
+ const day=rankBy(L,o=>o.dp[d]==null?null:o.dp[d]).map(x=>({c:x.o.c,n:x.o.n,v:x.v,k:x.k}));
+ const now=rankBy(L,o=>upTo(o,d)),pre={};if(prev)rankBy(L,o=>upTo(o,prev)).forEach(x=>{pre[x.o.c]=x.k});
+ const lead=now.map(x=>({c:x.o.c,n:x.o.n,v:x.v,k:x.k,mv:prev&&pre[x.o.c]!=null?pre[x.o.c]-x.k:0}));
+ const w=day[0]?one(M,day[0].c):null;let streak=0;if(w)for(let i=D.length-1;i>=0;i--){const p=w.dp[D[i]];if(p!=null&&p>=100)streak++;else break}
+ return {d,nm:M.nm,live:d===today(),n:D.length,of:M.days.length,day:day.slice(0,3),streak,lead:lead.slice(0,5),
+  gap:lead[0]&&lead[1]?Math.round((lead[0].v-lead[1].v)*10)/10:null}}

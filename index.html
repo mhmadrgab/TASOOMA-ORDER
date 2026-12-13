@@ -528,7 +528,8 @@ import {initBrNav,stopBrNav,brNavSec,brNavRefresh} from "./brnav.js";// 🧭 (v2
 import {initBCus,stopBCus} from "./bcus.js";// 💼 (v218) عهدة الفرع
 import {initHr,stopHr,hrOpen} from "./hr.js";// 🧑‍💼 (v332) خدمات الموظفين
 import {initTg,stopTg} from "./tg.js";// 🎯 (v349) تارجت الفرع (نسب فقط)
-import {initRce,stopRce} from "./rce.js";// 🏁 (v467) سباق الفروع (ريالات الفرع نفسه، والباقي نسب)
+import {initRce,stopRce} from "./rce.js";
+import {initBrMy,stopBrMy} from "./brmy.js";// 🧺 (v470) «مخزوني»: تحليل المخزون بقدر الفرع وحده + ذيب// 🏁 (v467) سباق الفروع (ريالات الفرع نفسه، والباقي نسب)
 import {initEv,stopEv,evOpen} from "./ev.js";// ⭐ (v335) التقييمات وقرارات الجزاء
 import {initDay,stopDay} from "./bday.js";// 🧾 (v241) يومية الفرع
 const {app,db,auth}=makeFb("branch");
@@ -671,7 +672,8 @@ function enter(b){
  initHr({db,toast,mode:"branch",code:code(b),brn:b,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});// 🧑‍💼 (v332)
  initEv({db,toast,mode:"branch",code:code(b),brn:b,ping:s=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[s]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});// ⭐ (v335)
  initTg({db,toast,mode:"branch",code:code(b),brn:b,branches:()=>BR});// 🎯 (v349)
- initRce({db,toast,mode:"branch",code:code(b),brn:b,nav:()=>brNavRefresh(),go:k=>brNavSec(k)});// 🏁 (v467) القسم يظهر لما يصل حدث مفعّل
+ initRce({db,toast,mode:"branch",code:code(b),brn:b,nav:()=>brNavRefresh(),go:k=>brNavSec(k)});
+ initBrMy({db,toast,code:code(b),nav:()=>brNavRefresh()});// 🧺 (v470) القسم يظهر لما يصل ملف الفرع// 🏁 (v467) القسم يظهر لما يصل حدث مفعّل
  initDay({db,toast,mode:"branch",code:code(b),brn:b,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});// 🧾 (v241)
  initBrNav({who:()=>b,myCount:()=>Object.values(REQS).filter(r=>r.st==="done").length+(XF||[]).filter(r=>(r.st==="new"||r.st==="prep")&&!+r.rdy).length,chatCount:()=>bcUnread()});
  {const m=/[?&]hr=([A-Za-z0-9_-]{1,64})/.exec(location.search);if(m&&g("bhr")){brNavSec("hr");if(m[1]!=="1")hrOpen(m[1])}}// 🧑‍💼 (v332) إشعار طلب موظف
@@ -696,7 +698,7 @@ function deepReq(id){
 // كارت التحديث (ui.js) زرار "اعرض طلباتي": ننزل لقايمة الطلبات ونفتح آخر طلب كورقة (لو فيه طلبات)
 window.addEventListener("tz-news-go",e=>{if(e&&e.detail&&e.detail.sub==="rce"&&g("brce")){brNavSec("rce");try{scrollTo(0,0)}catch(x){}return}/* 🏁 (v468) */if(e&&e.detail&&e.detail.sub==="ev"&&g("bev")){brNavSec("ev");try{scrollTo(0,0)}catch(x){}return}if(e&&e.detail&&e.detail.sub==="hr"&&g("bhr")){brNavSec("hr");try{scrollTo(0,0)}catch(x){}return}/* 🧑‍💼 (v333) */if(e&&e.detail&&e.detail.sub==="dc"&&g("bday")){brNavSec("dc");try{scrollTo(0,0)}catch(x){}return}/* 🧾 (v242) كارت اليومية ← قسم اليومية */if(e&&e.detail&&e.detail.sub==="cus"&&g("bcus")){brNavSec("cus");try{scrollTo(0,0)}catch(x){}return}/* 💼 (v220) كارت العهدة ← قسم العهدة */brNavSec("my");const my=g("my");if(my)my.scrollIntoView({behavior:"smooth",block:"start"});const c=document.querySelector("#ml .mr[data-id]"),b=c&&c.querySelector("[data-osh]");if(b)setTimeout(()=>b.click(),500)});
 window.addEventListener("tz-open",e=>{const m=/^(?:rm|[wrx])([A-Za-z0-9]{15,})$/.exec(String(e.detail&&e.detail.tag||""));if(m)deepReq(m[1])});
-function gateOn(){B=null;stopTg();stopRce();stopEv();stopHr();stopBCus();stopDay();stopPimg();stopBrNav();stopBrStock();stopNotes();stopSettings();stopPwSelf();stopCall();stopBranch();stopSheet();stopGifts();stopUnf();stopMnt();stopAnn();stopBChat();stopTrack();REQS={};XF=null;seenXf.clear();const xf=g("xf");if(xf)xf.remove();if(unsub){unsub();unsub=null}document.body.classList.remove("lock");g("gp").value="";g("gate").className="on"}
+function gateOn(){B=null;stopTg();stopRce();stopBrMy();stopEv();stopHr();stopBCus();stopDay();stopPimg();stopBrNav();stopBrStock();stopNotes();stopSettings();stopPwSelf();stopCall();stopBranch();stopSheet();stopGifts();stopUnf();stopMnt();stopAnn();stopBChat();stopTrack();REQS={};XF=null;seenXf.clear();const xf=g("xf");if(xf)xf.remove();if(unsub){unsub();unsub=null}document.body.classList.remove("lock");g("gp").value="";g("gate").className="on"}
 g("gg").onclick=async()=>{
  const b=g("gb").value,p=g("gp").value;showErr("");
  if(!p){showErr("اكتب كلمة المرور");return}

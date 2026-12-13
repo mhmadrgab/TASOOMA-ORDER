@@ -6,6 +6,7 @@
 //   (المرحلة 2: السيرفر يكتب نفس rcs كل دقيقة، والصفحة لا تتغيّر.) الحساب في rcecore.js، والقواعد في القسم (v467) من القواعد.
 import {doc,getDoc,setDoc,deleteDoc,onSnapshot,withTimeout} from "./fb.js";
 import * as C from "./rcecore.js";
+import {posterBlob,posterName} from "./rcepost.js";// 🖼 (v471) بوستر المتصدّر لجروب المبيعات
 const N=C.N,E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const NB=v=>`<bdi dir="ltr" class="rce-n" data-notr>${E(v)}</bdi>`;
@@ -25,7 +26,7 @@ export function initRce(ctx){
  TK=setInterval(tick,1000);UN.push(()=>clearInterval(TK));
  if(!isBr()&&c.own)UN.push(onSnapshot(doc(c.db,"stkv","meta"),s=>{if(X!==c)return;META=s.exists()?s.data():null;sync()},()=>{}));
 }
-export function stopRce(){UN.forEach(f=>{try{f()}catch(e){}});UN=[];RAW={};L=[];R="";PB=0;AGAIN=0;LASTJ="";META=null;BUSY=false;TRY={};YC={};SEL="";DAY="";SET=false;IMP=null;WB=false;LBR="";LBM="";GONE=false;
+export function stopRce(){pClose();UN.forEach(f=>{try{f()}catch(e){}});UN=[];RAW={};L=[];R="";PB=0;AGAIN=0;LASTJ="";META=null;BUSY=false;TRY={};YC={};SEL="";DAY="";SET=false;IMP=null;WB=false;LBR="";LBM="";GONE=false;
  if(X){document.removeEventListener("click",onClick);document.removeEventListener("change",onChange)}
  ["brce","brcem"].forEach(id=>{const e=g(id);if(e)e.remove()});X=null}
 async function pull(c){
@@ -178,7 +179,7 @@ function adminBoard(M){
  h+=`<div class="rce-row rce-k4">${[["🏆","rce-kg",hit,"حققوا هدف اليوم"],["⚡","rce-ky",nr,"قريبون من الهدف"],["⏳","rce-kp2",lo,"بعيدون عن الهدف"],["🎯","rce-kb",pc(T.mp),"هدف الشهر للفروع"]]
   .map(x=>`<div class="rce-c rce-kp"><span class="rce-ki ${x[1]}">${x[0]}</span><div><div class="rce-kv">${typeof x[2]==="number"?NB(x[2]):x[2]}</div><div class="rce-kl">${x[3]}</div></div></div>`).join("")}</div>`;
  const opt=days.slice().reverse().map(d=>`<option value="${d}"${d===sh?" selected":""}>${C.WD[C.wdOf(d)]} ${+d.slice(8,10)} ${C.MONTHS[+d.slice(5,7)-1]}</option>`).join("");
- h+=`<div class="rce-row"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span>${days.length?`<label class="rce-dl">اليوم <select data-rce="day">${opt}</select></label>`:""}<small>الترتيب بنسبة الإنجاز في أيام الفعالية · المبالغ شاملة الضريبة</small></h3>`;
+ h+=`<div class="rce-row"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span>${days.length?`<label class="rce-dl">اليوم <select data-rce="day">${opt}</select></label>`:""}${days.length&&M.full&&RR.length?`<span class="rce-pbs"><button type="button" class="rce-btn rce-pb" data-rce="pst" data-k="d" data-d="${E(sh)}">🖼 بوستر بطل اليوم</button><button type="button" class="rce-btn rce-pb" data-rce="pst" data-k="l" data-d="${E(sh)}">🖼 بوستر المتصدّر</button></span>`:""}<small>الترتيب بنسبة الإنجاز في أيام الفعالية · المبالغ شاملة الضريبة</small></h3>`;
  const rows=RR.length?RR:C.racers(M).map((o,i)=>({c:o.c,n:o.n,v:null,k:i+1,mv:0}));
  h+=`<div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th><th>هدف اليوم</th><th>المبيعات</th><th>إنجاز اليوم</th><th></th><th>الفعالية</th><th>الشهر</th><th>⭐</th><th>🔥</th><th>الحركة</th></tr></thead><tbody>`;
  rows.forEach(x=>{const o=C.one(M,x.c),st=C.stats(M,o),p=sh?o.dp[sh]:null,t=C.tOf(M,o,sh||cur(M)),s=sh&&o.d&&o.d[sh]!=null?o.d[sh]:null;
@@ -242,7 +243,24 @@ function onClick(e){
  if(a==="tog"){toggle();return}
  if(a==="ren"){rename();return}
  if(a==="del"){remove();return}
+ if(a==="pst"){poster(t.getAttribute("data-k"),t.getAttribute("data-d"));return}
 }
+// 🖼 (v471) نافذة البوستر: معاينة + تنزيل + مشاركة (الموبايل يفتح واتساب مباشرة). الصورة بالنسب فقط بلا ريالات
+let PURL="";
+function pClose(){const m=g("rcpm");if(m)m.remove();if(PURL){try{URL.revokeObjectURL(PURL)}catch(e){}PURL=""}}
+async function poster(k,d){if(!X)return;const M=L.find(m=>m.id===SEL),I=M&&C.posterInfo(M,d);
+ if(!I||(k==="d"?!I.day.length:!I.lead.length)){X.toast("لا توجد نتائج لهذا اليوم بعد","er");return}
+ pClose();const m=document.createElement("div");m.id="rcpm";m.className="on";m.setAttribute("data-noico","");
+ m.innerHTML=`<div class="rcpm-b" role="dialog" aria-modal="true" aria-label="البوستر"><div class="rcpm-h"><b>${k==="d"?"بوستر بطل اليوم":"بوستر المتصدّر"}</b><button type="button" class="rcpm-x" data-rcp="x" aria-label="إغلاق">✕</button></div><div class="rcpm-i"><span class="rce-mut">جارٍ تجهيز الصورة…</span></div><p class="rcpm-n">النسب فقط بلا مبالغ، ومناسبة لجروب واتساب.</p><div class="rcpm-a"><button type="button" class="rce-btn rce-pri" data-rcp="dl" disabled>⬇ تنزيل الصورة</button><button type="button" class="rce-btn" data-rcp="sh" disabled hidden>📤 مشاركة</button></div></div>`;
+ document.body.appendChild(m);let blob=null;const esc=e=>{if(e.key==="Escape"&&g("rcpm")===m){e.preventDefault();pClose()}if(!g("rcpm"))document.removeEventListener("keydown",esc)};document.addEventListener("keydown",esc);
+ m.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-rcp]");if(e.target===m||(b&&b.getAttribute("data-rcp")==="x")){pClose();return}if(!b||!blob)return;const a=b.getAttribute("data-rcp"),nm=posterName(I,k);
+  if(a==="dl"){const l=document.createElement("a");l.href=PURL;l.download=nm;document.body.appendChild(l);l.click();l.remove();X&&X.toast("✅ نُزّلت الصورة","ok");return}
+  if(a==="sh"){try{await navigator.share({files:[new File([blob],nm,{type:"image/png"})]})}catch(x){}}});
+ try{blob=await posterBlob(I,k)}catch(e){blob=null}
+ if(!g("rcpm")||g("rcpm")!==m)return;if(!blob){m.querySelector(".rcpm-i").innerHTML='<span class="rce-mut">تعذّر تجهيز الصورة</span>';return}
+ PURL=URL.createObjectURL(blob);m.querySelector(".rcpm-i").innerHTML=`<img src="${PURL}" alt="البوستر">`;m.querySelector('[data-rcp="dl"]').disabled=false;
+ let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],"x.png",{type:"image/png"})]}))}catch(e){}
+ if(can){const sb=m.querySelector('[data-rcp="sh"]');sb.hidden=false;sb.disabled=false}}
 function onChange(e){
  const t=e.target;if(!t||!t.getAttribute||!X)return;const a=t.getAttribute("data-rce");
  if(a==="file"){const f=t.files&&t.files[0];t.value="";importFile(f);return}
@@ -261,6 +279,12 @@ const CSS=`
 .rce-wrap{max-width:1280px;margin:0 auto}
 .rce-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}.rce-top h2{margin:0;font-size:20px;font-weight:900}
 .rce-sp{flex:1}
+.rce-pbs{display:inline-flex;gap:6px;flex-wrap:wrap}.rce-pb{background:linear-gradient(135deg,#f6c770,#d99a1c);color:#3a2a08;border-color:#d99a1c}
+#rcpm{position:fixed;inset:0;z-index:9000;background:rgba(20,16,21,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.rcpm-b{background:var(--card);color:var(--ink);border-radius:20px;max-width:440px;width:100%;max-height:96vh;display:flex;flex-direction:column;gap:10px;padding:14px;box-shadow:0 20px 60px rgba(20,16,21,.5)}
+.rcpm-h{display:flex;align-items:center;gap:8px}.rcpm-h b{flex:1;font-size:16px}.rcpm-x{border:0;background:var(--line);color:var(--ink);width:34px;height:34px;border-radius:10px;font:inherit;font-size:16px;cursor:pointer}
+.rcpm-i{flex:1;min-height:200px;display:flex;align-items:center;justify-content:center;overflow:auto}.rcpm-i img{width:100%;height:auto;max-height:70vh;object-fit:contain;border-radius:12px;display:block}
+.rcpm-n{margin:0;font-size:12px;color:var(--mut);text-align:center}.rcpm-a{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .rce-btn{border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:12px;padding:6px 14px;font:inherit;font-weight:800;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .rce-btn.rce-pri{background:var(--plum);color:var(--wt);border-color:var(--plum)}.rce-btn.rce-del{color:var(--bad)}.rce-btn[disabled]{opacity:.55;cursor:wait}
 .rce select,.rce input[type=text],.rce input[type=month]{font:inherit;border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:10px;padding:4px 10px}
