@@ -36,7 +36,12 @@ export const CUES = [
   { lv: 5, n: "الياقوتي", sh: "#f6eee3", fo: "#8a2218", ac: "#f6c770", wr: "#40191a", rg: "#d99a1c", bt: "#40191a" },
   { lv: 6, n: "الفيروزي", sh: "#f6eee3", fo: "#0f5357", ac: "#4cc0d1", wr: "#12383f", rg: "#8bd3e0", bt: "#12383f" },
   { lv: 7, n: "الأبنوس الذهبي", sh: "#e3d5c3", fo: "#141015", ac: "#d99a1c", wr: "#282029", rg: "#f6c770", bt: "#141015", gold: 1 },
-  { lv: 8, n: "عصا الذيب", sh: "#3d2b40", fo: "#2a1d2c", ac: "#f6c770", wr: "#5f3a59", rg: "#f6c770", bt: "#141015", gold: 1, glow: "#b48aab" }
+  { lv: 8, n: "عصا الذيب", sh: "#3d2b40", fo: "#2a1d2c", ac: "#f6c770", wr: "#5f3a59", rg: "#f6c770", bt: "#141015", gold: 1, glow: "#b48aab" },
+  // 🛒 (v461) من المتجر بالعملات (k المفتاح في القواعد، pr السعر = priv.bl_price)، الشكل فقط
+  { k: "c:dun", pr: 250, n: "عصا الكثبان", sh: "#f2e9dd", fo: "#d99a1c", ac: "#fff1d6", wr: "#8a5a00", rg: "#3a2a08", bt: "#3a2a08", pat: "dun" },
+  { k: "c:shm", pr: 400, n: "عصا الشماغ", sh: "#fffaf3", fo: "#fffaf3", ac: "#c4362b", wr: "#8a2218", rg: "#c4362b", bt: "#40191a", pat: "shm" },
+  { k: "c:tas", pr: 750, n: "عصا تاسومة", sh: "#f3edf1", fo: "#5f3a59", ac: "#f6c770", wr: "#3d2b40", rg: "#f6c770", bt: "#2a1d2c", gold: 1, pat: "tas" },
+  { k: "c:ngt", pr: 1200, n: "عصا ليل الصحراء", sh: "#1d1720", fo: "#14304d", ac: "#f6c770", wr: "#141015", rg: "#f6c770", bt: "#141015", gold: 1, glow: "#3d7cc9", pat: "ngt" }
 ];
 // ===== الطاولات: f القماش، hi إضاءته، lo ظله والحواف المطاطية، r0/r1 خشب الإطار، tr الزينة المعدنية =====
 export const TABLES = [
@@ -44,13 +49,48 @@ export const TABLES = [
   { lv: 2, n: "الأزرق البطولي", f: "#1c4f86", hi: "#3d7cc9", lo: "#14304d", r0: "#3d2b40", r1: "#141015", tr: "#e3d5c3" },
   { lv: 3, n: "الفيروزي", f: "#0f5357", hi: "#1d8a99", lo: "#12383f", r0: "#8a5a00", r1: "#3a2a08", tr: "#f6c770" },
   { lv: 5, n: "الموف الملكي", f: "#5f3a59", hi: "#8a5a83", lo: "#3d2b40", r0: "#382d3b", r1: "#141015", tr: "#d99a1c" },
-  { lv: 7, n: "نادي المحترفين", f: "#3f4a22", hi: "#6f7d45", lo: "#262a1b", r0: "#282029", r1: "#141015", tr: "#f6c770" }
+  { lv: 7, n: "نادي المحترفين", f: "#3f4a22", hi: "#6f7d45", lo: "#262a1b", r0: "#282029", r1: "#141015", tr: "#f6c770" },
+  // 🛒 (v461) من المتجر بالعملات
+  { k: "t:dun", pr: 600, n: "طاولة الكثبان", f: "#3a2a08", hi: "#8a5a00", lo: "#141015", r0: "#f2e9dd", r1: "#d99a1c", tr: "#8a5a00", pat: "dun" },
+  { k: "t:shm", pr: 900, n: "طاولة الشماغ", f: "#382d3b", hi: "#74687a", lo: "#1d1720", r0: "#fffaf3", r1: "#e3d5c3", tr: "#c4362b", pat: "shm" },
+  { k: "t:tas", pr: 1500, n: "طاولة تاسومة", f: "#3d2b40", hi: "#5f3a59", lo: "#1d1720", r0: "#f6c770", r1: "#8a5a00", tr: "#fff1d6", pat: "tas" },
+  { k: "t:ngt", pr: 2000, n: "طاولة ليل الصحراء", f: "#14304d", hi: "#1c4f86", lo: "#141015", r0: "#282029", r1: "#141015", tr: "#f6c770", pat: "ngt" }
 ];
-export const okItem = (list, i, lv) => i >= 0 && i < list.length && i === Math.floor(i) && list[i].lv <= lv;
+// (v461) عنصر المتجر (pr) متاح لمن اشتراه فقط (own = مفاتيح ما اشتراه من blo)، والباقي بالمستوى
+export const okItem = (list, i, lv, own) => i >= 0 && i < list.length && i === Math.floor(i) && (list[i].pr ? !!own && own.indexOf(list[i].k) >= 0 : list[i].lv <= lv);
+// كل ما يُباع: [المفتاح، السعر] (نفس أسعار القواعد؛ test-blshop يقارنهما)
+export const SHOP = CUES.concat(TABLES).filter(q => q.pr).map(q => [q.k, q.pr]);
 // ما يُفتح عند الوصول إلى مستوى بعينه (لرسالة الترقية)
 export const unlocksAt = lv => ({ cues: CUES.filter(q => q.lv === lv).map(q => q.n), tables: TABLES.filter(t => t.lv === lv).map(t => t.n) });
 
 // ===== الرسم =====
+// 🛒 (v461) النقوش: الشماغ (مربعات حمراء)، الكثبان (موجات)، تاسومة (الاسم بالذهبي)، ليل الصحراء (نجوم وهلال)
+function cuePat(c, q, L, w1, s) {
+  const x0 = 0.584 * L, x1 = 0.78 * L;
+  c.save(); c.beginPath(); c.rect(x0, -w1, x1 - x0, 2 * w1); c.clip();
+  if (q.pat === "shm") { const z = w1 * 0.5; c.fillStyle = "#c4362b"; for (let x = x0, i = 0; x < x1; x += z, i++) for (let y = -w1, j = 0; y < w1; y += z, j++) if ((i + j) % 2 === 0) c.fillRect(x, y, z * 0.62, z * 0.62); c.fillStyle = "rgba(138,34,24,.55)"; for (let x = x0 + z * 0.31; x < x1; x += 2 * z) c.fillRect(x, -w1, Math.max(0.5, 0.35 * s), 2 * w1) }
+  else if (q.pat === "dun") { c.strokeStyle = q.wr; c.lineWidth = Math.max(0.6, 0.6 * s); for (let k = -1; k <= 1; k++) { c.globalAlpha = k ? 0.5 : 0.8; c.beginPath(); for (let x = x0; x <= x1; x += 2) { const y = k * w1 * 0.55 + Math.sin((x - x0) / (w1 * 1.6) + k) * w1 * 0.22; if (x === x0) c.moveTo(x, y); else c.lineTo(x, y) } c.stroke() } }
+  else if (q.pat === "tas") { c.fillStyle = q.ac; c.font = "800 " + (w1 * 1.15).toFixed(2) + "px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", (x0 + x1) / 2 - w1 * 1.2, w1 * 0.05, (x1 - x0) * 0.62) }
+  else if (q.pat === "ngt") { const r = rnd(77); c.fillStyle = "#fff1d6"; for (let i = 0; i < 22; i++) { c.globalAlpha = 0.35 + r() * 0.65; c.beginPath(); c.arc(x0 + r() * (x1 - x0), (r() - 0.5) * 1.8 * w1, Math.max(0.35, (0.2 + r() * 0.3) * s), 0, 7); c.fill() } c.globalAlpha = 1; c.fillStyle = q.ac; const cx = x0 + (x1 - x0) * 0.3, rr0 = w1 * 0.55; c.beginPath(); c.arc(cx, 0, rr0, 0, 7); c.arc(cx + rr0 * 0.45, -rr0 * 0.2, rr0 * 0.82, 0, 7, true); c.fill("evenodd") }
+  c.restore();
+}
+// نقش القماش (داخل منطقة القماش) ونقش الإطار للطاولات
+function clothPat(c, T, W, H) {
+  if (T.pat === "dun") { c.strokeStyle = T.hi; c.lineWidth = 2; for (let k = 0; k < 7; k++) { c.globalAlpha = 0.16; c.beginPath(); const y0 = 40 + k * 70; for (let x = 0; x <= W; x += 10) { const y = y0 + Math.sin(x / 120 + k * 0.9) * 16; if (!x) c.moveTo(x, y); else c.lineTo(x, y) } c.stroke() } }
+  else if (T.pat === "ngt") { const r = rnd(2024); c.fillStyle = "#fff1d6"; for (let i = 0; i < 90; i++) { c.globalAlpha = 0.08 + r() * 0.22; c.beginPath(); c.arc(r() * W, r() * H, 0.8 + r() * 1.6, 0, 7); c.fill() } c.globalAlpha = 0.34; c.fillStyle = T.tr; c.beginPath(); c.arc(W * 0.78, H * 0.26, 34, 0, 7); c.arc(W * 0.78 + 15, H * 0.26 - 7, 28, 0, 7, true); c.fill("evenodd") }
+  else if (T.pat === "shm") { c.globalAlpha = 0.07; c.fillStyle = "#c4362b"; for (let x = 0; x < W; x += 40) for (let y = 0; y < H; y += 40) if (((x + y) / 40) % 2 === 0) c.fillRect(x + 10, y + 10, 20, 20) }
+  else if (T.pat === "tas") { c.globalAlpha = 0.14; c.strokeStyle = T.r0; c.lineWidth = 2; c.beginPath(); c.arc(W / 2, H / 2, 105, 0, 7); c.stroke(); c.beginPath(); c.arc(W / 2, H / 2, 96, 0, 7); c.stroke() }
+  c.globalAlpha = 1;
+}
+function railPat(c, T, W, H, M, CU) {
+  if (T.pat !== "shm") return;
+  c.save(); c.beginPath(); rrPath(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.rect(-CU, -CU, W + 2 * CU, H + 2 * CU); c.clip("evenodd");
+  const z = 9; c.fillStyle = "#c4362b"; c.globalAlpha = 0.85;
+  for (let x = -M, i = 0; x < W + M; x += z, i++) for (let y = -M, j = 0; y < H + M; y += z, j++) if ((i + j) % 2 === 0) c.fillRect(x, y, z * 0.62, z * 0.62);
+  c.globalAlpha = 0.5; c.fillStyle = "#8a2218"; for (let x = -M + 2.8; x < W + M; x += 2 * z) c.fillRect(x, -M, 1, H + 2 * M);
+  c.restore();
+}
+function rrPath(c, x, y, w, h, r) { c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r); c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r); c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r); c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath() }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.arcTo(x + w, y, x + w, y + r, r); c.lineTo(x + w, y + h - r); c.arcTo(x + w, y + h, x + w - r, y + h, r); c.lineTo(x + r, y + h); c.arcTo(x, y + h, x, y + h - r, r); c.lineTo(x, y + r); c.arcTo(x, y, x + r, y, r); c.closePath() }
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;   // عشوائي ثابت: نفس الخشب والقماش في كل رسم
 let NZ = null;
@@ -75,6 +115,7 @@ export function drawTable(c, T, K) {
     for (let i = 0; i < 30; i++) { const lf = i % 2 === 0, x = (lf ? -M : W + CU) + r() * (M - CU), a = r() * H, len = 80 + r() * 260; c.strokeStyle = i % 3 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.07)"; c.beginPath(); c.moveTo(x, a - M); c.quadraticCurveTo(x + (r() - 0.5) * 5, a + len / 2, x + (r() - 0.5) * 3, a + len); c.stroke() }
     c.restore();
   }
+  railPat(c, T, W, H, M, CU);
   // حافة لامعة خارجية وخط الزينة المعدني
   rr(c, -M + 1.5, -M + 1.5, W + 2 * M - 3, H + 2 * M - 3, 29); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1.6; c.stroke();
   c.save(); c.globalAlpha = 0.75; rr(c, -M + 7, -M + 7, W + 2 * M - 14, H + 2 * M - 14, 24); c.strokeStyle = T.tr; c.lineWidth = 1.4; c.stroke(); c.restore();
@@ -88,8 +129,10 @@ export function drawTable(c, T, K) {
   c.globalAlpha = 0.42; g = c.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W * 0.66); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, T.lo); c.fillStyle = g; c.fillRect(0, 0, W, H);
   // نسيج القماش
   if (!K.mini) { c.globalAlpha = 1; c.fillStyle = c.createPattern(noise(), "repeat"); c.fillRect(0, 0, W, H) }
-  // اسم المنصة منسوجاً في القماش
-  if (!K.mini) { c.globalAlpha = 0.07; c.fillStyle = "#fffaf3"; c.font = "800 54px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
+  if (T.pat) clothPat(c, T, W, H);
+  // اسم المنصة منسوجاً في القماش (أوضح وبالذهبي في طاولة تاسومة)
+  if (T.pat === "tas") { c.globalAlpha = 0.2; c.fillStyle = T.r0; c.font = "800 64px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
+  else if (!K.mini) { c.globalAlpha = 0.07; c.fillStyle = "#fffaf3"; c.font = "800 54px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
   // ظل الحواف على القماش
   c.globalAlpha = 1; const sh = (x0, y0, x1, y1, a, b, w, h) => { const q = c.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, "rgba(0,0,0,.3)"); q.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = q; c.fillRect(a, b, w, h) };
   sh(0, 0, 0, 16, 0, 0, W, 16); sh(0, H, 0, H - 12, 0, H - 12, W, 12); sh(0, 0, 14, 0, 0, 0, 14, H); sh(W, 0, W - 14, 0, W - 14, 0, 14, H);
@@ -133,7 +176,7 @@ export function drawCue(c, x, y, ux, uy, L, s, q, al, flat) {
   // عروق خفيفة على الساق
   c.fillStyle = q.glow ? "rgba(255,255,255,.07)" : "rgba(138,90,0,.13)"; for (let i = -1; i <= 1; i++) c.fillRect(0.05 * L, i * w0 * 0.55, 0.5 * L, Math.max(0.5, 0.3 * s));
   band(0.56, 0.566, "#141015"); band(0.566, 0.578, q.rg); band(0.578, 0.584, "#141015");
-  band(0.584, 0.78, q.fo);
+  band(0.584, 0.78, q.fo); if (q.pat) cuePat(c, q, L, w1, s);
   // التطعيم: ثلاث «نقاط» طويلة نحو الرأس ومعيّنات صغيرة
   c.fillStyle = q.ac; const base = 0.778 * L, hw = w1 * 0.86;
   for (let i = -1; i <= 1; i++) { const yc = i * hw * 0.64, b = hw * 0.27, tip = (i ? 0.655 : 0.612) * L; c.beginPath(); c.moveTo(base, yc - b); c.lineTo(tip, yc); c.lineTo(base, yc + b); c.closePath(); c.fill() }

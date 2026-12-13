@@ -10,6 +10,8 @@ const FA = 70, FK = 0.2, STOP = 3;          // التدحرج: تباطؤ ثاب
 const EB = 0.95, EJ = 0.62;                 // ارتداد كرة-كرة، كرة-فك الجيب
 const EW0 = 0.88, EW1 = 0.18, CT = 0.95, CU = 0.3; // الحافة: الارتداد يقل مع السرعة (0.88 ← 0.70)، الاحتكاك على طولها، وما يبقى من الدوران معكوساً
 const SPINV = 1.3;                          // أقصى دوران من العصا (دفع/سحب) نسبة إلى سرعة الضربة
+// (v461) الدوران الجانبي ws حول المحور الرأسي: يضيف سرعة على طول الحافة عند الارتداد (يمين = الكرة ترتد لجهة يمين الضارب) ويقل مع الوقت ومع كل حافة
+const SIDEV = 0.35, SKICK = 0.9, SKEEP = 0.4, SDECAY = 1 - 0.9 * DT;
 const MC = 36, MS = 29;                     // فتحة الجيب: الركن (على طول الحافة) والأوسط (نصف العرض)
 // الجيوب: [x, y, نصف قطر الالتقاط]
 export const POCKETS = [[-3, -3, 30], [W / 2, -12, 25], [W + 3, -3, 30], [-3, H + 3, 30], [W / 2, H + 12, 25], [W + 3, H + 3, 30]];
@@ -66,19 +68,20 @@ function freeSpot(G, x0, y0, id) {
 }
 
 // ===== المحاكاة =====
-// يبدأ ضربة: (dx,dy) اتجاه بطول 1، p القوة من 0 إلى 1 (منحنى: الضربات الخفيفة أدق، والكسر أقوى ×1.35)، spin من -1 (سحب) إلى 1 (دفع)
-export function startShot(G, dx, dy, p, spin) {
-  const b = G.b.map(o => ({ id: o.id, x: o.x, y: o.y, vx: 0, vy: 0, ux: 0, uy: 0, on: o.on }));
+// يبدأ ضربة: (dx,dy) اتجاه بطول 1، p القوة من 0 إلى 1 (منحنى: الضربات الخفيفة أدق، والكسر أقوى ×1.35)، spin من -1 (سحب) إلى 1 (دفع)، side من -1 (يسار) إلى 1 (يمين)
+export function startShot(G, dx, dy, p, spin, side) {
+  const b = G.b.map(o => ({ id: o.id, x: o.x, y: o.y, vx: 0, vy: 0, ux: 0, uy: 0, ws: 0, on: o.on }));
   const q = Math.max(0.04, Math.min(1, p)), v = VMAX * q * (0.58 + 0.42 * q) * (G.brk ? 1.35 : 1), sp = Math.max(-1, Math.min(1, spin || 0));
   b[0].vx = dx * v; b[0].vy = dy * v;
   // الضربة في المنتصف: الكرة تبدأ منزلقة بلا دوران ثم تتدحرج. الدفع/السحب يعطيها دوراناً للأمام/للخلف
   b[0].ux = dx * v * sp * SPINV; b[0].uy = dy * v * sp * SPINV;
-  return { b, t: 0, first: -1, pots: [], rails: 0, ev: [], spin: sp, hit: false };
+  const sd = Math.max(-1, Math.min(1, side || 0)); b[0].ws = -sd * v * SIDEV;
+  return { b, t: 0, first: -1, pots: [], rails: 0, ev: [], spin: sp, side: sd, hit: false };
 }
-function pot(S, o, k) { o.on = false; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; S.pots.push(o.id); S.ev.push({ k: "pot", id: o.id, p: k, t: S.t }) }
+function pot(S, o, k) { o.on = false; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; o.ws = 0; S.pots.push(o.id); S.ev.push({ k: "pot", id: o.id, p: k, t: S.t }) }
 // الارتداد من الحافة: العمودي ينعكس بمعامل يقل مع السرعة، والموازي يخسر شوية احتكاك، ودوران الكرة العمودي ينعكس جزئياً
-function railX(o) { const v = o.vx < 0 ? -o.vx : o.vx, e = EW0 - EW1 * (v > VMAX ? 1 : v / VMAX); o.vx = -o.vx * e; o.vy *= CT; o.ux = -o.ux * CU; o.uy *= CT }
-function railY(o) { const v = o.vy < 0 ? -o.vy : o.vy, e = EW0 - EW1 * (v > VMAX ? 1 : v / VMAX); o.vy = -o.vy * e; o.vx *= CT; o.uy = -o.uy * CU; o.ux *= CT }
+function railX(o, nx) { const v = o.vx < 0 ? -o.vx : o.vx, e = EW0 - EW1 * (v > VMAX ? 1 : v / VMAX); o.vx = -o.vx * e; o.vy *= CT; o.ux = -o.ux * CU; o.uy *= CT; if (o.ws) { o.vy += o.ws * SKICK * nx; o.ws *= SKEEP } }
+function railY(o, ny) { const v = o.vy < 0 ? -o.vy : o.vy, e = EW0 - EW1 * (v > VMAX ? 1 : v / VMAX); o.vy = -o.vy * e; o.vx *= CT; o.uy = -o.uy * CU; o.ux *= CT; if (o.ws) { o.vx -= o.ws * SKICK * ny; o.ws *= SKEEP } }
 // خطوة واحدة (DT). ترجع true ما دام شيء يتحرك
 export function tick(S) {
   const b = S.b; let moving = false; S.t++;
@@ -93,10 +96,10 @@ export function tick(S) {
     } else {
       const sp2 = o.vx * o.vx + o.vy * o.vy; if (sp2 === 0) { o.ux = 0; o.uy = 0; continue }
       const sp = Math.sqrt(sp2), ns = sp - (FA + FK * sp) * DT;
-      if (ns <= STOP) { o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; continue }
+      if (ns <= STOP) { o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; o.ws = 0; continue }
       const f = ns / sp; o.vx *= f; o.vy *= f; o.ux = o.vx; o.uy = o.vy;
     }
-    o.x += o.vx * DT; o.y += o.vy * DT; moving = true;
+    o.x += o.vx * DT; o.y += o.vy * DT; moving = true; if (o.ws) o.ws *= SDECAY;
     // الجيوب
     let gone = false;
     for (let k = 0; k < 6; k++) { const P = POCKETS[k], dx = o.x - P[0], dy = o.y - P[1]; if (dx * dx + dy * dy < P[2] * P[2]) { pot(S, o, k); gone = true; break } }
@@ -105,12 +108,12 @@ export function tick(S) {
     // الحواف (خارج فتحات الجيوب)
     const midY = o.y > MC && o.y < H - MC, sideX = o.x - W / 2, midX = o.x > MC && o.x < W - MC && (sideX > MS || sideX < -MS);
     if (midY) {
-      if (o.x < R && o.vx < 0) { o.x = R; S.ev.push({ k: "rail", id: o.id, s: -o.vx, t: S.t }); railX(o); S.rails++ }
-      else if (o.x > W - R && o.vx > 0) { o.x = W - R; S.ev.push({ k: "rail", id: o.id, s: o.vx, t: S.t }); railX(o); S.rails++ }
+      if (o.x < R && o.vx < 0) { o.x = R; S.ev.push({ k: "rail", id: o.id, s: -o.vx, t: S.t }); railX(o, 1); S.rails++ }
+      else if (o.x > W - R && o.vx > 0) { o.x = W - R; S.ev.push({ k: "rail", id: o.id, s: o.vx, t: S.t }); railX(o, -1); S.rails++ }
     }
     if (midX) {
-      if (o.y < R && o.vy < 0) { o.y = R; S.ev.push({ k: "rail", id: o.id, s: -o.vy, t: S.t }); railY(o); S.rails++ }
-      else if (o.y > H - R && o.vy > 0) { o.y = H - R; S.ev.push({ k: "rail", id: o.id, s: o.vy, t: S.t }); railY(o); S.rails++ }
+      if (o.y < R && o.vy < 0) { o.y = R; S.ev.push({ k: "rail", id: o.id, s: -o.vy, t: S.t }); railY(o, 1); S.rails++ }
+      else if (o.y > H - R && o.vy > 0) { o.y = H - R; S.ev.push({ k: "rail", id: o.id, s: o.vy, t: S.t }); railY(o, -1); S.rails++ }
     }
     // فكوك الجيوب (نقط ثابتة)
     if (!midY || !midX) for (let k = 0; k < 12; k++) {
@@ -144,7 +147,7 @@ export function tick(S) {
 // why: scratch البيضاء سقطت · nohit لم تلمس كرة · wrong لمست كرة غير مسموحة · eight فاز بالسوداء · early السوداء قبل وقتها · eightfoul السوداء مع خطأ
 export function endShot(G, S) {
   const me = G.turn, op = 1 - me, own = G.grp[me], ownLeft = own ? left(G, own) : -1, others = G.b.filter(x => x.on && x.id !== 0 && x.id !== 8).length;
-  for (let i = 0; i < 16; i++) { const o = G.b[i], s = S.b[i]; o.x = s.x; o.y = s.y; o.on = s.on; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0 }
+  for (let i = 0; i < 16; i++) { const o = G.b[i], s = S.b[i]; o.x = s.x; o.y = s.y; o.on = s.on; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; o.ws = 0 }
   const pots = S.pots.slice(), cueIn = pots.indexOf(0) >= 0, eightIn = pots.indexOf(8) >= 0, obj = pots.filter(i => i !== 0 && i !== 8), f = S.first;
   let foul = "", assigned = 0;
   if (cueIn) foul = "scratch"; else if (f < 0) foul = "nohit";
@@ -161,7 +164,7 @@ export function endShot(G, S) {
   return { foul, pots, cont, over: G.over, win: G.win, why: G.why, assigned, turn: G.turn, hand: G.hand, first: f };
 }
 // ضربة كاملة بلا رسم (للكمبيوتر والاختبارات)
-export function runShot(G, dx, dy, p, spin) { const S = startShot(G, dx, dy, p, spin); let n = 0; while (tick(S) && n++ < 240 * 40) { } return endShot(G, S) }
+export function runShot(G, dx, dy, p, spin, side) { const S = startShot(G, dx, dy, p, spin, side); let n = 0; while (tick(S) && n++ < 240 * 40) { } return endShot(G, S) }
 
 // ===== خط التصويب =====
 // أول ما تلمسه البيضاء لو ضُربت في الاتجاه (dx,dy): {x,y موضع البيضاء لحظة اللمس, ball رقم الكرة أو -1 للحافة, tx,ty اتجاه الكرة المصدومة, cx,cy اتجاه البيضاء بعدها}
@@ -177,6 +180,20 @@ export function predict(G, dx, dy) {
   const k = dx * nx + dy * ny; let cx = dx - k * nx, cy = dy - k * ny; const cl = Math.sqrt(cx * cx + cy * cy);
   if (cl > 1e-6) { cx /= cl; cy /= cl } else { cx = 0; cy = 0 }
   return { x, y, ball, tx: nx, ty: ny, cx, cy, cut: k };
+}
+
+// (v461) مسار البيضاء بعد أول لمسة (كرة أو حافة) بنفس الفيزياء: البيضاء والكرة المصدومة فقط، حتى أول حافة بعدها أو مسافة L. يرجع [[x,y],…] أو []
+export function cuePath(G, dx, dy, p, spin, side, L) {
+  const P = predict(G, dx, dy), T = { b: G.b.map(o => ({ id: o.id, x: o.x, y: o.y, on: o.on && (o.id === 0 || o.id === P.ball) })), brk: G.brk };
+  const S = startShot(T, dx, dy, p, spin, side), pts = [], lim = L || 220; let n = 0, h = -1, e0 = 0, d = 0, lx = 0, ly = 0;
+  const cueRail = () => { for (let i = e0; i < S.ev.length; i++) if (S.ev[i].k === "rail" && S.ev[i].id === 0) return true; return false };
+  while (n++ < 1200) {
+    const mv = tick(S), c = S.b[0]; if (!c.on) break;
+    if (h < 0) { if (S.first > 0 || cueRail()) { h = S.t; e0 = S.ev.length; pts.push([c.x, c.y]); lx = c.x; ly = c.y } }
+    else { const ax = c.x - lx, ay = c.y - ly; d += Math.sqrt(ax * ax + ay * ay); lx = c.x; ly = c.y; if ((S.t - h) % 3 === 0) pts.push([c.x, c.y]); if (cueRail() || d >= lim) { pts.push([c.x, c.y]); break } }
+    if (!mv) { if (h >= 0) pts.push([c.x, c.y]); break }
+  }
+  return pts;
 }
 
 // ===== لقطة الحالة (للعب أونلاين) =====

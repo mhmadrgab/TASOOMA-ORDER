@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 [data-theme=dark] .bl-msg .w{color:#ec8070}
 .bl-stage{flex:1;min-height:0;position:relative}
 #bl-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
-.bl-ctl{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:10px;align-items:center;padding:8px 12px 12px;max-width:640px;width:100%;margin:0 auto;direction:ltr}
+.bl-ctl{display:grid;grid-template-columns:52px 52px minmax(0,1fr) 52px;gap:10px;align-items:center;padding:8px 12px 12px;max-width:640px;width:100%;margin:0 auto;direction:ltr}
 .bl-fn{height:52px;border-radius:16px;font-size:26px;font-weight:800;line-height:1;background:#ebe0d1;border:1px solid #e3d5c3}
 [data-theme=dark] .bl-fn{background:#261c28;border-color:#382d3b}
 .bl-pw{position:relative;height:52px;border-radius:16px;overflow:hidden;background:#ebe0d1;border:1px solid #e3d5c3;touch-action:none;cursor:ew-resize}
@@ -109,6 +109,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .bl-card .bl-it small{margin-top:0;font-size:12.5px}
 .bl-it.on small{color:#5f3a59;font-weight:700}
 .bl-pv{display:block;width:100%;height:26px}
+/* 🛒 (v461) متجر */
+.bl-st{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:14px;border-top:2px dashed #e3d5c3}.bl-st h2{margin:0}
+.bl-card .bl-sp2{margin:6px 0 4px}.bl-card h3{font-size:14px;font-weight:800;margin:12px 0 6px;color:#5f3a59}
+.bl-it.bl-sh{background:#fff1d6;border-color:#f6c770}.bl-it.bl-sh.on{border-color:#b8720f;background:#fff1d6}.bl-it.bl-sh:not([disabled]):hover{border-color:#d99a1c}
+.bl-card .bl-it .bl-pr{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;color:#8a5a00}.bl-pr .bl-coin{width:16px;height:16px}
+.bl-note{background:#f2e5ee;border-radius:12px;padding:8px 12px;font-weight:700;color:#5f3a59}
+.bl-card .bl-bn{font-size:17px;font-weight:800;margin:2px 0}.bl-card .bl-pvb{height:40px;margin:8px 0}.bl-card .bl-pvb[data-k=tab]{height:auto;aspect-ratio:1088/588;max-width:340px;margin:8px auto}
+[data-theme=dark] .bl-it.bl-sh{background:#3a2a08;border-color:#8a5a00}[data-theme=dark] .bl-it.bl-sh.on{border-color:#f6c770}[data-theme=dark] .bl-card .bl-it .bl-pr{color:#f6c770}
+[data-theme=dark] .bl-st{border-color:#382d3b}[data-theme=dark] .bl-card h3{color:#e3c8dd}[data-theme=dark] .bl-note{background:#3d2b40;color:#e3c8dd}
 .bl-its.t .bl-pv{height:auto;aspect-ratio:1088/588}
 [data-theme=dark] .bl-it{background:#261c28;border-color:#382d3b}
 [data-theme=dark] .bl-it.on{border-color:#b48aab;background:#3d2b40}
@@ -169,4 +178,32 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 @media (prefers-reduced-motion:reduce){.bl-gain,.bl-up{animation:none}.bl-xp i{transition:none}}
 @media (max-width:480px){.bl-top{gap:6px;padding:8px}.bl-tt{font-size:16px}.bl-ib,.bl-bk{padding:6px 10px;font-size:13px;min-height:38px}.bl-top .tzl-t{display:none}.bl-hud{padding:0 8px}.bl-pl{padding:6px 10px;grid-template-columns:minmax(0,1fr)}.bl-its.t{grid-template-columns:repeat(2,minmax(0,1fr))}.bl-card{padding:20px 16px}.bl-gain b{font-size:40px}}
 @media (max-height:520px){.bl-top{min-height:40px;padding:4px 12px}.bl-pl{padding:4px 10px;grid-template-columns:minmax(0,auto) auto minmax(0,1fr)}.bl-bs{grid-column:auto;min-height:0;justify-content:flex-end}.bl-ctl{padding:4px 12px 6px}.bl-fn,.bl-pw{height:42px}.bl-msg{min-height:24px;font-size:14px}}
+
+/* (v461) الدوران: زر بكرة بيضاء صغيرة ونقطة حمراء، ولوحة بكرة كبيرة تختار منها مكان الضرب */
+.bl-spw{position:relative;height:52px}
+.bl-spb{position:relative;width:52px;height:52px;border-radius:16px;background:#ebe0d1;border:1px solid #e3d5c3;padding:0}
+.bl-spb::before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#f6eee3 55%,#e3d5c3);box-shadow:inset 0 -2px 4px rgba(0,0,0,.15)}
+.bl-spb i{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#c4362b;box-shadow:0 0 0 2px rgba(196,54,43,.25)}
+.bl-spb.on{border-color:#d99a1c;box-shadow:0 0 0 2px rgba(217,154,28,.35)}
+.bl-spb:disabled{opacity:.45}
+.bl-spb:focus-visible{outline:3px solid #8a5a83;outline-offset:2px}
+[data-theme=dark] .bl-spb{background:#261c28;border-color:#382d3b}
+.bl-spp{position:absolute;left:0;bottom:62px;z-index:30;width:230px;padding:14px;border-radius:20px;background:#fffaf3;border:1px solid #e3d5c3;box-shadow:0 18px 40px rgba(20,16,21,.28);display:flex;flex-direction:column;align-items:center;gap:8px;direction:rtl;text-align:center}
+.bl-spp[hidden]{display:none}
+.bl-spp b{font-size:15px}
+.bl-spp small{font-size:13px;color:#74687a;min-height:18px}
+.bl-spp .bl-btn{min-height:40px;font-size:14px;width:100%}
+[data-theme=dark] .bl-spp{background:#1d1720;border-color:#382d3b}
+[data-theme=dark] .bl-spp small{color:#a498a7}
+.bl-spg{position:relative;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#ffffff,#f6eee3 50%,#e3d5c3 85%,#a498a7);box-shadow:inset 0 -8px 18px rgba(20,16,21,.18),0 6px 14px rgba(20,16,21,.18);touch-action:none;cursor:crosshair;direction:ltr}
+.bl-spg::before,.bl-spg::after{content:"";position:absolute;background:rgba(116,104,122,.35)}
+.bl-spg::before{left:50%;top:12%;bottom:12%;width:1px}
+.bl-spg::after{top:50%;left:12%;right:12%;height:1px}
+.bl-spg:focus-visible{outline:3px solid #8a5a83;outline-offset:3px}
+.bl-spg em{position:absolute;font-style:normal;font-size:11px;font-weight:700;color:#74687a;pointer-events:none}
+.bl-spg .u{top:6px;left:50%;transform:translateX(-50%)}.bl-spg .d{bottom:6px;left:50%;transform:translateX(-50%)}
+.bl-spg .l{left:8px;top:50%;transform:translateY(-50%)}.bl-spg .r{right:8px;top:50%;transform:translateY(-50%)}
+.bl-spg i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:#c4362b;border:3px solid #fffaf3;box-shadow:0 2px 6px rgba(20,16,21,.35);pointer-events:none;transition:left .08s,top .08s}
+@media (max-height:520px){.bl-spw,.bl-spb{height:42px}.bl-spb{width:42px}.bl-spb::before{inset:7px}.bl-spp{bottom:50px}.bl-spg{width:130px;height:130px}}
+@media (prefers-reduced-motion:reduce){.bl-spg i{transition:none}}
 `;

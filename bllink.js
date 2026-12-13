@@ -1,5 +1,5 @@
 // 🎱 (v432) بلياردو تاسومة: ربط صفحة اللعبة bl.html بالمنصة (الحساب، من يحق له اللعب، تسجيل النتيجة، غرفة الأونلاين).
-// يُنشئ window.BLP (وعد) تقرؤه blgame.js: {block?} أو {nm, me:{w,l,p,cn}, back, net(code), save(win,pts,gift), join(id,st), done(id,win,clean), watch(id,cb)}
+// يُنشئ window.BLP (وعد) تقرؤه blgame.js: {block?} أو {nm, me:{w,l,p,cn}, own (v461), buy(k) (v461), back, net(code), save(win,pts,gift), join(id,st), done(id,win,clean), watch(id,cb)}
 // 🪙 (v450) العملات والرهان: الرصيد blr.cn لا تكتبه الصفحة؛ الدخول في مباراة رهان والبلاغ بنتيجتها بالدالتين bl_join و bl_done في القاعدة (blm/{الغرفة-البذرة})
 // القواعد (002_rules.sql قسم v432): blc/main = {pub} يكتبه الأدمن وحده · blr/{البريد} = {e,nm,w,l,p,at} مباراة واحدة في المرة (والنقاط حتى 60 للفوز و10 للخسارة) وبينها دقيقة على ساعة القاعدة · قناة tz-bl:{رمز} لمن يحق له اللعب فقط.
 import {makeFb,ADMIN_EMAIL,withTimeout,doc,getDoc,setDoc,collection,onSnapshot,onAuthStateChanged} from "./fb.js";
@@ -38,6 +38,10 @@ onAuthStateChanged(auth,async u=>{
   const me={w:mine&&+mine.w||0,l:mine&&+mine.l||0,p:mine&&+mine.p||0,cn:mine&&mine.cn!=null?Math.max(0,Math.floor(+mine.cn)||0):1000};
   // مباراة رهان سابقة لم تُحسم (أُغلقت الصفحة مثلاً): تُحسم الآن لو حان وقتها
   if(mine&&mine.mt){const x=await rpc("bl_done",{p_id:String(mine.mt),p_win:null,p_clean:false});if(x&&x.cn!=null){me.cn=+x.cn||0;me.w=+x.w||0;me.l=+x.l||0;me.p=+x.p||0}}
+  // 🛒 (v461) متجر: ما اشتراه (blo/{البريد}، لا تكتبه إلا bl_buy) والشراء بالدالة وحدها
+  const bo=await withTimeout(getDoc(doc(db,"blo",e)),9000).then(s=>s.exists()?s.data():null,()=>null);
+  const own=bo&&Array.isArray(bo.own)?bo.own.filter(k=>typeof k==="string").slice(0,50):[];
+  const buy=k=>rpc("bl_buy",{p_k:String(k||""),p_nm:nm});
   const join=(id,st)=>rpc("bl_join",{p_id:id,p_st:st,p_nm:nm});
   const fin=(id,win,clean)=>rpc("bl_done",{p_id:id,p_win:win||null,p_clean:!!clean});
   const watch=(id,cb)=>{try{return onSnapshot(doc(db,"blm",id),s=>{if(s.exists())cb(s.data()||{})},()=>{})}catch(e){return ()=>{}}};
@@ -49,6 +53,6 @@ onAuthStateChanged(auth,async u=>{
     if(o&&o.cn!=null)n.cn=o.cn;if(o&&o.mt!=null)n.mt=o.mt;
     const c0=o&&o.cn!=null?Math.max(0,Math.floor(+o.cn)||0):1000,g=win&&c0<50?Math.max(0,Math.min(50,Math.floor(+gift||0))):0;if(g)n.cn=c0+g;
     await withTimeout(setDoc(id,n),12000);return {w:n.w,l:n.l,p:n.p,cn:n.cn!=null?+n.cn:1000}}catch(x){return null}};busy=(busy||Promise.resolve()).then(run,run);return busy};
-  done({nm,vf,vfOf:n=>!!VFN[String(n||"").slice(0,40)],me,back:BACK,net:blNet,save,join,done:fin,watch});
+  done({nm,vf,vfOf:n=>!!VFN[String(n||"").slice(0,40)],me,own,buy,back:BACK,net:blNet,save,join,done:fin,watch});
  }catch(x){done({block:"تعذّر الاتصال بالمنصة. تأكّد من الإنترنت ثم أعد المحاولة.",back:BACK})}
 });
