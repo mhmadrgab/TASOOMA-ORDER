@@ -1,7 +1,8 @@
 // 🏁 (v467، 13 ديسمبر 2026) «سباق الفروع»: حدث مبيعات بتارجت يومي وشهري لكل فرع (طلب محمد: «سباق ديسمبر» 13–31 ديسمبر، 19 يوماً).
 // الإدارة (الأدمن ومالك النظام وp.tg يحدّد وp.tv يشاهد): تبويب «سباق الفروع» في اللوحة: الريالات كاملة، استيراد شيت الأهداف، تشغيل وإيقاف.
 // الفرع: قسم «سباق الفروع» في قائمته + شريط صغير في صفحة الطلب: هدفه ومبيعاته هو بالريال، وترتيب الكل بالنسب فقط (القاعدة rce_data).
-// المبيعات بالريال: جهاز الأدمن أو مالك النظام يحوّل ملف المبيعات stkv (يصل كل ليلة من بريزم) إلى rcs/{الحدث} شاملة الضريبة.
+// المبيعات بالريال: جهاز الأدمن أو مالك النظام يحوّل ملف المبيعات stkv (يصل كل ليلة من بريزم) إلى rcs/{الحدث} شاملة الضريبة (الأيام السابقة فقط).
+// 🏁 (v469) ويوم اليوم يكتبه السيرفر كل دقيقة (push-server/src/rcelive.js) من برنامج الربط.
 //   (المرحلة 2: السيرفر يكتب نفس rcs كل دقيقة، والصفحة لا تتغيّر.) الحساب في rcecore.js، والقواعد في القسم (v467) من القواعد.
 import {doc,getDoc,setDoc,deleteDoc,onSnapshot,withTimeout} from "./fb.js";
 import * as C from "./rcecore.js";
@@ -49,7 +50,9 @@ async function sync(){
    const months=C.monthsFor(ev),years=[...new Set([...months].map(m=>m.slice(0,4)))];let d={},to="",txs=new Set(),src=0;
    for(const y of years){const my=META.y[y];if(!my)continue;const at=N(my.at);if(at>src)src=at;const o=await yearObj(c,y,at);if(X!==c)return;if(!o)continue;
     const r=C.salesOf(o,months,ym=>{const v=my.tx&&my.tx[ym.slice(5)];return v==null?undefined:N(v)});Object.assign(d,r.d);if(r.to>to)to=r.to;txs.add(r.tx)}
-   if(!src)continue;const tx=txs.size===1?[...txs][0]:txs.size?2:9,nw={v:1,d,to,tx,src,at:Date.now()},old=rec.s||null;
+   if(!src)continue;const old=rec.s||null,td=C.today();// 🏁 (v469) يوم اليوم وما بعده يكتبه السيرفر كل دقيقة من Prism: الملف الليلي لا يلمسه
+   Object.keys(d).forEach(k=>{if(k>=td)delete d[k]});if(old&&old.d)Object.keys(old.d).forEach(k=>{if(k>=td)d[k]=old.d[k]});to=Object.keys(d).sort().pop()||"";
+   const tx=txs.size===1?[...txs][0]:txs.size?2:9,nw={v:1,d,to,tx,src,at:Date.now()};
    if(old&&C.sameSales(old,nw))continue;const k=M.id+":"+src+":"+to;if(TRY[k])continue;TRY[k]=1;
    await withTimeout(setDoc(doc(c.db,"rcs",M.id),nw),30000);if(X!==c)return;refresh(c)}
  }catch(e){}finally{if(X===c)BUSY=false}}
@@ -69,7 +72,7 @@ function cdHtml(M){const t=C.today();if(t<M.fr||t>M.to)return "";return `<div cl
 function tick(){const a=document.querySelectorAll("[data-rce-cd]");if(!a.length)return;const n=new Date(),e=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((e-n)/1000)),v={h:Math.floor(s/3600),m:Math.floor(s%3600/60),s:s%60};
  a.forEach(x=>{const k=x.getAttribute("data-rce-cd"),t=(v[k]<10?"0":"")+v[k];if(x.textContent!==t)x.textContent=t})}
 function confetti(){const c=["#f6c770","#d99a1c","#a4b46e","#ec8070","#cfb1c8","#4cc0d1","#fffaf3"];let h="";for(let i=0;i<60;i++){const r=((i*37)%100),d=2.4+((i*13)%26)/10,l=((i*7)%40)/10;h+=`<i style="left:${r}%;background:${c[i%c.length]};animation-duration:${d}s;animation-delay:-${l}s;transform:rotate(${(i*47)%360}deg)"></i>`}return `<span class="rce-win" aria-hidden="true">${h}</span>`}
-const NOTE=M=>M.last&&M.last>=C.today()?"":`<div class="rce-note"><span>📅</span><span>المبيعات بالريال تصل من النظام كل ليلة، فنتيجة كل يوم تظهر صباح اليوم التالي.</span>${M.last?`<span>آخر يوم وصل: <b>${dyT(M.last)}</b></span>`:""}</div>`;
+const NOTE=M=>M.last&&M.last>=C.today()?"":`<div class="rce-note"><span>📡</span><span>مبيعات اليوم بالريال تصل من النظام كل دقيقة تقريباً، وتظهر هنا مع أول فاتورة اليوم.</span>${M.last?`<span>آخر يوم وصل: <b>${dyT(M.last)}</b></span>`:""}</div>`;
 /* ---- الفرع ---- */
 function brPaint(){
  const M=L[0],has=R===true&&M&&M.on;
