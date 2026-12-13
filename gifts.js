@@ -273,15 +273,15 @@ function addBranchButton(){
  if(!bun)bun=onSnapshot(query(collection(X.db,"gifts"),where("br","==",X.code)),sn=>{BL=sn.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>N(b.ts)-N(a.ts));paintBtn();if(g("gfm")&&g("gfm").dataset.v==="list")paintBranch();liveView()},e=>{});
 }
 function paintBtn(){
- const b=g("gfbtn");if(!b)return;const rw=BL.filter(waitRet).length,p=BL.filter(r=>r.st==="pend").length,no=BL.filter(r=>r.st==="no"&&N(r.ap&&r.ap.at)>Date.now()-7*D).length;
- b.innerHTML=`<span class="ic">🎁</span><span class="tx"><b>الهدايا والعينات</b><small>سجّل أي هدية أو عينة خرجت من الفرع لعميل</small>${p||no||rw?`<span class="bd">${p?`<span>⏳ ${p} بانتظار الاعتماد</span>`:""}${no?`<span>❌ ${no} مرفوضة</span>`:""}${rw?`<span>↩️ ${rw} عينة لم ترجع</span>`:""}</span>`:""}</span><span class="ar">➜</span>`;
+ const b=g("gfbtn");if(!b)return;const rw=BL.filter(waitRet).length,p=BL.filter(r=>r.st==="pend").length,no=BL.filter(r=>r.st==="no"&&N(r.ap&&r.ap.at)>Date.now()-7*D).length,xb=X.bbd?String(X.bbd()||""):"";
+ b.innerHTML=`<span class="ic">🎁</span><span class="tx"><b>الهدايا والعينات</b><small>سجّل أي هدية أو عينة خرجت من الفرع لعميل</small>${p||no||rw||xb?`<span class="bd">${p?`<span>⏳ ${p} بانتظار الاعتماد</span>`:""}${no?`<span>❌ ${no} مرفوضة</span>`:""}${rw?`<span>↩️ ${rw} عينة لم ترجع</span>`:""}${xb}</span>`:""}</span><span class="ar">➜</span>`;
 }
 function openBranch(){paintBranch()}
 function paintBranch(){
  const c=k=>BL.filter(r=>r.st===k).length;
  openM(`<div class="gf-hero"><span class="ic">🎁</span><div><h3>الهدايا والعينات</h3><p>أي هدية أو عينة تخرج من الفرع يجب تسجيلها هنا (ويمكنك إرفاق صورة السند)، ويعتمدها مدير التسويق.</p></div></div>
  <div class="gf-stats"><div><b>${c("pend")}</b><small>⏳ بانتظار الاعتماد</small></div><div><b>${c("ok")+c("set")}</b><small>✅ معتمدة</small></div><div><b>${c("no")}</b><small>❌ مرفوضة</small></div></div>
- <button class="gf-new" data-gf="new" type="button">➕ تسجيل هدية / عينة جديدة</button>
+ <button class="gf-new" data-gf="new" type="button">➕ تسجيل هدية / عينة جديدة</button>${X.bx?X.bx():""}
  <div style="margin-top:14px">${BL.length?BL.slice(0,40).map(r=>card(r)).join(""):'<div class="m" style="text-align:center;padding:20px;color:var(--mut)">لا توجد هدايا مسجّلة بعد</div>'}</div>
  <div class="gf-act"><button class="b" data-gf="close" type="button">إغلاق</button></div>`,"list");
 }
@@ -430,16 +430,22 @@ function logHtml(){
  <div class="g5-cnt">${vis.length} ${noun()}${F.st||F.br||(KIND==="g"&&F.why)||F.q?" (مفلترة)":""}</div>
  ${vis.length?`<div class="g5-list">${list}</div>${vis.length>SHOWN?`<button type="button" class="g5-more" data-gf="more">عرض المزيد (${vis.length-SHOWN})</button>`:""}`:`<div class="g5-empty"><span>${KIND==="s"?"🧪":"🎁"}</span>${F.st||F.q||F.br||(KIND==="g"&&F.why)?"لا توجد نتائج بهذه الفلاتر":F.mine?"لم تسجّل شيئاً بعد":KIND==="s"?"لا توجد عينات في هذه الفترة":"لا توجد هدايا في هذه الفترة"}</div>`}`;
 }
+const segBtn=(k,t,off)=>{const m=kMine(k),o=kOpen(k),on=!off&&KIND===k;return `<button type="button" role="tab" aria-selected="${on}" class="${on?"on":""}${m?" has":""}" data-gf="kind" data-id="${k}"><span class="ic" data-noico>${KIC[k]}</span><span class="tx"><b>${t}</b><small>${m?`${m} بانتظار إجرائك`:o?`${o} قيد المتابعة`:"لا جديد"}</small></span></button>`};
+// 👔 (v458) منافذ لقسم «يوني فورم» (unf.js): التصميم، أزرار النوع بلا تحديد، وتحديث كارت الفرع
+export function giftsCss(){if(!g("gf-css")){const s=document.createElement("style");s.id="gf-css";s.textContent=CSS;document.head.appendChild(s)}}
+export function giftSegs(){if(!X||X.mode==="branch")return "";_A=all();try{pick();return segBtn("g","الهدايا",true)+(X.noSample?"":segBtn("s","العينات",true))}finally{_A=null}}
+export const giftsOn=()=>!!X;
+export function giftsRefresh(){if(!X||X.mode!=="branch")return;paintBtn();const m=g("gfm");if(m&&m.dataset.v==="list")paintBranch()}
 export function giftsView(){
  if(!X)return "";
  if(!F.from)setPer("m0");
  _A=all();
  try{
   pick();
-  const seg=(k,t)=>{const m=kMine(k),o=kOpen(k);return `<button type="button" role="tab" aria-selected="${KIND===k}" class="${KIND===k?"on":""}${m?" has":""}" data-gf="kind" data-id="${k}"><span class="ic" data-noico>${KIC[k]}</span><span class="tx"><b>${t}</b><small>${m?`${m} بانتظار إجرائك`:o?`${o} قيد المتابعة`:"لا جديد"}</small></span></button>`};
+  const seg=(k,t)=>segBtn(k,t,false);
   const tab=s=>{const n=s==="log"?0:qList(KIND,s).length,m=qMine(KIND,s);return `<button type="button" role="tab" aria-selected="${SEC===s}" class="${SEC===s?"on":""}${m?" mine":""}" data-gf="sec" data-id="${s}">${SD[s].ic} ${SD[s].t}${s==="log"?"":`<i class="${n?"":"z"}">${n}</i>`}</button>`};
   const out=`<div class="g5${ANIM?" anim":""}">
-  <div class="g5-top">${X.noSample?`<div class="g5-seg" role="tablist" aria-label="النوع">${seg("g","الهدايا")}</div>`:`<div class="g5-seg" role="tablist" aria-label="النوع">${seg("g","الهدايا")}${seg("s","العينات")}</div>`}${!X.noNew&&!X.view?`<button class="bt p g5-new" data-gf="new" type="button">${KIND==="s"?"＋ تسجيل عينة":"＋ تسجيل هدية"}</button>`:""}</div>
+  <div class="g5-top">${X.noSample?`<div class="g5-seg" role="tablist" aria-label="النوع">${seg("g","الهدايا")}${X.segx?X.segx():""}</div>`:`<div class="g5-seg" role="tablist" aria-label="النوع">${seg("g","الهدايا")}${seg("s","العينات")}${X.segx?X.segx():""}</div>`}${!X.noNew&&!X.view?`<button class="bt p g5-new" data-gf="new" type="button">${KIND==="s"?"＋ تسجيل عينة":"＋ تسجيل هدية"}</button>`:""}</div>
   <div class="g5-card"><div class="g5-tabs" role="tablist">${secsOf(KIND).map(tab).join("")}</div>
   <div class="g5-body${SWAP?" swap":""}">${SEC==="log"?logHtml():queueHtml()}</div></div></div>`;
   ANIM=false;SWAP=false;

@@ -148,7 +148,8 @@ import {initFleet,view as fleetView,stop as stopFleet,cars as fleetCars,drivers 
 import {initErrand,stopErrand,errandView,errPlace,errBack} from "./errand.js";// 🧭 (v223) المشاوير
 import {initZoom,zoomOpen} from "./zoom.js";
 import {initPimg,stopPimg,pimgAdminView} from "./pimg.js";// 🖼 (v221) صور الأصناف
-import {initGifts,stopGifts,giftsView,pendingCount as giftPend,giftSubs,giftSub,giftGo} from "./gifts.js";
+import {initGifts,stopGifts,giftsView,pendingCount as giftPend,giftSubs,giftSub,giftGo,giftsOn} from "./gifts.js";
+import {initUnf,stopUnf,unfView,unfSeg,unfSel,unfOn,unfCount} from "./unf.js";/* 👔 (v458) يوني فورم داخل الهدايا */
 import {initMnt,stopMnt,mntView,mntCount} from "./mnt.js";
 import {initPo,stopPo,poView,poCount,xlsxBlob,poSubs,poSub,poGo} from "./po.js";
 import {initPoRcv,stopPoRcv,poRcvView,poRcvCount} from "./porcv.js";
@@ -265,7 +266,7 @@ const TABS=[
  ["ev","⭐","تقييم الفروع",()=>evAny(),()=>evCount(),"br"],// ⭐ (v335) يكتبه مشرف الفروع فقط (p.hs)، وتراه الموارد البشرية والأدمن ومالك النظام
  ["mnt","🔧","الصيانة",()=>(ROLE.admin||can("mt")||ROLE.v===true)&&secOk("mt"),()=>mntCount(),"br"],
  ["mk","📣","الحملات التسويقية",()=>mkRole()||mkVisible(),()=>mkCount(),"mkt"],// 📣 (v246) مدير التسويق وفريقه والمالية والمتابع، ومن له مهمة في حملة
- ["gift","🎁","الهدايا",()=>(see("req")||see("gift")||can("gm")||can("ga"))&&secOk("gift"),()=>giftPend(),"mkt"],// (v254) عند مدير التسويق تحت «التسويق» · (v402) تحت «التسويق» للجميع
+ ["gift","🎁","الهدايا",()=>(see("req")||see("gift")||can("gm")||can("ga")||unfOn())&&secOk("gift"),()=>giftPend()+unfCount(),"mkt"],/* 👔 (v458) يوني فورم: لكل حساب في اللوحة */// (v254) عند مدير التسويق تحت «التسويق» · (v402) تحت «التسويق» للجميع
  ["hr","🧑‍💼","خدمات الموظفين",()=>hrAny(),()=>hrCount(),"hr"],// 🧑‍💼 (v332) مشرف الفروع والموارد البشرية والتأشيرات والمالية والأدمن ومالك النظام
  ["hre","🗂","ملفات الموظفين",()=>ROLE.owner===true||ROLE.p.hr===true||ROLE.p.hv===true,()=>hrPbCount(),"hr"],/* ⏳ (v364) عدّاد فترات التجربة */// 🧑‍💼 (v332) قسم الموارد البشرية
  ["hrf","📄","النماذج",()=>ROLE.owner===true||ROLE.p.hr===true,()=>0,"hr"],// 📄 (v399) نماذج الموارد البشرية للطباعة (فارغة أو بعد التعبئة)
@@ -309,6 +310,7 @@ function orbAlerts(){
 add("hrpb","hre","فترات تجربة تنتهي خلال 14 يوماً أو بانتظار القرار",hrAny()?hrPbCount():0);// ⏳ (v364)
  add("hr","hr",own?"طلبات موظفين متأخرة أكثر من يومين":"طلبات موظفين تنتظر إجراءك",hrAny()?hrCount():0);
  add("gf","gift","هدايا وعينات تنتظر الاعتماد",ROLE.p.gm===true||ROLE.p.ga===true?giftPend():0);
+ add("uf","gift","يوني فورم ينتظر إجراءك",unfCount());/* 👔 (v458) */
  add("po","po","أوامر شراء متأخرة عن المعتاد",ROLE.p.po===true&&!own&&ROLE.p.rcv!==true?poCount():0);
  add("mk","mk","بنود في الحملات تنتظر إجراءك",mkCount());
  add("tk","tk","مهام موعدها اليوم أو متأخرة",tkCount());
@@ -358,7 +360,7 @@ function deepReq(id){
   tab="req";fs="all";fb="";fdf="";fdt="";fq="";openSet.add(id);openSet.delete("-"+id);draw();
   setTimeout(()=>{const d=document.querySelector(`details[data-id="${CSS.escape(id)}"]`),a=d&&d.closest("article");if(a){a.scrollIntoView({block:"center"});setTimeout(()=>a.scrollIntoView({block:"center"}),600);a.classList.add("tzflash");setTimeout(()=>a.classList.remove("tzflash"),3600)}},300)},500)}
 window.addEventListener("tz-open",e=>{const m=/^(?:rm|[nsqyrx])([A-Za-z0-9]{15,})$/.exec(String(e.detail&&e.detail.tag||""));if(m&&okTab("req"))deepReq(m[1])});
-function stop(){stopHf();Object.keys(tmpPw).forEach(k=>delete tmpPw[k]);stopPwSelf();stopCall();stopHealth();stopGifts();stopMnt();stopPo();stopPoRcv();stopStock();stopAnn();stopShort();stopExtra();stopFleet();stopStaff();stopBCus();stopDay();stopTg();stopTrf();stopBl();stopMk();stopBt();stopEv();stopHr();stopTasks();stopSpace();stopPimg();stopErrand();stopWorkers();stopBChat();stopNotes();stopBackup();LOCK={};LOCKR=false;setAudit(null);stopProf();stopAudit();if(g("sf"))g("sf").remove();document.documentElement.classList.remove("tzn-open");document.documentElement.removeAttribute("data-tab");unsubs.forEach(f=>f());unsubs=[];authed=false;first=true;R=[];P={};B={};RQ={o:new Map(),r:new Map()};RQ1={o:true,r:true};seenReq=new Set();ALLREQ=false;unOld=null}
+function stop(){stopHf();Object.keys(tmpPw).forEach(k=>delete tmpPw[k]);stopPwSelf();stopCall();stopHealth();stopGifts();stopUnf();stopMnt();stopPo();stopPoRcv();stopStock();stopAnn();stopShort();stopExtra();stopFleet();stopStaff();stopBCus();stopDay();stopTg();stopTrf();stopBl();stopMk();stopBt();stopEv();stopHr();stopTasks();stopSpace();stopPimg();stopErrand();stopWorkers();stopBChat();stopNotes();stopBackup();LOCK={};LOCKR=false;setAudit(null);stopProf();stopAudit();if(g("sf"))g("sf").remove();document.documentElement.classList.remove("tzn-open");document.documentElement.removeAttribute("data-tab");unsubs.forEach(f=>f());unsubs=[];authed=false;first=true;R=[];P={};B={};RQ={o:new Map(),r:new Map()};RQ1={o:true,r:true};seenReq=new Set();ALLREQ=false;unOld=null}
 // الطلبات: بدل ما نحمّل كل الطلبات من أول يوم، بنسمع لحاجتين بس:
 // (o) الطلبات المفتوحة مهما كان تاريخها، و(r) كل طلبات آخر 32 يوم (لوحة الأداء والنواقص والعمال محتاجين شهر).
 // توفير القراءات (نوفمبر 2026، القراءات وصلت 40 ألف من 50): كانت 60 يوم، وكل فتحة للوحة بتقرا كل طلب فيهم.
@@ -454,7 +456,10 @@ function start(){
  if((adm||can("req")||can("gift")||can("gm")||can("ga")||vw)&&secOk("gift"))initGifts({db,toast,mode:"wh",me:{e:me,get n(){return ROLE.name||me}},approver:ROLE.p.gm===true||ROLE.p.ga===true,noSample:ROLE.p.gm===true&&ROLE.owner!==true&&!ROLE.admin,/* (v254) مدير التسويق: الهدايا فقط */
   // المحاسب (gift) من غير تسجيل ولا اعتماد: بيشوف المعتمد بس ويسوّيه بمرجع السند في السيستم. المديرين كمان يقدروا يسوّوا
   acc:!adm&&!vw&&can("gift")&&ROLE.p.gm!==true&&ROLE.p.ga!==true,/* (15 نوفمبر 2026) حتى لو معاه صلاحية الطلبات: بيشوف المعتمد بس (+ اللي سجّله بنفسه) */settler:(adm||can("gift"))&&!vwOn("gift"),noNew:!(adm||can("req")),view:vw&&!ROLE.p.gift&&!ROLE.p.ga&&!ROLE.p.req,owner:()=>ROLE.owner===true,branches:BR,redraw:draw,tab:()=>tab,
-  ping:ids=>ping(auth,[],[],[],ids),badge:()=>navSync()});
+  ping:ids=>ping(auth,[],[],[],ids),badge:()=>navSync(),segx:()=>unfSeg(false)});
+ /* 👔 (v458) يوني فورم: أي حساب في اللوحة يطلب لنفسه؛ الاعتماد لمشرف الفروع (p.hs) فقط، والتسوية للمحاسب (p.gift) والمدير */
+ if(secOk("gift"))initUnf({db,toast,mode:"wh",me:{e:me,get n(){return ROLE.name||me}},approver:ROLE.p.hs===true&&!vw,settler:(adm||can("gift"))&&!vw,canNew:!vw,owner:()=>ROLE.owner===true,branches:BR,redraw:draw,active:()=>tab==="gift",
+  ping:ids=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],ids),badge:()=>navSync()});
  // 🔧 الصيانة: المدير والمهندس يعتمدوا ويقفلوا، والمتابع يشوف بس
   if((adm||can("mt")||vw)&&secOk("mt"))initMnt({db,toast,mode:"wh",me:{e:me,get n(){return ROLE.name||me}},eng:!vwOn("mt")&&(adm||can("mt")),view:vwOn("mt"),branches:BR,redraw:draw,active:()=>tab==="mnt",
    ping:ids=>ping(auth,[],[],[],[],ids),badge:()=>navSync()});
@@ -607,7 +612,7 @@ const NSUB={
  set:[()=>ROLE.admin?setSubs().map(x=>[x[0],x[2]]):[],()=>sub,v=>{sub=v;try{localStorage.setItem("st_sub",v)}catch(x){}}],
  stk:[()=>stockTabs().map(x=>[x[0],x[2]]),()=>stockTab(),v=>stockGo(v)],
  tk:[spaceSubs,spaceSub,spaceGo],wk:[wkSubs,wkSub,wkGo],bt:[btSubs,btSub,btGo],po:[poSubs,poSub,poGo],trf:[trfSubs,trfSub,trfGo],
- gift:[giftSubs,giftSub,giftGo],mk:[mkSubs,mkSub,mkGo],hr:[hrSubs,hrSub,hrGo],ev:[evSubs,evSub,evGo]};
+ gift:[()=>{const L=giftsOn()?giftSubs().slice():[];if(giftsOn()&&!L.length)L.push(["g","الهدايا"]);if(unfOn())L.push(["u","يوني فورم"]);return L},()=>unfOn()&&(unfSel()||!giftsOn())?"u":giftSub(),v=>{if(v==="u")unfSel(true);else{unfSel(false);giftGo(v)}}],/* 👔 (v458) */mk:[mkSubs,mkSub,mkGo],hr:[hrSubs,hrSub,hrGo],ev:[evSubs,evSub,evGo]};
 const subsOf=t=>{const x=NSUB[t];if(!x)return [];try{const L=x[0]()||[];return L.length>1?L:[]}catch(e){return []}};
 const subCur=t=>{try{return String(NSUB[t][1]()||"")}catch(e){return ""}};
 // الطيّ والفتح محفوظ في المتصفح: المجموعات GO (v442)، والمديولات NX (true مفتوح / false مطوي؛ بلا قيمة = مفتوح لو هو القسم الحالي)
@@ -681,7 +686,7 @@ function drawNow(){
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
  const stkOn=(tab==="stk"&&g("stkhost")&&g("stkhost").firstElementChild&&g("stkhost").firstElementChild.id==="stk")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
  // ⚡ (v403) نفس الصفحة بالحرف (تحديث لحظي لا يخص القسم المفتوح): لا نعيد بناءها، فلا وميض ولا ضياع حالة ولا شغل على الجهاز
- if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="bl"?blView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?giftsView():tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="stkhost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
+ if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="bl"?blView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="stkhost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
   if(h===LASTM&&LASTT===tab&&m.firstChild)same=true;else{ui=snapUi();m.innerHTML=h;LASTM=h;LASTT=tab}}else LASTT="";
  showSheet();
  if(tab==="chat")mountWh(g("bchost"));else hideWh();// الدردشة عنصر ثابت بيتحط في مكانه (الكتابة والتسجيل مايضيعوش)

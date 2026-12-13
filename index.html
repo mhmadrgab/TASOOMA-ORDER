@@ -510,6 +510,7 @@ import {makeFb,pushRegister,nativePush,ping,emailOf,withTimeout,failReason,FAIL_
 window.__tzMod=1;// (15 نوفمبر 2026) الكود الأساسي اشتغل: ui.js مايمسحش النسخة المحفوظة ومايعملش ريفرش لو الدخول بطيء بس
 import {initBranch,stopBranch} from "./br-extra.js";
 import {initGifts,stopGifts} from "./gifts.js";
+import {initUnf,stopUnf,unfBranchCard,unfBranchBadge} from "./unf.js";/* 👔 (v458) يوني فورم داخل نافذة الهدايا */
 import {initPwSelf,stopPwSelf} from "./pwself.js";
 import {initMnt,stopMnt} from "./mnt.js";
 import {initAnn,stopAnn} from "./ann.js";
@@ -652,7 +653,8 @@ function enter(b){
  // 📢 التعميمات من الإدارة (الفرع بيقرا بس). الزرار في شريط الفرع
  initTrack({db,code:code(b),getReq:id=>REQS[id]});// 📍 "تابع السائق على الخريطة" في الطلب اللي في الطريق
  initAnn({db,auth,toast,party:code(b),email:"",name:()=>b,canPost:false,popup:true});// مفيش زرار تعميمات عند الفرع: التعميم بيطلع في وشه لحد ما يقفله
- initGifts({db,toast,mode:"branch",code:code(b),brn:b,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:""},owner:()=>false,ping:ids=>ping(auth,[],[],[],ids)});
+ initGifts({db,toast,mode:"branch",code:code(b),brn:b,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:""},owner:()=>false,ping:ids=>ping(auth,[],[],[],ids),bx:unfBranchCard,bbd:unfBranchBadge});
+ initUnf({db,toast,mode:"branch",code:code(b),brn:b,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:""},ping:ids=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],ids)});/* 👔 (v458) */
  // 🔧 طلبات الصيانة (13 نوفمبر 2026): كارت تحت كارت الهدايا، والفرع بيطلب ويتابع ويأكد الإصلاح
  initMnt({db,toast,mode:"branch",code:code(b),brn:b,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:b},ping:ids=>ping(auth,[],[],[],[],ids),
   mount:btn=>{const a=document.getElementById("gfbtn")||document.getElementById("me");if(a)a.parentNode.insertBefore(btn,a.nextSibling)}});
@@ -692,7 +694,7 @@ function deepReq(id){
 // كارت التحديث (ui.js) زرار "اعرض طلباتي": ننزل لقايمة الطلبات ونفتح آخر طلب كورقة (لو فيه طلبات)
 window.addEventListener("tz-news-go",e=>{if(e&&e.detail&&e.detail.sub==="ev"&&g("bev")){brNavSec("ev");try{scrollTo(0,0)}catch(x){}return}if(e&&e.detail&&e.detail.sub==="hr"&&g("bhr")){brNavSec("hr");try{scrollTo(0,0)}catch(x){}return}/* 🧑‍💼 (v333) */if(e&&e.detail&&e.detail.sub==="dc"&&g("bday")){brNavSec("dc");try{scrollTo(0,0)}catch(x){}return}/* 🧾 (v242) كارت اليومية ← قسم اليومية */if(e&&e.detail&&e.detail.sub==="cus"&&g("bcus")){brNavSec("cus");try{scrollTo(0,0)}catch(x){}return}/* 💼 (v220) كارت العهدة ← قسم العهدة */brNavSec("my");const my=g("my");if(my)my.scrollIntoView({behavior:"smooth",block:"start"});const c=document.querySelector("#ml .mr[data-id]"),b=c&&c.querySelector("[data-osh]");if(b)setTimeout(()=>b.click(),500)});
 window.addEventListener("tz-open",e=>{const m=/^(?:rm|[wrx])([A-Za-z0-9]{15,})$/.exec(String(e.detail&&e.detail.tag||""));if(m)deepReq(m[1])});
-function gateOn(){B=null;stopTg();stopEv();stopHr();stopBCus();stopDay();stopPimg();stopBrNav();stopBrStock();stopNotes();stopSettings();stopPwSelf();stopCall();stopBranch();stopSheet();stopGifts();stopMnt();stopAnn();stopBChat();stopTrack();REQS={};XF=null;seenXf.clear();const xf=g("xf");if(xf)xf.remove();if(unsub){unsub();unsub=null}document.body.classList.remove("lock");g("gp").value="";g("gate").className="on"}
+function gateOn(){B=null;stopTg();stopEv();stopHr();stopBCus();stopDay();stopPimg();stopBrNav();stopBrStock();stopNotes();stopSettings();stopPwSelf();stopCall();stopBranch();stopSheet();stopGifts();stopUnf();stopMnt();stopAnn();stopBChat();stopTrack();REQS={};XF=null;seenXf.clear();const xf=g("xf");if(xf)xf.remove();if(unsub){unsub();unsub=null}document.body.classList.remove("lock");g("gp").value="";g("gate").className="on"}
 g("gg").onclick=async()=>{
  const b=g("gb").value,p=g("gp").value;showErr("");
  if(!p){showErr("اكتب كلمة المرور");return}
