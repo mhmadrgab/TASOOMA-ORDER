@@ -2505,6 +2505,28 @@ async function ndTrfLoad(){
  catch(e){NDT={rows:[],at:"err",err:1,t:Date.now()}}
  NDTL=false;if(UI.tab==="nd"&&!BUSY)paint();
 }
+// 🧺 (v461) «نواقص الفروع» المرحلة 2: الإرسال من السلة بنفس طرق الصفحات القديمة
+// طلب من المستودع = X.dispatch + علامة stk_nsent على الجهاز (مثل planSend)، أمر تحويل = X.transfer + علامة stk/sent المشتركة (مثل mkDst)
+function ndSentMap(){const M=new Map(),lim=Date.now()-SENT_DAYS*864e5,NS=nsLoad();for(const k in NS)M.set(k,{t:"wh",no:NS[k].no,at:NS[k].at});
+ for(const e of SENT)if(e&&N(e.at)>lim)M.set([e.c,e.cl,e.z,e.t].join("|"),{t:"tr",no:e.no,at:N(e.at)});return M}
+const ndTl=n=>n===1?"طلباً واحداً":n===2?"طلبين":n<=10?n+" طلبات":n+" طلباً";
+async function ndSend(P){
+ if(BUSY||!X||X.ro||!P.length)return [];const nW=P.filter(g=>g.t==="wh").length,nT=P.length-nW,pcs=P.reduce((a,g)=>a+g.L.reduce((t,l)=>t+l.q,0),0);
+ if(!confirm("إرسال "+ndTl(P.length)+" للتنفيذ؟\n\n"+(nW?"طلبات من المستودع: "+nW+"\n":"")+(nT?"أوامر تحويل بين الفروع: "+nT+"\n":"")+"عدد القطع: "+pcs+"\n\nيصل إلى كل فرع إشعار، ويظهر الطلب في «الطلبات»."))return [];
+ const done=[],at=Date.now(),lim=at-SENT_DAYS*864e5,NS=nsLoad();let add=[],fail="";
+ for(let i=0;i<P.length;i++){const g=P[i];BUSY="جاري الإرسال… "+(i+1)+" من "+P.length;paint();let r=null;
+  const rows=g.L.map(l=>{const x=DATA.k[l.ki];return {k:x[0],c:x[1],z:x[2],q:l.q}});
+  if(g.t==="wh"&&!X.dispatch||g.t==="tr"&&!X.transfer){fail="ليس لديك صلاحية هذا النوع";break}
+  try{r=g.t==="wh"?await X.dispatch({to:cd(g.to),rows:rows.map(o=>Object.assign(o,{n:""})),rid:rid20(),gn:"نواقص الفروع من تحليل المخزون: رصيد الفرع أقل من حاجته حتى الاستلام القادم."})
+   :await X.transfer({fr:cd(g.fr),to:cd(g.to),rows,gn:"تحويل من «نواقص الفروع» في تحليل المخزون: الفرع المُرسِل عنده أكثر من بيع 60 يوماً."})}catch(e){r={ok:false,err:String(e&&(e.code||e.message)||e)}}
+  if(r&&r.ok){done.push(i);const no=String(r.no||"").slice(0,40);
+   if(g.t==="wh")g.L.forEach(l=>{const x=DATA.k[l.ki];NS[[x[0],x[1],x[2],cd(g.to)].join("|")]={no,at}});
+   else add=add.concat(g.L.map(l=>{const x=DATA.k[l.ki];return {c:x[0],cl:x[1],z:x[2],f:cd(g.fr),t:cd(g.to),n:l.q,at,no}}))}
+  else{fail=String(r&&r.err||"تعذّر الإنشاء");break}}
+ if(done.some(i=>P[i].t==="wh"))try{localStorage.setItem("stk_nsent",JSON.stringify(NS))}catch(e){}
+ if(add.length){SENT=SENT.filter(e=>e&&N(e.at)>lim).concat(add).slice(-3000);try{const fb=await FB();await fb.setDoc(fb.doc(X.db,"stk","sent"),{l:SENT,at,by:by().e})}catch(e){if(X.toast)X.toast("أُنشئت الأوامر، لكن تعذّر حفظ علامتها: لا تنشئها مرة أخرى")}}
+ BUSY="";paint();if(X.toast)X.toast(fail?(done.length?"أُرسل "+done.length+" من "+P.length+"، ثم توقّف: "+fail:"تعذّر الإرسال: "+fail):"✅ تم إرسال "+ndTl(done.length)+" للتنفيذ، ووصل إلى الفروع إشعار");
+ return done}
 function vNd(){
  LASTX=null;const M=ndMod();if(!M)return `<div class="stk-busy">${NDS?"جاري التحميل…":"تعذّر تحميل الصفحة. تأكد من الإنترنت وأعد فتحها."}</div>`;const ndView=M.ndView;const td=today(),end=addDays(td,-1),need=ndMonths(td,end).filter(ym=>META&&META.d&&META.d[ym]&&!DATA.d[ym]&&!MFAIL[ym]);
  if(!NDT||Date.now()-NDT.t>30*60000)ndTrfLoad();
@@ -2515,7 +2537,8 @@ function vNd(){
  const key=[DATA.q.length,QD?QD.at:"",Object.keys(DATA.d).length,NDT.at,SLP.at,(SLP.rows||[]).length,td,CFG.wh,(CFG.ex||[]).join(","),[...hid].join(","),act?I.nm.size:0].join("|");
  if(!NDC||NDC.key!==key){const t0=Date.now();NDC={key,R:ndCalc(DATA,{today:td,end,wh:CFG.wh||DEF.wh,ex:new Set(CFG.ex||[]),trf:NDT.rows,tr:SLP.rows||[],act,hid,brOk:isBr}),ms:0};NDC.ms=Date.now()-t0}
  return (NDT.err?`<div class="stk-rep w">تعذّر تحميل تحويلات الفروع، فإيقاع كل فرع افتراضي (7 أيام + 3 للوصول + 3 أمان). تأكد من الإنترنت وأعد فتح الصفحة.</div>`:"")+(SLP.err?`<div class="stk-rep w">تعذّر تحميل السندات، فلا شيء محسوب «في الطريق».</div>`:"")+
-  ndView({D:DATA,R:NDC.R,key,E,fmt,nmOf,lastx:o=>{LASTX=o}});
+  ndView({D:DATA,R:NDC.R,key,E,fmt,nmOf,lastx:o=>{LASTX=o},can:X&&!X.ro&&(X.dispatch||X.transfer)?{wh:!!X.dispatch,tr:!!X.transfer}:null,sent:(SM=>x=>SM.get([x.c,x.cl,x.z,cd(x.st)].join("|"))||null)(ndSentMap()),ago:lnAgo,
+  kiOf:(c,cl,z)=>DATA.ki.get([c,cl,z].join(SEP)),send:ndSend,xls:o=>{const p=LASTX;LASTX=o;csv();LASTX=p},toast:m=>{if(X&&X.toast)X.toast(m)}});
 }
 function vShn(){
  const P0=homeParts(),H=mycH(dashCalc()),T=H.T,TD=tdCalc(H),can=!X.ro;PLN=H.PL;DASH=P0.DASH;LASTX=null;
