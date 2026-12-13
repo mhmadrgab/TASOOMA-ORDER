@@ -10701,4 +10701,9 @@ export default {
 "اتفاقان مع مؤثرين ينتظران الاعتماد":"Two influencer deals awaiting approval",
 "اتفاقات مع مؤثرين تنتظر الاعتماد":"influencer deals awaiting approval",
 "وصل يوم البداية ولم تبدأ":"Start day reached but not started",
+/* 🧺 (v457) «نواقص الفروع» الجديدة */
+"المورد والألوان والمقاسات":"Supplier, colours and sizes",
+"إخفاء المورد والألوان والمقاسات":"Hide supplier, colours and sizes",
+"كيف يُحسب «المطلوب»؟":"How is “needed” calculated?",
+"قطعة لا تُحسب «في الطريق»":"pieces not counted as “in transit”",
 };

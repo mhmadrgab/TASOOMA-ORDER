@@ -1385,3 +1385,69 @@ export function repCalc(D,C,o){
 export const soldReset=()=>{SOLDC={}};
 export const askReset=()=>{ASKC=null};// جدول العبارات يُبنى من جديد بعد تعديل الحدود الخاصة والأسماء
 export {ENV,N,SEP,addDays,arDig,dIx,daysOf,dim,eachCell,exSet,minOf,mnyK,near,nmIdx,nmStem,p2,parts,r2,rcFlat,soldOf,thruOf,way,wkey,ymd,zk};
+
+/* ============ 🧮 (v457) «النواقص» بالحساب المتفق عليه مع محمد (13 ديسمبر، معاينة v456) ============
+   المطلوب لكل فرع × كود × لون × مقاس = بيعه اليومي × أيام الفرع.
+   • البيع اليومي = صافي مبيعات الكود واللون في الفرع آخر 56 يوماً ÷ 56 × موسم السنة الماضية (الأسابيع الثلاثة الجاية ÷ الثمانية قبلها،
+     للكود واللون لو باع 20+، وإلا لكل أصناف المورد لو باعت 60+، وإلا 1؛ بين 0.6 و2)، موزّعاً على المقاسات بنسبة بيع الفرع من أول السنة (أو كل الفروع لو بيعه أقل من 3).
+   • أيام الفرع = كل كم يوماً يستلم (الوسيط) + مدة وصول التحويل (أبطأ 10%) + 3 أيام أمان، من تحويلات آخر 15 أسبوعاً.
+   • المطلوب حقيقي لو المتوقع نصف قطعة أو أكثر؛ وإلا «مقاس ناقص من التشكيلة»: قطعة لمقاس بيع في الفرع هذه السنة والكود واللون باع قطعتين+ آخر 56 يوماً (بلا شراء).
+   • في الطريق = سندات عمرها 14 يوماً أو أقل؛ الأقدم «سندات قديمة معلّقة» لا تُحسب.
+   • الحل: المستودع ← فرع عنده أكثر من بيع 60 يوماً ← شراء (الأصناف النشطة فقط). المتكدّس = فرع أُخذ منه لفرع آخر. */
+export const ND={safe:3,win:56,hi:60,stale:14,ly:21,cyw:105,notbr:/SERVER|EVENT|QATAR|DEFAULT|ABHA/i};
+const ndT=s=>Date.parse(s+"T00:00:00Z"),ndDD=(a,b)=>Math.round((ndT(b)-ndT(a))/864e5);
+const ndMed=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?a[a.length>>1]:null},ndPct=(a,p)=>{a=a.slice().sort((x,y)=>x-y);return a.length?a[Math.min(a.length-1,Math.floor(a.length*p))]:null};
+export const ndSc=s=>String(s==null?"":s).split("-")[0].trim();
+// إيقاع كل فرع من سطور التحويلات {to, st (4 = استُلم), day, rday}
+export function ndCycle(trf,today,names,o){
+ o=Object.assign({},ND,o||{});const from=addDays(today,-o.cyw),rd={},ld={};
+ for(const r of trf||[]){if(!r||N(r.st)!==4||!r.rday)continue;const rday=String(r.rday).slice(0,10);if(rday<from||rday>today)continue;const t=ndSc(r.to);(rd[t]=rd[t]||new Set()).add(rday);(ld[t]=ld[t]||[]).push(Math.max(0,ndDD(String(r.day).slice(0,10),rday)))}
+ const out={};for(const s of names){const k=ndSc(s),d=[...(rd[k]||[])].sort(),g=[];for(let i=1;i<d.length;i++)g.push(ndDD(d[i-1],d[i]));
+  const m=ndMed(g),p=ndPct(ld[k]||[],0.9),gap=Math.min(14,m||7),lead=Math.min(10,p==null?3:p);out[s]={gap,lead,days:gap+lead+o.safe,n:d.length}}
+ return out;
+}
+// D = بيانات تحليل المخزون (اللقطة + شهور المبيعات المحمّلة). o = {today, end (آخر يوم مبيعات، افتراضياً today), wh, ex:Set, trf:[...], tr:[سطور السندات], act:code=>bool, hid:Set, brOk:name=>bool}
+// الشهور اللازمة: آخر 56 يوماً حتى end + نفس الأسابيع من السنة الماضية
+export function ndMonths(today,end,o){o=Object.assign({},ND,o||{});end=end||today;const y0=addDays(today,-365),a=months(addDays(y0,-o.win),addDays(y0,o.ly-1)),b=months(addDays(end,-(o.win-1)),end);return a.concat(b.filter(m=>a.indexOf(m)<0))}
+export function ndCalc(D,o){
+ o=Object.assign({},ND,o||{});const today=o.today,end=o.end||today,ex=o.ex||new Set(),hid=o.hid||new Set(),act=o.act||(()=>true),brOk=o.brOk||(()=>true),tiW=D.sti.get(o.wh);
+ const isBr=ti=>ti!==tiW&&!ex.has(D.st[ti])&&!o.notbr.test(D.st[ti]||"")&&brOk(D.st[ti]);
+ const w0=addDays(end,-(o.win-1)),y0=addDays(today,-365),yN1=addDays(y0,o.ly-1),yP0=addDays(y0,-o.win),yP1=addDays(y0,-1);
+ const cc=ki=>{const k=D.k[ki];return k[0]+SEP+k[1]},rate=new Map(),brs=new Set(),yN=new Map(),yP=new Map(),gN=new Map(),gP=new Map(),inc=(m,k,n)=>m.set(k,(m.get(k)||0)+n);
+ for(const ym of Object.keys(D.d)){if(ym<yP0.slice(0,7)||ym>today.slice(0,7))continue;const r=D.d[ym];
+  for(let i=0;i<r.length;i+=5){const ti=r[i+1];if(!isBr(ti))continue;const ki=r[i],day=ym+"-"+p2(r[i+2]),n=N(r[i+3]);
+   if(day>=w0&&day<=end){if(n>0)brs.add(ti);inc(rate,ti+"#"+cc(ki),n)}
+   else if(day>=yP0&&day<=yN1){const g=D.k[ki][3],ny=day>=y0;inc(ny?yN:yP,cc(ki),n);if(g>=0)inc(ny?gN:gP,g,n)}}}
+ const cl=f=>Math.max(0.6,Math.min(2,f)),sea=(k,g)=>{const p=yP.get(k)||0;if(p>=20)return cl(((yN.get(k)||0)/o.ly)/(p/o.win));const q=g>=0?gP.get(g)||0:0;return q>=60?cl(((gN.get(g)||0)/o.ly)/(q/o.win)):1};
+ const B=[...brs].sort((a,b)=>D.st[a]<D.st[b]?-1:1),names=B.map(ti=>D.st[ti]),cyc=ndCycle(o.trf,today,names,o);
+ // السندات: في الطريق (14 يوماً أو أقل) والقديمة المعلّقة
+ const scTi=new Map();D.st.forEach((s,ti)=>{const k=ndSc(s);if(!scTi.has(k))scTi.set(k,ti)});
+ const tiOf=s=>{const t=D.sti.get(s);return t!==undefined?t:scTi.get(ndSc(s))},INC=new Map(),SG=new Map();
+ for(const r of o.tr||[]){if(!r||!(N(r.qty)>0))continue;const day=String(r.day||"").slice(0,10),age=/^\d{4}-\d{2}-\d{2}$/.test(day)?ndDD(day,today):0;
+  if(age<=o.stale){const ti=tiOf(r.to),ki=D.ki.get(r.code+SEP+r.color+SEP+r.size);if(ti!==undefined&&ki!==undefined)inc(INC,ki*1000+ti,N(r.qty))}
+  else{const k=(r.slip||"@"+day)+"|"+r.from+"|"+r.to;let g=SG.get(k);if(!g){g={slip:r.slip||"",day,from:r.from,to:r.to,q:0,age};SG.set(k,g)}g.q+=N(r.qty)}}
+ const stale=[...SG.values()].sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:0);
+ // الخانات
+ const all=[],pool=new Map(),sur=new Map(),codes=[...D.code.keys()].filter(c=>!hid.has(c));
+ for(const c of codes){const ks=D.code.get(c),byC=new Map(),isAct=!!act(c);
+  for(const ki of ks){const a=D.q[ki],m=new Map();let w=0;if(a)for(let j=0;j<a.length;j+=4){m.set(a[j],[Math.max(0,N(a[j+1])),Math.max(0,N(a[j+2]))]);if(a[j]===tiW)w=Math.max(0,N(a[j+1]))}
+   pool.set(ki,w);const cl=D.k[ki][1];let L=byC.get(cl);if(!L){L=[];byC.set(cl,L)}L.push({ki,m,w})}
+  for(const [cl,L] of byC){const k=c+SEP+cl,s1=sea(k,D.k[L[0].ki][3]),allS=L.map(v=>B.reduce((t,ti)=>t+((v.m.get(ti)||[0,0])[1]),0)),allT=allS.reduce((a,b)=>a+b,0);
+   for(const ti of B){const r56=Math.max(0,rate.get(ti+"#"+k)||0),st=L.map(v=>(v.m.get(ti)||[0,0])[1]),stT=st.reduce((a,b)=>a+b,0),cy=cyc[D.st[ti]];
+    L.forEach((v,j)=>{const q=v.m.get(ti)||[0,0],on=q[0],ytd=q[1],ic=INC.get(v.ki*1000+ti)||0;
+     const sh=stT>=3?st[j]/stT:allT>0?allS[j]/allT:1/L.length,d=r56/o.win*sh*s1,ex2=d*cy.days,tgt=ex2>=0.5?Math.ceil(ex2):0,gp0=!tgt&&r56>=2&&ytd>0;
+     if(!on&&!ytd&&!tgt&&!ic)return;
+     const need=Math.max(0,tgt-on-ic),gp=!need&&gp0&&!on&&!ic,keep=d>0?Math.max(tgt,Math.ceil(d*o.hi)):0,sp=Math.max(0,on-keep);
+     const x={ki:v.ki,ti,on,inc:ic,ytd,d,cov:d>0?on/d:on>0?9999:0,tgt,days:cy.days,s:need>0?(on===0?"out":"low"):gp?"gap":"ok",wh:v.w,need:need||(gp?1:0),sur:sp,sur0:sp,fx:[],left:0,res:"",act:isAct};
+     all.push(x);if(sp>0){let a=sur.get(v.ki);if(!a){a=[];sur.set(v.ki,a)}a.push(x)}})}}}
+ sur.forEach(a=>a.sort((p,q)=>q.sur-p.sur));
+ const rk={out:0,low:1,gap:2},T={out:0,low:0,gap:0,over:0,need:0,wh:0,tr:0,buy:0,left:0};
+ all.filter(x=>x.need>0).sort((a,b)=>rk[a.s]-rk[b.s]||b.d-a.d).forEach(x=>{let r=x.need;const w=Math.min(r,pool.get(x.ki)||0);
+  if(w>0){pool.set(x.ki,pool.get(x.ki)-w);r-=w;x.fx.push({t:"wh",q:w})}
+  for(const y of sur.get(x.ki)||[]){if(r<=0)break;if(y.ti===x.ti||y.sur<=0)continue;const t=Math.min(r,y.sur);y.sur-=t;r-=t;y.used=1;x.fx.push({t:"tr",q:t,ti:y.ti})}
+  if(r>0&&x.s!=="gap"&&x.act){x.fx.push({t:"buy",q:r});r=0}x.left=r;
+  if(x.fx.length)x.res=x.fx.slice().sort((a,b)=>b.q-a.q)[0].t});
+ const L=all.filter(x=>{if(x.used&&x.s==="ok")x.s="over";return x.s!=="ok"});
+ for(const x of L){T[x.s]++;if(x.s!=="over")T.need+=x.need;for(const f of x.fx)T[f.t]+=f.q;T.left+=x.left}
+ return {L,B,names,cyc,stale,T,today,win:o.win,hi:o.hi,safe:o.safe,stl:o.stale};
+}
