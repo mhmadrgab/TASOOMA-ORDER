@@ -64,8 +64,9 @@ const CSS=`
 .dcx-a{display:flex;gap:6px;flex-wrap:wrap}.dcx-a .b,.dcx-a .bt{padding:4px 10px;font-size:13px;min-height:0}
 .dcx-bk{margin:0 0 12px;padding:12px;border-radius:14px;background:#f6eee3;border:1px solid #f8d9d5}
 .dcx-bk h4{margin:0 0 6px;color:#8a2218}.dcx-bk p{margin:4px 0}
+.dcx-bk.dcx-dte{margin:12px 0 0;background:var(--card);border-color:var(--line)}.dcx-bk.dcx-dte h4{color:var(--ink)}.dcx-dte[hidden]{display:none}.dcx-dte p{font-size:13px;color:var(--mut)}
 [data-theme=dark] .dcx-miss{background:#3a2a08;border-color:#8a5a00;color:#fff1d6}[data-theme=dark] .dcx-miss .ch{background:transparent;border-color:#8a5a00}
-[data-theme=dark] .dcx-ok{background:#262a1b;border-color:#3f4a22;color:#d3dcae}[data-theme=dark] .dcx-bk{background:#40191a;border-color:#40191a}[data-theme=dark] .dcx-bk h4{color:#f1a5a0}
+[data-theme=dark] .dcx-ok{background:#262a1b;border-color:#3f4a22;color:#d3dcae}[data-theme=dark] .dcx-bk{background:#40191a;border-color:#40191a}[data-theme=dark] .dcx-bk h4{color:#f1a5a0}[data-theme=dark] .dcx-bk.dcx-dte{background:var(--card);border-color:var(--line)}[data-theme=dark] .dcx-bk.dcx-dte h4{color:var(--ink)}
 [data-theme=dark] .dcx-d.eq,[data-theme=dark] .dcx-s.ok{background:#3f4a22;color:#d3dcae}[data-theme=dark] .dcx-d.neg,[data-theme=dark] .dcx-s.back{background:#40191a;color:#f1a5a0}
 [data-theme=dark] .dcx-d.pos{background:#14304d;color:#9cc7f0}[data-theme=dark] .dcx-s.pend{background:#3a2a08;color:#fff1d6}
 #dcxm{position:fixed;inset:0;z-index:79;display:none;align-items:center;justify-content:center;background:rgba(20,16,21,.5);padding:16px}
@@ -116,9 +117,9 @@ export function stopDay(){UN.forEach(f=>{try{f()}catch(e){}});UN=[];ON=false;LIV
 function start(){
  if(ON||!X)return;ON=true;const from=dayAgo(LIVE_DAYS);
  const q=X.mode==="branch"?query(collection(X.db,"dclose"),where("br","==",X.code),where("dt",">=",from)):query(collection(X.db,"dclose"),where("dt",">=",from));
- UN.push(onSnapshot(q,s=>{LIVE=new Map();LOADED=true;s.docs.forEach(d=>LIVE.set(d.id,Object.assign({id:d.id},d.data())));paint();if(OPEN&&g("dcxm")&&g("dcxm").dataset.v==="view")viewForm(OPEN,true)},()=>{if(X)X.toast("تعذّرت قراءة اليوميات. ربما لم تُحدَّث القواعد بعد","er")}));
+ UN.push(onSnapshot(q,s=>{LIVE=new Map();LOADED=true;s.docs.forEach(d=>LIVE.set(d.id,Object.assign({id:d.id},d.data())));paint();if(OPEN&&g("dcxm")&&g("dcxm").dataset.v==="view")viewForm(OPEN,true);wantOpen()},()=>{if(X)X.toast("تعذّرت قراءة اليوميات. ربما لم تُحدَّث القواعد بعد","er")}));
  // المستودع: كل ما ينتظر المراجعة أو مرجّع، مهما كان قديماً (قائمة صغيرة)
- if(X.mode!=="branch")UN.push(onSnapshot(query(collection(X.db,"dclose"),where("st","in",["pend","back"])),s=>{PB=new Map();s.docs.forEach(d=>PB.set(d.id,Object.assign({id:d.id},d.data())));paint()},()=>{}));
+ if(X.mode!=="branch")UN.push(onSnapshot(query(collection(X.db,"dclose"),where("st","in",["pend","back"])),s=>{PB=new Map();s.docs.forEach(d=>PB.set(d.id,Object.assign({id:d.id},d.data())));paint();wantOpen()},()=>{}));
 }
 function paint(){if(!X)return;if(X.mode==="branch"){const h=g("bday");if(h){h.innerHTML=branchHtml();h.dataset.n=String(dayBadge())}}else if(X.redraw)X.redraw()}
 // عدد ما يحتاج تصرّف الفرع (مرجّعة) للقائمة الجانبية
@@ -242,11 +243,20 @@ const body=(v,o)=>{const d={tot:v.tot};if(o)["net","cash","oth","sys","ret"].for
 function viewForm(id,keep){
  const r=all().get(id);if(!r){closeM();return}OPEN=id;const c=dcCalc(r);
  const prev=keep&&g("dc-imgs")?g("dc-imgs").innerHTML:"",note=keep&&g("dc-rn")?g("dc-rn").value:"";
+ const dtOn=keep&&g("dc-dtb")&&!g("dc-dtb").hidden,dtv=keep&&g("dc-nd")?g("dc-nd").value:r.dt;
  const acts=[];
+ // 📅 (v462) تعديل التاريخ: المحاسب (p.dc) والأدمن ومالك النظام، في أي حالة (الدالة dc_redate في القواعد تنقل اليومية ومرفقاتها)
+ if(canAct())acts.push(`<button type="button" class="b" data-dc="dt" data-i="${E(id)}">📅 تعديل التاريخ</button>`);
  if(canAct()&&r.st==="pend"){acts.push(`<button type="button" class="b p" data-dc="ok" data-i="${E(id)}">✅ اعتماد وإقفال</button>`);acts.push(`<button type="button" class="b" data-dc="back" data-i="${E(id)}">↩️ إرجاع للفرع</button>`)}
  if(canAct()&&r.st==="ok")acts.push(`<button type="button" class="b" data-dc="back" data-i="${E(id)}">↩️ إعادة فتح وإرجاع للفرع</button>`);
  if(!isWh()&&(r.st==="pend"||r.st==="back"))acts.push(`<button type="button" class="b p" data-dc="edit" data-i="${E(id)}">✏️ تعديل</button>`);
- const hx=(Array.isArray(r.hx)?r.hx:[]).map(h=>`<p>↩️ <bdi dir="ltr">${E(dts(h.at))}</bdi> · <bdi data-notr>${E(h.n||"")}</bdi>: <span data-notr>${E(h.note||"")}</span></p>`).join("");
+ const HX=Array.isArray(r.hx)?r.hx:[],hasDt=HX.some(h=>h&&h.st==="dt");
+ const hx=HX.map(h=>{const m=h&&h.st==="dt"&&/^(\d{4}-\d{2}-\d{2})>(\d{4}-\d{2}-\d{2})$/.exec(String(h.note||""));
+  return m?`<p>📅 <bdi dir="ltr">${E(dts(h.at))}</bdi> · <bdi data-notr>${E(h.n||"")}</bdi>: <span>عدّل التاريخ من</span> <bdi dir="ltr">${E(dmy(m[1]))}</bdi> <span>إلى</span> <bdi dir="ltr">${E(dmy(m[2]))}</bdi></p>`
+   :`<p>↩️ <bdi dir="ltr">${E(dts(h.at))}</bdi> · <bdi data-notr>${E(h.n||"")}</bdi>: <span data-notr>${E(h.note||"")}</span></p>`}).join("");
+ const dtb=canAct()?`<div class="dcx-bk dcx-dte" id="dc-dtb"${dtOn?"":" hidden"}><h4>📅 تعديل تاريخ اليومية</h4><p>تنتقل اليومية بمرفقاتها وحالتها كما هي إلى التاريخ الجديد، ويُسجَّل التعديل باسمك.</p>
+ <label for="dc-nd">التاريخ الجديد</label><input id="dc-nd" type="date" value="${E(dtv)}" max="${today()}">
+ <div class="row"><button type="button" class="b" data-dc="dtx">إلغاء</button><button type="button" class="b p" data-dc="dts" data-i="${E(id)}">حفظ التاريخ الجديد</button></div></div>`:"";
  modal(`<h3>🧾 يومية ${isWh()?`<span data-notr>‎${E(brName(r.br))}</span> · `:""}${E(wday(r.dt))} ${E(dmy(r.dt))}</h3>
  <p class="sub"><span class="dcx-s ${E(r.st)}">${E(STL[r.st]||r.st)}</span> · سجّلها <bdi data-notr>${E(r.by&&r.by.n||"")}</bdi> · <bdi dir="ltr">${E(dts(r.upd||r.ts))}</bdi>${r.st==="ok"&&r.rv?` · اعتمدها <bdi data-notr>${E(r.rv.n||"")}</bdi> <bdi dir="ltr">${E(dts(r.rv.at))}</bdi>`:""}</p>
  ${r.st==="back"&&r.rv&&r.rv.note?`<div class="dcx-bk"><h4>↩️ سبب الإرجاع</h4><p data-notr>${E(r.rv.note)}</p></div>`:""}
@@ -255,9 +265,9 @@ function viewForm(id,keep){
  <div class="df ${diffCls(c.diff)}"><span>الفرق</span><b>${diffTxt(c.diff)}</b></div></div>`}
  ${r.note?`<label>ملاحظة الفرع</label><p style="margin:0" data-notr>${E(r.note)}</p>`:""}
  <label>المرفقات (${N(r.ni)})</label><div class="th" id="dc-imgs">${prev||Array.from({length:N(r.ni)},(_,k)=>`<button type="button" data-dc="img" data-i="${E(id)}" data-k="${k+1}"><span class="ld">جارٍ التحميل…</span><i>${k+1}</i></button>`).join("")}</div>
- ${hx?`<div class="hx"><b>سجل الإرجاع</b>${hx}</div>`:""}
+ ${hx?`<div class="hx"><b>${hasDt?"سجل الإرجاع وتعديل التاريخ":"سجل الإرجاع"}</b>${hx}</div>`:""}
  ${acts.length&&isWh()?`<label for="dc-rn">سبب الإرجاع (يظهر للفرع)</label><textarea id="dc-rn" rows="2" maxlength="300" placeholder="مثال: النقد ناقص 50 ريالاً، أو ملف الموازنة غير واضح">${E(note)}</textarea>`:""}
- <div class="row"><button type="button" class="b" data-dc="mx">إغلاق</button>${acts.join("")}</div>`,"view");
+ <div class="row"><button type="button" class="b" data-dc="mx">إغلاق</button>${acts.join("")}</div>${dtb}`,"view");
  if(!prev||IMGK!==id+":"+N(r.ni)+":"+N(r.upd))loadImgs(id,N(r.ni),N(r.upd));
 }
 const ICACHE=new Map();
@@ -275,6 +285,24 @@ function csv(){
  const blob=new Blob(["﻿"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"}),u=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=u;a.download=`tasooma-daily-${F.br||"all"}-${F.from}-${F.to}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
+// 📅 (v462) تعديل التاريخ: rpc dc_redate (القواعد تتحقق من الصلاحية والتاريخ وأن اليوم غير مشغول، وتنقل المرفقات معها)
+let WANT="",WANTT=0;
+const wantOpen=()=>{if(!WANT||!X)return;if(Date.now()-WANTT>15000){WANT="";return}const m=g("dcxm");if(all().has(WANT)&&!(m&&m.className==="on")){const w=WANT;WANT="";viewForm(w)}};
+async function redate(r,t){
+ const i=g("dc-nd"),nd=String(i&&i.value||"");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(nd)||nd>today()){X.toast("اختر تاريخاً صحيحاً ليس في المستقبل","er");if(i)i.focus();return}
+ if(nd===r.dt){X.toast("لم يتغيّر التاريخ","er");return}
+ const nid=r.br+"_"+nd;if(all().has(nid)){X.toast("لهذا الفرع يومية مسجّلة بالفعل في هذا التاريخ","er");return}
+ if(!confirm("نقل يومية "+brName(r.br)+" من "+dmy(r.dt)+" إلى "+dmy(nd)+"؟"))return;
+ const c=X.db&&X.db.c;if(!c||!c.rpc){X.toast("تعذّر الحفظ","er");return}
+ BUSY=true;t.disabled=true;
+ try{const x=await withTimeout(c.rpc("dc_redate",{p_id:r.id,p_dt:nd}),20000);
+  if(!x||x.error){const k=String(x&&x.error&&x.error.code||"");BUSY=false;t.disabled=false;
+   X.toast(k==="23505"?"لهذا الفرع يومية مسجّلة بالفعل في هذا التاريخ":k==="22023"?"اختر تاريخاً صحيحاً ليس في المستقبل":k==="42501"?"ليست لديك صلاحية تعديل تاريخ اليومية":k==="P0002"?"لم تعد اليومية موجودة. ربما عُدّلت للتو":k==="PGRST202"?"تعديل التاريخ يحتاج تحديث القواعد أولاً":"تعذّر الحفظ","er");return}
+  if(HIST.has(r.id)){HIST.delete(r.id);HK="";needHist()}
+  closeM();X.toast("✅ عُدّل تاريخ اليومية");WANT=nid;WANTT=Date.now();wantOpen();if(X&&X.redraw)X.redraw()}
+ catch(e){BUSY=false;t.disabled=false;fail(e)}
+}
 async function onClick(e){
  const t=e.target.closest&&e.target.closest("[data-dc],[data-dco]");if(!t||!X)return;if(!t.closest("#bday,#dcxm,.dcx"))return;
  if(t.dataset.dco!==undefined&&!e.target.closest("button")){viewForm(t.dataset.dco);return}
@@ -289,7 +317,10 @@ async function onClick(e){
  if(a==="q"){quick(t.dataset.q);if(X.redraw)X.redraw();return}
  if(a==="st"){F.st=F.st===t.dataset.s?"":t.dataset.s;if(F.st&&F.st!=="ok"){F.from="";F.to="";F.q=""}if(X.redraw)X.redraw();return}
  if(a==="csv"){csv();return}
+ if(a==="dt"&&r&&canAct()){const b=g("dc-dtb");if(b){b.hidden=!b.hidden;if(!b.hidden){const i=g("dc-nd");if(i){i.max=today();i.focus()}b.scrollIntoView({block:"nearest"})}}return}
+ if(a==="dtx"){const b=g("dc-dtb");if(b)b.hidden=true;return}
  if(BUSY)return;
+ if(a==="dts"&&r&&canAct()){redate(r,t);return}
  if(a==="save"||a==="esave"){
   const {v,bad}=readForm();if(bad){X.toast("اكتب الإجمالي رقماً فقط، مثل 12450.75","er");return}
   const isNew=a==="save";if(!check(v,isNew))return;
