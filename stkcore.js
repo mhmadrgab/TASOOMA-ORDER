@@ -603,7 +603,7 @@ export function codeWhere(D,C,code,o){
  const P=o.period?soldMap(D,o.period.from,o.period.to):null,wh=D.sti.get(C.wh),ex=exSet(C,D),dys=daysOf(o),cov=covOf(C),S=new Map(),V=new Map(),idset=new Set(ids),isB=ti=>ti!==wh&&!ex.has(ti)&&(!o.isBranch||!!o.isBranch(D.st[ti]));
  const sOf=ti=>{let s=S.get(ti);if(!s){s={ti,on:0,sold:0,way:0,br:isB(ti),need:0,give:0,tr:0,buy:0,miss:[],vars:new Map(),share:null,rank:0,st:"never"};S.set(ti,s)}return s};
  eachCell(D,P,ids,(ki,ti,vi,on,sold)=>{const s=sOf(ti);s.on+=on;s.sold+=sold;let v=s.vars.get(ki);if(!v){v={ki,on:0,sold:0};s.vars.set(ki,v)}v.on+=on;v.sold+=sold;
-  let w=V.get(ki);if(!w){w={ki,wh:0,br:0,sold:0};V.set(ki,w)}w.sold+=sold;if(ti===wh)w.wh+=on;else w.br+=on});
+  let w=V.get(ki);if(!w){w={ki,wh:0,br:0,sold:0};V.set(ki,w)}if(ti===wh)w.wh+=on;else if(isB(ti)){w.br+=on;w.sold+=sold}});// (v451) الفروع بس، زي «بطاقة الصنف»
  for(let ti=0;ti<D.st.length;ti++)if(isB(ti))sOf(ti);
  const M=new Map();
  for(const ki of ids){const a=D.q[ki];if(a)for(let j=0;j<a.length;j+=4){const ti=a[j];if(ti===wh||ex.has(ti))continue;const s=sOf(ti);if(!s.br)continue;const on=a[j+1],ef=on+way(ki,ti),ytd=a[j+2],sold=soldOf(P,ki,ti,ytd),tg=tgtOf(minOf(C,D,ki,a[j+3]),sold,dys,cov);
@@ -614,13 +614,13 @@ export function codeWhere(D,C,code,o){
  for(const q of qs)for(const l of shortages(D,C,{q,sold:1,period:o.period,days:o.days})){if(!fresh("s"+l.ki+"|"+l.ti+"|"+l.vi))continue;if(!idset.has(l.ki))continue;const e=M.get(l.ki*1000+l.ti);if(e)e.give+=l.give}
  for(const q of qs)for(const l of transfers(D,C,{q,period:o.period,days:o.days}).rows){if(!fresh("t"+l.ki+"|"+l.src+"|"+l.dst))continue;if(!idset.has(l.ki))continue;const e=M.get(l.ki*1000+l.dst);if(e)e.tr.push([l.src,l.n])}
  let on=0,sold=0,brOn=0,give=0,tr=0,buy=0;
- S.forEach(s=>{on+=s.on;sold+=s.sold;if(s.ti!==wh)brOn+=s.on;s.miss.sort((p,r)=>cmpK(D.k[p.ki],D.k[r.ki]));
+ S.forEach(s=>{if(s.ti===wh)on+=s.on;else if(s.br){const p=Math.max(0,s.on);on+=p;sold+=s.sold;brOn+=p}s.miss.sort((p,r)=>cmpK(D.k[p.ki],D.k[r.ki]));
   for(const e of s.miss){const t=e.tr.reduce((x,y)=>x+y[1],0);e.buy=Math.max(0,e.need-e.give-t);s.need+=e.need;s.give+=e.give;s.tr+=t;s.buy+=e.buy}
   give+=s.give;tr+=s.tr;buy+=s.buy;s.st=s.on>0?(s.miss.length?"low":"ok"):s.sold>0||s.miss.length?"out":"never"});
- const nm=(p,r)=>D.st[p.ti]<D.st[r.ti]?-1:1,rows=[...S.values()].filter(s=>s.ti!==wh&&(s.br||s.on!==0||s.sold!==0)).sort((p,r)=>r.sold-p.sold||r.on-p.on||nm(p,r));
+ const nm=(p,r)=>D.st[p.ti]<D.st[r.ti]?-1:1,rows=[...S.values()].filter(s=>s.ti!==wh&&s.br).sort((p,r)=>r.sold-p.sold||r.on-p.on||nm(p,r)),xs=[...S.values()].filter(s=>s.ti!==wh&&!s.br&&(s.on!==0||s.sold!==0)).sort((p,r)=>r.sold-p.sold||r.on-p.on||nm(p,r));// (v451) xs = مخازن برّه الفروع (مستبعدة أو مش فرع)
  const sellers=rows.filter(s=>s.sold>0);sellers.forEach(s=>{s.rank=1+sellers.filter(x=>x.sold>s.sold).length;s.share=sold>0?s.sold/sold:null});
  const w=S.get(wh);
- return {ids,rows,on,sold,wh:w?w.on:0,br:brOn,give,tr,buy,need:give+tr+buy,top:sellers[0]||null,nSell:sellers.length,cover:dys>0&&sold>0?Math.max(0,on)/(sold/dys):null,
+ return {ids,rows,xs,on,sold,wh:w?w.on:0,br:brOn,give,tr,buy,need:give+tr+buy,top:sellers[0]||null,nSell:sellers.length,cover:dys>0&&sold>0?Math.max(0,on)/(sold/dys):null,
   has:rows.filter(s=>s.on>0),low:rows.filter(s=>s.br&&s.st==="low"),out:rows.filter(s=>s.br&&s.st==="out"),never:rows.filter(s=>s.br&&s.st==="never"),
   vars:[...V.values()].filter(v=>v.wh||v.br||v.sold).sort((p,r)=>cmpK(D.k[p.ki],D.k[r.ki]))};
 }
