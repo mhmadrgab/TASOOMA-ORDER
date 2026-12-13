@@ -38,12 +38,13 @@ let spn = [0, 0];                                // (v461) الدوران الم
 // ===== الهيكل =====
 function build() {
   const st = D.createElement("style"); st.textContent = CSS; D.head.appendChild(st);
-  $("bl").innerHTML = `<div class="bl-top"><a class="bl-bk" id="bl-bk" href="./admin.html?tab=bl">رجوع</a><b class="bl-tt">بلياردو تاسومة</b><span class="bl-sp"></span><button type="button" class="bl-ib" id="bl-menu" hidden>القائمة</button><button type="button" class="bl-ib" id="bl-snd" aria-pressed="true">الصوت</button><span id="bl-lang"></span></div>
-<div class="bl-hud" id="bl-hud" hidden><div class="bl-pl" id="bl-p0"><span class="bl-nm"><em class="bl-lvb" id="bl-v0" data-notr hidden></em><b data-notr id="bl-n0"></b></span><small id="bl-g0"></small><div class="bl-bs" id="bl-b0"></div></div><div class="bl-pl" id="bl-p1"><span class="bl-nm"><em class="bl-lvb" id="bl-v1" data-notr hidden></em><b data-notr id="bl-n1"></b></span><small id="bl-g1"></small><div class="bl-bs" id="bl-b1"></div></div></div>
+  $("bl").innerHTML = `<div class="bl-top"><a class="bl-bk" id="bl-bk" href="./admin.html?tab=bl">رجوع</a><b class="bl-tt">بلياردو تاسومة</b><span class="bl-sp"></span><button type="button" class="bl-ib" id="bl-chb" aria-label="رسائل المباراة" aria-expanded="false" aria-controls="bl-chp" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-4.6 3.5A.9.9 0 0 1 3 20.8V6a2 2 0 0 1 1-2zm3 6.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg><span>رسائل المباراة</span></button><button type="button" class="bl-ib" id="bl-menu" hidden>القائمة</button><button type="button" class="bl-ib" id="bl-snd" aria-pressed="true">الصوت</button><span id="bl-lang"></span></div>
+<div class="bl-hud" id="bl-hud" hidden><div class="bl-pl" id="bl-p0" tabindex="0" role="button" aria-label="بطاقة اللاعب"><span class="bl-nm"><em class="bl-lvb" id="bl-v0" data-notr hidden></em><b data-notr id="bl-n0"></b></span><small id="bl-g0"></small><div class="bl-bs" id="bl-b0"></div></div><div class="bl-pl" id="bl-p1" tabindex="0" role="button" aria-label="بطاقة اللاعب"><span class="bl-nm"><em class="bl-lvb" id="bl-v1" data-notr hidden></em><b data-notr id="bl-n1"></b></span><small id="bl-g1"></small><div class="bl-bs" id="bl-b1"></div></div><span class="bl-bub" id="bl-u0" aria-live="polite" hidden></span><span class="bl-bub" id="bl-u1" aria-live="polite" hidden></span></div>
 <div class="bl-msg" id="bl-msg" role="status" aria-live="polite"></div>
 <div class="bl-stage" id="bl-stage"><i class="bl-cone"></i><i class="bl-lamp"></i><canvas id="bl-cv" aria-label="طاولة البلياردو"></canvas></div>
 <div class="bl-ctl" id="bl-ctl" hidden><div class="bl-spw"><button type="button" class="bl-spb" id="bl-sp" aria-label="الدوران" aria-expanded="false" aria-controls="bl-spp"><i id="bl-spd"></i></button><div class="bl-spp" id="bl-spp" hidden><b>الدوران</b><div class="bl-spg" id="bl-spg" tabindex="0" role="group" aria-label="اختر مكان ضرب الكرة البيضاء"><em class="u">دفع</em><em class="d">سحب</em><em class="l">يسار</em><em class="r">يمين</em><i id="bl-spk"></i></div><small id="bl-spt">بلا دوران</small><button type="button" class="bl-btn s" id="bl-sp0">بلا دوران</button></div></div><button type="button" class="bl-fn" id="bl-l" aria-label="تصويب أدق عكس عقارب الساعة" data-notr>↺</button><div class="bl-pw" id="bl-pw" tabindex="0" role="slider" aria-label="القوة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bl-pf"></i><span>اسحب للقوة ثم اترك للضرب</span></div><button type="button" class="bl-fn" id="bl-r" aria-label="تصويب أدق مع عقارب الساعة" data-notr>↻</button></div>
 <div class="bl-ov" id="bl-ov" role="dialog" aria-modal="true"></div>
+<div class="bl-chp" id="bl-chp" role="group" aria-label="رسائل سريعة" hidden></div><div class="bl-pc" id="bl-pc" role="dialog" aria-label="بطاقة اللاعب" hidden></div>
 <div class="bl-intro" id="bl-intro" aria-hidden="true"><div class="bl-icv"></div><div class="bl-itl"><b>بلياردو تاسومة</b><small data-notr>TASOOMA</small></div><span class="bl-iskip">اضغط للتخطي</span></div>`;
   try { sndOn = localStorage.getItem("bl_snd") !== "0" } catch (e) { }
   $("bl-snd").setAttribute("aria-pressed", sndOn ? "true" : "false");
@@ -252,6 +253,8 @@ function start(m, o) {
   S = null; phase = "aim"; ang = 0; pw = 0; note = ""; Q = []; stash = {}; spSet(0, 0); spOpen(false); clearTimeout(aiT); aiA = null; cueShow = 1; fl = [0, 0];
   lvs = m === "ai" ? [myLv(), 0] : m === "net" ? [o.lvs ? o.lvs[0] : 0, o.lvs ? o.lvs[1] : 0] : [0, 0]; if (m === "net" && o.cue != null) oppCue = o.cue;
   $("bl-hud").hidden = false; $("bl-ctl").hidden = false; $("bl-menu").hidden = false; ov(""); hud(); need = true;
+  chN = 0; chT = 0; chOpen(false); pcClose(); $("bl-chb").hidden = mode === "local"; bubOff(); // (v465)
+  if (mode === "ai") setTimeout(() => { if (G && mode === "ai" && !G.over) bub(1, SK.aiSay("hi", Math.random)) }, 900);
   if (mode === "ai" && G.turn === 1) aiTurn();
 }
 function begin(dx, dy, p, sp, sd) { lock = false; spOpen(false); S = C.startShot(G, dx, dy, p, sp || 0, sd || 0); evI = 0; phase = "sim"; acc = 0; lastT = 0; pw = 0; setPw(0); note = ""; sndN = 0; snd("cue", 0.4 + p * 0.6); say(); need = true }
@@ -265,6 +268,7 @@ const FOUL = { scratch: "خطأ: الكرة البيضاء سقطت في الج�
 function finish() {
   const mover = G.turn, n0 = G.n, res = C.endShot(G, S); S = null; phase = "aim"; cueShow = 0;
   note = res.foul ? FOUL[res.foul] : ""; noteW = !!res.foul; if (res.foul) fl[mover]++;
+  if (mode === "ai") { const ev = SK.aiEvent(res, mover === 1); if (ev && (res.over || Math.random() < 0.35)) setTimeout(() => { if (G && mode === "ai") bub(1, SK.aiSay(ev, Math.random)) }, res.over ? 300 : 450) } // (v465)
   if (mode === "net") {
     if (mover === seat) tx({ k: "st", n: n0, s: C.snap(G) });
     else if (stash[n0]) { if (!C.same(G, stash[n0])) C.load(G, stash[n0]); delete stash[n0] }
@@ -431,6 +435,14 @@ function bind() {
   $("bl-snd").addEventListener("click", () => { sndOn = !sndOn; $("bl-snd").setAttribute("aria-pressed", sndOn ? "true" : "false"); try { localStorage.setItem("bl_snd", sndOn ? "1" : "0") } catch (e) { } });
   $("bl-menu").addEventListener("click", () => { if (G && !G.over && phase !== "menu" && mode === "net" && mid) quitAsk(); else if (G && !G.over && phase !== "menu") ov(`<div class="bl-card"><h1>إنهاء المباراة؟</h1><p>لن تُحسب هذه المباراة.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="menu">إنهاء والعودة للقائمة</button></div>`); else menu() });
   $("bl-ov").addEventListener("click", onOv);
+  // 💬🪪 (v465)
+  $("bl-chb").addEventListener("click", e => { e.stopPropagation(); chOpen($("bl-chp").hidden) });
+  $("bl-chp").addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-s]"); if (b) chSend(+b.getAttribute("data-s")) });
+  for (let i = 0; i < 2; i++) { const el = $("bl-p" + i); el.addEventListener("click", () => pcard(i)); el.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pcard(i) } }) }
+  $("bl-pc").addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-pc=x]")) pcClose() });
+  $("bl-ov").addEventListener("keydown", e => { const t = e.target; if ((e.key === "Enter" || e.key === " ") && t && t.getAttribute && t.getAttribute("data-a") === "me") { e.preventDefault(); pcard(-1) } });
+  D.addEventListener("pointerdown", e => { const t = e.target; if (!t.closest) return; if (!$("bl-pc").hidden && !t.closest("#bl-pc") && !t.closest(".bl-pl") && !t.closest("[data-a=me]")) pcClose(); if (!$("bl-chp").hidden && !t.closest("#bl-chp") && !t.closest("#bl-chb")) chOpen(false) });
+  window.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("bl-pc").hidden) pcClose(); if (!$("bl-chp").hidden) { chOpen(false); try { $("bl-chb").focus() } catch (x) { } } } });
   // 🪙 الرجوع للوحة أثناء مباراة رهان = نفس سؤال الانسحاب
   $("bl-bk").addEventListener("click", e => { if (G && !G.over && mode === "net" && mid) { e.preventDefault(); quitAsk(true) } });
   $("bl-ov").addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "bl-code") { e.preventDefault(); join() } });
@@ -438,12 +450,48 @@ function bind() {
   window.addEventListener("pagehide", () => { if (net) tx({ k: "bye" }) });
 }
 
+// ===== 💬🪪 (v465) رسائل الماتش وبطاقة اللاعب =====
+let chT = 0, chN = 0, chR = 0, BRD = null, BRT = 0;
+function bub(i, t) { const b = $("bl-u" + i); if (!b || !t) return; b.textContent = t; b.hidden = false; b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); clearTimeout(b.__t); b.__t = setTimeout(() => { b.hidden = true }, 3300) }
+function bubOff() { for (let i = 0; i < 2; i++) { const b = $("bl-u" + i); if (b) { clearTimeout(b.__t); b.hidden = true } } }
+function chOpen(on) { const p = $("bl-chp"), b = $("bl-chb"); if (!p) return; if (on) { p.innerHTML = SK.SAYS.map((t, i) => `<button type="button" data-s="${i}">${t}</button>`).join(""); pcClose() } p.hidden = !on; b.setAttribute("aria-expanded", on ? "true" : "false"); if (on) { const f = p.querySelector("button"); if (f) try { f.focus({ preventScroll: true }) } catch (e) { } } }
+function chSend(i) {
+  if (!G || !SK.sayOk(i)) return; const t = Date.now(); chOpen(false); if (t < chT || chN >= 40) return; chT = t + 1500; chN++;
+  const mine = mode === "net" ? seat : 0; bub(mine, SK.SAYS[i]);
+  if (mode === "net") tx({ k: "say", i });
+  else if (mode === "ai" && SK.AIREPLY[i] && Math.random() < 0.75) setTimeout(() => { if (G && mode === "ai") bub(1, SK.aiSay(SK.AIREPLY[i], Math.random)) }, 1100);
+}
+function pcClose() { const p = $("bl-pc"); if (p && !p.hidden) { p.hidden = true; p.innerHTML = "" } }
+// البطاقة: i = رقم صندوق اللاعب في المباراة، أو -1 = بطاقتي من القائمة
+function pcard(i) {
+  if (i >= 0 && (!G || mode === "local")) return; chOpen(false);
+  const ai = i >= 0 && mode === "ai" && i === 1, mine = i < 0 || (mode === "ai" ? i === 0 : i === seat);
+  const nm = ai ? "" : mine ? clean(P && P.nm) : names[i], cue = SK.CUES[ai ? AICUE[level] || 0 : mine ? cueId : oppCue] || SK.CUES[0];
+  const draw = (st, wait, nf) => {
+    const lv = ai ? 0 : st ? st.lv : lvs[i] || 0, av = ai ? `<div class="bl-pca e8" aria-hidden="true"><b>8</b></div>` : `<div class="bl-pca" aria-hidden="true" data-notr>${E(String(nm).trim().charAt(0) || "؟")}</div>`;
+    const head = ai ? `<h2>الكمبيوتر</h2><p class="bl-pcr"><span>المستوى:</span> <span>${["مبتدئ", "لاعب متوسط", "محترف"][level] || ""}</span></p>`
+      : `<h2><bdi data-notr>${E(nm)}</bdi>${vfOf(nm) ? VFB : ""}</h2><p class="bl-pcr">${lv ? `<em class="bl-lvb" data-notr>${lv}</em> <span>${(SK.RANKS[lv - 1] || SK.RANKS[0])[1]}</span>` : ""}</p>`;
+    const stats = st ? `<div class="bl-pcs"><div><b dir="ltr" data-notr>${st.p}</b><span>نقطة</span></div><div><b dir="ltr" data-notr>${st.w}</b><span>فوز</span></div><div><b dir="ltr" data-notr>${st.l}</b><span>خسارة</span></div><div><b dir="ltr" data-notr>${st.rate}%</b><span>نسبة الفوز</span></div></div>
+<div class="bl-pcb"><i style="width:${st.pct}%"></i></div><p class="bl-pcm">${COIN}<b dir="ltr" data-notr>${st.cn}</b><span>عملة</span></p>`
+      : wait ? `<p class="bl-pcw">جاري التحميل…</p>` : ai ? "" : `<p class="bl-pcw">لا توجد أرقام لهذا اللاعب بعد.</p>`;
+    const p = $("bl-pc"); p.innerHTML = `<div class="bl-pcc"><button type="button" class="bl-pcx" data-pc="x" aria-label="إغلاق">×</button>${av}${head}${stats}<p class="bl-pcq"><span>العصا:</span> <span>${cue.n}</span></p></div>`; p.hidden = false;
+    const x = p.querySelector(".bl-pcx"); if (x && !nf) try { x.focus({ preventScroll: true }) } catch (e) { }
+  };
+  if (ai) { draw(null, false); return }
+  if (mine) { draw(SK.statOf(me), false); return }
+  const find = a => { const o = a && a.filter(x => x.nm === nm)[0]; return o ? SK.statOf(o) : null };
+  if (BRD && Date.now() - BRT < 60000) { draw(find(BRD), false); return }
+  draw(null, true); const want = nm;
+  (P && P.board ? P.board() : Promise.resolve(null)).then(a => { if (a) { BRD = a; BRT = Date.now() } const p = $("bl-pc"); if (p.hidden || names[i] !== want) return; draw(find(a), false, 1) });
+}
+
 // ===== القوائم =====
 function ov(h) { const o = $("bl-ov"); o.innerHTML = h; o.classList.toggle("on", !!h); /* (صالة) */ $("bl").classList.toggle("bl-tilt", !!h && phase === "menu" && !G); if (h) { const b = o.querySelector("button,input"); if (b) try { b.focus({ preventScroll: true }) } catch (e) { } } }
 const RULES = "أدخل كرات مجموعتك السبع (سادة أو مخططة) ثم الكرة السوداء لتفوز. إدخال السوداء قبل وقتها خسارة.";
 function menu() {
-  netClose(); stake = 0; pend = null; agreed = false; clearTimeout(aiT); aiA = null; G = null; S = null; phase = "menu"; if (!SHOW || SHOW.old) showNew(); mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; say(); need = true;
-  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}${P.vf ? VFB : ""}</b>${xpBox()}${cnBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات والمتجر</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اسحب على الطاولة للتصويب، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة، والخاسر لا يأخذ شيئاً. وأونلاين تلعب على العملات: الفائز يأخذ الرهانين.</small></div>`);
+  netClose(); stake = 0; pend = null; agreed = false; clearTimeout(aiT); aiA = null; G = null; S = null; phase = "menu"; if (!SHOW || SHOW.old) showNew(); mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; $("bl-chb").hidden = true; chOpen(false); pcClose(); bubOff(); // (v465)
+  say(); need = true;
+  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf" data-a="me" role="button" tabindex="0"><b data-notr>${E(P.nm)}${P.vf ? VFB : ""}</b><span class="bl-pfc"><span>بطاقتي</span> ‹</span>${xpBox()}${cnBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات والمتجر</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اسحب على الطاولة للتصويب، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة، والخاسر لا يأخذ شيئاً. وأونلاين تلعب على العملات: الفائز يأخذ الرهانين.</small></div>`);
 }
 // الخزانة: العِصِيّ والطاولات (تُفتح بالمستوى، والاختيار يُحفظ على هذا الجهاز)
 function shop(note) {
@@ -486,6 +534,7 @@ function onOv(e) {
   const b = e.target.closest && e.target.closest("[data-a]"); if (!b) return; const a = b.getAttribute("data-a");
   if (a === "ai") ov(`<div class="bl-card"><h1>مستوى الكمبيوتر</h1><p>مستوى المبتدئ للتدريب ولا يمنح نقاطاً. الفوز على اللاعب المتوسط 25 نقطة، وعلى المحترف 40 نقطة، والخسارة بلا نقاط.</p>${me.cn < SK.LOW_CN ? `<p class="bl-gift">${COIN}<span>نفدت عملاتك: الفوز على اللاعب المتوسط يمنحك 25 عملة، وعلى المحترف 50 عملة.</span></p>` : ""}<button type="button" class="bl-btn s" data-a="lv" data-v="0">مبتدئ</button><button type="button" class="bl-btn" data-a="lv" data-v="1">لاعب متوسط</button><button type="button" class="bl-btn s" data-a="lv" data-v="2">محترف</button><button type="button" class="bl-btn s" data-a="menu">رجوع</button></div>`);
   else if (a === "lv") start("ai", { level: +b.getAttribute("data-v") });
+  else if (a === "me") pcard(-1); // (v465)
   else if (a === "local") start("local");
   else if (a === "net") netMenu();
   else if (a === "host") hostRoom(+b.getAttribute("data-v") || 0);
@@ -607,6 +656,7 @@ function onMsg(m) {
   if (m.k === "paid") { if (host && pend && pend.wait && m.seed === pend.seed) { const q = pend; pend = null; clearInterval(pT); startNet(q.o) } return }
   if (m.k === "nopay") { if (host && pend && pend.wait && m.seed === pend.seed) { const w = m.why === "coins" ? "coins" : m.why === "no" ? "no" : ""; unpay(); payFail(w, false) } return }
   if (!G || mode !== "net") return;
+  if (m.k === "say") { const t = Date.now(); if (m.f === peer && SK.sayOk(m.i) && t - chR > 1000) { chR = t; bub(1 - seat, SK.SAYS[m.i]) } return } // (v465) رقم من القائمة فقط
   if (m.k === "aim") { if (phase === "aim" && G.turn !== seat && m.n === G.n && fin(m.a) && fin(m.p)) { ang = m.a; pw = Math.max(0, Math.min(1, m.p)); if (G.hand && fin(m.x) && fin(m.y)) C.place(G, m.x, m.y); need = true } }
   else if (m.k === "shot") { if (fin(m.n) && fin(m.dx) && fin(m.dy) && fin(m.p) && Q.length < 8) { Q.push(m); pump() } }
   else if (m.k === "st") { if (fin(m.n) && m.s) { if (m.n === G.n - 1 && phase === "aim" && !S) { if (!C.same(G, m.s) && C.load(G, m.s)) { aimDefault(); hud(); need = true; if (G.over) over() } } else if (m.n >= G.n - 1) stash[m.n] = m.s } }

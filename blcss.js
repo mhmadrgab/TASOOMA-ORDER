@@ -50,6 +50,44 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 [data-theme=dark] .bl-card{background:#1d1720;border:1px solid #382d3b}
 @keyframes bl-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.bl-card{animation:none}}
+/* 💬🪪 (v465) رسائل الماتش وبطاقة اللاعب */
+.bl-pl{position:relative;cursor:pointer}
+.bl-pl:focus-visible,.bl-pf[data-a]:focus-visible,.bl-chp button:focus-visible,.bl-pcx:focus-visible{outline:3px solid #b48aab;outline-offset:2px}
+.bl-pf[data-a]{cursor:pointer;position:relative}
+.bl-pfc{position:absolute;top:10px;inset-inline-end:12px;font-size:12px;font-weight:700;color:#b48aab}
+#bl-chb{gap:6px}
+#bl-chb svg{flex:none}
+@media (max-width:520px){#bl-chb span{display:none}#bl-chb{padding-inline:12px}}
+.bl-hud{position:relative}
+#bl-u1{inset-inline-start:calc(50% + 12px)}
+.bl-bub{position:absolute;top:calc(100% + 6px);inset-inline-start:20px;z-index:4;max-width:220px;padding:7px 13px;border-radius:14px;font-size:14px;font-weight:700;line-height:1.4;background:#fffaf3;color:#2a1d2c;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none}
+.bl-bub::before{content:"";position:absolute;top:-6px;inset-inline-start:18px;border:6px solid transparent;border-top:0;border-bottom-color:#fffaf3}
+.bl-bub.on{animation:bl-bub .25s ease-out}
+@keyframes bl-bub{from{transform:translateY(-6px) scale(.85)}to{transform:none}}
+.bl-chp{position:fixed;top:58px;inset-inline-end:12px;z-index:7;display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(330px,calc(100vw - 24px));padding:10px;border-radius:18px;background:rgba(29,23,32,.95);border:1px solid #5f3a59;box-shadow:0 18px 50px rgba(0,0,0,.55);animation:bl-in .2s ease-out}
+.bl-chp[hidden]{display:none}
+.bl-chp button{min-height:44px;padding:6px 10px;border-radius:12px;font-size:14px;font-weight:700;background:#261c28;color:#f3edf1;border:1px solid #382d3b;transition:background .15s,transform .1s}
+.bl-chp button:hover{background:#3d2b40}.bl-chp button:active{transform:scale(.97)}
+.bl-pc{position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;padding:18px;pointer-events:none}
+.bl-pc[hidden]{display:none}
+.bl-pcc{pointer-events:auto;position:relative;width:min(340px,100%);padding:26px 20px 18px;border-radius:24px;text-align:center;color:#f3edf1;background:linear-gradient(160deg,#3d2b40,#1d1720 60%);border:1px solid #5f3a59;box-shadow:0 24px 70px rgba(0,0,0,.65);animation:bl-in .25s ease-out}
+.bl-pcx{position:absolute;top:10px;inset-inline-end:10px;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1;background:#261c28;color:#e3c8dd}
+.bl-pca{width:84px;height:84px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:800;color:#2a1d2c;background:radial-gradient(circle at 35% 30%,#fff1d6,#f6c770 45%,#b8720f);box-shadow:0 0 0 4px #5f3a59,0 10px 26px rgba(0,0,0,.5)}
+.bl-pca.e8{background:radial-gradient(circle at 35% 30%,#5f3a59,#141015 60%)}
+.bl-pca.e8 b{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fffaf3;color:#141015;font-size:24px}
+.bl-pcc h2{margin:0;font-size:20px;font-weight:800;line-height:1.4;color:#fffaf3}
+.bl-pcr{margin:4px 0 0;font-size:14px;font-weight:700;color:#e3c8dd}
+.bl-pcr .bl-lvb{vertical-align:middle}
+.bl-pcs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:16px 0 10px}
+.bl-pcs div{padding:8px 2px;border-radius:14px;background:rgba(20,16,21,.55);border:1px solid #382d3b}
+.bl-pcs b{display:block;font-size:18px;font-weight:800;color:#f6c770;line-height:1.3}
+.bl-pcs span{font-size:12px;color:#a498a7}
+.bl-pcb{height:6px;border-radius:999px;background:#382d3b;overflow:hidden}
+.bl-pcb i{display:block;height:100%;background:linear-gradient(90deg,#8a5a83,#f6c770)}
+.bl-pcm{display:inline-flex;align-items:center;gap:6px;margin:12px 0 0;padding:4px 12px;border-radius:999px;background:#3a2a08;color:#f6c770;font-weight:800}
+.bl-pcq{margin:10px 0 0;font-size:13px;color:#a498a7}
+.bl-pcw{margin:14px 0 0;font-size:14px;color:#a498a7}
+@media (prefers-reduced-motion:reduce){.bl-bub.on{animation:none}.bl-chp,.bl-pcc{animation:none}}
 /* 🎱 (صالة) غرفة داكنة ومصباح فوق الطاولة */
 #bl{overflow:hidden;background:radial-gradient(ellipse 75% 65% at 50% 55%,#3d2b40 0%,#261c28 40%,#141015 80%)}
 .bl-stage::before{content:"";position:absolute;inset:-4% 2%;pointer-events:none;background:radial-gradient(ellipse 52% 48% at 50% 52%,rgba(246,199,112,.14),rgba(246,199,112,0) 72%)}

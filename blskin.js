@@ -3,6 +3,25 @@
 // الألوان كلها من لوحة المنصة. العِصِيّ والطاولات شكل فقط: لا تغيّر الفيزياء ولا خط التصويب، فاللعب عادل للجميع.
 
 // ===== المستويات: [النقاط المطلوبة، اللقب] =====
+// 💬 (v465) رسائل الماتش: قائمة ثابتة فقط (يُرسل رقمها)، وردود الكمبيوتر حسب ما حدث في الضربة
+export const SAYS = ["مرحباً!", "ضربة رائعة!", "أحسنت", "كانت قريبة!", "حظاً موفقاً", "شكراً", "مباراة جميلة", "أوه لا!", "سأعود بقوة", "لحظة، أفكّر…"];
+export const sayOk = i => typeof i === "number" && Math.floor(i) === i && i >= 0 && i < SAYS.length;
+export const AISAYS = { hi: ["مرحباً! لنلعب.", "مستعد؟ لنبدأ."], good: ["ضربة جميلة منك!", "أحسنت!"], foul: ["حظاً أوفر.", "لا بأس، يحدث هذا."], mypot: ["هذه سهلة.", "واحدة أخرى!"], mymiss: ["كانت قريبة!", "أوه لا!"], win: ["مباراة جميلة، نلعب مرة أخرى؟"], lose: ["مبروك، استحققت الفوز!"], thanks: ["شكراً!", "العفو!"], luck: ["وأنت كذلك!"], bye: ["إلى اللقاء!"] };
+// رد الكمبيوتر على رسالة اللاعب (رقم الرسالة ← نوع الرد)
+export const AIREPLY = ["hi", "thanks", "thanks", "mymiss", "luck", "thanks", "thanks", "mymiss", "luck", ""];
+export function aiSay(ev, r) { const L = AISAYS[ev]; if (!L) return ""; const k = Math.floor((r ? r() : 0) * L.length); return L[k >= 0 && k < L.length ? k : 0] }
+// ماذا يقول الكمبيوتر بعد الضربة (الكمبيوتر هو اللاعب 1). res = نتيجة endShot، aiMoved = هل الضربة له
+export function aiEvent(res, aiMoved) {
+  if (!res) return ""; if (res.over) return res.win === 1 ? "win" : "lose";
+  const obj = (res.pots || []).filter(i => i !== 0 && i !== 8).length;
+  if (aiMoved) return res.foul ? "" : obj && res.cont ? "mypot" : obj ? "" : "mymiss";
+  return res.foul ? "foul" : obj >= 2 && res.cont ? "good" : "";
+}
+// أرقام بطاقة اللاعب من سجله
+export function statOf(o) {
+  o = o || {}; const w = Math.max(0, Math.floor(+o.w || 0)), l = Math.max(0, Math.floor(+o.l || 0)), k = rankOf(o.p);
+  return { w, l, p: k.p, lv: k.lv, rank: k.name, pct: k.pct, rate: w + l ? Math.round(w * 100 / (w + l)) : 0, cn: o.cn == null ? 1000 : Math.max(0, Math.floor(+o.cn || 0)) };
+}
 export const RANKS = [[0, "ناشئ"], [100, "هاوٍ"], [250, "متمرّس"], [500, "ماهر"], [900, "خبير"], [1500, "أستاذ"], [2400, "بطل"], [3600, "أسطورة"]];
 export function rankOf(p) {
   p = Math.max(0, Math.floor(+p || 0)); let i = 0; while (i < RANKS.length - 1 && p >= RANKS[i + 1][0]) i++;
