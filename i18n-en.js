@@ -10757,4 +10757,5 @@ export default {
 "طاولة الشماغ":"Shemagh table",
 "طاولة تاسومة":"TASOOMA table",
 "طاولة ليل الصحراء":"Desert night table",
+"اضغط للتخطي":"Tap to skip",
 };

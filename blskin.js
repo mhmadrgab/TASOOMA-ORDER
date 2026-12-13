@@ -102,6 +102,8 @@ function noise() {
 // c جاهز بتحويل وحدات الطاولة. K = {W,H,M,HEAD,FOOT,POCKETS,px (بكسل لكل وحدة), mini}
 export function drawTable(c, T, K) {
   const W = K.W, H = K.H, M = K.M, px = K.px || 1, MC = 36, MS = 29, CU = 15;
+  // (3D) SD = اتجاه الظل بإحداثيات الطاولة (المصباح فوق يسار الشاشة؛ الطاولة الرأسية على الموبايل تلف فيلف معها)
+  const SD = K.sd || [1, 1], toL = (nx, ny) => -(nx * SD[0] + ny * SD[1]) / Math.SQRT2;
   // ظل الطاولة ثم خشب الإطار
   c.save(); c.shadowColor = "rgba(0,0,0,.42)"; c.shadowBlur = 22 * px; c.shadowOffsetY = 8 * px; rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.fillStyle = T.r1; c.fill(); c.restore();
   let g = c.createLinearGradient(0, -M, 0, H + M); g.addColorStop(0, T.r0); g.addColorStop(0.09, T.r1); g.addColorStop(0.91, T.r1); g.addColorStop(1, T.r0);
@@ -119,6 +121,13 @@ export function drawTable(c, T, K) {
   // حافة لامعة خارجية وخط الزينة المعدني
   rr(c, -M + 1.5, -M + 1.5, W + 2 * M - 3, H + 2 * M - 3, 29); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1.6; c.stroke();
   c.save(); c.globalAlpha = 0.75; rr(c, -M + 7, -M + 7, W + 2 * M - 14, H + 2 * M - 14, 24); c.strokeStyle = T.tr; c.lineWidth = 1.4; c.stroke(); c.restore();
+  // (3D) شطف الخشب: الوجه المائل نحو المصباح مضيء والآخر مظلم
+  const bev = (x0, y0, x1, y1, nx, ny, w) => { const l = toL(nx, ny); if (Math.abs(l) < 0.05) return; c.save(); c.globalAlpha = Math.min(0.42, Math.abs(l) * 0.4); c.strokeStyle = l > 0 ? "#fffaf3" : "#141015"; c.lineWidth = w; c.lineCap = "butt"; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.restore() };
+  { const e = CU + 4.5, o = M - 2.5; bev(-e, -e, W + e, -e, 0, 1, 4); bev(-e, H + e, W + e, H + e, 0, -1, 4); bev(-e, -e, -e, H + e, 1, 0, 4); bev(W + e, -e, W + e, H + e, -1, 0, 4);
+    bev(-o + 26, -o, W + o - 26, -o, 0, -1, 3); bev(-o + 26, H + o, W + o - 26, H + o, 0, 1, 3); bev(-o, -o + 26, -o, H + o - 26, -1, 0, 3); bev(W + o, -o + 26, W + o, H + o - 26, 1, 0, 3) }
+  // (3D) لمعان الخشب المدهون: خط ضوء ناعم على طول كل حافة
+  { const lac = (x, y, w, h, vert) => { const q = vert ? c.createLinearGradient(x, 0, x + w, 0) : c.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, "rgba(255,250,243,0)"); q.addColorStop(0.32, "rgba(255,250,243,.13)"); q.addColorStop(0.46, "rgba(255,250,243,0)"); c.fillStyle = q; c.fillRect(x, y, w, h) };
+    c.save(); rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.clip(); const t = M - CU - 2; lac(-M, -M, W + 2 * M, t, 0); lac(-M, H + CU + 2, W + 2 * M, t, 0); lac(-M, -M, t, H + 2 * M, 1); lac(W + CU + 2, -M, t, H + 2 * M, 1); c.restore() }
   // قاع الحواف ثم القماش
   rr(c, -CU - 2, -CU - 2, W + 2 * CU + 4, H + 2 * CU + 4, 13); c.fillStyle = "rgba(0,0,0,.5)"; c.fill();
   rr(c, -CU, -CU, W + 2 * CU, H + 2 * CU, 12); c.fillStyle = T.lo; c.fill();
@@ -134,8 +143,9 @@ export function drawTable(c, T, K) {
   if (T.pat === "tas") { c.globalAlpha = 0.2; c.fillStyle = T.r0; c.font = "800 64px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
   else if (!K.mini) { c.globalAlpha = 0.07; c.fillStyle = "#fffaf3"; c.font = "800 54px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
   // ظل الحواف على القماش
-  c.globalAlpha = 1; const sh = (x0, y0, x1, y1, a, b, w, h) => { const q = c.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, "rgba(0,0,0,.3)"); q.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = q; c.fillRect(a, b, w, h) };
-  sh(0, 0, 0, 16, 0, 0, W, 16); sh(0, H, 0, H - 12, 0, H - 12, W, 12); sh(0, 0, 14, 0, 0, 0, 14, H); sh(W, 0, W - 14, 0, W - 14, 0, 14, H);
+  c.globalAlpha = 1; const sh = (x0, y0, x1, y1, a, b, w, h) => { const q = c.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, "rgba(0,0,0,.4)"); q.addColorStop(0.35, "rgba(0,0,0,.18)"); q.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = q; c.fillRect(a, b, w, h) };
+  { const wt = 10 + 16 * Math.max(0, SD[1]), wb = 10 + 16 * Math.max(0, -SD[1]), wl = 10 + 16 * Math.max(0, SD[0]), wr = 10 + 16 * Math.max(0, -SD[0]); // (3D)
+    sh(0, 0, 0, wt, 0, 0, W, wt); sh(0, H, 0, H - wb, 0, H - wb, W, wb); sh(0, 0, wl, 0, 0, 0, wl, H); sh(W, 0, W - wr, 0, W - wr, 0, wr, H) }
   c.restore();
   // خط الكسر ونقطة المثلث
   c.strokeStyle = "rgba(255,250,243,.2)"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(K.HEAD, 0); c.lineTo(K.HEAD, H); c.stroke();
@@ -152,7 +162,12 @@ export function drawTable(c, T, K) {
     const p = K.POCKETS[k], mid = k === 1 || k === 4, x = mid ? p[0] : p[0] + (p[0] < 0 ? 6 : -6), y = p[1] + (p[1] < 0 ? 6 : -6);
     c.save(); c.globalAlpha = 0.9; c.beginPath(); c.arc(x, y, mid ? 27.5 : 29.5, 0, 7); c.fillStyle = T.tr; c.fill(); c.restore();
     c.beginPath(); c.arc(x, y, mid ? 25.5 : 27, 0, 7); c.fillStyle = "#2a1d2c"; c.fill();
-    g = c.createRadialGradient(x, y + 3, 4, x, y, 21); g.addColorStop(0, "#141015"); g.addColorStop(0.8, "#141015"); g.addColorStop(1, "#282029"); c.beginPath(); c.arc(x, y, 21, 0, 7); c.fillStyle = g; c.fill();
+    { const gx = x - SD[0] * 9, gy = y - SD[1] * 9; g = c.createRadialGradient(gx, gy, 1, gx, gy, 22); g.addColorStop(0, "rgba(255,250,243,.5)"); g.addColorStop(1, "rgba(255,250,243,0)"); c.save(); c.beginPath(); c.arc(x, y, mid ? 27.5 : 29.5, 0, 7); c.clip(); c.fillStyle = g; c.fillRect(x - 30, y - 30, 60, 60); c.restore() } // (3D) لمعة الصفيحة
+    // (3D) الحفرة: جدار داخلي يلتقط الضوء من الجهة البعيدة عن المصباح، ثم العمق المظلم
+    c.save(); c.beginPath(); c.arc(x, y, 21, 0, 7); c.clip(); c.fillStyle = "#382d3b"; c.fillRect(x - 22, y - 22, 44, 44);
+    g = c.createRadialGradient(x - SD[0] * 3.5, y - SD[1] * 3.5, 3, x - SD[0] * 3.5, y - SD[1] * 3.5, 21); g.addColorStop(0, "#141015"); g.addColorStop(0.72, "#141015"); g.addColorStop(1, "rgba(20,16,21,0)");
+    c.beginPath(); c.arc(x - SD[0] * 3.5, y - SD[1] * 3.5, 21, 0, 7); c.fillStyle = g; c.fill(); c.restore();
+    c.save(); c.globalAlpha = 0.28; c.strokeStyle = "#fffaf3"; c.lineWidth = 1.4; const a0 = Math.atan2(-SD[1], -SD[0]); c.beginPath(); c.arc(x, y, mid ? 24.6 : 26, a0 - 0.9, a0 + 0.9); c.stroke(); c.restore();
     c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 1; c.beginPath(); c.arc(x, y, mid ? 25.5 : 27, 0, 7); c.stroke();
   }
   // علامات الإطار (معيّنات)
@@ -166,7 +181,9 @@ export function drawCue(c, x, y, ux, uy, L, s, q, al, flat) {
   const w0 = 3.1 * s, w1 = 7 * s, A = al == null ? 1 : al;
   c.save(); c.globalAlpha = A;
   // الظل على القماش
-  c.fillStyle = flat ? "rgba(0,0,0,0)" : "rgba(0,0,0,.26)"; const nx = -uy, ny = ux, ox = 3.5 * s, oy = 4.5 * s; c.beginPath(); c.moveTo(x + nx * w0 + ox, y + ny * w0 + oy); c.lineTo(x + ux * L + nx * w1 + ox, y + uy * L + ny * w1 + oy); c.lineTo(x + ux * L - nx * w1 + ox, y + uy * L - ny * w1 + oy); c.lineTo(x - nx * w0 + ox, y - ny * w0 + oy); c.closePath(); c.fill();
+  if (!flat) { const nx = -uy, ny = ux; // (3D)
+    for (const [k, a] of [[1.7, 0.09], [1, 0.17]]) { const ax = 1.4 * s * k, ay = 1.8 * s * k, bx = 9 * s * k, by = 12 * s * k, v0 = w0 * (0.7 + 0.5 * k), v1 = w1 * (0.7 + 0.5 * k);
+      c.fillStyle = "rgba(0,0,0," + a + ")"; c.beginPath(); c.moveTo(x + nx * v0 + ax, y + ny * v0 + ay); c.lineTo(x + ux * L + nx * v1 + bx, y + uy * L + ny * v1 + by); c.lineTo(x + ux * L - nx * v1 + bx, y + uy * L - ny * v1 + by); c.lineTo(x - nx * v0 + ax, y - ny * v0 + ay); c.closePath(); c.fill() } }
   c.translate(x, y); c.transform(ux, uy, -uy, ux, 0, 0);
   const shape = () => { c.beginPath(); c.moveTo(0, -w0); c.lineTo(L - w1 * 0.7, -w1); c.quadraticCurveTo(L, -w1, L, 0); c.quadraticCurveTo(L, w1, L - w1 * 0.7, w1); c.lineTo(0, w0); c.closePath() };
   if (q.glow) { c.save(); c.shadowColor = q.glow; c.shadowBlur = 12 * s; shape(); c.fillStyle = q.fo; c.fill(); c.restore() }

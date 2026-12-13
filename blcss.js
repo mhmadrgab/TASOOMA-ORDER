@@ -50,6 +50,40 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 [data-theme=dark] .bl-card{background:#1d1720;border:1px solid #382d3b}
 @keyframes bl-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.bl-card{animation:none}}
+/* 🎱 (صالة) غرفة داكنة ومصباح فوق الطاولة */
+#bl{overflow:hidden;background:radial-gradient(ellipse 75% 65% at 50% 55%,#3d2b40 0%,#261c28 40%,#141015 80%)}
+.bl-stage::before{content:"";position:absolute;inset:-4% 2%;pointer-events:none;background:radial-gradient(ellipse 52% 48% at 50% 52%,rgba(246,199,112,.14),rgba(246,199,112,0) 72%)}
+#bl-cv{transition:transform 1.1s cubic-bezier(.2,.8,.2,1),opacity .9s;transform-origin:50% 58%}
+#bl.bl-tilt #bl-cv,#bl.bl-in2 #bl-cv{transform:perspective(1100px) rotateX(40deg) scale(.66) translateY(-2%)}
+.bl-lamp,.bl-cone{position:absolute;left:50%;pointer-events:none;opacity:0;transition:opacity .6s}
+.bl-lamp{top:-6px;width:min(52vw,440px);height:34px;transform:translateX(-50%);border-radius:50% 50% 10px 10px/100% 100% 10px 10px;background:linear-gradient(#382d3b,#141015);box-shadow:0 2px 0 #5f3a59}
+.bl-lamp::after{content:"";position:absolute;left:6%;right:6%;bottom:-3px;height:5px;border-radius:50%;background:#fff1d6;box-shadow:0 0 22px 8px rgba(246,199,112,.55)}
+.bl-cone{top:24px;width:min(86vw,880px);height:70%;transform:translateX(-50%);clip-path:polygon(28% 0,72% 0,100% 100%,0 100%);background:linear-gradient(rgba(246,199,112,.2),rgba(246,199,112,0) 85%)}
+#bl.bl-tilt .bl-lamp,#bl.bl-tilt .bl-cone,#bl.bl-in1 .bl-lamp,#bl.bl-in1 .bl-cone{opacity:1}
+#bl .bl-ov{transition:opacity .5s}
+#bl.bl-tilt .bl-ov{background:rgba(20,16,21,.2)}
+#bl.bl-tilt .bl-card{background:rgba(29,23,32,.84);border-color:#5f3a59;box-shadow:0 24px 70px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#bl.bl-tilt .bl-card h1{font-size:28px;background:linear-gradient(100deg,#d99a1c,#fff1d6 45%,#f6c770 60%,#d99a1c);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (max-width:899px){#bl.bl-tilt .bl-ov{align-items:flex-end}#bl.bl-tilt .bl-card{max-height:58vh;overflow:auto}#bl.bl-tilt #bl-cv{transform:perspective(1100px) rotateX(36deg) scale(.5) translateY(-62%)}#bl.bl-tilt .bl-cone{height:40%}}
+@media (min-width:900px){#bl.bl-tilt .bl-ov{justify-content:flex-start;padding-inline:5vw}#bl.bl-tilt #bl-cv{transform:perspective(1100px) rotateX(40deg) scale(.66) translateY(-2%) translateX(-14%)}#bl.bl-tilt .bl-lamp,#bl.bl-tilt .bl-cone{left:42%}}
+/* الافتتاحية */
+.bl-intro{position:fixed;inset:0;z-index:9;display:none;cursor:pointer}
+#bl.bl-intro .bl-intro{display:block}
+.bl-icv{position:absolute;inset:0;background:#141015;transition:opacity .9s ease-out}
+#bl.bl-in1 .bl-icv{opacity:0}
+#bl.bl-in1 .bl-lamp,#bl.bl-in1 .bl-cone{animation:bl-lit .9s steps(1,end) both}
+@keyframes bl-lit{0%{opacity:0}12%{opacity:1}22%{opacity:.2}34%{opacity:1}44%{opacity:.4}56%,100%{opacity:1}}
+.bl-itl{position:absolute;left:0;right:0;bottom:15%;text-align:center;opacity:0;transform:translateY(18px) scale(.96);transition:opacity .7s,transform .9s cubic-bezier(.2,.8,.2,1)}
+#bl.bl-in3 .bl-itl{opacity:1;transform:none}
+.bl-itl b{display:block;font-size:clamp(34px,7vw,64px);font-weight:800;line-height:1.2;background:linear-gradient(100deg,#d99a1c 0%,#f6c770 30%,#fffaf3 46%,#f6c770 60%,#d99a1c 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 18px rgba(0,0,0,.7))}
+#bl.bl-in3 .bl-itl b{animation:bl-shine 1.6s ease-out .2s both}
+@keyframes bl-shine{from{background-position:100% 0}to{background-position:0 0}}
+.bl-itl small{display:block;margin-top:6px;font-size:14px;font-weight:700;letter-spacing:.5em;color:#cfb1c8;direction:ltr}
+.bl-iskip{position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:13px;color:#a498a7}
+#bl.bl-intro .bl-top,#bl.bl-intro .bl-ov{opacity:0;pointer-events:none}
+#bl.bl-intro:not(.bl-in2) #bl-cv{transform:perspective(1100px) rotateX(72deg) scale(.5);opacity:0}
+#bl .bl-top{transition:opacity .6s}
+@media (prefers-reduced-motion:reduce){#bl-cv,.bl-itl,#bl .bl-ov{transition:none}}
 .bl-card h1{margin:0 0 6px;font-size:26px;font-weight:800;color:#5f3a59}
 [data-theme=dark] .bl-card h1{color:#e3c8dd}
 .bl-card p{margin:0 0 16px;font-size:15px;line-height:1.8;color:#74687a}
