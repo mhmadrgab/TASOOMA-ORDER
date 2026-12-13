@@ -43,10 +43,10 @@ const sortC = L => L.slice().sort((a, b) => ({live: 0, plan: 1, done: 2, x: 3})[
 // ---------- الشريط العلوي ----------
 // 🧭 (v362) أقسام أقل وأوضح: «اليوم» يجمع كل ما ينتظر قرارك (الاعتمادات صارت فيه)، و«المؤثرون» يجمع المؤثرين والتحويلات.
 // عضو الفريق يرى قسمين فقط: «مهامي» و«حملاتي».
-export const pgOf = (A, pg) => pg === "c" ? "camps" : pg === "appr" ? "home" : pg === "pay" ? "inf" : pg === "perf" && !A.role.all ? "home" : pg;
+export const pgOf = (A, pg) => !pg ? (A.role.all && !(A.role.fin && !A.role.mgr) ? "perf" : "home") : pg === "c" ? "camps" : pg === "appr" ? "home" : pg === "pay" ? "inf" : pg === "perf" && !A.role.all ? "home" : pg;
 export function topHtml(A) {
   const S = A.S, q = queue(A.M, A.role, A.me, A.t), nPay = q.filter(x => x.k === "pay").length;
-  const tabs = A.role.all ? [["home", "اليوم", q.length + adMiss(A).length, "☀️"], ["camps", "الحملات", 0, "📣"], ["inf", A.role.fin && !A.role.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات", nPay, "🤝"], ["team", "الفريق", 0, "👥"], ["perf", "الأداء", 0, "📊"]]// (v444) «اليوم» أولاً وهي صفحة الفتح
+  const tabs = A.role.all ? [["perf", "الأداء", 0, "📊"], ["home", "المطلوب منك", q.length + adMiss(A).length, "📥"], ["camps", "الحملات", 0, "📣"], ["inf", A.role.fin && !A.role.mgr ? "التحويلات والمؤثرون" : "المؤثرون والتحويلات", nPay, "🤝"], ["team", "الفريق", 0, "👥"]]// (v444) «اليوم» أولاً وهي صفحة الفتح
     : [["home", "مهامي", q.length, "✅"], ["camps", "حملاتي", 0, "📣"]];
   const cur = pgOf(A, S.pg);
   return `<div class="ms-hd msx-hd"><div class="msx-tt"><h2 class="ms-ttl">استوديو التسويق</h2><small>${A.role.mgr ? "أدر الحملات والفريق والمؤثرين من مكان واحد" : A.role.fin ? "التحويلات المطلوبة للمؤثرين ومصروفات الحملات" : A.role.all ? "متابعة الحملات (عرض فقط)" : "مهامك في الحملات وما ينتظرك اليوم"}</small></div>
@@ -114,12 +114,12 @@ function todayPage(A) {
   // 📊 كروت الأداء (نفس حساب صفحة «الأداء» ونفس الفترة المختارة)
   const rg = perfRange(A.S.pr, t, M), P = M.C.size ? perfLinks(M, perf(M, rg, t)) : null;
   const pf = P ? `<div class="mpf mtd-pf"><div class="mpf-top mtd"><div><h3 class="mpf-h">📊 الأداء</h3></div><span class="ms-sp"></span><div class="ms-seg sm" role="tablist" aria-label="الفترة">${PRG.map(x => `<button type="button" role="tab" class="${rg.k === x[0] ? "on" : ""}" aria-selected="${rg.k === x[0]}" data-mkq="prg" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div>${btn("pg", "التفاصيل", {c: "sm", v: "perf"})}</div>${perfHero(A, P, true)}</div>` : "";
-  const inbox = `<section class="ms-bx msx-inb"><h3>📥 المطلوب منك <small>${todo.length}</small></h3>${todo.length ? `<div class="ms-ql">${todo.slice(0, 12).map(it => qItem(A, it)).join("")}</div>${todo.length > 12 ? `<p class="ms-mu">+${todo.length - 12} أمور أخرى.</p>` : ""}` : `<div class="ms-ok0">✓ لا شيء بانتظارك الآن</div>`}</section>`;
+  const inbox = `<section class="ms-bx msx-inb mcl-inb"><h3>📥 المطلوب منك <small>${todo.length}</small></h3>${todo.length ? `<div class="ms-ql">${todo.map(it => qItem(A, it)).join("")}</div>` : `<div class="ms-ok0">✓ لا شيء بانتظارك الآن</div>`}</section>`;
   const cs = `<section class="ms-bx"><h3>📣 ${A.role.mgr ? "حملاتك" : "الحملات"} <small>${live.length}</small><span class="ms-sp"></span>${btn("pg", "كل الحملات", {c: "sm", v: "camps"})}</h3>${live.length ? `<div class="msx-cl">${live.slice(0, 6).map(c => campRow(A, c)).join("")}</div>` : empty("لا حملات جارية", A.role.mgr ? "ابدأ بإنشاء أول حملة." : "", A.role.mgr && !A.role.ro ? btn("new", "＋ حملة جديدة", {c: "p"}) : "")}</section>`;
   const W = workload(M, live.map(c => c.id), t).filter(p => p.od || p.rev).slice(0, 5);
   const tm = W.length ? `<section class="ms-bx"><h3>👥 الفريق <small>${plural(W.length, "واحد يحتاج متابعة", "اثنان يحتاجان متابعة", "يحتاجون متابعة")}</small><span class="ms-sp"></span>${btn("pg", "الفريق", {c: "sm", v: "team"})}</h3>${W.map(p => `<div class="msx-pr">${av(A, p.e)}<b data-notr>${E(nameOf(A, p.e))}</b><span class="ms-sp"></span>${p.od ? `<span class="ms-ch r">⏰ ${p.od} متأخرة</span>` : ""}${p.rev ? `<span class="ms-ch wn">📥 ${p.rev} للاعتماد</span>` : ""}</div>`).join("")}</section>` : "";
   const fd = `<details class="ms-bx msx-dt"><summary><h3>🕒 آخر النشاط</h3></summary>${feedList(A, null, 12)}</details>`;
-  return `${welcome(A)}${hero}${pf}<div class="ms-2"><div>${inbox}</div><div>${cs}${tm}${fd}</div></div>`;
+  return hero + inbox;
 }
 // (v444) سطر حملة بجملة واحدة بدل ثلاثة أشرطة: كم صُرف من الميزانية، كم بقي من الوقت، وكم أُنجز
 function campRow(A, c) {
@@ -203,6 +203,25 @@ function campCard(A, c) {
   <div class="ms-ms">${meter("المهام", ts.p, "k", ts.done + "/" + ts.n)}${s ? meter("الميزانية", pct(s.tot, N(c.bud)), barC(pct(s.tot, N(c.bud))), pct(s.tot, N(c.bud)) + "%") : ""}${kp == null ? "" : meter("الأهداف", kp, "k", kp + "%")}</div>
   <footer>${avs(A, Array.isArray(c.tm) ? c.tm : [], 5)}<span class="ms-sp"></span>${ts.od ? `<span class="ms-ch r">⏰ ${ts.od} متأخرة</span>` : ""}${ts.rev ? `<span class="ms-ch wn">📥 ${ts.rev} للاعتماد</span>` : ""}${pe ? `<span class="ms-ch wn">🤝 ${pe}</span>` : ""}</footer></article>`;
 }
+// (جولة 2) كارت حملة بسيط: الحالة بكلمة، ثم «المطلوب الآن» بجمل، ثم الصرف والإنجاز في سطر
+function campNeeds(A, c) {
+  const M = A.M, t = A.t, h = health(M, c, t, !A.role.all), out = h.why.slice(), ts = tkStat(M, c.id, t);
+  const pe = A.role.all ? dealsOf(M, c.id).filter(d => d.st === "pend").length : 0; if (pe) out.push(plural(pe, "اتفاق واحد مع مؤثر ينتظر الاعتماد", "اتفاقان مع مؤثرين ينتظران الاعتماد", "اتفاقات مع مؤثرين تنتظر الاعتماد"));
+  const ad = adMiss(A).filter(it => it.x.c === c.id).length; if (ad) out.push(plural(ad, "إعلان واحد بلا صرف مسجّل اليوم", "إعلانان بلا صرف مسجّل اليوم", "إعلانات بلا صرف مسجّل اليوم"));
+  if (c.st === "plan" && c.from <= t) out.push("وصل يوم البداية ولم تبدأ");
+  if ((c.st === "live" || c.st === "plan") && !ts.n && !out.some(x => x.indexOf("بلا مهام") >= 0)) out.push("بلا مهام بعد");
+  return out;
+}
+function campSimple(A, c) {
+  const M = A.M, t = A.t, ts = tkStat(M, c.id, t), st = camState(A, c), s = A.role.all ? spend(M, c.id) : null, bud = N(c.bud), p = s && bud ? pct(s.tot, bud) : 0, act = c.st === "live" || c.st === "plan", nd = act ? campNeeds(A, c) : [];
+  const left = c.st === "live" ? (c.to >= t ? "تبقّى " + days(t, c.to) + " يوماً" : "انتهت مدتها") : c.st === "plan" ? (c.from > t ? "تبدأ بعد " + days(t, c.from) + " يوماً" : "جاهزة للبدء") : "";
+  return `<article class="mcl-c ${st[0]}" style="--cc:${ccol(c)}" data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button">
+  <header><b data-notr>${E(c.n)}</b><span class="msx-st big ${st[0]}">${st[1]}</span></header>
+  <small><bdi dir="ltr">${E(dm(c.from))} ← ${E(dm(c.to))}</bdi>${left ? " · " + left : ""}</small>
+  ${act ? (nd.length ? `<div class="mcl-n"><b>المطلوب الآن</b><ul>${nd.slice(0, 3).map(x => `<li>${E(x)}</li>`).join("")}</ul>${nd.length > 3 ? `<small>+${nd.length - 3} أمور أخرى داخل الحملة</small>` : ""}</div>` : `<div class="mcl-ok">✓ لا شيء مطلوب الآن</div>`) : ""}
+  <div class="mcl-m">${s ? `<div><small>الصرف</small><b${p > 100 ? ' class="ov"' : ""}><bdi dir="ltr">${money(s.tot)}</bdi>${bud ? ` من <bdi dir="ltr">${money(bud)}</bdi>` : ""} ريال</b>${bud ? `<span class="mcl-br${p > 100 ? " ov" : ""}"><i style="width:${Math.min(100, p)}%"></i></span>` : ""}</div>` : ""}<div><small>المهام</small><b>${ts.n ? "أُنجزت " + ts.done + " من " + ts.n : "بلا مهام بعد"}</b>${ts.n ? `<span class="mcl-br k"><i style="width:${ts.p}%"></i></span>` : ""}</div></div>
+  <span class="mcl-go">افتح الحملة <i aria-hidden="true">‹</i></span></article>`;
+}
 function timeline(A, L) {
   if (!L.length) return ""; const t = A.t; let a = L[0].from, b = L[0].to; L.forEach(c => { if (c.from < a) a = c.from; if (c.to > b) b = c.to }); if (t < a) a = t; if (t > b) b = t;
   a = addD(a, -2); b = addD(b, 2); const span = Math.max(1, days(a, b)), pos = d => Math.max(0, Math.min(100, days(a, d) / span * 100)), marks = [];
@@ -211,17 +230,16 @@ function timeline(A, L) {
   ${L.map(c => `<div class="rw"><div class="rn" data-notr>${E(c.n)}</div><div class="tr"><i class="now" style="inset-inline-start:${pos(t)}%"></i><button type="button" class="bx${c.st === "x" ? " cx" : ""}" style="--cc:${ccol(c)};inset-inline-start:${pos(c.from)}%;width:${Math.max(1.5, pos(addD(c.to, 1)) - pos(c.from))}%" data-mkq="open" data-mki="${E(c.id)}" title="${E(c.n)}"><span>${E(dm(c.from))} ← ${E(dm(c.to))}</span></button></div></div>`).join("")}</div>`;
 }
 function campsPage(A) {
-  const S = A.S, all = camps(A), F = [["act", "النشطة", c => c.st === "live" || c.st === "plan"], ["live", "جارية", c => c.st === "live"], ["plan", "مخطط لها", c => c.st === "plan"], ["done", "منتهية", c => c.st === "done"], ["x", "ملغاة", c => c.st === "x"], ["all", "الكل", () => true]];
+  const S = A.S, all = camps(A), F = [["act", "النشطة", c => c.st === "live" || c.st === "plan"], ["done", "المنتهية", c => c.st === "done"], ["all", "الكل", () => true]];
   const f = F.find(x => x[0] === S.f) || F[0], q = String(S.q || "").trim().toLowerCase(), L = sortC(all.filter(f[2]).filter(c => !q || String(c.n).toLowerCase().indexOf(q) >= 0));
   const bar = `<div class="ms-fb"><div class="ms-seg">${F.map(x => { const n = all.filter(x[2]).length; return `<button type="button" class="${f[0] === x[0] ? "on" : ""}" data-mkq="f" data-mkf="${x[0]}">${x[1]}${n ? ` <i>${n}</i>` : ""}</button>` }).join("")}</div><span class="ms-sp"></span>
-  <input id="ms-q" class="ms-in" type="search" placeholder="ابحث باسم الحملة" value="${E(S.q || "")}" aria-label="بحث في الحملات">
-  <div class="ms-seg sm">${[["cards", "بطاقات"], ["rows", "جدول"], ["tl", "زمني"]].map(x => `<button type="button" class="${S.lay === x[0] ? "on" : ""}" data-mkq="lay" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div></div>`;
+  <input id="ms-q" class="ms-in" type="search" placeholder="ابحث باسم الحملة" value="${E(S.q || "")}" aria-label="بحث في الحملات"></div>`;
   if (!all.length) return empty("لا حملات بعد", A.role.mgr ? "أنشئ أول حملة: الهدف، المدة، الميزانية، والفريق." : "عند إضافتك لفريق حملة ستظهر هنا.", A.role.mgr ? btn("new", "＋ حملة جديدة", {c: "p"}) : "");
   if (!L.length) return bar + empty("لا حملات بهذا الفلتر", "");
-  if (S.lay === "tl") return bar + timeline(A, L);
-  if (S.lay === "rows") return bar + `<div class="ms-tw"><table class="ms-tb"><thead><tr><th>الحملة</th><th>الحالة</th><th>الصحة</th><th>المدة</th><th>المهام</th>${A.role.all ? "<th>الميزانية</th><th>المصروف</th>" : ""}<th>الفريق</th></tr></thead><tbody>${L.map(c => { const ts = tkStat(A.M, c.id, A.t), s = A.role.all ? spend(A.M, c.id) : null;
+  if (S.lay === "tl-off") return bar + timeline(A, L);
+  if (S.lay === "rows-off") return bar + `<div class="ms-tw"><table class="ms-tb"><thead><tr><th>الحملة</th><th>الحالة</th><th>الصحة</th><th>المدة</th><th>المهام</th>${A.role.all ? "<th>الميزانية</th><th>المصروف</th>" : ""}<th>الفريق</th></tr></thead><tbody>${L.map(c => { const ts = tkStat(A.M, c.id, A.t), s = A.role.all ? spend(A.M, c.id) : null;
     return `<tr data-mkq="open" data-mki="${E(c.id)}" tabindex="0" role="button"><td data-l="الحملة"><b data-notr>${E(c.n)}</b></td><td data-l="الحالة">${pill(c.st, CST[c.st] || "")}</td><td data-l="الصحة">${hpill(health(A.M, c, A.t, !A.role.all))}</td><td data-l="المدة"><bdi dir="ltr">${E(dm(c.from))} ← ${E(dm(c.to))}</bdi></td><td data-l="المهام">${ts.done}/${ts.n}${ts.od ? ` <span class="ms-ch r">${ts.od} متأخرة</span>` : ""}</td>${s ? `<td class="n" data-l="الميزانية">${money(c.bud)}</td><td class="n" data-l="المصروف">${money(s.tot)} <small>${pct(s.tot, N(c.bud))}%</small></td>` : ""}<td data-l="الفريق">${avs(A, Array.isArray(c.tm) ? c.tm : [], 4)}</td></tr>` }).join("")}</tbody></table></div>`;
-  return bar + `<div class="ms-g">${L.map(c => campCard(A, c)).join("")}</div>`;
+  return bar + `<div class="ms-g mcl-g">${L.map(c => campSimple(A, c)).join("")}</div>`;
 }
 
 // 👥 الفريق

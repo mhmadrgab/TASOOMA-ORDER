@@ -328,5 +328,16 @@ details.msx-more.mtd-new>div{min-width:200px}details.msx-more.mtd-new[open]>summ
 /* (v447) الفريق: الكروت هي الفلتر */
 .ms-tl.mtm-tl{grid-template-columns:repeat(3,minmax(0,1fr))}.mtm-bx{padding-top:12px}.mtm-bx>.ms-wl:last-child{margin-bottom:0}
 @media (max-width:760px){.ms-tl.mtm-tl{grid-template-columns:1fr 1fr}.ms-tl.mtm-tl>button:first-child{grid-column:1/-1}}
+/* (جولة 2) الحملات: كارت بسيط يقول المطلوب · المطلوب منك: قائمة واحدة */
+.ms-g.mcl-g{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}.mcl-inb{max-width:980px}
+.mcl-c{cursor:pointer;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--cc,#8a5a83);border-radius:18px;padding:16px;display:grid;gap:10px;align-content:start;min-width:0;transition:box-shadow .15s,transform .15s}.mcl-c:hover{box-shadow:0 10px 24px -14px rgba(42,29,44,.55);transform:translateY(-2px)}.mcl-c:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
+.mcl-c header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mcl-c header b{flex:1 1 auto;min-width:0;font-size:18px;font-weight:800;overflow-wrap:anywhere}.mcl-c>small{color:var(--mut);font-size:13px}
+.mcl-n{background:rgba(184,114,15,.1);border-radius:12px;padding:10px 12px;display:grid;gap:4px}.mcl-c.bad .mcl-n{background:rgba(196,54,43,.08)}.mcl-n>b{font-size:13px;color:var(--w)}.mcl-c.bad .mcl-n>b{color:var(--r)}.mcl-n ul{margin:0;padding-inline-start:18px;display:grid;gap:3px;font-size:14.5px;font-weight:600;line-height:1.6}.mcl-n>small{color:var(--mut);font-size:12px}
+.mcl-ok{background:rgba(111,125,69,.12);color:var(--ok);font-weight:700;font-size:14.5px;border-radius:12px;padding:10px 12px}
+.mcl-m{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.mcl-m>div{display:grid;gap:3px;min-width:0}.mcl-m small{color:var(--mut);font-size:12px}.mcl-m b{font-size:14px;font-variant-numeric:tabular-nums}.mcl-m b.ov{color:var(--r)}
+.mcl-br{display:block;height:6px;border-radius:99px;background:var(--soft2);overflow:hidden}.mcl-br i{display:block;height:100%;border-radius:99px;background:var(--acc,#8a5a83)}.mcl-br.k i{background:var(--ok)}.mcl-br.ov i{background:var(--r)}
+.mcl-go{justify-self:end;font-size:13px;font-weight:700;color:var(--acc,#8a5a83)}.mcl-go i{font-style:normal}html.tz-en .mcl-go i{display:inline-block;transform:scaleX(-1)}
+@media (max-width:760px){.ms-g.mcl-g{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.mcl-c{transition:none}.mcl-c:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){.msx-tyb{transition:none}}
 `;

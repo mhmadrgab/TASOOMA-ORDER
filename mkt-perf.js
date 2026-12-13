@@ -102,10 +102,10 @@ function table(A, P) {
 
 export function perfPage(A) {
   const S = A.S, rg = perfRange(S.pr, A.t, A.M), P = perfLinks(A.M, perf(A.M, rg, A.t));// 🔗 (v390) نقرات روابط التتبّع
-  const bar = `<div class="mpf-top"><div><small class="mpf-rg">${rg.n === 1 ? num(dmy(rg.from)) : num(dmy(rg.from)) + " ← " + num(dmy(rg.to)) + " · " + rg.n + " يوماً"}</small></div><span class="ms-sp"></span>
+  const bar = `<div class="mpf-top"><div><h3 class="mpf-h">الأداء</h3><small>${rg.n === 1 ? num(dmy(rg.from)) : num(dmy(rg.from)) + " ← " + num(dmy(rg.to)) + " · " + rg.n + " يوماً"}</small></div><span class="ms-sp"></span>
   <div class="ms-seg" role="tablist" aria-label="الفترة">${PRG.map(x => `<button type="button" role="tab" class="${rg.k === x[0] ? "on" : ""}" aria-selected="${rg.k === x[0]}" data-mkq="prg" data-mkv="${x[0]}">${x[1]}</button>`).join("")}</div></div>`;
   if (!A.M.C.size) return `<div class="mpf">${bar}<div class="ms-e"><b>لا حملات بعد</b><span>أنشئ أول حملة وسجّل صرفها، وستظهر الأرقام هنا تلقائياً.</span>${A.role.mgr && !A.role.ro ? `<button type="button" class="ms-b p" data-mkq="new">＋ حملة جديدة</button>` : ""}</div></div>`;
-  return `<div class="mpf">${bar}${hero(A, P)}${tips(A, P)}${chart(P)}${table(A, P)}
+  return `<div class="mpf">${bar}${hero(A, P)}${chart(P)}${tips(A, P)}${table(A, P)}
   <details class="mpf-how"><summary>كيف تُحسب هذه الأرقام؟</summary><ul><li>الإنفاق: كل مصروف مسجّل على الحملات في الفترة، مع اتفاقات المؤثرين المعتمدة.</li><li>المشاهدات والنقرات: ما يسجّله الفريق مع صرف كل يوم من مدير الإعلانات في كل منصة.</li><li>مبيعات الفروع: من ملف قيمة المبيعات المرفوع في «تحليل المخزون»، لكل الفروع معاً.</li><li>نقرات الرابط: يعدّها سيرفر المنصة فعلاً عند فتح رابط التتبّع، فهي رقم تاسومة لا رقم المنصة.</li><li>القرار: مقارنة تكلفة كل صف بمتوسط الصفوف. أرخص من المتوسط بربع أو أكثر = «زِد»، وأغلى بأربعين بالمئة أو أكثر = «راجع».</li><li>هذه مقارنة وتقدير من أرقام مسجّلة، وليست تتبعاً لكل عميل وكل عملية بيع.</li></ul></details></div>`;
 }
 
@@ -136,7 +136,7 @@ html.tz-en .mpf-ch svg{transform:scaleX(-1)}.mpf-ax{display:flex;justify-content
 .mpf-st{font-size:12px;font-weight:700;color:var(--mut)}.mpf-st.live,.mpf-st.doing{color:var(--ok)}.mpf-st.rev{color:var(--w)}.mpf-t .pos{color:var(--ok);font-weight:700}.mpf-t .neg{color:var(--r);font-weight:700}
 .mpf-nt{margin:10px 0 0;font-size:12px;line-height:1.7;color:var(--mut)}.mpf-how{margin:0 0 14px;font-size:13px;color:var(--mut)}.mpf-how summary{cursor:pointer;font-weight:700;padding:6px 0}.mpf-how ul{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
 [data-theme=dark] .mpf-k{background:#261c28}[data-theme=dark] .mpf-k.main{background:linear-gradient(135deg,#3d2b40,#261c28)}[data-theme=dark] .mpf-hero{box-shadow:none;border:1px solid var(--line)}
-.mpf-hero.c4{grid-template-columns:1.25fr repeat(3,minmax(0,1fr))}.mpf-top .mpf-rg{font-size:14px;font-weight:700;color:var(--ink)}.mpf-top.mtd{margin:0 0 10px}.mpf-top.mtd .mpf-h{font-size:16px}.mpf-top.mtd .ms-b{margin-inline-start:4px}
+.mpf-hero.c4{grid-template-columns:1.25fr repeat(3,minmax(0,1fr))}.mpf-top.mtd{margin:0 0 10px}.mpf-top.mtd .mpf-h{font-size:16px}.mpf-top.mtd .ms-b{margin-inline-start:4px}
 @media (max-width:1100px){.mpf-hero{grid-template-columns:repeat(2,minmax(0,1fr))}.mpf-k.main{grid-column:1/-1}.mpf-hero.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.mpf-hero.c4 .mpf-k.main{grid-column:auto}}
 @media (max-width:760px){.mpf-top .ms-seg,.mpf-th .ms-seg{flex:1 1 100%;margin:0}.mpf-k{padding:14px}.mpf-k b{font-size:24px}.mpf-k.main b{font-size:30px}.mpf-ch svg{height:130px}
  .mpf-tw{overflow:visible;margin:0}.mpf-t,.mpf-t tbody,.mpf-t tfoot{display:block}.mpf-t thead{display:none}.mpf-t tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line)}

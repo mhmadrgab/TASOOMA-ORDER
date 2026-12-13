@@ -10693,4 +10693,12 @@ export default {
 "ابحث…":"Search…",
 /* 🧺 (v457) «نواقص الفروع» الجديدة */
 "تعذّر تحميل الصفحة. تأكد من الإنترنت وأعد فتحها.":"Could not load the page. Check the internet and reopen it.",
+"✓ لا شيء مطلوب الآن":"✓ Nothing needed now",
+"لا شيء مطلوب الآن":"Nothing needed now",
+"أمور أخرى داخل الحملة":"more inside the campaign",
+"الصرف":"Spend",
+"اتفاق واحد مع مؤثر ينتظر الاعتماد":"One influencer deal awaiting approval",
+"اتفاقان مع مؤثرين ينتظران الاعتماد":"Two influencer deals awaiting approval",
+"اتفاقات مع مؤثرين تنتظر الاعتماد":"influencer deals awaiting approval",
+"وصل يوم البداية ولم تبدأ":"Start day reached but not started",
 };
