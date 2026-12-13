@@ -169,7 +169,7 @@ const stockTabs=()=>STK.on?STK.m.stockTabs():[],stockTab=()=>STK.on?STK.m.stockT
 const stockMount=h=>{if(!h)return;if(!STK.open()){if(!h.firstChild)h.innerHTML=LZW;return}[...h.children].forEach(c=>{if(c.id!=="stk")c.remove()});STK.m.stockMount(h)};
 const sheetTexts=async f=>(await STK.load()).sheetTexts(f);
 const initTg=c=>TGM.init(c),stopTg=()=>TGM.stop(),tgView=()=>TGM.open()?TGM.m.tgView():LZW;
-const initRce=c=>{RCM.init(c);if(c.own)setTimeout(()=>{if(RCM.c===c)RCM.open()},4000)},stopRce=()=>RCM.stop(),rceView=()=>RCM.open()?RCM.m.rceView():LZW;/* 🏁 (v467) سباق الفروع: جهاز الأدمن ومالك النظام يحمّله بعد الدخول ليحدّث المبيعات */
+const initRce=c=>{RCM.init(c);setTimeout(()=>{if(RCM.c===c)RCM.open()},4000)},stopRce=()=>RCM.stop(),rceView=()=>RCM.open()?RCM.m.rceView():LZW;/* 🏁 (v467) سباق الفروع: جهاز الأدمن ومالك النظام يحمّله بعد الدخول ليحدّث المبيعات */
 const initHf=c=>HFM.init(c),stopHf=()=>HFM.stop(),hfView=()=>HFM.open()?HFM.m.hfView():LZW;
 import {initCat,catAdminView,catLoad,catCodes,catNow,catCode,catColors,catSizes,catCheck,catColorKey,catUpc} from "./cat.js";
 import {initHealth,stopHealth,healthView} from "./health.js";
@@ -264,7 +264,7 @@ const TABS=[
  ["dc","🧾","يومية الفروع",()=>ROLE.owner===true||ROLE.p.dc===true,()=>dcPend(),"fin"],// 🧾 (v241) يومية الفروع: المحاسب (p.dc) والأدمن ومالك النظام
  ["bt","🏦","التحويلات البنكية",()=>btOn(),()=>btCount(),"fin"],// 🏦 (v343) مالك النظام ومن فتحه له بالاسم فقط (btacc في القواعد)، ولا حتى الأدمن
  ["tgt","🎯","تارجت الفروع",()=>tgAny(),null,"br"],
- ["rce","🏁","سباق الفروع",()=>tgAny(),null,"br"],// 🏁 (v467) نفس من يرى التارجت// 🎯 (v349) p.tg يحدّد · p.tv يشاهد · الأدمن ومالك النظام
+ ["rce","🏁","فعالية ديسمبر",()=>tgAny(),null,"br"],// 🏁 (v467) نفس من يرى التارجت// 🎯 (v349) p.tg يحدّد · p.tv يشاهد · الأدمن ومالك النظام
  ["ev","⭐","تقييم الفروع",()=>evAny(),()=>evCount(),"br"],// ⭐ (v335) يكتبه مشرف الفروع فقط (p.hs)، وتراه الموارد البشرية والأدمن ومالك النظام
  ["mnt","🔧","الصيانة",()=>(ROLE.admin||can("mt")||ROLE.v===true)&&secOk("mt"),()=>mntCount(),"br"],
  ["mk","📣","الحملات التسويقية",()=>mkRole()||mkVisible(),()=>mkCount(),"mkt"],// 📣 (v246) مدير التسويق وفريقه والمالية والمتابع، ومن له مهمة في حملة
@@ -566,6 +566,7 @@ let sub="perm";try{const q=localStorage.getItem("st_sub");if(q==="perm"||q==="pm
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.id==="brc")brF.c=t.value.replace(/\D/g,"").slice(0,3);else if(t&&t.id==="brn")brF.n=t.value});
 window.addEventListener("tz-news-go",e=>{const sb=e&&e.detail&&e.detail.sub;
  if(sb==="pm"&&ROLE.owner===true&&okTab("set")){tab="set";sub="pm";try{localStorage.setItem("st_sub","pm")}catch(x){}draw();return}// 👑 كارت الإدارة ← جدول الصلاحيات
+ if(sb==="rce"&&okTab("rce")){tab="rce";draw();return}/* 🏁 (v468) كارت فعالية ديسمبر */
  if(sb==="hr"&&okTab("hr")){tab="hr";draw();return}// 🧑‍💼 (v333) كارت خدمات الموظفين
  if(sb==="ev"&&okTab("ev")){tab="ev";draw();return}
  if(sb==="bt"){if(okTab("bt")){tab="bt";draw()}return}// 🏦 (v344) كارت التحويلات البنكية

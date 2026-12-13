@@ -71,7 +71,7 @@ html.bnv[data-bsec="hist"] .lock #hist{display:block!important}
 `;
 let X=null,SEC="new",OBS=null,TMR=0;
 const H=document.documentElement;
-const SECS=[["new","طلب جديد","new"],["my","طلباتي ومتابعتها","my"],["hist","سجل الأوراق","hist"],["cus","العهدة","cus"],["dc","اليومية","dc"],["hr","خدمات الموظفين","hr"],["ev","التقييمات","ev"],["tgt","التارجت","tgt"],["rce","سباق الفروع","rce"]];
+const SECS=[["new","طلب جديد","new"],["my","طلباتي ومتابعتها","my"],["hist","سجل الأوراق","hist"],["cus","العهدة","cus"],["dc","اليومية","dc"],["hr","خدمات الموظفين","hr"],["ev","التقييمات","ev"],["tgt","التارجت","tgt"],["rce","فعالية ديسمبر","rce"]];
 function cnt(id,sel){const b=g(id);if(!b)return 0;let n=0;b.querySelectorAll(sel).forEach(s=>{const m=/\d+/.exec(String(s.textContent||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)));if(m)n+=+m[0]});return n}
 function items(){
  const L=[["الطلبات"]].concat(SECS.filter(s=>s[0]!=="cus"&&s[0]!=="dc"&&s[0]!=="hr"&&s[0]!=="ev"&&s[0]!=="tgt"&&s[0]!=="rce").map(s=>({k:s[0],t:s[1],ic:s[2],n:s[0]==="my"?(X.myCount?X.myCount():0):0})));
@@ -79,7 +79,7 @@ function items(){
  if(g("gfbtn"))fr.push({a:"gfbtn",t:"الهدايا والعينات",ic:"gift",n:cnt("gfbtn",".bd span")});
  if(g("mtbtn"))fr.push({a:"mtbtn",t:"طلبات الصيانة",ic:"mnt",n:cnt("mtbtn",".m-bd span")});
  if(g("bday"))fr.push({k:"dc",t:"اليومية",ic:"dc",n:+(g("bday").dataset.n||0)});// 🧾 (v241) يومية الفرع = قسم (الرقم = المرجّعة للتصحيح)
- if(g("brce"))fr.unshift({k:"rce",t:"سباق الفروع",ic:"rce",n:0});// 🏁 (v467) أول القسم
+ if(g("brce"))fr.unshift({k:"rce",t:"فعالية ديسمبر",ic:"rce",n:0});// 🏁 (v467) أول القسم
  if(g("btgt"))fr.push({k:"tgt",t:"التارجت",ic:"tgt",n:0});// 🎯 (v349)
  if(g("bcus"))fr.push({k:"cus",t:"العهدة",ic:"cus",n:0});// 💼 (v218) عهدة الفرع = قسم
  if(g("bhr"))fr.push({k:"hr",t:"خدمات الموظفين",ic:"hr",n:+(g("bhr").dataset.n||0)});// 🧑‍💼 (v332) الرقم = ما أُعيد للفرع لاستكماله

@@ -35,6 +35,8 @@ async function pull(c){
   const j=(r&&r.data)||{},k=JSON.stringify(j);if(k===LASTJ&&R===true)return;LASTJ=k;
   RAW={};L=[];(Array.isArray(j.l)?j.l:[]).forEach(x=>{if(!x||!x.id||!x.ev)return;RAW[x.id]=x;L.push(C.model(x))});
   R=true;paint();sync();
+  // 🏁 (v468) كارت التحديث في ui.js يظهر لمن يرى سباقاً مشغّلاً فقط
+  if(L.some(m=>m&&m.on)&&window.__tzRce!==true){window.__tzRce=true;try{window.dispatchEvent(new Event("tz-news-check"))}catch(e){}}
  }catch(e){if(X!==c)return;if(R!==true){R="x";paint()}}
  finally{if(X===c){PB=0;if(AGAIN)setTimeout(()=>pull(c),0)}}}
 const refresh=c=>{if(c&&X===c){LASTJ="";pull(c)}};
@@ -80,25 +82,25 @@ function brPaint(){
  const nw=h.querySelector(".rce-day.rce-now"),cal=nw&&nw.parentNode;if(cal&&cal.scrollWidth>cal.clientWidth){const r1=cal.getBoundingClientRect(),r2=nw.getBoundingClientRect();cal.scrollLeft+=(r2.left+r2.width/2)-(r1.left+r1.width/2)}
 }
 function miniView(M){const o=C.one(M,M.me);if(!o)return "";const d=cur(M),t=C.tOf(M,o,d),RR=C.raceRank(M),me=RR.find(x=>x.c===o.c),now=C.today();
- const lab=now<M.fr?`يبدأ <b>${dyT(M.fr)}</b>`:now>M.to?"انتهى السباق":`هدف اليوم: <b>${sar(t)}</b> ريال`;
+ const lab=now<M.fr?`يبدأ <b>${dyT(M.fr)}</b>`:now>M.to?"انتهت الفعالية":`هدف اليوم: <b>${sar(t)}</b> ريال`;
  return `<button type="button" class="rce-mini" data-rce="open"><span class="rce-mf" aria-hidden="true">🏁</span><span class="rce-mt"><b>${E(M.nm)}</b><small>${lab}</small></span>`+
-  (o.out?`<span class="rce-mk">🌐 خارج السباق</span>`:me?`<span class="rce-mk">مركزكم <b>${NB(me.k)}</b> من ${NB(RR.length)}</span>`:"")+`<span class="rce-go">افتح السباق ←</span></button>`}
+  (o.out?`<span class="rce-mk">🌐 خارج المنافسة</span>`:me?`<span class="rce-mk">مركزكم <b>${NB(me.k)}</b> من ${NB(RR.length)}</span>`:"")+`<span class="rce-go">افتح الفعالية ←</span></button>`}
 function brView(M){
  const o=C.one(M,M.me),now=C.today();
  if(!o)return `<div class="rce-wrap"><div class="rce-note rce-off1"><span>🏁</span><span>فرعكم ليس ضمن «<b data-notr>${E(M.nm)}</b>»، وهذا ترتيب الفروع المشاركة.</span></div>${raceBoard(M,null)}</div>`;
  const RR=C.raceRank(M),me=RR.find(x=>x.c===o.c),n=RR.length,st=C.stats(M,o),sh=shownOf(M),cd=cur(M),live=sh&&sh===cd&&now>=M.fr&&now<=M.to,tC=C.tOf(M,o,cd),tS=sh?C.tOf(M,o,sh):null,sS=sh&&o.d?N(o.d[sh]):0,pS=sh?o.dp[sh]:null,won=pS!=null&&pS>=100,idx=C.tIdx(M,cd);
  let h=NOTE(M);
- if(won&&now>=M.fr)h+=`<div class="rce-banner"><span class="rce-be">🎉</span><div>${live?"مبروك! حققتم هدف اليوم":`مبروك! حققتم هدف ${dyT(sh)}`}<small>${sar(sS)} ريال من ${sar(tS)}${me?` · مركزكم في السباق ${NB(me.k)}`:""}</small></div><span class="rce-be">🏆</span></div>`;
- const sub=now<M.fr?`يبدأ السباق <b>${dyT(M.fr)}</b> · <b>${NB(M.days.length)}</b> يوماً`:now>M.to?`انتهى السباق · <b>${NB(M.days.length)}</b> يوماً`:`${dyT(cd)} · اليوم <b>${NB(idx+1)}</b> من <b>${NB(M.days.length)}</b>`;
- h+=`<section class="rce-hero">${won?confetti():""}<span class="rce-flag"></span><span class="rce-glow"></span><div><span class="rce-kick"><span class="rce-live"></span>${live?"مباشر":"سباق الفروع"}</span>`+
+ if(won&&now>=M.fr)h+=`<div class="rce-banner"><span class="rce-be">🎉</span><div>${live?"مبروك! حققتم هدف اليوم":`مبروك! حققتم هدف ${dyT(sh)}`}<small>${sar(sS)} ريال من ${sar(tS)}${me?` · مركزكم في الفعالية ${NB(me.k)}`:""}</small></div><span class="rce-be">🏆</span></div>`;
+ const sub=now<M.fr?`تبدأ الفعالية <b>${dyT(M.fr)}</b> · <b>${NB(M.days.length)}</b> يوماً`:now>M.to?`انتهت الفعالية · <b>${NB(M.days.length)}</b> يوماً`:`${dyT(cd)} · اليوم <b>${NB(idx+1)}</b> من <b>${NB(M.days.length)}</b>`;
+ h+=`<section class="rce-hero">${won?confetti():""}<span class="rce-flag"></span><span class="rce-glow"></span><div><span class="rce-kick"><span class="rce-live"></span>${live?"مباشر":"فعالية ديسمبر"}</span>`+
   `<h1 class="rce-title" data-notr>${E(M.nm)}</h1><div class="rce-sub">فرع <b>${BN(o.n)}</b> · ${sub}</div><div class="rce-dots">${dots(M,o)}</div>${cdHtml(M)}</div>`;
  const rp=live?pS:sh?pS:0,rl=live?"هدف اليوم":sh?`نتيجة ${dyT(sh)}`:"هدف اليوم";
  h+=`<div><div class="rce-ring">${ring(rp,236,20,"rceg1","#f6c770","#a4b46e")}<div class="rce-in"><div class="rce-pc">${NB(pcI(rp))}<small>%</small></div><div class="rce-lb">${rl}</div><div class="rce-am">${sar(sh?sS:0)} <em>/ ${sar(sh?tS:tC)} ريال</em></div></div></div>`;
- h+=`<div class="rce-left">${now>M.to?`<span class="rce-pill">🏁 انتهى السباق · حققتم الهدف في ${NB(st.win)} من ${NB(M.days.length)} يوماً</span>`:live?(won?`<span class="rce-pill rce-won">✅ تحقق هدف اليوم، وكل ريال الآن زيادة</span>`:`<span class="rce-pill">💪 باقٍ <b>${sar(Math.max(0,N(tC)-sS))}</b> ريال لتحقيق هدف اليوم</span>`):`<span class="rce-pill">🎯 ${now<M.fr?"هدف أول يوم":"هدف اليوم"}: <b>${sar(tC)}</b> ريال</span>`}</div></div>`;
- if(o.out)h+=`<div class="rce-rank"><div class="rce-medal rce-mx"><b>🌐</b><small>خارج السباق</small></div><div class="rce-mo">قسمكم له هدفه الخاص ولا يدخل الترتيب</div></div>`;
+ h+=`<div class="rce-left">${now>M.to?`<span class="rce-pill">🏁 انتهت الفعالية · حققتم الهدف في ${NB(st.win)} من ${NB(M.days.length)} يوماً</span>`:live?(won?`<span class="rce-pill rce-won">✅ تحقق هدف اليوم، وكل ريال الآن زيادة</span>`:`<span class="rce-pill">💪 باقٍ <b>${sar(Math.max(0,N(tC)-sS))}</b> ريال لتحقيق هدف اليوم</span>`):`<span class="rce-pill">🎯 ${now<M.fr?"هدف أول يوم":"هدف اليوم"}: <b>${sar(tC)}</b> ريال</span>`}</div></div>`;
+ if(o.out)h+=`<div class="rce-rank"><div class="rce-medal rce-mx"><b>🌐</b><small>خارج المنافسة</small></div><div class="rce-mo">قسمكم له هدفه الخاص ولا يدخل الترتيب</div></div>`;
  else if(me)h+=`<div class="rce-rank"><div class="rce-medal ${me.k===1?"":me.k===2?"rce-m2":me.k===3?"rce-m3":"rce-mx"}"><b>${NB(me.k)}</b><small>من ${NB(n)} فرعاً</small></div>`+
-  (M.last<=M.fr||!me.mv?(M.last&&M.last>M.fr?`<span class="rce-mv">● نفس مركز اليوم السابق</span>`:`<span class="rce-mv">🏁 أول يوم في السباق</span>`):me.mv>0?`<span class="rce-mv">▲ صعدتم ${mk(me.mv)}</span>`:`<span class="rce-mv rce-dn">▼ نزلتم ${mk(-me.mv)}</span>`)+
-  `<div class="rce-mo">إنجازكم في السباق: <b>${pc(me.v)}</b> من أهداف الأيام الماضية</div></div>`;
+  (M.last<=M.fr||!me.mv?(M.last&&M.last>M.fr?`<span class="rce-mv">● نفس مركز اليوم السابق</span>`:`<span class="rce-mv">🏁 أول يوم في الفعالية</span>`):me.mv>0?`<span class="rce-mv">▲ صعدتم ${mk(me.mv)}</span>`:`<span class="rce-mv rce-dn">▼ نزلتم ${mk(-me.mv)}</span>`)+
+  `<div class="rce-mo">إنجازكم في الفعالية: <b>${pc(me.v)}</b> من أهداف الأيام الماضية</div></div>`;
  else h+=`<div class="rce-rank"><div class="rce-medal rce-mx"><b>🏁</b><small>${now<M.fr?"لم يبدأ":"بانتظار النتائج"}</small></div></div>`;
  h+=`</section>`;
  // كروت: الشهر، السلسلة، النجوم
@@ -116,19 +118,19 @@ function brView(M){
  return `<div class="rce-wrap">${h}</div>`;
 }
 function calendar(M,o){const pk=C.peaks(M,o),now=C.today();
- let h=`<div class="rce-row"><div class="rce-c"><h3>🗓 أيام السباق<span class="rce-sp"></span><small>هدف كل يوم بالريال شامل الضريبة</small></h3><div class="rce-cal" style="--n:${M.days.length}">`;
+ let h=`<div class="rce-row"><div class="rce-c"><h3>🗓 أيام الفعالية<span class="rce-sp"></span><small>هدف كل يوم بالريال شامل الضريبة</small></h3><div class="rce-cal" style="--n:${M.days.length}">`;
  M.days.forEach((d,i)=>{const p=o.dp[d],pl=M.last&&d<=M.last,c=d===now?"rce-now":pl?(p!=null&&p>=100?"rce-dw":"rce-dm"):"";
   h+=`<div class="rce-day ${c}${pk.has(d)&&d>now?" rce-pk":""}"><div class="rce-dw1">${C.WD[C.wdOf(d)]}</div><div class="rce-dd">${NB(+d.slice(8,10))}</div><div class="rce-dt1">${NB((Math.round(N(o.t[i])/100)/10).toLocaleString("en-US"))} ألف</div><div class="rce-ds1">${pl?(p!=null&&p>=100?"⭐":"·"):""}</div>${pk.has(d)&&d>now?`<span class="rce-pkl">ذروة</span>`:""}${d===now?`<div class="rce-mini2"><i style="width:${Math.min(100,N(p))}%"></i></div>`:""}</div>`});
  return h+`</div><div class="rce-legend"><span><i style="background:#d3dcae"></i>تحقق الهدف</span><span><i style="background:#fdecea"></i>لم يتحقق</span><span><i style="background:#261c28"></i>اليوم</span><span><i style="background:#d99a1c"></i>يوم ذروة</span></div></div></div>`}
 function podium(arr){if(arr.length<3)return "";const o=[arr[1],arr[0],arr[2]],m=["🥈","🥇","🥉"],gg=["rce-g2","rce-g1","rce-g3"];
  return `<div class="rce-pod">${o.map((s,i)=>`<div class="rce-pd ${gg[i]}"><div class="rce-md">${m[i]}</div><div class="rce-pn">${BN(s.n)}</div><div class="rce-pp">${pc(s.v)}</div><div class="rce-st">${NB(s.k)}</div></div>`).join("")}</div>`}
 function raceBoard(M,o,RR,st){
- RR=RR||C.raceRank(M);const sh=shownOf(M),tabs=[["r","السباق"],["d",sh?dyT(sh):"اليوم"],["m","الشهر"]],tb=TAB==="d"&&!sh?"r":TAB==="r"&&!RR.length&&C.monthRank(M).length?"m":TAB;
+ RR=RR||C.raceRank(M);const sh=shownOf(M),tabs=[["r","الفعالية"],["d",sh?dyT(sh):"اليوم"],["m","الشهر"]],tb=TAB==="d"&&!sh?"r":TAB==="r"&&!RR.length&&C.monthRank(M).length?"m":TAB;
  const arr=tb==="d"?C.dayRank(M,sh):tb==="m"?C.monthRank(M):RR,meC=o?o.c:"";
  let h=`<div class="rce-row rce-r2"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span><span class="rce-tabs">${tabs.map(t=>`<button type="button" data-rce="tab" data-k="${t[0]}" class="${t[0]===tb?"rce-on":""}">${t[1]}</button>`).join("")}</span></h3>`;
  if(!arr.length)h+=`<p class="rce-mut">يظهر الترتيب مع أول نتيجة تصل من النظام.</p>`;
  else{h+=podium(arr)+`<div class="rce-lanes">`;(arr.length<3?arr:arr.slice(3)).forEach(s=>{h+=`<div class="rce-ln${s.c===meC?" rce-me":""}"><span class="rce-k">${NB(s.k)}</span><span class="rce-nm">${BN(s.n)}${s.c===meC?`<em class="rce-you">أنتم</em>`:""}</span>${track(s.v)}<span class="rce-p">${pc(s.v)}</span></div>`});
-  h+=`</div><div class="rce-legend"><span>الخط المتقطع = 100% من الهدف</span><span>${tb==="r"?"الترتيب بنسبة الإنجاز في أيام السباق حتى آخر يوم وصل":tb==="m"?"نسبة هدف الشهر كاملاً":"نسبة هدف ذلك اليوم"}، فكل فرع ينافس على هدفه هو</span></div>`}
+  h+=`</div><div class="rce-legend"><span>الخط المتقطع = 100% من الهدف</span><span>${tb==="r"?"الترتيب بنسبة الإنجاز في أيام الفعالية حتى آخر يوم وصل":tb==="m"?"نسبة هدف الشهر كاملاً":"نسبة هدف ذلك اليوم"}، فكل فرع ينافس على هدفه هو</span></div>`}
  h+=`</div>`;
  if(!o||o.out)return h+`</div>`;
  const me=RR.find(x=>x.c===o.c),nb=C.near(RR,o.c);let tt=0;M.days.forEach((d,i)=>{if(M.last&&d<=M.last)tt+=N(o.t[i])});
@@ -138,87 +140,94 @@ function raceBoard(M,o,RR,st){
   if(nb.dn)h+=`<div class="rce-dn"><span class="rce-ic">⬇️</span><span>فرع <b>${BN(nb.dn.n)}</b> خلفكم${nb.dn.gap<1?" <b>بفارق أقل من 1%</b>، احذروا!":`، والفارق <b>${pc(nb.dn.gap)}</b>`}</span></div>`}
  const mx=Object.keys(o.dp).some(d=>o.dp[d]>=120);
  h+=`</div></div><div class="rce-c"><h3>🏅 الشارات</h3><div class="rce-bd">`+
-  [["🔥","3 أيام متتالية",st.best>=3],["⭐","5 نجوم",st.win>=5],["🚀","قفزة 3 مراكز",!!me&&me.mv>=3],["🥇","صدارة السباق",!!me&&me.k===1],["💎","120% في يوم",mx],["🏆","هدف الشهر",o.mp!=null&&o.mp>=100]]
+  [["🔥","3 أيام متتالية",st.best>=3],["⭐","5 نجوم",st.win>=5],["🚀","قفزة 3 مراكز",!!me&&me.mv>=3],["🥇","صدارة الفعالية",!!me&&me.k===1],["💎","120% في يوم",mx],["🏆","هدف الشهر",o.mp!=null&&o.mp>=100]]
   .map(x=>`<div class="rce-b ${x[2]?"rce-on":"rce-off"}"><div class="rce-bi">${x[0]}</div><div class="rce-bt">${x[1]}</div><div class="rce-bs">${x[2]?"حققتموها":"🔒 لم تتحقق بعد"}</div></div>`).join("")+`</div></div></div></div>`;
  return h}
 /* ---- الإدارة ---- */
 export function rceView(){
  if(!X)return "";
- const can=X.can===true,hd=t=>`<div class="rce-top"><h2>🏁 سباق الفروع</h2><span class="rce-sp"></span>${t||""}</div>`;
- if(R==="old")return `<div class="rce" data-noico>${hd()}<div class="rce-c rce-empty"><b>لم تُلصق قواعد «سباق الفروع» بعد</b><p>بعد لصق القواعد في Supabase يعمل هذا القسم مباشرة.</p></div></div>`;
- if(R==="x")return `<div class="rce" data-noico>${hd()}<div class="rce-c rce-empty"><b>تعذّرت قراءة السباق</b><p>تحقّق من الإنترنت ثم أعد فتح الصفحة.</p></div></div>`;
+ const can=X.can===true,hd=t=>`<div class="rce-top"><h2>🏁 فعالية ديسمبر</h2><span class="rce-sp"></span>${t||""}</div>`;
+ if(R==="old")return `<div class="rce" data-noico>${hd()}<div class="rce-c rce-empty"><b>لم تُلصق قواعد «فعالية ديسمبر» بعد</b><p>بعد لصق القواعد في Supabase يعمل هذا القسم مباشرة.</p></div></div>`;
+ if(R==="x")return `<div class="rce" data-noico>${hd()}<div class="rce-c rce-empty"><b>تعذّرت قراءة الفعالية</b><p>تحقّق من الإنترنت ثم أعد فتح الصفحة.</p></div></div>`;
  if(R!==true)return `<div class="rce" data-noico>${hd()}<p class="rce-mut">جارٍ التحميل…</p></div>`;
  if(!L.find(m=>m.id===SEL))SEL=(L.find(m=>m.on)||L[L.length-1]||{}).id||"";
  const M=L.find(m=>m.id===SEL);
  const sel=L.length>1?`<select data-rce="sel" aria-label="الحدث">${L.map(m=>`<option value="${E(m.id)}"${m.id===SEL?" selected":""}>${E(m.nm)}</option>`).join("")}</select>`:"";
- const top=hd(sel+(can&&M?`<button type="button" class="rce-btn" data-rce="set">${SET?"✕ إغلاق الإعداد":"⚙ إعداد السباق"}</button>`:""));
+ const top=hd(sel+(can&&M?`<button type="button" class="rce-btn" data-rce="set">${SET?"✕ إغلاق الإعداد":"⚙ إعداد الفعالية"}</button>`:""));
  let h=top;
  if(can&&(SET||!M))h+=setup(M);
- if(!M)return `<div class="rce" data-noico>${h}${can?"":`<div class="rce-c rce-empty"><b>لا يوجد سباق بعد</b><p>يظهر هنا السباق فور إنشائه من صاحب صلاحية تحديد التارجت.</p></div>`}</div>`;
- h+=NOTE(M)+(M.on?"":`<div class="rce-note rce-off1"><span>⏸</span><span>السباق متوقف: لا يظهر للفروع الآن.</span></div>`)+adminBoard(M);
+ if(!M)return `<div class="rce" data-noico>${h}${can?"":`<div class="rce-c rce-empty"><b>لا توجد فعالية بعد</b><p>تظهر هنا الفعالية فور إنشائها من صاحب صلاحية تحديد التارجت.</p></div>`}</div>`;
+ h+=NOTE(M)+(M.on?"":`<div class="rce-note rce-off1"><span>⏸</span><span>الفعالية متوقفة: لا تظهر للفروع الآن.</span></div>`)+adminBoard(M);
  return `<div class="rce" data-noico><div class="rce-wrap">${h}</div></div>`;
 }
 function adminBoard(M){
  const days=C.played(M),sh=DAY&&days.indexOf(DAY)>=0?DAY:shownOf(M),RR=C.raceRank(M),T=C.totals(M,sh||cur(M)),out=M.br.filter(o=>o.out),now=C.today();
  let evT=0,evS=0;C.racers(M).forEach(o=>{M.days.forEach((d,i)=>{evT+=N(o.t[i]);if(o.d&&o.d[d]!=null)evS+=o.d[d]})});
- const sub=now<M.fr?`يبدأ <b>${dyT(M.fr)}</b>`:now>M.to?"انتهى السباق":`${dyT(cur(M))} · اليوم <b>${NB(C.tIdx(M,cur(M))+1)}</b> من <b>${NB(M.days.length)}</b>`;
+ const sub=now<M.fr?`يبدأ <b>${dyT(M.fr)}</b>`:now>M.to?"انتهت الفعالية":`${dyT(cur(M))} · اليوم <b>${NB(C.tIdx(M,cur(M))+1)}</b> من <b>${NB(M.days.length)}</b>`;
  let h=`<section class="rce-hero rce-adm"><span class="rce-flag"></span><span class="rce-glow"></span><div><span class="rce-kick"><span class="rce-live"></span>لوحة الإدارة</span><h1 class="rce-title" data-notr>${E(M.nm)}</h1>`+
   `<div class="rce-sub">${NB(RR.length||C.racers(M).length)} فرعاً · ${sub}</div><div class="rce-dots">${dots(M,null)}</div>`+
-  `<div class="rce-sub">هدف السباق للفروع: <b>${sar(evT)}</b> ريال · المحقق: <b>${sar(evS)}</b> (${pc(C.pct(evS,evT))})</div>${cdHtml(M)}</div>`+
+  `<div class="rce-sub">هدف الفعالية للفروع: <b>${sar(evT)}</b> ريال · المحقق: <b>${sar(evS)}</b> (${pc(C.pct(evS,evT))})</div>${cdHtml(M)}</div>`+
   `<div><div class="rce-ring">${ring(T.p,236,20,"rceg1","#f6c770","#a4b46e")}<div class="rce-in"><div class="rce-pc">${NB(pcI(T.p))}<small>%</small></div><div class="rce-lb">${sh?`الفروع · ${dyT(sh)}`:"الفروع اليوم"}</div><div class="rce-am">${sar(T.s)} <em>/ ${sar(T.t)}</em></div></div></div></div>`;
  h+=`<div class="rce-ons">${out.map(o=>{const t=C.tOf(M,o,sh||cur(M)),s=sh&&o.d?N(o.d[sh]):0,p=sh?o.dp[sh]:null;
-  return `<div class="rce-on1"><h4>🌐 ${BN(o.n)} <em>خارج السباق</em></h4><div class="rce-orow"><div class="rce-mr">${ring(p,96,10,"rceg2"+o.c,"#8bd3e0","#4cc0d1","rgba(255,250,243,.12)")}<b>${p==null?NB("—"):NB(pcI(p))+"%"}</b></div>`+
+  return `<div class="rce-on1"><h4>🌐 ${BN(o.n)} <em>خارج المنافسة</em></h4><div class="rce-orow"><div class="rce-mr">${ring(p,96,10,"rceg2"+o.c,"#8bd3e0","#4cc0d1","rgba(255,250,243,.12)")}<b>${p==null?NB("—"):NB(pcI(p))+"%"}</b></div>`+
    `<div class="rce-oc"><div class="rce-ov">${sar(s)} <small>/ ${sar(t)} ريال</small></div><div class="rce-ob"><i style="width:${Math.min(100,N(o.mp))}%"></i></div><div class="rce-om">الشهر ${pc(o.mp)}</div></div></div></div>`}).join("")}</div></section>`;
  const L2=C.racers(M).map(o=>sh?o.dp[sh]:null),hit=L2.filter(p=>p!=null&&p>=100).length,nr=L2.filter(p=>p!=null&&p>=80&&p<100).length,lo=L2.filter(p=>p!=null&&p<80).length;
  h+=`<div class="rce-row rce-k4">${[["🏆","rce-kg",hit,"حققوا هدف اليوم"],["⚡","rce-ky",nr,"قريبون من الهدف"],["⏳","rce-kp2",lo,"بعيدون عن الهدف"],["🎯","rce-kb",pc(T.mp),"هدف الشهر للفروع"]]
   .map(x=>`<div class="rce-c rce-kp"><span class="rce-ki ${x[1]}">${x[0]}</span><div><div class="rce-kv">${typeof x[2]==="number"?NB(x[2]):x[2]}</div><div class="rce-kl">${x[3]}</div></div></div>`).join("")}</div>`;
  const opt=days.slice().reverse().map(d=>`<option value="${d}"${d===sh?" selected":""}>${C.WD[C.wdOf(d)]} ${+d.slice(8,10)} ${C.MONTHS[+d.slice(5,7)-1]}</option>`).join("");
- h+=`<div class="rce-row"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span>${days.length?`<label class="rce-dl">اليوم <select data-rce="day">${opt}</select></label>`:""}<small>الترتيب بنسبة الإنجاز في أيام السباق · المبالغ شاملة الضريبة</small></h3>`;
+ h+=`<div class="rce-row"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span>${days.length?`<label class="rce-dl">اليوم <select data-rce="day">${opt}</select></label>`:""}<small>الترتيب بنسبة الإنجاز في أيام الفعالية · المبالغ شاملة الضريبة</small></h3>`;
  const rows=RR.length?RR:C.racers(M).map((o,i)=>({c:o.c,n:o.n,v:null,k:i+1,mv:0}));
- h+=`<div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th><th>هدف اليوم</th><th>المبيعات</th><th>إنجاز اليوم</th><th></th><th>السباق</th><th>الشهر</th><th>⭐</th><th>🔥</th><th>الحركة</th></tr></thead><tbody>`;
+ h+=`<div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th><th>هدف اليوم</th><th>المبيعات</th><th>إنجاز اليوم</th><th></th><th>الفعالية</th><th>الشهر</th><th>⭐</th><th>🔥</th><th>الحركة</th></tr></thead><tbody>`;
  rows.forEach(x=>{const o=C.one(M,x.c),st=C.stats(M,o),p=sh?o.dp[sh]:null,t=C.tOf(M,o,sh||cur(M)),s=sh&&o.d&&o.d[sh]!=null?o.d[sh]:null;
   h+=`<tr><td>${NB(x.k)}</td><td class="rce-tn">${BN(o.n)}</td><td>${sar(t)}</td><td>${s==null?"—":sar(s)}</td><td><span class="rce-ch rce-${cls(p)}">${pc(p)}</span></td><td class="rce-tk2">${track(p)}</td><td>${pc(x.v)}</td><td>${pc(o.mp)}</td><td>${NB(st.win)}</td><td>${st.streak?NB(st.streak):"–"}</td><td><span class="rce-mvs ${x.mv>0?"rce-u":x.mv<0?"rce-d":"rce-z"}">${x.mv>0?"▲ "+NB(x.mv):x.mv<0?"▼ "+NB(-x.mv):"–"}</span></td></tr>`});
  h+=`</tbody></table></div></div></div>`;
  return h}
 function setup(M){
  const ym=C.today().slice(0,7);
- let h=`<div class="rce-c rce-set"><h3>⚙ إعداد السباق</h3>`;
+ let h=`<div class="rce-c rce-set"><h3>⚙ إعداد الفعالية</h3>`;
  if(M){h+=`<div class="rce-srow"><span>«<b data-notr>${E(M.nm)}</b>» · ${dyT(M.fr)} ← ${dyT(M.to)} · ${NB(M.br.length)} فرعاً</span><span class="rce-sp"></span>`+
-  `<button type="button" class="rce-btn ${M.on?"":"rce-pri"}" data-rce="tog" ${WB?"disabled":""}>${M.on?"⏸ إيقاف السباق":"▶ تشغيل السباق"}</button>`+
+  `<button type="button" class="rce-btn ${M.on?"":"rce-pri"}" data-rce="tog" ${WB?"disabled":""}>${M.on?"⏸ إيقاف الفعالية":"▶ تشغيل الفعالية"}</button>`+`<button type="button" class="rce-btn" data-rce="ren" ${WB?"disabled":""}>✎ تعديل الاسم</button>`+
   (X.own?`<button type="button" class="rce-btn rce-del" data-rce="del" ${WB?"disabled":""}>🗑 حذف</button>`:"")+`</div>`}
  h+=`<p class="rce-mut">استيراد شيت الأهداف (إكسل): ورقة فيها «رقم | الفرع | 13 الأحد | 14 الاثنين …» للهدف اليومي، وورقة «ملخص» فيها «ديسمبر المتوقع كامل» للهدف الشهري. الأهداف شاملة الضريبة، والأونلاين يدخل كارتاً وحده خارج الترتيب.</p>`+
   `<div class="rce-srow"><label>شهر الأيام <input type="month" data-rce="ym" value="${E(IMP&&IMP.ym||ym)}"></label><label class="rce-btn rce-pri">📥 اختر ملف الأهداف<input type="file" data-rce="file" accept=".xlsx,.csv" hidden></label></div>`;
  if(IMP&&IMP.err)h+=`<p class="rce-err">${E(IMP.err)}</p>`;
  if(IMP&&IMP.p){const P=IMP.p,cs=Object.keys(P.br).sort(),inT=cs.filter(c=>P.ex.indexOf(c)<0).reduce((a,c)=>a+P.br[c].t.reduce((x,y)=>x+y,0),0),exT=P.ex.reduce((a,c)=>a+P.br[c].t.reduce((x,y)=>x+y,0),0);
-  h+=`<div class="rce-prev"><div class="rce-srow"><label>اسم السباق <input type="text" data-rce="nm" maxlength="60" value="${E(IMP.nm)}"></label></div>`+
-   `<p><b>${NB(cs.length-P.ex.length)}</b> فرعاً في السباق · ${dyT(P.fr)} ← ${dyT(P.to)} (<b>${NB(C.dayList(P.fr,P.to).length)}</b> يوماً) · هدف الفروع: <b>${sar(inT)}</b> ريال${P.ex.length?` · خارج السباق: ${P.ex.map(c=>BN(P.br[c].n)).join("، ")} (${sar(exT)} ريال)`:""}${P.bad?` · <span class="rce-err">${NB(P.bad)} سطر فيه رقم غير صالح ولم يُقرأ</span>`:""}</p>`+
+  h+=`<div class="rce-prev"><div class="rce-srow"><label>اسم الفعالية <input type="text" data-rce="nm" maxlength="60" value="${E(IMP.nm)}"></label></div>`+
+   `<p><b>${NB(cs.length-P.ex.length)}</b> فرعاً في الفعالية · ${dyT(P.fr)} ← ${dyT(P.to)} (<b>${NB(C.dayList(P.fr,P.to).length)}</b> يوماً) · هدف الفروع: <b>${sar(inT)}</b> ريال${P.ex.length?` · خارج المنافسة: ${P.ex.map(c=>BN(P.br[c].n)).join("، ")} (${sar(exT)} ريال)`:""}${P.bad?` · <span class="rce-err">${NB(P.bad)} سطر فيه رقم غير صالح ولم يُقرأ</span>`:""}</p>`+
    `<div class="rce-chips">${cs.map(c=>`<span class="${P.ex.indexOf(c)>=0?"rce-cx":""}"><bdi dir="ltr" data-notr>${c}</bdi> ${BN(P.br[c].n)}</span>`).join("")}</div>`+
-   `<div class="rce-srow"><button type="button" class="rce-btn rce-pri" data-rce="save" ${WB?"disabled":""}>✅ حفظ السباق وتشغيله</button><button type="button" class="rce-btn" data-rce="cancel">إلغاء</button>`+
-   `${L.find(m=>m.id===IMP.id)?`<span class="rce-mut">سيحلّ محل أهداف السباق الحالي لهذا الشهر.</span>`:""}</div></div>`}
+   `<div class="rce-srow"><button type="button" class="rce-btn rce-pri" data-rce="save" ${WB?"disabled":""}>✅ حفظ الفعالية وتشغيلها</button><button type="button" class="rce-btn" data-rce="cancel">إلغاء</button>`+
+   `${L.find(m=>m.id===IMP.id)?`<span class="rce-mut">سيحلّ محل أهداف الفعالية الحالية لهذا الشهر.</span>`:""}</div></div>`}
  return h+`</div>`}
 async function importFile(f){
  if(!f||!X||!X.sheets)return;if(f.size>8e6){X.toast("الملف أكبر من 8 ميجا","er");return}
  const inp=document.querySelector('[data-rce="ym"]'),ym=inp&&inp.value||C.today().slice(0,7);
  let P=null;try{P=C.parseSheet(await X.sheets(f),ym)}catch(e){P={ok:false,err:"read"}}
  const ER={ym:"اختر شهر الأيام",days:"أيام الشيت غير متتالية أو خارج الشهر المختار",none:"لم أجد في الملف ورقة الأهداف اليومية (صف «رقم | الفرع | 13 الأحد …»)",read:"تعذّرت قراءة الملف"};
- IMP=P&&P.ok?{p:P,ym,id:"r"+ym.replace("-",""),nm:(L.find(m=>m.id==="r"+ym.replace("-",""))||{}).nm||("سباق "+C.MONTHS[+ym.slice(5,7)-1])}:{ym,err:ER[P&&P.err]||ER.read};
+ IMP=P&&P.ok?{p:P,ym,id:"r"+ym.replace("-",""),nm:(L.find(m=>m.id==="r"+ym.replace("-",""))||{}).nm||("فعالية "+C.MONTHS[+ym.slice(5,7)-1])}:{ym,err:ER[P&&P.err]||ER.read};
  paint()}
 async function save(){
  if(!X||!IMP||!IMP.p||WB)return;const P=IMP.p,c=X,nmI=document.querySelector('[data-rce="nm"]'),nm=String(nmI&&nmI.value||IMP.nm).replace(/\s+/g," ").trim().slice(0,60)||IMP.nm;
  const br={};Object.keys(P.br).forEach(k=>{br[k]={n:P.br[k].n,t:P.br[k].t,m:P.br[k].m}});
  const d={v:1,nm,fr:P.fr,to:P.to,mo:P.mo,on:true,tx:1,br,ex:P.ex,at:Date.now(),by:{e:c.me.e,n:String(c.me.n||"").slice(0,60)}};
  WB=true;paint();
- try{await withTimeout(setDoc(doc(c.db,"rce",IMP.id),d),30000);if(X!==c)return;SEL=IMP.id;IMP=null;SET=false;c.toast("✅ حُفظ السباق، ويظهر للفروع الآن","ok");refresh(c);setTimeout(()=>{if(X===c)sync()},1500)}
+ try{await withTimeout(setDoc(doc(c.db,"rce",IMP.id),d),30000);if(X!==c)return;SEL=IMP.id;IMP=null;SET=false;c.toast("✅ حُفظت الفعالية، وتظهر للفروع الآن","ok");refresh(c);setTimeout(()=>{if(X===c)sync()},1500)}
+ catch(e){if(X===c)c.toast("تعذّر الحفظ، تحقّق من الاتصال","er")}finally{if(X===c){WB=false;paint()}}}
+async function rename(){
+ const rec=RAW[SEL];if(!X||!rec||WB)return;const v=prompt("اسم الفعالية كما تراه الفروع:",String(rec.ev.nm||""));if(v===null)return;
+ const nm=String(v).replace(/\s+/g," ").trim().slice(0,60);if(!nm||nm===rec.ev.nm)return;
+ const c=X,ev=Object.assign({},rec.ev,{nm,at:Date.now(),by:{e:c.me.e,n:String(c.me.n||"").slice(0,60)}});
+ WB=true;paint();
+ try{await withTimeout(setDoc(doc(c.db,"rce",SEL),ev),30000);if(X!==c)return;c.toast("✅ تغيّر الاسم عند الفروع","ok");refresh(c)}
  catch(e){if(X===c)c.toast("تعذّر الحفظ، تحقّق من الاتصال","er")}finally{if(X===c){WB=false;paint()}}}
 async function toggle(){
  const rec=RAW[SEL];if(!X||!rec||WB)return;const c=X,ev=Object.assign({},rec.ev,{on:rec.ev.on!==true,at:Date.now(),by:{e:c.me.e,n:String(c.me.n||"").slice(0,60)}});
  WB=true;paint();
- try{await withTimeout(setDoc(doc(c.db,"rce",SEL),ev),30000);if(X!==c)return;c.toast(ev.on?"▶ السباق يعمل ويظهر للفروع":"⏸ أُوقف السباق","ok");refresh(c)}
+ try{await withTimeout(setDoc(doc(c.db,"rce",SEL),ev),30000);if(X!==c)return;c.toast(ev.on?"▶ الفعالية تعمل وتظهر للفروع":"⏸ أُوقفت الفعالية","ok");refresh(c)}
  catch(e){if(X===c)c.toast("تعذّر الحفظ، تحقّق من الاتصال","er")}finally{if(X===c){WB=false;paint()}}}
 async function remove(){
- const rec=RAW[SEL];if(!X||!rec||WB||!X.own)return;if(!confirm("حذف السباق «"+rec.ev.nm+"» ومبيعاته نهائياً؟"))return;const c=X,id=SEL;
+ const rec=RAW[SEL];if(!X||!rec||WB||!X.own)return;if(!confirm("حذف الفعالية «"+rec.ev.nm+"» ومبيعاتها نهائياً؟"))return;const c=X,id=SEL;
  WB=true;paint();
- try{await withTimeout(deleteDoc(doc(c.db,"rcs",id)),30000);await withTimeout(deleteDoc(doc(c.db,"rce",id)),30000);if(X!==c)return;SEL="";c.toast("حُذف السباق","ok");refresh(c)}
+ try{await withTimeout(deleteDoc(doc(c.db,"rcs",id)),30000);await withTimeout(deleteDoc(doc(c.db,"rce",id)),30000);if(X!==c)return;SEL="";c.toast("حُذفت الفعالية","ok");refresh(c)}
  catch(e){if(X===c)c.toast("تعذّر الحذف، تحقّق من الاتصال","er")}finally{if(X===c){WB=false;paint()}}}
 function onClick(e){
  const t=e.target.closest&&e.target.closest("[data-rce]");if(!t||!X)return;const a=t.getAttribute("data-rce");
@@ -228,6 +237,7 @@ function onClick(e){
  if(a==="cancel"){IMP=null;paint();return}
  if(a==="save"){save();return}
  if(a==="tog"){toggle();return}
+ if(a==="ren"){rename();return}
  if(a==="del"){remove();return}
 }
 function onChange(e){
