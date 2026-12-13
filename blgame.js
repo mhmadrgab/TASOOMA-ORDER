@@ -43,12 +43,15 @@ function build() {
   try { if (window.TZL && TZL.btn) $("bl-lang").innerHTML = TZL.btn("bl-ib") } catch (e) { }
 }
 const NM = { you: "أنت", ai: "الكمبيوتر", p1: "اللاعب الأول", p2: "اللاعب الثاني", opp: "المنافس" };
+// (v449) علامة التوثيق: اسمي من حسابي (P.vf)، والمنافس أونلاين بمطابقة اسمه لأسماء الموثّقين في دليل الدردشة
+const VFB = `<svg class="bl-vf" viewBox="0 0 24 24" role="img" aria-label="حساب موثّق"><title>حساب موثّق</title><path fill="#3d7cc9" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg>`;
+const vfOf = n => !!(P && n && (n === clean(P.nm || "") ? P.vf : (P.vfOf && P.vfOf(n))));
 function nameHtml(i) { const n = names[i]; return NM[n] ? `<span>${NM[n]}</span>` : E(n) }
 function hud() {
   if (!G) return;
   for (let i = 0; i < 2; i++) {
     const g = G.grp[i], el = $("bl-n" + i);
-    if (NM[names[i]]) { el.removeAttribute("data-notr"); el.innerHTML = nameHtml(i) } else { el.setAttribute("data-notr", ""); el.textContent = names[i] }
+    if (NM[names[i]]) { el.removeAttribute("data-notr"); el.innerHTML = nameHtml(i) } else { el.setAttribute("data-notr", ""); el.innerHTML = E(names[i]) + (vfOf(names[i]) ? VFB : "") }
     const lb = $("bl-v" + i); lb.hidden = !lvs[i]; lb.textContent = lvs[i] ? String(lvs[i]) : "";
     $("bl-g" + i).textContent = g === 1 ? "سادة" : g === 2 ? "مخططة" : "الطاولة مفتوحة";
     const L = C.mine(G, i), done = g && !L.length;
@@ -187,7 +190,7 @@ function sounds() { sndN = 0; for (; evI < S.ev.length; evI++) { const e = S.ev[
 function start(m, o) {
   o = o || {}; mode = m; seat = o.seat || 0; level = o.level == null ? level : o.level;
   G = C.newGame(o.seed || (1 + Math.floor(Math.random() * 2147483000))); if (o.first === 1) G.turn = 1;
-  names = m === "ai" ? ["you", "ai"] : m === "local" ? ["p1", "p2"] : o.names;
+  names = m === "ai" ? [P && P.nm ? clean(P.nm) : "you", "ai"] : m === "local" ? ["p1", "p2"] : o.names;
   S = null; phase = "aim"; ang = 0; pw = 0; note = ""; Q = []; stash = {}; clearTimeout(aiT); aiA = null; cueShow = 1; fl = [0, 0];
   lvs = m === "ai" ? [myLv(), 0] : m === "net" ? [o.lvs ? o.lvs[0] : 0, o.lvs ? o.lvs[1] : 0] : [0, 0]; if (m === "net" && o.cue != null) oppCue = o.cue;
   $("bl-hud").hidden = false; $("bl-ctl").hidden = false; $("bl-menu").hidden = false; ov(""); hud(); need = true;
@@ -314,7 +317,7 @@ function ov(h) { const o = $("bl-ov"); o.innerHTML = h; o.classList.toggle("on",
 const RULES = "أدخل كرات مجموعتك السبع (سادة أو مخططة) ثم الكرة السوداء لتفوز. إدخال السوداء قبل وقتها خسارة.";
 function menu() {
   netClose(); clearTimeout(aiT); aiA = null; G = null; S = null; phase = "menu"; mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; say(); need = true;
-  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}</b>${xpBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اسحب على الطاولة للتصويب، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة.</small></div>`);
+  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${P && P.nm ? `<div class="bl-pf"><b data-notr>${E(P.nm)}${P.vf ? VFB : ""}</b>${xpBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اسحب على الطاولة للتصويب، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة.</small></div>`);
 }
 // الخزانة: العِصِيّ والطاولات (تُفتح بالمستوى، والاختيار يُحفظ على هذا الجهاز)
 function shop() {

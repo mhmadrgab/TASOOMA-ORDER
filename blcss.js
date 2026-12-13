@@ -18,6 +18,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .bl-pl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px;padding:8px 12px;border-radius:16px;background:#fffaf3;border:2px solid #e3d5c3;transition:border-color .25s,box-shadow .25s,opacity .25s;opacity:.72}
 .bl-pl b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .bl-nm{display:flex;align-items:center;gap:6px;min-width:0}
+.bl-vf{width:1.05em;height:1.05em;flex:none;display:inline-block;vertical-align:-.18em;margin-inline-start:4px}
 .bl-lvb{flex:none;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;font-style:normal;font-size:13px;font-weight:800;line-height:1;background:#5f3a59;color:#fffaf3;font-variant-numeric:tabular-nums}
 .bl-lvb[hidden]{display:none}
 [data-theme=dark] .bl-lvb{background:#b48aab;color:#141015}
