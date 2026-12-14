@@ -778,3 +778,19 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  if(document.readyState!=="loading")setTimeout(go,400);else document.addEventListener("DOMContentLoaded",function(){setTimeout(go,400)});
  window.tzFill=req;
 })();
+/* (v479) 🌊 مُعلّم الكروت الفاضية لشكل «الموجات والخلفيات» (CSS في آخر ui.css): في admin وindex فقط (html.tzwv).
+   رسالة الصفحة الفاضية (.em أو كلاس آخره -em) بعرض ≥300 وليست داخل نافذة ثابتة ← tzgle (صندوق بأيقونة). كل عنصر يُفحص مرة واحدة إلا لو كان مخفياً وقتها. */
+(function(){
+ var H=document.documentElement;if(!H.classList.contains("tzwv")||typeof WeakSet==="undefined"||!window.MutationObserver)return;
+ var seen=new WeakSet(),root=null,mo=null,EM=/(^|\s)em$|-em$/;
+ function fixedUp(e){for(var a=e,n=0;a&&a!==root&&n<14;a=a.parentElement,n++){if(getComputedStyle(a).position==="fixed")return true}return false}
+ function scan(){
+  if(!root)return;var els=root.querySelectorAll("div,p,section,li");
+  for(var i=0;i<els.length;i++){var e=els[i];if(seen.has(e)||!EM.test(e.className||""))continue;
+   var w=e.offsetWidth;if(!w)continue;seen.add(e);if(w>=300&&!fixedUp(e))e.classList.add("tzgle")}
+ }
+ function find(){var r=document.getElementById("tzm")||document.querySelector("body>.w");if(r&&r!==root){root=r;if(mo)mo.disconnect();
+   try{mo=new MutationObserver(scan);mo.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["class","hidden"]})}catch(e){}scan()}return root}
+ function go(){if(find())return;try{var w=new MutationObserver(function(){if(find())w.disconnect()});w.observe(document.body,{childList:true,subtree:true})}catch(e){}}
+ if(document.readyState!=="loading")go();else document.addEventListener("DOMContentLoaded",go);
+})();
