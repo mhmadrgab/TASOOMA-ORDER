@@ -52,7 +52,7 @@ async function sync(){
    for(const y of years){const my=META.y[y];if(!my)continue;const at=N(my.at);if(at>src)src=at;const o=await yearObj(c,y,at);if(X!==c)return;if(!o)continue;
     const r=C.salesOf(o,months,ym=>{const v=my.tx&&my.tx[ym.slice(5)];return v==null?undefined:N(v)});Object.assign(d,r.d);if(r.to>to)to=r.to;txs.add(r.tx)}
    if(!src)continue;const old=rec.s||null,td=C.today();// 🏁 (v469) يوم اليوم وما بعده يكتبه السيرفر كل دقيقة من Prism: الملف الليلي لا يلمسه
-   Object.keys(d).forEach(k=>{if(k>=td)delete d[k]});if(old&&old.d)Object.keys(old.d).forEach(k=>{if(k>=td)d[k]=old.d[k]});to=Object.keys(d).sort().pop()||"";
+   d=C.keepLive(d,old,td);/* 🩹 (v480) أمس لا يُمسح قبل وصول الملف الليلي */to=Object.keys(d).sort().pop()||"";
    const tx=txs.size===1?[...txs][0]:txs.size?2:9,nw={v:1,d,to,tx,src,at:Date.now()};
    if(old&&C.sameSales(old,nw))continue;const k=M.id+":"+src+":"+to;if(TRY[k])continue;TRY[k]=1;
    await withTimeout(setDoc(doc(c.db,"rcs",M.id),nw),30000);if(X!==c)return;refresh(c)}

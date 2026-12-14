@@ -76,6 +76,10 @@ export function salesOf(o,months,txOf){
 }
 // الشهور التي يحتاجها الحدث: شهر الهدف الشهري + شهور أيام الحدث
 export const monthsFor=ev=>{const s=new Set();if(/^20\d\d-\d\d$/.test(String(ev&&ev.mo||"")))s.add(ev.mo);dayList(ev&&ev.fr,ev&&ev.to).forEach(d=>s.add(d.slice(0,7)));return s};
+// 🩹 (v480) دمج الملف الليلي مع ما كتبه السيرفر مباشرةً: يوم اليوم وما بعده من السيرفر دائماً، وأي يوم ليس في الملف الليلي بعد (مثل أمس قبل وصول ملف 2 الصبح) يبقى كما هو.
+// قبلها كان أمس يُمسح لو فتح الأدمن الصفحة بعد منتصف الليل وقبل وصول الملف (شكوى محمد 15 ديسمبر: «برجع لليوم اللي قبله مش بيجيب حاجة»).
+export function keepLive(d,old,td){const o={};Object.keys(d||{}).forEach(k=>{if(k<td)o[k]=d[k]});const od=old&&old.d&&typeof old.d==="object"?old.d:{};
+ Object.keys(od).forEach(k=>{if(k>=td||!Object.prototype.hasOwnProperty.call(o,k))o[k]=od[k]});const r={};Object.keys(o).sort().forEach(k=>{r[k]=o[k]});return r}
 export const sameSales=(a,b)=>!!a&&!!b&&String(a.to||"")===String(b.to||"")&&JSON.stringify(a.d||{})===JSON.stringify(b.d||{});
 
 // 📥 شيت الأهداف (نص كل ورقة بأعمدة مفصولة بتاب): ورقة فيها صف «رقم | الفرع | 13 الأحد | 14 الاثنين …» = الأهداف اليومية،
