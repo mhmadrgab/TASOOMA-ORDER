@@ -4,6 +4,8 @@
 // الحالات: new جديد · ok معتمد ومجدول · go قيد التنفيذ · done تم الإصلاح (بانتظار الفرع) · conf أكّده الفرع · no مرفوض
 // 📤 (v473) «تحويل للتعميد»: المهندس يرسل الطلب (من جديد/مجدول/قيد التنفيذ) لصاحب صلاحية «اعتماد الصيانة» p.ma بحالة apr،
 // فيعمّد أو لا (بسبب)، ويرجع الطلب لنفس حالته عند المهندس (ap.fr) ويكمل خطواته. ap = {fr,at,note,cost?,e,n,r?:{ok,at,note?,e,n}}.
+// 📝 (v477) «تحديث المرحلة»: المهندس يضيف سطراً بتاريخ ما حدث (مرحلة من القائمة أو «تحديث آخر» بنص، شركة خارجية، ملاحظة) في lg،
+// سجل لا يُعدَّل ولا يُحذف (حتى 60) ولا يغيّر الحالة، في جديد/مجدول/قيد التنفيذ/بانتظار التعميد، ويظهر للفرع أيضاً. القاعدة mnt_lg_ok.
 // القواعد: supabase/002_rules.sql (mnt_ok / mnt_upd_ok / mnt_ap_ok / mnt_apr_ok). الإشعارات: ping(...,[ids]) ← السيرفر onMnt.
 import {collection,doc,getDoc,setDoc,updateDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {multiPick,saveExtras,loadExtras} from "./att.js";
@@ -24,6 +26,12 @@ const all=()=>[...A.values()].sort((a,b)=>(a.st==="new")-(b.st==="new")||0).sort
 const isWh=()=>X&&X.mode!=="branch";
 const canAct=()=>isWh()&&X.eng===true;// المهندس أو المدير (المتابع لأ)
 const canApr=()=>isWh()&&X.apr===true;// 📤 (v473) صاحب «اعتماد الصيانة» (أو المدير ومالك النظام)
+// 📝 (v477) مراحل المتابعة
+const LGS={ext:["أُرسل لشركة خارجية","🏢"],vis:["زيارة ومعاينة","👀"],qt:["بانتظار عرض سعر","🧾"],prt:["بانتظار قطع غيار","📦"],sch:["بانتظار موعد الشركة","🗓"],wk:["جارٍ العمل","🔧"],oth:["تحديث آخر","📝"]};
+const LGMAX=60,LGOPEN=new Set();
+const today=()=>new Date().toLocaleDateString("en-CA");
+const dAgo=d=>{const n=Math.round((Date.parse(today())-Date.parse(d))/864e5);return !Number.isFinite(n)?"":n<=0?"اليوم":n===1?"منذ يوم":n===2?"منذ يومين":n<=10?`منذ ${n} أيام`:`منذ ${n} يوماً`};
+const lgOf=r=>(Array.isArray(r.lg)?r.lg:[]).map((x,i)=>({...x,i})).sort((a,b)=>String(a.d).localeCompare(String(b.d))||N(a.at)-N(b.at)||a.i-b.i);
 const ago=t=>{const m=Math.max(0,Math.round((Date.now()-N(t))/6e4));return m<1?"الآن":m<60?`منذ ${m} دقيقة`:m<1440?`منذ ${Math.round(m/60)} ساعة`:`منذ ${Math.round(m/1440)} يوم`};
 const dts=t=>new Date(N(t)).toLocaleDateString("en-CA");
 
@@ -56,6 +64,19 @@ const CSS=`
 .mt-c .m-nt.ap{background:color-mix(in srgb,#b8720f 12%,transparent)}
 .mt-c .m-nt .m-ap{display:block;color:var(--mut);font-size:13px;margin-top:2px}
 .mt-c .m-ac button.a{background:#b8720f;border-color:#b8720f;color:#fff}
+.mt-c .m-lg{border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:grid;gap:6px}
+.mt-c .m-lg>b{font-size:14px}.mt-c .m-lg>b small{display:inline;color:var(--mut);font-weight:400;font-size:13px}
+.mt-c .m-lg ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mt-c .m-lg li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;padding-inline-start:10px;border-inline-start:3px solid color-mix(in srgb,var(--c) 45%,transparent)}
+.mt-c .m-lg li.last{border-inline-start-color:var(--c)}
+.mt-c .m-lg li>bdi{grid-row:span 2;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;padding-top:1px}
+.mt-c .m-lg li>span{font-size:14px;font-weight:600;word-break:break-word}
+.mt-c .m-lg li>small{color:var(--mut);font-size:13px;word-break:break-word;white-space:pre-wrap}
+.mt-c .m-lg button{font:inherit;font-size:13px;border:0;background:none;color:#3d7cc9;cursor:pointer;padding:0;justify-self:start}
+.mt-c .m-ac button.u{border-color:#1d8a99;color:#1d8a99}
+#mtm .lgs{display:flex;flex-wrap:wrap;gap:6px}
+#mtm .lgs button{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+#mtm .lgs button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .mt-c .m-ac{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--field,#f2e9dd) 55%,transparent)}
 .mt-c .m-ac button{font:inherit;font-weight:600;font-size:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 14px;cursor:pointer}
 .mt-c .m-ac button.p{background:#6f7d45;border-color:#6f7d45;color:#fff}
@@ -113,7 +134,7 @@ export function mntView(){
  const K=[["new","جديد","#8a5a83"],["apr","بانتظار التعميد","#b8720f"],["ok","مجدول","#3d7cc9"],["go","قيد التنفيذ","#1d8a99"],["done","بانتظار تأكيد الفرع","#6f7d45"]];
  const brs=[...new Set(L.map(r=>r.brn||r.br))].sort();
  const cats=[...new Set(L.map(r=>r.cat).filter(Boolean))].sort();
- const V=L.filter(r=>(F.st==="all"||(F.st==="open"?["new","ok","go","done","apr"].includes(r.st):r.st===F.st))&&fltHit(FM,{t:[r.no,r.brn,r.br,r.item,r.desc,r.cat,r.by&&r.by.n],d:r.ts,o:{br:r.brn||r.br,cat:r.cat}}));
+ const V=L.filter(r=>(F.st==="all"||(F.st==="open"?["new","ok","go","done","apr"].includes(r.st):r.st===F.st))&&fltHit(FM,{t:[r.no,r.brn,r.br,r.item,r.desc,r.cat,r.by&&r.by.n].concat(lgOf(r).map(x=>[(LGS[x.s]||[""])[0],x.co,x.note].join(" "))),d:r.ts,o:{br:r.brn||r.br,cat:r.cat}}));
  return `<div class="mt-h"><h2>🔧 طلبات الصيانة</h2>${canAct()?`<button class="bt p" data-mt="new" type="button">➕ طلب صيانة جديد</button>`:""}</div>
  <div class="mt-k">${K.map(([k,l,c])=>`<button type="button" data-mt="fst" data-v="${k}" class="${F.st===k?"on":""}" style="--c:${c}"><b>${cnt(k)}</b><small>${l}</small></button>`).join("")}</div>
  <div class="mt-f">${[["open","المفتوحة"],["all","الكل"],["conf","المؤكدة"],["no","المرفوضة"]].map(([k,l])=>`<button type="button" class="ch ${F.st===k?"on":""}" data-mt="fst" data-v="${k}">${l}</button>`).join("")}
@@ -131,12 +152,13 @@ function card(r){
   if(["new","ok","go"].includes(r.st))ac+=`<button class="a" data-mt="apq" data-id="${E(r.id)}" type="button">📤 تحويل للتعميد</button>`;
  }
  if(wh&&canApr()&&r.st==="apr")ac=`<button class="p" data-mt="apd" data-v="1" data-id="${E(r.id)}" type="button">✅ تعميد</button><button class="r" data-mt="apd" data-v="0" data-id="${E(r.id)}" type="button">❌ عدم التعميد</button>`;
+ if(wh&&canAct()&&["new","ok","go","apr"].includes(r.st))ac+=`<button class="u" data-mt="lg" data-id="${E(r.id)}" type="button">📝 تحديث المرحلة</button>`;
  if((!wh||(r.br==="WH"&&canAct()))&&r.st==="done")ac=`<button class="p" data-mt="cok" data-id="${E(r.id)}" type="button">✅ نعم، تم الإصلاح</button><button class="r" data-mt="cno" data-id="${E(r.id)}" type="button">↩️ لم يُصلح</button>`;
  const pic=r.img?`<button data-mt="img" data-id="${E(r.id)}" type="button">📷 الصور</button>`:"";
  return `<div class="mt-c" style="--c:${s[1]}"><div class="m-hd"><div><b>${r.br==="WH"?"🏭 ":""}<bdi dir="ltr">${E(r.brn||r.br)}</bdi></b><small><bdi dir="ltr">${E(r.no||"")}</bdi> · ${ago(r.ts)}${r.src==="eng"?` · 🧑‍💼 فتحه <bdi data-notr>${E((r.by&&r.by.n)||"المستودع")}</bdi>`:""}</small></div><span class="m-st">${s[2]} ${r.br==="WH"&&r.st==="conf"?"أُكِّد":s[0]}</span></div>
  <div class="m-bd"><div class="m-it">${CI(r.cat)} ${E(r.item||"")}</div>${r.desc?`<div class="m-ds" data-notr>${E(r.desc)}</div>`:""}
  <div class="m-tg"><span class="m-pri" style="background:${p[1]}">${p[0]}</span><span>${E(r.cat||"")}</span>${pl.vd?`<span>🗓 الموعد: <bdi dir="ltr">${E(pl.vd)}</bdi></span>`:""}${pl.tech?`<span>👷 ${E(pl.tech)}</span>`:""}${N(fn.cost)?`<span>💵 ${N(fn.cost)} ريال</span>`:""}</div>
- ${wh?apBox(r):""}${pl.note?`<div class="m-nt" data-notr>🗒 ${E(pl.note)}</div>`:""}${r.st==="no"&&rj.note?`<div class="m-nt bad" data-notr>❌ سبب الرفض: ${E(rj.note)}</div>`:""}
+ ${wh?apBox(r):""}${lgBox(r)}${pl.note?`<div class="m-nt" data-notr>🗒 ${E(pl.note)}</div>`:""}${r.st==="no"&&rj.note?`<div class="m-nt bad" data-notr>❌ سبب الرفض: ${E(rj.note)}</div>`:""}
  ${fn.at?`<div class="m-nt ok"><b>✅ تم الإصلاح ${dts(fn.at)}</b>${fn.note?`<div data-notr>${E(fn.note)}</div>`:""}</div>`:""}
  ${cf.at&&cf.ok===false?`<div class="m-nt bad"><b>↩️ الفرع أفاد بأن المشكلة لم تُحل</b>${cf.note?`<div data-notr>${E(cf.note)}</div>`:""}</div>`:""}
  ${r.st==="conf"?`<div class="m-nt ok">✔ ${r.br==="WH"?"أُكِّد":"أكّد الفرع"} الإصلاح ${dts(cf.at)}</div>`:""}</div>
@@ -151,6 +173,12 @@ function apBox(r){const ap=r.ap;if(!ap||!ap.at)return "";const d=ap.r;
  if(!d)return "";
  return d.ok?`<div class="m-nt ok"><b>✅ عُمِّد · <bdi data-notr>${E(d.n||"")}</bdi> · ${dts(d.at)}</b><div>${req}</div>${d.note?`<div data-notr>🗒 ${E(d.note)}</div>`:""}</div>`
   :`<div class="m-nt bad"><b>❌ لم يُعتمد · <bdi data-notr>${E(d.n||"")}</bdi> · ${dts(d.at)}</b><div>${req}</div>${d.note?`<div>السبب: <span data-notr>${E(d.note)}</span></div>`:""}</div>`}
+
+// 📝 (v477) مراحل المتابعة بتاريخها (آخر 3، والباقي بزر)
+function lgBox(r){const L=lgOf(r);if(!L.length)return "";const last=L[L.length-1],all=LGOPEN.has(r.id)||L.length<=3,V=all?L:L.slice(-3);
+ return `<div class="m-lg"><b>📋 مراحل المتابعة <small>· آخر تحديث: <span>${E((LGS[last.s]||LGS.oth)[0])}</span> · <span>${dAgo(last.d)}</span></small></b><ol>${V.map(x=>{const g2=LGS[x.s]||LGS.oth;
+  return `<li class="${x===last?"last":""}"><bdi dir="ltr">${E(x.d)}</bdi><span>${g2[1]} ${E(g2[0])}${x.co?` · <bdi data-notr>${E(x.co)}</bdi>`:""}</span><small>${x.note?`<span data-notr>${E(x.note)}</span> · `:""}<bdi data-notr>${E(x.n||"")}</bdi></small></li>`}).join("")}</ol>
+ ${L.length>3?`<button type="button" data-mt="lgall" data-id="${E(r.id)}">${all?"إخفاء المراحل القديمة":`عرض كل المراحل (${L.length})`}</button>`:""}</div>`}
 
 // ---------- النوافذ ----------
 function box(){let m=g("mtm");if(!m){m=document.createElement("div");m.id="mtm";m.addEventListener("click",e=>{if(e.target===m)closeM()});document.body.appendChild(m)}return m}
@@ -244,6 +272,25 @@ async function finSave(id){const r=A.get(id);if(!r)return;if(PK&&PK.busy()){X.to
  const ok=await upd(id,{st:"done",fin,...((IMS.length||PDFS.length)&&!r.img?{img:1}:{})},"✅ سُجّل الإصلاح وأُبلغ الفرع ليؤكد");
  if(ok)closeM();else if(btn){btn.disabled=false;btn.textContent="تم، أبلغ الفرع"}
 }
+// 📝 (v477) المهندس: تحديث المرحلة
+function lgForm(id){const r=A.get(id);if(!r)return;const L=lgOf(r),last=L[L.length-1]||{},co=[...L].reverse().map(x=>x.co).find(Boolean)||"";
+ if(L.length>=LGMAX){X.toast("وصل سجل المراحل إلى حدّه (60 تحديثاً)","er");return}
+ openM(`<h3>📝 تحديث المرحلة</h3><p style="margin:0;color:var(--mut)"><bdi dir="ltr">${E(r.brn)}</bdi> · ${CI(r.cat)} ${E(r.item)}</p>
+ <label>المرحلة *</label><div class="lgs" id="mt-lgs">${Object.entries(LGS).map(([k,[l,i]])=>`<button type="button" data-s="${k}">${i} ${E(l)}</button>`).join("")}</div>
+ <label>التاريخ *</label><input id="mt-ld" type="date" value="${today()}" max="${today()}">
+ <label>اسم الشركة الخارجية (اختياري)</label><input id="mt-lc" maxlength="60" value="${E(co)}" placeholder="مثلاً: شركة التبريد الحديثة">
+ <label id="mt-lnl">ملاحظة (اختياري)</label><textarea id="mt-ln" maxlength="300" placeholder="مثلاً: سُلّم المكيف للورشة، والتسليم المتوقع بعد أسبوع"></textarea>
+ <p style="margin:10px 0 0;color:var(--mut);font-size:14px">يُضاف التحديث إلى مراحل الطلب مع تاريخه ويظهر للفرع، ولا يغيّر حالة الطلب.</p>${last.s?`<p style="margin:4px 0 0;color:var(--mut);font-size:14px">آخر تحديث: <span>${E((LGS[last.s]||LGS.oth)[0])}</span> · <span>${dAgo(last.d)}</span></p>`:""}
+ <div class="act"><button class="p" data-mt="lgsave" data-id="${E(id)}" type="button">حفظ التحديث</button><button data-mt="close" type="button">رجوع</button></div>`,"lg");
+ lgForm.s="";g("mt-lgs").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;lgForm.s=b.dataset.s;g("mt-lgs").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));g("mt-lnl").textContent=lgForm.s==="oth"?"اكتب التحديث *":"ملاحظة (اختياري)"}}
+async function lgSave(id){const r=A.get(id);if(!r||!["new","ok","go","apr"].includes(r.st))return;
+ const s=lgForm.s,d=String(g("mt-ld").value||""),co=g("mt-lc").value.trim().slice(0,60),note=g("mt-ln").value.trim().slice(0,300);
+ if(!LGS[s]){X.toast("اختر المرحلة");return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today()){X.toast("اختر تاريخاً صحيحاً (اليوم أو قبله)");g("mt-ld").focus();return}
+ if(s==="oth"&&!note){X.toast("اكتب التحديث");g("mt-ln").focus();return}
+ const L=Array.isArray(r.lg)?r.lg:[];if(L.length>=LGMAX){X.toast("وصل سجل المراحل إلى حدّه (60 تحديثاً)","er");return}
+ const x={d,s,at:Date.now(),...who()};if(co)x.co=co;if(note)x.note=note;
+ if(await upd(id,{lg:L.concat([x])},"📝 سُجّل تحديث المرحلة"))closeM()}
 // 📤 (v473) المهندس: تحويل للتعميد
 function apqForm(id){const r=A.get(id);if(!r)return;
  openM(`<h3>📤 تحويل للتعميد</h3><p style="margin:0;color:var(--mut)"><bdi dir="ltr">${E(r.brn)}</bdi> · ${CI(r.cat)} ${E(r.item)}</p>
@@ -283,7 +330,7 @@ async function showImgs(id){
 document.addEventListener("click",e=>{
  if(!X)return;const t=e.target.closest&&e.target.closest("[data-mt]");if(!t)return;
  const a=t.dataset.mt,id=t.dataset.id;
- if(X.view&&!["fst","img","close","bopen"].includes(a)&&!(X.apr&&["apd","apdsave"].includes(a)))return;
+ if(X.view&&!["fst","img","close","bopen","lgall"].includes(a)&&!(X.apr&&["apd","apdsave"].includes(a)))return;
  if(a==="bopen")return void openBranch();
  if(a==="close")return void closeM();
  if(a==="new")return void form();
@@ -294,6 +341,9 @@ document.addEventListener("click",e=>{
  if(a==="apsave")return void apSave(id);
  if(a==="rj")return void rjForm(id);
  if(a==="rjsave")return void rjSave(id);
+ if(a==="lg")return void lgForm(id);
+ if(a==="lgsave")return void lgSave(id);
+ if(a==="lgall"){if(LGOPEN.has(id))LGOPEN.delete(id);else LGOPEN.add(id);if(X.redraw&&isWh())X.redraw();else if(g("mtm")&&g("mtm").dataset.v==="list")openBranch();return}
  if(a==="apq")return void apqForm(id);
  if(a==="apqsave")return void apqSave(id);
  if(a==="apd")return void apdForm(id,t.dataset.v==="1");

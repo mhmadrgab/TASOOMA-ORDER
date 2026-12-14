@@ -1521,12 +1521,13 @@ function vAsk(){
  else if(a.per==="c"&&!P)nt.push(`<div class="stk-rep w">تاريخ البداية بعد تاريخ النهاية.</div>`);
  const q=META&&META.q?META.q:{},sp=d=>`<span data-notr dir="ltr">${E(d)}</span>`;
  const src=`<p class="stk-src">المصدر: الأرصدة من ملف الكميات المرفوع ${sp(dts(q.at))}${q.to?` (حتى نهاية يوم ${sp(qEnd())})`:""}. المبيعات ${P?`من ملفات التاريخ، من ${sp(P.from)} إلى ${sp(pEnd)}`:`من ملف الكميات${q.from?`، من ${sp(q.from)} إلى ${sp(qEnd())}`:"، من أول السنة"}`}. الأرقام صافية بعد المرتجع.</p>`;
- let ans="";const perBad=a.per==="c"&&!P;
+ let ans="",ZC="";const perBad=a.per==="c"&&!P;
  if(perBad){LASTX=null}
  else if(K==="x")ans=cs?ansCmpSt(a,P,cs):a.cmp.codes&&a.cmp.codes.length>1?ansCmpCodes(a,P):ansCmpP(a,P,B);
  else if(a.near&&!a.code){LASTX=null;ans=em("اختر الكود الصحيح من الأزرار أعلاه لأكمل الجواب.")}
  else if(K==="sp")ans=ansSB(a,P);
  else if(K==="r")ans=ansRank(a,P);
+ else if(zcOk(a,K)&&(ZC=ansZc(a)))ans=ZC;// 🔎 (v476)
  else if(sqK(a,K))ans=ansCard(a,P,K)+(!a.code?"":a.share||a.turn||a.money?codeExtra(a,P).h:"");
  else if(K==="p")ans=ansBuy(a,P);
  else if(K==="n")ans=ansNeed(a,P);
@@ -1541,10 +1542,10 @@ function vAsk(){
  else if(K==="v")ans=ansVendor(a,P);
  else if(a.store)ans=ansStore(a,P);
  else{LASTX=null;ans=em("لم أجد في سؤالك كوداً ولا فرعاً ولا مورداً.<br>اكتب كود الصنف (مثل الأمثلة في الأعلى) أو اسم الفرع أو رقمه أو اسم المورد، أو اخترها من القوائم.")}
- let RM=null;const sq=!perBad&&sqK(a,K);if(!perBad&&!(a.near&&!a.code)&&(sq?UI.full:RPK[K])){try{RM=rpModel(a,P,sq&&a.code?"c":K)}catch(e){RM=null}if(RM){ans=(a.code&&sq?codeExtra(a,P).h:"")+rpShort(RM,a)}else if(K==="g")ans=em("لا بيانات كافية لهذا التقرير.")}
+ let RM=null;const sq=!perBad&&sqK(a,K);if(!perBad&&!ZC&&!(a.near&&!a.code)&&(sq?UI.full:RPK[K])){try{RM=rpModel(a,P,sq&&a.code?"c":K)}catch(e){RM=null}if(RM){ans=(a.code&&sq?codeExtra(a,P).h:"")+rpShort(RM,a)}else if(K==="g")ans=em("لا بيانات كافية لهذا التقرير.")}
  const vnote=a.vendor&&(K==="c"||K==="w")?`<div class="stk-rep">الجواب عن الكود كله؛ المورد لا يغيّر أرقام كود بعينه.</div>`:"";
  const noA=askFailK(a)==="q",okA=!!(ans&&K&&!perBad&&!noA&&!(a.near&&!a.code)),rev=UI.rev;UI.rev=false;
- return sh("",(okA?"":aiQ())+`<div class="stk-ai-ans${rev?" rev":""}${noA?" nope":""}${rev&&noA?" nq":""}">${okA?"":aiHead(okA,noA,!!RM)}${okA&&a.report&&!RM&&!sq?aiRep(a):""}${nt.join("")}${okA?"":und}${K==="p"||K==="sp"?"":gapNote(P)}${K==="x"&&B&&!cs?gapNote(B):""}${vnote}${ans}${ans&&K&&K!=="m"&&!perBad&&!RM?src:""}${okA&&!sq?aiFU(a,K,X0):""}${okA?`<details class="srp-ed"${UI.dto?" open":""}><summary>تعديل السؤال: الفرع والكود والمورد والفترة</summary><div>${und}</div></details>`:""}</div>`+aiMore(H));
+ return sh("",(okA?"":aiQ())+`<div class="stk-ai-ans${rev?" rev":""}${noA?" nope":""}${rev&&noA?" nq":""}">${okA?"":aiHead(okA,noA,!!RM)}${okA&&a.report&&!RM&&!sq?aiRep(a):""}${nt.join("")}${okA?"":und}${K==="p"||K==="sp"?"":gapNote(P)}${K==="x"&&B&&!cs?gapNote(B):""}${vnote}${ans}${ans&&K&&K!=="m"&&!perBad&&!RM&&!ZC?src:""}${okA&&!sq?aiFU(a,K,X0):""}${okA&&!ZC?`<details class="srp-ed"${UI.dto?" open":""}><summary>تعديل السؤال: الفرع والكود والمورد والفترة</summary><div>${und}</div></details>`:""}</div>`+aiMore(H));
 }
 /* (v180) أجوبة الترتيب و«مين عنده» والمورد والمقارنة. الضغط على أي اسم في جدول يفتح بطاقته (rgo) */
 const stL=ti=>`<a href="#" data-sk="rgo" data-k="store" data-v="${E(DATA.st[ti])}" style="color:inherit">${sn(ti)}</a>`;
@@ -2383,8 +2384,43 @@ async function ndSend(P){
 let NWM=null,NWS=0,NWP=null;
 function nwMod(){
  if(NWM)return NWM;if(typeof window!=="undefined"&&window.__tzNow)return NWM=window.__tzNow;
- if(!NWS&&typeof document!=="undefined"){NWS=1;const s=document.createElement("script");s.type="module";s.src="./stknow.js";s.onload=()=>{NWM=window.__tzNow||null;if(!NWM)NWS=0;if(UI.tab==="now"&&!BUSY)paint()};s.onerror=()=>{NWS=0;if(UI.tab==="now")paint()};document.head.appendChild(s)}
+ if(!NWS&&typeof document!=="undefined"){NWS=1;const s=document.createElement("script");s.type="module";s.src="./stknow.js";s.onload=()=>{NWM=window.__tzNow||null;if(!NWM)NWS=0;if((UI.tab==="now"||UI.tab==="ask")&&!BUSY)paint()};s.onerror=()=>{NWS=0;if(UI.tab==="now")paint()};document.head.appendChild(s)}
  return null}
+// 🔎 (v476) كارت الكود الموجز (zcView في stknow.js) لذيب و«مخزون الفروع»: الفترة، والمرتجع من مبيعات النظام الليلية
+const ZCD={"7":7,"30":30,"90":90};
+function zcPer(pk,from,to){const end=qEnd(),y0=META&&META.q&&META.q.from?String(META.q.from).slice(0,10):end.slice(0,4)+"-01-01",Y={pk:"y",from:y0,to:end,P:null};
+ if(pk==="c"&&from&&to&&from<=to){}else if(ZCD[pk]){to=end;from=addDays(end,-(ZCD[pk]-1))}else return Y;
+ if(!dHas())return Y;
+ const ms=months(from,to).filter(ym=>META.d[ym]&&!DATA.d[ym]&&!MFAIL[ym]);
+ if(ms.length){if(!BUSY)setTimeout(()=>{if(!BUSY)needMonths(ms)},0);return {pk,from,to,P:null,wait:1}}
+ return {pk,from,to,P:soldMap(DATA,from,to)}}
+// stkv/xsales{YYYY-MM}[_n] من برنامج الربط (op raw): يوم، مخزن، كود، لون، المباع، المرتجع… بلا مقاس، ولمن له المبيعات بالريال فقط. يُحمَّل الشهر مرة ويُفهرس بالكود
+let XS={},XSB=0;
+function xsIdx(p){const by=new Map();let last="";if(!p||!Array.isArray(p.c)||!Array.isArray(p.r)||!Array.isArray(p.t))return {by,last};const n=p.c.length,I=["day","store","code","color","sold","ret"].map(k=>p.c.indexOf(k));if(!n||I.some(i=>i<0))return {by,last};
+ const v=(j,x)=>p.t[j]==="s"?String((p.d[j]||[])[x]===undefined?"":p.d[j][x]):N(x);
+ for(let i=0;i+n<=p.r.length;i+=n){const g=k=>v(I[k],p.r[i+I[k]]),code=g(2),day=g(0);let L=by.get(code);if(!L){L=[];by.set(code,L)}L.push([day,g(1),g(3),g(4),g(5)]);if(day>last)last=day}
+ return {by,last}}
+async function xsLoad(yms){const fb=await FB();let k={};
+ try{const m=await fb.getDoc(fb.doc(X.db,"stkv","xmeta"));k=m.exists()&&m.data()&&m.data().k?m.data().k:{}}catch(e){for(const ym of yms)XS[ym]={err:1,t:Date.now()};return}
+ for(const ym of yms){const e=k["sales"+ym];if(!e){XS[ym]={none:1,t:Date.now()};continue}
+  try{const np=Math.max(1,Math.min(10,N(e.parts)));let z="";for(let i=0;i<np;i++){const d=await fb.getDoc(fb.doc(X.db,"stkv","xsales"+ym+(i?"_"+i:"")));if(!d.exists())throw new Error("part");z+=String(d.data().z||"")}
+   XS[ym]=Object.assign(xsIdx(JSON.parse(await gun(z))),{t:Date.now()})}catch(err){XS[ym]={err:1,t:Date.now()}}}}
+function zcRet(code,from,to){if(!X||!X.sv||!X.db)return {s:"no"};
+ const yms=months(from,to),old=e=>!e||((e.err||e.none)&&Date.now()-e.t>10*60000),miss=yms.filter(ym=>old(XS[ym]));
+ if(miss.length){if(!XSB){XSB=1;xsLoad(miss).then(()=>{XSB=0;if(!BUSY)paint(false)},()=>{XSB=0})}return {s:"wait"}}
+ const rows=[];let any=0,err=0,last="";
+ for(const ym of yms){const e=XS[ym];if(e.err)err=1;if(!e.by)continue;any=1;if(e.last>last)last=e.last;const L=e.by.get(String(code));if(L)for(const r of L)if(r[0]>=from&&r[0]<=to)rows.push(r)}
+ return err&&!any?{s:"err"}:any?{s:"ok",rows,last}:{s:"none"}}
+const zcIsB=ti=>{const s=DATA.st[ti];return s!==(CFG.wh||DEF.wh)&&(CFG.ex||[]).indexOf(s)<0&&!/^000|SERVER|DEFAULT/i.test(s)&&isBr(s)};
+const zcBrs=()=>DATA.st.map((s,ti)=>ti).filter(zcIsB).map(ti=>DATA.st[ti]).sort().map(s=>[s,s.slice(0,3)+" · "+brNm(s)]);
+const zcPkA=a=>{if(a.per!=="c")return "y";const e=qEnd();if(a.to===e)for(const k of ["7","30","90"])if(a.from===addDays(e,-(+k-1)))return k;return "c"};
+const zcOk=(a,K)=>!!(a&&a.code&&(K==="c"||K==="w")&&!UI.full&&!a.cmp&&!a.near&&!a.report&&!a.share&&!a.turn&&!a.money&&!a.rank);
+// ذيب: جواب الكود بالكارت الموجز (طلب محمد: «يجيب الفرع والكود وألوانه ومقاساته، مش كل حاجة»). الفلتر يغيّر السؤال نفسه (data-af)
+function ansZc(a){const M=nwMod();if(!M||!M.zcView)return "";
+ const pk=zcPkA(a),pp=zcPer(pk,a.from,a.to),q=String(UI.aq||""),m=UI.zmq===q&&UI.zm?UI.zm:/مبيع|باع|بعن|بيع|مرتجع|رجع/.test(q)?"sold":"on";
+ const at={st:'data-af="store"',cl:'data-af="cl"',z:'data-af="z"',per:v=>`data-sk="zper" data-v="${v}"`,m:v=>`data-sk="zm" data-v="${v}"`,pick:v=>`data-sk="pick" data-k="store" data-v="${E(v)}"`};
+ return `<section class="snw-zq">${M.zcView({D:DATA,E,fmt,nmOf,vnOf,bn:brNm,wh:CFG.wh||DEF.wh,lastx:o=>{LASTX=o}},{code:a.code,st:a.store,cl:a.cl,z:a.z,pk:pp.pk,from:pp.from,to:pp.to,P:pp.P,wait:pp.wait,m,isB:zcIsB,brs:zcBrs(),ret:pp.wait?{s:"wait"}:zcRet(a.code,pp.from,pp.to),at})}
+ <div class="snw-zx"><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button><button class="bt s" type="button" data-sk="zfull">📊 التحليل الكامل للكود</button>${a.store?`<button class="bt s" type="button" data-sk="pick" data-k="store" data-v="">‹ كل الفروع</button>`:""}</div></section>`}
 // اسم الفرع بالعربي (من قاموس «اسأل»)، والمستودع باسمه
 const brNm=s=>{const c=cd(s);if(s===CFG.wh||c==="001")return "المستودع";const a=ALIAS[c];return a?(/الله$/.test(a[0])?a[0]:a[0].replace(/ه$/,"ة")):String(s||"").replace(/^\d{3}[-\s]*/,"")||String(s||"")};
 // قيمة التنبيه الآن من بيانات المنصة (للعدّاد في «المخزون الآن»). مبيعات اليوم يعرفها السيرفر فقط
@@ -2419,7 +2455,7 @@ function vNow(){
  const key=[DATA.q.length,QD?QD.at:"",Object.keys(DATA.d).length,NDT.at,SLP.at,(SLP.rows||[]).length,td,CFG.wh,(CFG.ex||[]).join(","),[...hid].join(","),act?I.nm.size:0,JSON.stringify(ndOpt())].join("|");
  if(!NDC||NDC.key!==key){const t0=Date.now();NDC={key,R:ndCalc(DATA,Object.assign({today:td,end,wh:CFG.wh||DEF.wh,ex:new Set(CFG.ex||[]),trf:NDT.rows,tr:SLP.rows||[],act,hid,brOk:isBr,notbr:/^000|SERVER|DEFAULT/i},ndOpt())),ms:0};NDC.ms=Date.now()-t0}/* (v472) الأونلاين 015 داخل النواقص: طلب محمد «ده أهم فرع» */
  return (NDT.err?`<div class="stk-rep w">تعذّر تحميل تحويلات الفروع، فإيقاع كل فرع افتراضي (7 أيام + 3 للوصول + 3 أمان). تأكد من الإنترنت وأعد فتح الصفحة.</div>`:"")+
-  M.nowView(Object.assign(base,{D:DATA,R:NDC.R,key,lastx:o=>{LASTX=o},can:X&&!X.ro&&(X.dispatch||X.transfer)?{wh:!!X.dispatch,tr:!!X.transfer}:null,sent:(SM=>x=>SM.get([x.c,x.cl,x.z,cd(x.st)].join("|"))||null)(ndSentMap()),send:ndSend}));
+  M.nowView(Object.assign(base,{D:DATA,R:NDC.R,key,lastx:o=>{LASTX=o},can:X&&!X.ro&&(X.dispatch||X.transfer)?{wh:!!X.dispatch,tr:!!X.transfer}:null,sent:(SM=>x=>SM.get([x.c,x.cl,x.z,cd(x.st)].join("|"))||null)(ndSentMap()),send:ndSend,zc:{per:zcPer,ret:zcRet}}));
 }
 
 // المزيد: كل الصفحات الباقية كما هي
@@ -2583,6 +2619,9 @@ function wire(){
   else if(a==="bx"){UI.bx=UI.bx===t.dataset.c?"":t.dataset.c;paint(false)}
   else if(a==="vretry"){VALS=0;paint(false)}
   else if(a==="norank"&&UI.a){UI.a.rank=null;paint(false)}
+  else if(a==="zper"&&UI.a){const v=t.dataset.v,q=UI.a,e2=qEnd();if(ZCD[v]){q.per="c";q.to=e2;q.from=addDays(e2,-(ZCD[v]-1))}else q.per="ytd";UI.lim=200;paint(false)}// 🔎 (v476) كارت الكود في ذيب
+  else if(a==="zm"){UI.zm=t.dataset.v==="sold"?"sold":"on";UI.zmq=String(UI.aq||"");paint(false)}
+  else if(a==="zfull"&&UI.a){UI.full=true;paint(false)}
   else if(a==="zrk"&&UI.a){UI.a.rank={dir:-1,n:60,by:"size",m:"sold"};UI.a.zs=[];UI.a.cls=[];UI.lim=200;paint(false)}
   else if(a==="mretry"){MFAIL={};paint(false)}
   else if(a==="foed"){const F=focLoad();F.open=!F.open;F.bad=[];paint(false)}
