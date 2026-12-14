@@ -11266,4 +11266,11 @@ export default {
 "سُجّل تحديث المرحلة":"Stage update saved",
 "إخفاء المراحل القديمة":"Hide older stages",
 "عرض كل المراحل":"Show all stages",
+// 👤 (v478) تحويل الصيانة لشخص يعمّد
+"إلى من؟ *":"To whom? *",
+"جارٍ تحميل الأسماء...":"Loading names...",
+"تعذّر تحميل الأسماء، أعد فتح النافذة":"Could not load the names; reopen the window",
+"لا يوجد اسم بهذا البحث":"No name matches this search",
+"يصل الطلب إلى الشخص الذي تختاره من موظفي الإدارة والمستودع، وبعد قراره يرجع إليك بالحالة نفسها (":"The request goes to the person you choose from the management and warehouse staff; after their decision it comes back to you in the same status (",
+"اختر الشخص الذي يعمّد الطلب":"Choose who will approve the request",
 };

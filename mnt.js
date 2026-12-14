@@ -4,10 +4,12 @@
 // الحالات: new جديد · ok معتمد ومجدول · go قيد التنفيذ · done تم الإصلاح (بانتظار الفرع) · conf أكّده الفرع · no مرفوض
 // 📤 (v473) «تحويل للتعميد»: المهندس يرسل الطلب (من جديد/مجدول/قيد التنفيذ) لصاحب صلاحية «اعتماد الصيانة» p.ma بحالة apr،
 // فيعمّد أو لا (بسبب)، ويرجع الطلب لنفس حالته عند المهندس (ap.fr) ويكمل خطواته. ap = {fr,at,note,cost?,e,n,r?:{ok,at,note?,e,n}}.
+// 👤 (v478) «تحويل للتعميد» لشخص يختاره المهندس من كل موظفي الإدارة والمستودع (دليل الدردشة whdir) في ap.to = {e,n}،
+// وهو اللي يعمّد أو لا (والمدير ومالك النظام كمان). صلاحية «اعتماد الصيانة» p.ma اتشالت. الشخص يرى الطلبات المحوّلة له فقط (القواعد mnt_to).
 // 📝 (v477) «تحديث المرحلة»: المهندس يضيف سطراً بتاريخ ما حدث (مرحلة من القائمة أو «تحديث آخر» بنص، شركة خارجية، ملاحظة) في lg،
 // سجل لا يُعدَّل ولا يُحذف (حتى 60) ولا يغيّر الحالة، في جديد/مجدول/قيد التنفيذ/بانتظار التعميد، ويظهر للفرع أيضاً. القاعدة mnt_lg_ok.
 // القواعد: supabase/002_rules.sql (mnt_ok / mnt_upd_ok / mnt_ap_ok / mnt_apr_ok). الإشعارات: ping(...,[ids]) ← السيرفر onMnt.
-import {collection,doc,getDoc,setDoc,updateDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+import {collection,doc,getDoc,getDocs,setDoc,updateDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {multiPick,saveExtras,loadExtras} from "./att.js";
 import {zoomGallery} from "./zoom.js";
 import {fltNew,fltHit,fltBar} from "./tzflt.js";
@@ -25,7 +27,10 @@ let X=null,A=new Map(),un=null,F={st:"open",br:"",q:""},PK=null,busy=false;
 const all=()=>[...A.values()].sort((a,b)=>(a.st==="new")-(b.st==="new")||0).sort((a,b)=>N(b.ts)-N(a.ts));
 const isWh=()=>X&&X.mode!=="branch";
 const canAct=()=>isWh()&&X.eng===true;// المهندس أو المدير (المتابع لأ)
-const canApr=()=>isWh()&&X.apr===true;// 📤 (v473) صاحب «اعتماد الصيانة» (أو المدير ومالك النظام)
+const canApr=()=>isWh()&&X.apr===true;// المدير ومالك النظام: يعمّدوا أي طلب بانتظار التعميد
+const myE=()=>String((X&&X.me&&X.me.e)||"").toLowerCase();
+const toMe=r=>!!(r&&r.ap&&r.ap.to&&String(r.ap.to.e||"").toLowerCase()===myE());// 👤 (v478) الطلب محوّل لي
+const canDec=r=>isWh()&&!!r&&r.st==="apr"&&!!r.ap&&(canApr()||toMe(r));
 // 📝 (v477) مراحل المتابعة
 const LGS={ext:["أُرسل لشركة خارجية","🏢"],vis:["زيارة ومعاينة","👀"],qt:["بانتظار عرض سعر","🧾"],prt:["بانتظار قطع غيار","📦"],sch:["بانتظار موعد الشركة","🗓"],wk:["جارٍ العمل","🔧"],oth:["تحديث آخر","📝"]};
 const LGMAX=60,LGOPEN=new Set();
@@ -112,7 +117,7 @@ function css(){if(!g("mt-css")){const s=document.createElement("style");s.id="mt
 // ---------- البداية ----------
 // ctx: {db, toast, mode:"wh"|"branch", me:{e,n}, eng (يقدر يعتمد/يقفل), owner, view (متابع), code, brn (للفرع), branches:[...], ping(ids), redraw(), badge(), mount(btn)}
 export function initMnt(ctx){
- stopMnt();X=ctx;css();F.st=canApr()&&!canAct()?"apr":"open";
+ stopMnt();X=ctx;css();F.st="open";
  const q=X.mode==="branch"?query(collection(X.db,"mnt"),where("br","==",X.code)):collection(X.db,"mnt");
  un=onSnapshot(q,sn=>{A=new Map(sn.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
   if(X.mode==="branch")paintBtn();else{if(X.badge)X.badge();if(X.redraw&&X.active&&X.active())X.redraw()}
@@ -121,7 +126,9 @@ export function initMnt(ctx){
  if(X.mode==="branch"&&X.mount){const b=document.createElement("button");b.id="mtbtn";b.type="button";b.dataset.mt="bopen";X.mount(b);paintBtn()}
 }
 export function stopMnt(){if(un){un();un=null}A=new Map();const b=g("mtbtn");if(b)b.remove();closeM();X=null}
-export const mntCount=()=>X?[...A.values()].filter(r=>canAct()||canApr()?(canAct()&&r.st==="new")||(canApr()&&r.st==="apr"):r.st==="done").length:0;
+export const mntCount=()=>X?[...A.values()].filter(r=>(canAct()&&r.st==="new")||(r.st==="apr"&&(toMe(r)||(canApr()&&!(r.ap&&r.ap.to))))||(!canAct()&&!canApr()&&X.mode==="branch"&&r.st==="done")).length:0;
+// 👤 (v478) عدد الطلبات المحوّلة لي (أي حالة): القسم يظهر لصاحبها حتى لو مالوش صلاحية الصيانة
+export const mntMine=()=>X&&X.mode!=="branch"?[...A.values()].filter(toMe).length:0;
 
 // ---------- كارت الفرع ----------
 function paintBtn(){const b=g("mtbtn");if(!b)return;const L=[...A.values()],op=L.filter(r=>["new","ok","go","apr"].includes(r.st)).length,dn=L.filter(r=>r.st==="done").length;
@@ -151,7 +158,7 @@ function card(r){
   else if(r.st==="go")ac=`<button class="p" data-mt="fin" data-id="${E(r.id)}" type="button">✅ تم الإصلاح</button><button data-mt="ap" data-id="${E(r.id)}" type="button">✏️ تعديل الموعد</button>`;
   if(["new","ok","go"].includes(r.st))ac+=`<button class="a" data-mt="apq" data-id="${E(r.id)}" type="button">📤 تحويل للتعميد</button>`;
  }
- if(wh&&canApr()&&r.st==="apr")ac=`<button class="p" data-mt="apd" data-v="1" data-id="${E(r.id)}" type="button">✅ تعميد</button><button class="r" data-mt="apd" data-v="0" data-id="${E(r.id)}" type="button">❌ عدم التعميد</button>`;
+ if(canDec(r))ac=`<button class="p" data-mt="apd" data-v="1" data-id="${E(r.id)}" type="button">✅ تعميد</button><button class="r" data-mt="apd" data-v="0" data-id="${E(r.id)}" type="button">❌ عدم التعميد</button>`;
  if(wh&&canAct()&&["new","ok","go","apr"].includes(r.st))ac+=`<button class="u" data-mt="lg" data-id="${E(r.id)}" type="button">📝 تحديث المرحلة</button>`;
  if((!wh||(r.br==="WH"&&canAct()))&&r.st==="done")ac=`<button class="p" data-mt="cok" data-id="${E(r.id)}" type="button">✅ نعم، تم الإصلاح</button><button class="r" data-mt="cno" data-id="${E(r.id)}" type="button">↩️ لم يُصلح</button>`;
  const pic=r.img?`<button data-mt="img" data-id="${E(r.id)}" type="button">📷 الصور</button>`:"";
@@ -168,8 +175,8 @@ function card(r){
 // 📤 (v473) صندوق التعميد: المطلوب والتكلفة ومن حوّله، ثم قرار المعمِّد (يظهر في المستودع فقط، لا للفرع)
 const STN={new:"جديد",ok:"مجدول",go:"قيد التنفيذ"};
 function apBox(r){const ap=r.ap;if(!ap||!ap.at)return "";const d=ap.r;
- const req=`<span data-notr>${E(ap.note||"")}</span>${N(ap.cost)?` · 💵 ${N(ap.cost)} ريال`:""}<small class="m-ap">حوّله <bdi data-notr>${E(ap.n||"")}</bdi> · ${ago(ap.at)}</small>`;
- if(r.st==="apr"&&!d)return `<div class="m-nt ap"><b>📤 بانتظار التعميد</b><div>${req}</div></div>`;
+ const req=`<span data-notr>${E(ap.note||"")}</span>${N(ap.cost)?` · 💵 ${N(ap.cost)} ريال`:""}<small class="m-ap">حوّله <bdi data-notr>${E(ap.n||"")}</bdi>${ap.to&&ap.to.n?` إلى <bdi data-notr>${E(ap.to.n)}</bdi>`:""} · ${ago(ap.at)}</small>`;
+ if(r.st==="apr"&&!d)return `<div class="m-nt ap"><b>📤 بانتظار التعميد${ap.to&&ap.to.n?` من <bdi data-notr>${E(ap.to.n)}</bdi>`:""}</b><div>${req}</div></div>`;
  if(!d)return "";
  return d.ok?`<div class="m-nt ok"><b>✅ عُمِّد · <bdi data-notr>${E(d.n||"")}</bdi> · ${dts(d.at)}</b><div>${req}</div>${d.note?`<div data-notr>🗒 ${E(d.note)}</div>`:""}</div>`
   :`<div class="m-nt bad"><b>❌ لم يُعتمد · <bdi data-notr>${E(d.n||"")}</bdi> · ${dts(d.at)}</b><div>${req}</div>${d.note?`<div>السبب: <span data-notr>${E(d.note)}</span></div>`:""}</div>`}
@@ -296,18 +303,29 @@ function apqForm(id){const r=A.get(id);if(!r)return;
  openM(`<h3>📤 تحويل للتعميد</h3><p style="margin:0;color:var(--mut)"><bdi dir="ltr">${E(r.brn)}</bdi> · ${CI(r.cat)} ${E(r.item)}</p>
  <label>ما الذي يحتاج تعميداً؟ *</label><textarea id="mt-aq" maxlength="300" placeholder="مثلاً: تغيير الكمبروسر بالكامل، أو شراء مكيف جديد"></textarea>
  <label>التكلفة التقديرية بالريال (اختياري)</label><input id="mt-ac" inputmode="decimal" placeholder="0">
- <p style="margin:10px 0 0;color:var(--mut);font-size:14px">يصل الطلب إلى من له صلاحية «اعتماد الصيانة»، وبعد قراره يرجع إليك بالحالة نفسها (${STN[r.st]||""}) لتكمل خطواتك.</p>
- <div class="act"><button style="background:#b8720f;border-color:#b8720f;color:#fff" data-mt="apqsave" data-id="${E(id)}" type="button">إرسال للتعميد</button><button data-mt="close" type="button">رجوع</button></div>`,"apq");g("mt-aq").focus()}
+ <label>إلى من؟ *</label><input id="mt-aw" maxlength="60" placeholder="ابحث بالاسم" autocomplete="off"><select id="mt-at" size="6" style="margin-top:6px"><option value="">⏳ جارٍ تحميل الأسماء...</option></select>
+ <p style="margin:10px 0 0;color:var(--mut);font-size:14px">يصل الطلب إلى الشخص الذي تختاره من موظفي الإدارة والمستودع، وبعد قراره يرجع إليك بالحالة نفسها (${STN[r.st]||""}) لتكمل خطواتك.</p>
+ <div class="act"><button style="background:#b8720f;border-color:#b8720f;color:#fff" data-mt="apqsave" data-id="${E(id)}" type="button">إرسال للتعميد</button><button data-mt="close" type="button">رجوع</button></div>`,"apq");g("mt-aq").focus();ppl()}
+// 👤 (v478) أسماء كل موظفي الإدارة والمستودع من دليل الدردشة (whdir)، ما عدا صاحب الحساب
+let PPL=null;
+async function ppl(){const sel=g("mt-at"),q=g("mt-aw");if(!sel)return;
+ try{if(!PPL){const sn=await withTimeout(getDocs(collection(X.db,"whdir")),12000);PPL=sn.docs.map(d=>({e:String(d.id||"").toLowerCase(),n:String((d.data()||{}).n||"").slice(0,60),k:String((d.data()||{}).k||"").slice(0,40)})).filter(p=>p.e&&p.n&&!/@tasooma\.app$/.test(p.e)).sort((a,b)=>a.n.localeCompare(b.n,"ar"))}}
+ catch(e){PPL=null;if(g("mt-at"))g("mt-at").innerHTML=`<option value="">تعذّر تحميل الأسماء، أعد فتح النافذة</option>`;return}
+ const draw=()=>{const s=g("mt-at");if(!s)return;const t=String((g("mt-aw")||{}).value||"").trim().toLowerCase(),cur=s.value;
+  const L=PPL.filter(p=>p.e!==myE()&&(!t||(p.n+" "+p.k).toLowerCase().includes(t)));
+  s.innerHTML=L.length?L.map(p=>`<option value="${E(p.e)}" data-notr${p.e===cur?" selected":""}>${E(p.n)}${p.k?" · "+E(p.k):""}</option>`).join(""):`<option value="">لا يوجد اسم بهذا البحث</option>`};
+ draw();if(q)q.oninput=draw}
 async function apqSave(id){const r=A.get(id);if(!r||!STN[r.st])return;
  const note=g("mt-aq").value.trim().slice(0,300),cost=Math.round(N(toEn(g("mt-ac").value))*100)/100;if(!note){X.toast("اكتب ما الذي يحتاج تعميداً");g("mt-aq").focus();return}
- const ap={fr:r.st,at:Date.now(),note,...who()};if(cost>0)ap.cost=Math.min(cost,1e7);
+ const te=String((g("mt-at")||{}).value||"").toLowerCase(),tp=(PPL||[]).find(p=>p.e===te);if(!tp){X.toast("اختر الشخص الذي يعمّد الطلب");if(g("mt-aw"))g("mt-aw").focus();return}
+ const ap={fr:r.st,at:Date.now(),note,to:{e:tp.e,n:tp.n},...who()};if(cost>0)ap.cost=Math.min(cost,1e7);
  if(await upd(id,{st:"apr",ap},"📤 حُوِّل الطلب للتعميد"))closeM()}
 // 📤 (v473) صاحب «اعتماد الصيانة»: تعميد أو عدم تعميد (بسبب)، والطلب يرجع لحالته عند المهندس
-function apdForm(id,ok){const r=A.get(id);if(!r||r.st!=="apr"||!r.ap)return;
+function apdForm(id,ok){const r=A.get(id);if(!canDec(r))return;
  openM(`<h3>${ok?"✅ تعميد طلب الصيانة":"❌ عدم تعميد طلب الصيانة"}</h3><div class="mt-c" style="--c:#b8720f;margin:0"><div class="m-hd"><div><b><bdi dir="ltr">${E(r.brn)}</bdi></b><small>${CI(r.cat)} ${E(r.item)}</small></div></div><div class="m-bd">${apBox(r)}</div></div>
  <label>${ok?"ملاحظة لمسؤول الصيانة (اختياري)":"السبب *"}</label><textarea id="mt-ad" maxlength="300" placeholder="${ok?"":"سيصل السبب إلى مسؤول الصيانة"}"></textarea>
  <div class="act"><button class="${ok?"p":"r"}" data-mt="apdsave" data-v="${ok?1:0}" data-id="${E(id)}" type="button">${ok?"تعميد":"عدم التعميد"}</button><button data-mt="close" type="button">رجوع</button></div>`,"apd");g("mt-ad").focus()}
-async function apdSave(id,ok){const r=A.get(id);if(!r||r.st!=="apr"||!r.ap||!STN[r.ap.fr])return;
+async function apdSave(id,ok){const r=A.get(id);if(!canDec(r)||!STN[r.ap.fr])return;
  const note=g("mt-ad").value.trim().slice(0,300);if(!ok&&!note){X.toast("اكتب السبب");g("mt-ad").focus();return}
  const ap={...r.ap};delete ap.r;ap.r={ok,at:Date.now(),...who()};if(note)ap.r.note=note;
  if(await upd(id,{st:r.ap.fr,ap},ok?"✅ عُمِّد الطلب ورجع لمسؤول الصيانة":"↩️ رجع الطلب لمسؤول الصيانة بسبب عدم التعميد"))closeM()}
@@ -330,7 +348,7 @@ async function showImgs(id){
 document.addEventListener("click",e=>{
  if(!X)return;const t=e.target.closest&&e.target.closest("[data-mt]");if(!t)return;
  const a=t.dataset.mt,id=t.dataset.id;
- if(X.view&&!["fst","img","close","bopen","lgall"].includes(a)&&!(X.apr&&["apd","apdsave"].includes(a)))return;
+ if(X.view&&!["fst","img","close","bopen","lgall"].includes(a)&&!["apd","apdsave"].includes(a))return;
  if(a==="bopen")return void openBranch();
  if(a==="close")return void closeM();
  if(a==="new")return void form();

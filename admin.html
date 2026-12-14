@@ -150,7 +150,7 @@ import {initZoom,zoomOpen} from "./zoom.js";
 import {initPimg,stopPimg,pimgAdminView} from "./pimg.js";// 🖼 (v221) صور الأصناف
 import {initGifts,stopGifts,giftsView,pendingCount as giftPend,giftSubs,giftSub,giftGo,giftsOn} from "./gifts.js";
 import {initUnf,stopUnf,unfView,unfSeg,unfSel,unfOn,unfCount} from "./unf.js";/* 👔 (v458) يوني فورم داخل الهدايا */
-import {initMnt,stopMnt,mntView,mntCount} from "./mnt.js";
+import {initMnt,stopMnt,mntView,mntCount,mntMine} from "./mnt.js";
 import {initPo,stopPo,poView,poCount,xlsxBlob,poSubs,poSub,poGo} from "./po.js";
 import {initPoRcv,stopPoRcv,poRcvView,poRcvCount} from "./porcv.js";
 import {imp} from "./lazy.js";
@@ -266,7 +266,7 @@ const TABS=[
  ["tgt","🎯","تارجت الفروع",()=>tgAny(),null,"br"],
  ["rce","🏁","فعالية ديسمبر",()=>tgAny(),null,"br"],// 🏁 (v467) نفس من يرى التارجت// 🎯 (v349) p.tg يحدّد · p.tv يشاهد · الأدمن ومالك النظام
  ["ev","⭐","تقييم الفروع",()=>evAny(),()=>evCount(),"br"],// ⭐ (v335) يكتبه مشرف الفروع فقط (p.hs)، وتراه الموارد البشرية والأدمن ومالك النظام
- ["mnt","🔧","الصيانة",()=>(ROLE.admin||can("mt")||can("ma")||ROLE.v===true)&&secOk("mt"),()=>mntCount(),"br"],
+ ["mnt","🔧","الصيانة",()=>(ROLE.admin||can("mt")||ROLE.v===true||mntMine()>0)&&secOk("mt"),()=>mntCount(),"br"],
  ["mk","📣","الحملات التسويقية",()=>mkRole()||mkVisible(),()=>mkCount(),"mkt"],// 📣 (v246) مدير التسويق وفريقه والمالية والمتابع، ومن له مهمة في حملة
  ["gift","🎁","الهدايا",()=>(see("req")||see("gift")||can("gm")||can("ga")||unfOn())&&secOk("gift"),()=>giftPend()+unfCount(),"mkt"],/* 👔 (v458) يوني فورم: لكل حساب في اللوحة */// (v254) عند مدير التسويق تحت «التسويق» · (v402) تحت «التسويق» للجميع
  ["hr","🧑‍💼","خدمات الموظفين",()=>hrAny(),()=>hrCount(),"hr"],// 🧑‍💼 (v332) مشرف الفروع والموارد البشرية والتأشيرات والمالية والأدمن ومالك النظام
@@ -285,7 +285,7 @@ const landTab=()=>ROLE.p.gm===true&&ROLE.owner!==true&&!ROLE.admin&&okTab("mk")?
 // حساب المتابع: أزرار الحفظ والتعديل والحذف بتستخبى وبتتقفل (والقواعد في Firebase بتمنع أي كتابة أصلاً). العرض والطباعة والتقارير شغّالة
 const RO_SEL='[data-a]:not([data-a="print"]),[data-fl]:not([data-fl="trd"]):not([data-fl="tmap"]):not([data-fl="pmap"]):not([data-fl="mfit"]):not([data-fl="mwh"]):not([data-fl="mbig"]):not([data-fl="mfollow"]):not([data-fl="ohv"]):not([data-fl="ohx"]):not([data-fl="oilv"]):not([data-fl="rep"]):not([data-fl="mrep"]):not([data-fl="cancel"]),[data-cx]:not([data-cx="img"]):not([data-cx="ps"]):not([data-cx="stmt"]):not([data-cx="cancel"]),[data-wk]:not([data-wk="rep"]):not([data-wk="slip"]),[data-gf="ok"],[data-gf="no"],[data-gf="new"],[data-gf="edit"],[data-gf="del"],[data-wst],[data-asd],[data-asc],[data-bk],#bkall,[data-bkd],#bkd,#bkc';
 // 👁 (v222) القسم المفتوح «مشاهدة فقط» للمتابع إلا لو معه صلاحيته (TRW = صلاحيات كل قسم)
-const TRW={req:["req"],trf:["req","fl"],cus:["cus"],bcus:["cus"],fl:["fl"],gift:["gift","ga","req"],mnt:["mt","ma"],po:["po","rcv"],rcv:["rcv"],stk:["stk"],dc:["dc"],tgt:["tg","tv"],mk:["gm","mk","mf"],hr:["hs","hr","hv","hf"],hre:["hr","hv"],hrf:["hr"],my:["_"],ev:["hs","hr","ev","pn"],bt:["_"],chat:["_"],tk:["_"]};
+const TRW={req:["req"],trf:["req","fl"],cus:["cus"],bcus:["cus"],fl:["fl"],gift:["gift","ga","req"],mnt:["mt"],po:["po","rcv"],rcv:["rcv"],stk:["stk"],dc:["dc"],tgt:["tg","tv"],mk:["gm","mk","mf"],hr:["hs","hr","hv","hf"],hre:["hr","hv"],hrf:["hr"],my:["_"],ev:["hs","hr","ev","pn"],bt:["_"],chat:["_"],tk:["_"]};
 const vwRO=t=>ROLE.v===true&&!(TRW[t]||[]).some(k=>k==="_"||ROLE.p[k]===true);
 const vwOn=k=>ROLE.v===true&&ROLE.p[k]!==true;// المتابع بلا صلاحية هذا القسم = مشاهدة فقط
 document.addEventListener("click",e=>{if(document.body.classList.contains("ro")&&e.target.closest(RO_SEL)){e.preventDefault();e.stopImmediatePropagation();toast("👁 حسابك للمتابعة فقط، وليس للتعديل")}},true);
@@ -306,7 +306,7 @@ function orbAlerts(){
   add("late","req","طلبات في الطريق منذ أكثر من يوم",R.filter(r=>r.st==="go"&&!r.tr&&NUM(r.dep)>0&&now-NUM(r.dep)>24*H).length,"go");
   add("trl","trf","تحويلات متأخرة عن مرحلتها",trfLate());/* 🔄 (v367) */
   add("ack","req","طلبات سُلِّمت ولم يؤكدها الفرع منذ يومين",R.filter(r=>r.st==="done"&&!r.tr&&NUM(r.dlv)>0&&now-NUM(r.dlv)>48*H).length,"done")}
- add("mnt","mnt","بلاغات صيانة جديدة",own||ROLE.admin||ROLE.p.mt===true||ROLE.p.ma===true?mntCount():0);
+ add("mnt","mnt","بلاغات صيانة جديدة",mntCount());
  {const d=okTab("dc")&&!vwRO("dc")?dcAlert():{pend:0,miss:0};add("dcm","dc","فروع لم ترسل يومية أمس",new Date().getHours()>=12?d.miss:0);add("dcp","dc","يوميات تنتظر المراجعة",d.pend)}
  add("bcp","bcus","مصروفات فروع تنتظر المراجعة",okTab("bcus")&&(own||ROLE.p.cus===true)?bcusAlert():0);
 add("hrpb","hre","فترات تجربة تنتهي خلال 14 يوماً أو بانتظار القرار",hrAny()?hrPbCount():0);// ⏳ (v364)
@@ -464,7 +464,7 @@ function start(){
  if(secOk("gift"))initUnf({db,toast,mode:"wh",me:{e:me,get n(){return ROLE.name||me}},approver:ROLE.p.hs===true&&!vw,settler:(adm||can("gift"))&&!vw,canNew:!vw,owner:()=>ROLE.owner===true,branches:BR,redraw:draw,active:()=>tab==="gift",
   ping:ids=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],ids),badge:()=>navSync()});
  // 🔧 الصيانة: المدير والمهندس يعتمدوا ويقفلوا، والمتابع يشوف بس
-  if((adm||can("mt")||can("ma")||vw)&&secOk("mt"))initMnt({db,toast,mode:"wh",me:{e:me,get n(){return ROLE.name||me}},eng:!vwOn("mt")&&(adm||can("mt")),apr:adm||ROLE.p.ma===true,view:vwOn("mt"),branches:BR,redraw:draw,active:()=>tab==="mnt",
+  if(secOk("mt"))initMnt({db,toast,mode:"wh",me:{e:me,get n(){return ROLE.name||me}},eng:!vwOn("mt")&&(adm||can("mt")),apr:adm,/* 👤 (v478) أي موظف: يرى ما حُوِّل له فقط (القواعد) */view:vwOn("mt"),branches:BR,redraw:draw,active:()=>tab==="mnt",
    ping:ids=>ping(auth,[],[],[],[],ids),badge:()=>navSync()});
   // 🚢 أوامر الشراء: مسؤول المشتريات (p.po) بيعمل الأمر ويحدّث المراحل، والاستلام للمالك و p.rcv بس، والمديرين والمتابع بيشوفوا
   if(ROLE.owner===true)initCat({db,toast,me:{e:me,get n(){return ROLE.name||me}},redraw:()=>{if(tab==="set"&&sub==="cat")draw()}});
