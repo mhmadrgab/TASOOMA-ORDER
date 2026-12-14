@@ -21,7 +21,7 @@ const g=id=>document.getElementById(id);
 export const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let X=null,ROOT=null,DATA=null,CFG=Object.assign({},DEF),META=null,LOADED=false,LOADING=false,BUSY="",REP=[],SENT=[],un=[],MFAIL={};// MFAIL: شهور تاريخ فشل تحميلها
 const SENT_DAYS=14;// طلب التحويل المُنشأ يبقى معلَّماً على اقتراحه 14 يوماً (حتى يظهر أثره في تقرير السيستم)
-let UI={tab:"sum",gp:"m",gf:"",gt:"",sxm:0,bf:"",bso:"lost",bq:"",dp:"",hx:"",hk:"n",bh:60,ba:30,bs:"cover",bx:"",trv:"pair",st:"",vn:"",q:"",sold:1,min:"",per:"ytd",from:"",to:"",fr:"",tt:"",code:"",cl:"",sz:"",pf:"",pt:"",psort:"q",pxd:"",vf:"",vt:"",vs:"",show:"b",son:"",lim:200,aq:"",a:null,rec:null,fcl:"",fz:"",shf:"",shb:"",dsc:"",dsf:"",dso:null,dsr:"",trf:"",tro:"",tgx:0,ccl:"",cz:""};
+let UI={tab:"now",gp:"m",gf:"",gt:"",sxm:0,bf:"",bso:"lost",bq:"",dp:"",hx:"",hk:"n",bh:60,ba:30,bs:"cover",bx:"",trv:"pair",st:"",vn:"",q:"",sold:1,min:"",per:"ytd",from:"",to:"",fr:"",tt:"",code:"",cl:"",sz:"",pf:"",pt:"",psort:"q",pxd:"",vf:"",vt:"",vs:"",show:"b",son:"",lim:200,aq:"",a:null,rec:null,fcl:"",fz:"",shf:"",shb:"",dsc:"",dsf:"",dso:null,dsr:"",trf:"",tro:"",tgx:0,ccl:"",cz:""};
 
 /* ============ 5) القراءة والحفظ من القاعدة ============ */
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())};
@@ -249,7 +249,7 @@ async function saveCfg(){try{const fb=await FB();const c={min:N(CFG.min),keep:N(
   await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ القواعد ✅");if(DATA&&DATA.has)publish(true)}catch(e){if(X.toast)X.toast("تعذّر حفظ القواعد")}}
 
 /* ============ 6) الواجهة ============ */
-const TABS=[["dash","📊","اللوحة"],["home","🧺","النواقص"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["cod","🔎","رصيد كود"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"],["slp","🚚","سندات لم تُستلم"],["al","🚨","التنبيهات العاجلة"],["sum","🏠","الملخّص"],["bal","📋","كل الرصيد"],["stl","💤","الراكد"],["sal","💰","المبيعات"],["prc","📥","ما اشتريناه"],["codes","⭐","قوائم الأكواد"],["shn","🧺","الطريقة السابقة"],["nd","🧺","نواقص الفروع"],["dsb","🔎","توزيع الأكواد"],["trp","🔄","التحويلات المقترحة"],["crd","🔎","بطاقة الصنف"],["myt","⭐","أدواتي"],["more","📑","كل الصفحات"]];
+const TABS=[["now","📦","المخزون الآن"],["dash","📊","اللوحة"],["home","🧺","النواقص"],["need","🧺","نواقص الفروع بالتفصيل"],["tr","🔄","التحويلات بالتفصيل"],["out","📦","نفد من المستودع"],["ask","💬","اسأل ذيب"],["item","🔍","تحليل صنف"],["brh","🏬","صحة الفروع"],["bst","📋","رصيد فرع"],["cod","🔎","رصيد كود"],["best","🏆","الأكثر والأقل مبيعاً"],["sales","📅","المبيعات"],["val","💰","مبيعات الفروع بالريال"],["pur","📥","المشتريات"],["stale","💤","الراكد"],["buy","🛒","الشراء المقترح"],["dist","🚚","توزيع حاوية"],["up","🔌","الربط مع النظام"],["imp","⭐","الأصناف المهمة"],["hid","🚫","الأكواد المخفية"],["cfg","⚙","القواعد"],["rpt","📑","التقارير"],["slp","🚚","سندات لم تُستلم"],["al","🚨","التنبيهات العاجلة"],["sum","🏠","الملخّص"],["bal","📋","كل الرصيد"],["stl","💤","الراكد"],["sal","💰","المبيعات"],["prc","📥","ما اشتريناه"],["codes","⭐","قوائم الأكواد"],["shn","🧺","الطريقة السابقة"],["nd","🧺","نواقص الفروع"],["dsb","🔎","توزيع الأكواد"],["trp","🔄","التحويلات المقترحة"],["crd","🔎","بطاقة الصنف"],["myt","⭐","أدواتي"],["more","📑","كل الصفحات"]];
 const fmt=n=>String(Math.round(N(n))).replace(/\B(?=(\d{3})+(?!\d))/g,",");
 const dts=t=>{if(!t)return "";const d=new Date(N(t));return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())+" "+p2(d.getHours())+":"+p2(d.getMinutes())};
 // ‎ قبل النص: اسم المخزن «003-EL MALQA» يُعرض بترتيبه داخل قائمة عربية (كان يظهر «EL MALQA-003»)
@@ -301,14 +301,7 @@ function nSelBar(){const can=!!(X&&X.dispatch),has=nSel().length>0;
 function tSelBar(){const has=tSel().length>0;
  return '<div class="stk-selb" id="stk-tselb"><b id="stk-tseli">'+tSelInfo()+'</b><span class="sp"></span><button class="bt s" type="button" data-sk="prn">🖨 '+(has?"اطبع المحدَّد":"اطبع القائمة")+"</button>"+(has?'<button class="bt s" type="button" data-sk="tsclr">إلغاء التحديد</button>':"")+'<small class="off">حدِّد سطوراً من زوج (من ← إلى) ليقتصر طلب تحويله عليها.</small></div>'}
 // مراجعة طلب النواقص: المحدَّد مقسوماً على الفروع، وكل سطر كميته تُعدَّل (صفر = لا يُرسل)
-function nRev(){
- if(!UI.nrx||!X||!X.dispatch)return "";const S=nSel();if(!S.length){UI.nrx=null;return ""}
- const G=new Map();for(const l of S){let a=G.get(l.ti);if(!a){a=[];G.set(l.ti,a)}a.push(l)}
- const tis=[...G.keys()].sort((a,b)=>DATA.st[a]<DATA.st[b]?-1:1);let nOrd=0,pcs=0,skip=0;
- const parts=tis.map(ti=>{const L=G.get(ti),ok=isBr(DATA.st[ti]);let np=0,nl=0;L.forEach(l=>{const q=nQty(l);if(q>0){nl++;np+=q}});if(ok&&nl){nOrd++;pcs+=np}else if(!ok)skip++;
-  return '<h4 class="stk-rvh">'+sn(ti)+" <small>"+(ok?fmt(nl)+" صنف · "+fmt(np)+" قطعة":"ليس فرعاً في المنصة: لن يُنشأ له طلب")+(L.length>400?" · أول 400 سطر فقط":"")+'</small></h4><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">رصيد الفرع</th><th class="n">المبيعات</th><th class="n">رصيد المستودع</th><th class="n">المقترح</th><th class="n">الكمية</th></tr></thead><tbody>'+L.slice(0,400).map(l=>{const q=nQty(l);return "<tr"+(q>0?"":' class="snt"')+">"+kCells(l.ki)+'<td class="n">'+N(l.on)+'</td><td class="n">'+N(l.sold)+'</td><td class="n'+(l.wh<=0?" z":"")+'">'+N(l.wh)+'</td><td class="n">'+N(l.give)+'</td><td class="n"><input type="number" class="stk-tq" min="0" max="99999" step="1" data-nq="'+nkOf(l)+'" id="nq'+l.ki+"_"+l.ti+'" value="'+q+'" aria-label="الكمية"'+(ok?"":" disabled")+"></td></tr>"}).join("")+"</tbody></table></div>"}).join("");
- return '<div class="stk-card" style="margin:0 0 12px;border:1.5px solid var(--acc)"><h3>📤 مراجعة طلبات الفروع من النواقص المحدَّدة</h3><p>طلب واحد لكل فرع بأصنافه، يصله إشعار ويظهر في «الطلبات» كطلب من المستودع. عدّل كمية أي سطر قبل الإنشاء (صفر = لا يُرسل). الكمية المبدئية هي «المقترح» من المستودع، وإن كان صفراً فالناقص عن الحد.</p>'+parts+'<div class="stk-act" style="margin:12px 0 0"><button class="bt p" type="button" data-sk="nmkgo"'+(nOrd?"":" disabled")+">📤 أنشئ "+fmt(nOrd)+" طلباً ("+fmt(pcs)+' قطعة)</button><button class="bt" type="button" data-sk="nmkx">إلغاء</button>'+(skip?'<small class="off">'+fmt(skip)+" مخزن ليس فرعاً في المنصة لن يُنشأ له طلب.</small>":"")+"</div></div>";
-}
+
 // طلبات الفروع من المحدَّد (دالة نقية للاختبار): [{ti, rows:[{k,c,z,q}], lines:[l], pcs}]
 export function needOrders(D,S,qtyOf){const G=new Map();for(const l of S){const q=Math.max(0,Math.min(99999,Math.round(N(qtyOf(l)))));if(!(q>0))continue;let o=G.get(l.ti);if(!o){o={ti:l.ti,rows:[],lines:[],pcs:0};G.set(l.ti,o)}if(o.rows.length>=400)continue;const x=D.k[l.ki];o.rows.push({k:x[0],c:x[1],z:x[2],q,n:""});o.lines.push(l);o.pcs+=q}
  return [...G.values()].sort((a,b)=>D.st[a.ti]<D.st[b.ti]?-1:1)}
@@ -360,16 +353,7 @@ function focChange(t){const F=focLoad();F.bad=[];
  if(t.dataset.fo==="v"){const v=t.value;if(v&&F.v.indexOf(v)<0&&F.v.length<60)F.v.push(v)}
  else{const r=focusCodes(t.value,c=>DATA.code.has(c));r.ok.forEach(c=>{if(F.c.indexOf(c)<0&&F.c.length<400)F.c.push(c)});F.bad=r.bad}
  if(F.m==="off")F.m="first";focSave();UI.lim=200;paint(false)}
-function vNeed(){
- const P=period(),L0=shortages(DATA,CFG,{store:UI.st,vendor:UI.vn,q:UI.q,sold:UI.sold,min:UI.min,period:P});
- const PL=priList(CFG),prk=ki=>priRank(PL,DATA.k[ki][0]);L0.sort((a,b)=>a.ti!==b.ti?(DATA.st[a.ti]<DATA.st[b.ti]?-1:1):(prk(a.ki)-prk(b.ki))||cmpK(DATA.k[a.ki],DATA.k[b.ki]));
- const L=focL(L0,l=>DATA.k[l.ki][0],l=>vnOf(l.vi)),give=L.reduce((s,l)=>s+l.give,0),need=L.reduce((s,l)=>s+l.need,0),nb=new Set(L.map(l=>l.ti)).size;
- LASTX={name:"نواقص-الفروع",head:["الفرع","الكود","اللون","المقاس","المورد","رصيد الفرع","المبيعات","رصيد المستودع","المطلوب","المقترح من المستودع"],rows:()=>{const S=nSel();return (S.length?S:L).map(l=>{const x=DATA.k[l.ki];return [DATA.st[l.ti],x[0],x[1],x[2],l.vi>=0?DATA.vn[l.vi]:"",l.on,l.sold,l.wh,l.need,l.give]})},prn:{ttl:"نواقص الفروع (مقترح من المستودع)",sub:UI.st?"الفرع: "+UI.st:"",ask:1}};
- NLIST=L;const NSM=nsLoad(),NSEL=selOf("nsel"),rev=nRev();
- return focBar()+hidNote()+`<div class="stk-bar"><label>الفرع<select data-sf="st" id="stk-st">${opt(stores(1),UI.st,"كل الفروع")}</select></label><label>المورد<select data-sf="vn" id="stk-vn">${opt(vendors(),UI.vn,"كل الموردين")}</select></label><label>بحث بالكود<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="مثلاً 13016" dir="ltr"></label><label>الحد (أقل من)<input type="number" min="1" max="999" data-sf="min" id="stk-min" value="${E(UI.min)}" placeholder="${E(CFG.min)}"></label>${perSel()}<label class="ck"><input type="checkbox" data-sf="sold" id="stk-sold"${UI.sold?" checked":""}> ما باعه الفرع فقط</label><span class="sp"></span>${fclr("st,vn,q,min")}${hidBtn(String(UI.q||"").trim())}<button class="bt" type="button" data-sk="bstgo" title="كل ما عند الفرع بلا حد نواقص">📋 رصيد الفرع كاملاً</button><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div>${priNote(PL)}${gapNote(P)}
- <div class="stk-sum"><span><b>${fmt(L.length)}</b>سطر ناقص</span><span><b>${fmt(nb)}</b>فرع</span><span><b>${fmt(need)}</b>قطعة مطلوبة</span><span><b>${fmt(give)}</b>يغطيها المستودع</span>${need>give?`<span><b style="color:#c4362b">${fmt(need-give)}</b>لا يكفيها المستودع</span>`:""}</div>${nSelBar()}
- ${rev?rev:L.length?`<div class="stk-pan"><div class="tw"><table class="stk-t"><thead><tr><th class="ck"><input type="checkbox" id="stk-nsall" aria-label="تحديد كل المعروض" title="تحديد كل المعروض"></th>${UI.st?"":"<th>الفرع</th>"}<th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">رصيد الفرع</th><th class="n">المبيعات</th><th class="n">رصيد المستودع</th><th class="n">المقترح</th></tr></thead><tbody>${L.slice(0,UI.lim).map(l=>{const sn0=NSM[nsKey(l)],ck=sn0?'<span class="gv" title="أُنشئ له طلب '+E(sn0.no)+'">✓</span>':'<input type="checkbox" data-nsk="'+nkOf(l)+'" id="ns'+l.ki+"_"+l.ti+'"'+(NSEL[nkOf(l)]?" checked":"")+' aria-label="تحديد السطر">';return `<tr${foCls(l)}><td class="ck">${ck}</td>${UI.st?"":`<td>${sn(l.ti)}</td>`}${kCells(l.ki)}<td class="n${l.on<=0?" z":""}">${l.on}</td><td class="n">${l.sold}</td><td class="n">${l.wh}</td><td class="n">${l.give?`<span class="gv" style="padding:2px 10px">${l.give}</span>`:`<span class="no" title="رصيد المستودع ذهب لفروع مبيعاتها أعلى">لا يكفي</span>`}</td></tr>`}).join("")}</tbody></table></div>${more(L.length)}</div>`:`<div class="stk-pan"><div class="stk-em">لا نواقص بهذه الشروط 👌</div></div>`}`;
-}
+
 // ما أُنشئ له طلب تحويل حديثاً: مفتاح (كود، لون، مقاس، من، إلى) ← رقم الطلب
 const cd=s=>String(s||"").slice(0,3);
 const sentMap=()=>{const m=new Map(),lim=Date.now()-SENT_DAYS*864e5;for(const e of SENT)if(e&&N(e.at)>lim)m.set([e.c,e.cl,e.z,e.f,e.t].join(SEP),e);return m};
@@ -385,10 +369,7 @@ function envSync(){
  const nd=new Set();if(X&&X.branches)DATA.st.forEach((nm,ti)=>{if(!isBr(nm))nd.add(ti)});
  const T=R&&since&&cn?transitMap(DATA,R,since,CFG.wh):null;setEnv({tr:T&&T.pcs?T.m:null,nd,days:dy,rcv:RR?rcvMap(DATA,RR.from,RR.to):null});WAY=T&&T.pcs?{n:T.n,pcs:T.pcs}:null;HOMEC=null;
 }
-const priNote=PL=>PL&&PL.length?'<p class="stk-src" style="margin:0 4px 10px">ترتيب الأكواد في كل فرع: <b data-notr>'+PL.map(x=>"<bdi>"+E(x)+"</bdi>").join(" ← ")+'</b> ثم باقي الأكواد'+(X&&!X.ro?" (يُغيَّر من «القواعد»)":"")+".</p>":"";
 
-const wayNote=()=>WAY?'<div class="stk-rep">🚚 محسوب معك: <b data-notr>'+fmt(WAY.n)+'</b> طلباً أُنشئ في المنصة بعد رفع ملف الأرصدة (<b data-notr>'+fmt(WAY.pcs)+"</b> قطعة في الطريق). أُضيفت لرصيد الفرع المستلم وطُرحت من المصدر، فلا يُقترح الشيء نفسه مرتين.</div>":"";
-const cfB=l=>(l.sure?'<span class="stk-vd s good" title="المُرسِل لم يبع الصنف طوال السنة، والمستلم رصيده صفر ويبيعه">مؤكد</span>':'<span class="stk-vd s warn" title="'+(l.fytd>0?"المُرسِل باع الصنف خلال السنة":"المستلم ما زال عنده رصيد")+'">راجعه</span>')+(l.part?' <small class="off">المستودع لا يكفي</small>':"");
 /* 📦 (v205) «نفد من المستودع»: لكل كود خلا منه المستودع — أين هو ولا يُباع، ومن يحتاجه، وأمر التحويل بضغطة */
 
 /* 🗓 (v208) «خطة اليوم»: خطوتان بترتيب الأولوية — (1) نواقص يغطيها المستودع، (2) ما ليس في المستودع يُحوَّل بين الفروع. سطر لكل فرع يُفتح بالضغط. */
@@ -432,8 +413,6 @@ const pDays=P=>{const x=P||spanR();return x?Math.round((new Date(x.to+"T12:00:00
 const vnOf=vi=>vi>=0&&DATA.vn[vi]?DATA.vn[vi]:"";
 
 /* (v296) زوج تحويل والسواق رايح لأحد الفرعين بطلب من المستودع مفتوح (جديد/قيد التجهيز): يمشي معه */
-const rtOpen=()=>{const s=new Set();try{for(const r of (X&&X.reqs?X.reqs():[]))if(!r.fr&&(r.st==="new"||r.st==="prep"))s.add(cd(r.br))}catch(e){}return s};
-const rtTag=p=>{const s=rtOpen(),a=s.has(cd(DATA.st[p.src])),b=s.has(cd(DATA.st[p.dst]));return a||b?`<small class="stk-rt" title="السواق رايح لهذا الفرع بطلب من المستودع، فالتحويل يمكن أن يمشي معه">🚚 ${b?"رايحله طلب من المستودع":"السواق رايح للمُرسِل"}</small>`:""};
 
 // ينشئ طلب تحويل حقيقي بأصناف زوج (من ← إلى) المعروضة، ثم يعلّمها حتى لا تتكرر
 async function mkTransfer(fName,dName,Q){
@@ -711,23 +690,15 @@ function dashCalc(){
  HOMEC={D:DATA,k:key,P,days,dp,dcov,R,PL,S,prev,pairs,sellN,need:new Map(PL.need.map(b=>[b.ti,b])),trb:new Map(PL.tr.map(b=>[b.ti,b])),shN:need,shG:give,ser,T:todayPlan(DATA,CFG,PL,{period:P,days,isBranch:ti=>isBr(DATA.st[ti])}),AV:availability(DATA,CFG,{isBranch:ti=>isBr(DATA.st[ti])}),RY:ryMap()};return HOMEC;
 }
 // ما أُنشئ له طلب بعد ملف الأرصدة: فرع ← قطع (نواقص من المستودع / تحويل إليه)
-const doneMaps=()=>{const since=META&&META.q?N(META.q.at):0,n=new Map(),t=new Map();if(X.reqs&&since)for(const r of X.reqs()){if(!r||!(N(r.ts)>since))continue;let q=0;for(const w of r.rows||[])if(w&&!w.na)q+=Math.round(N(w.q))||0;if(q<=0)continue;const M=r.tr||r.fr?t:n;M.set(String(r.br),(M.get(String(r.br))||0)+q)}return {n,t}};
-const lostT=b=>b.lost>=0.95?fmt(b.lost):b.lost>0?"أقل من 1":"0";
-const dpct=(a,b)=>b>0?Math.round((a-b)/b*100):null;
-const srtPri=R=>{const PLs=priList(CFG);return R.map((l,i)=>[l,priRank(PLs,DATA.k[l.ki][0]),i]).sort((p,q)=>(p[1]-q[1])||(p[2]-q[2])).map(x=>x[0])};
+
 // تفاصيل فرع داخل اللوحة (كانت في «خطة اليوم»): نواقص من المستودع أو تحويلات إليه، وإنشاء الطلب منها
-function hDetN(b,can){const R=srtPri(b.lines),sh=R.slice(0,80);
- return '<div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">رصيد الفرع</th><th class="n">باع</th><th class="n">في المستودع</th><th class="n">يُرسل له</th></tr></thead><tbody>'+sh.map(l=>"<tr>"+kCells(l.ki)+'<td class="n'+(l.on<=0?" z":"")+'">'+fmt(l.on)+(l.way?' <small class="off">+'+fmt(l.way)+" في الطريق</small>":"")+'</td><td class="n">'+fmt(l.sold)+'</td><td class="n">'+fmt(l.wh)+'</td><td class="n"><span class="gv" style="padding:2px 10px">'+fmt(l.give)+"</span></td></tr>").join("")+"</tbody></table></div>"+(R.length>80?'<p class="stk-src" style="margin:6px 4px 0">معروض أول 80 من '+fmt(R.length)+" صنفاً. الطلب والطباعة يشملان الكل.</p>":"")
-  +'<div class="stk-act" style="margin:10px 0 0">'+(can&&X.dispatch?'<button class="bt g" type="button" data-sk="pgo" data-v="'+b.ti+'">📤 أنشئ طلب الفرع ('+fmt(Math.min(400,b.n))+" صنف · "+fmt(b.lines.slice(0,400).reduce((a,l)=>a+l.give,0))+" قطعة)</button>":"")+'<button class="bt" type="button" data-sk="prn">🖨 اطبع ورقة الفرع</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button><button class="bt" type="button" data-sk="pneed" data-v="'+E(DATA.st[b.ti])+'">اختر أصنافاً أو عدّل الكميات</button></div>'}
-function hDetT(b,can){const R=b.lines,sh=R.slice(0,80),ok=R.filter(l=>isBr(DATA.st[l.src])),prs=new Set(ok.map(l=>l.src)).size;let last=-1;
- return '<div class="tw"><table class="stk-t stk-oxl"><thead><tr><th>يأخذ من فرع</th><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">رصيد المُرسِل</th><th class="n">باع المُرسِل</th><th class="n">رصيد هذا الفرع</th><th class="n">باع</th><th class="n">الكمية</th><th>الثقة</th></tr></thead><tbody>'+sh.map(l=>{const first=l.src!==last;last=l.src;return "<tr"+(first?' data-g="1"':"")+"><td>"+(first?"<b>"+sn(l.src)+"</b>":"")+"</td>"+kCells(l.ki)+'<td class="n">'+fmt(l.fon)+'</td><td class="n">'+fmt(l.fsold)+'</td><td class="n'+(l.ton<=0?" z":"")+'">'+fmt(l.ton)+'</td><td class="n">'+fmt(l.tsold)+'</td><td class="n"><span class="gv" style="padding:2px 10px">'+fmt(l.n)+"</span></td><td>"+cfB(l)+"</td></tr>"}).join("")+"</tbody></table></div>"+(R.length>80?'<p class="stk-src" style="margin:6px 4px 0">معروض أول 80 من '+fmt(R.length)+" سطراً. الأوامر والطباعة تشمل الكل.</p>":"")
-  +'<div class="stk-act" style="margin:10px 0 0">'+(can&&X.transfer&&prs?'<button class="bt g" type="button" data-sk="pdst" data-v="'+b.ti+'">📤 أنشئ '+(prs===1?"أمر التحويل":fmt(prs)+" أوامر تحويل")+" لهذا الفرع ("+fmt(b.pcs)+" قطعة)</button>":"")+'<button class="bt" type="button" data-sk="prn">🖨 اطبع ورقة الفرع</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button><button class="bt" type="button" data-sk="ptr" data-v="'+E(DATA.st[b.ti])+'">عدّل الكميات في «تحويلات مقترحة»</button></div>'}
-const dm=x=>(+String(x).slice(8,10))+"/"+(+String(x).slice(5,7)),RCF=2*Math.PI*52;let ANIMK="";
+
+const dm=x=>(+String(x).slice(8,10))+"/"+(+String(x).slice(5,7)),RCF=2*Math.PI*52;
 // حلقة تلف (SVG): p من 0 إلى 1
-const ring=(p,big,sub,lb,col,go,an,tip)=>{p=Math.max(0,Math.min(1,p||0));return `<div class="stk-rg${go?" go":""}"${go?` data-sk="${go[0]}" data-t="${go[1]||""}" role="button" tabindex="0"`:""}${tip?` title="${E(tip)}"`:""}><div class="rw"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="b"/><circle cx="60" cy="60" r="52" class="f${an?" an":""}" style="stroke:${col};stroke-dasharray:${RCF.toFixed(1)};stroke-dashoffset:${(RCF*(1-p)).toFixed(1)}"/></svg><div class="v"><b data-notr dir="ltr">${big}</b><small>${sub}</small></div></div><span>${lb}</span></div>`};
+
 /* ============ (v392) 🎯 «المطلوب اليوم» + ⭐ الأصناف المهمة + أقسام المديول الستة ============ */
 // الأقسام الستة في القائمة، وكل قسم يجمع تبويباته القديمة (UI.tab ما زال معرّف التبويب، فكل المعالجات القديمة تعمل)
-const SECS=[["sum","🏠","صباح الخير",["sum"],["dash","more"]],["sht","🧺","نواقص الفروع",["nd","shn"],["plan","home","need","out"]],["dst","🔎","توزيع الأكواد",["dsb"],["bal","stl","stale"]],["trn","🔄","التحويلات المقترحة",["trp"],["tr"]],["rcv","📥","الاستلامات",["slp"],[]],["sal","💰","المبيعات",["sal"],["best","sales","val","rpt"]],["prc","🛒","المشتريات",["prc","buy","dist"],["pur"]],["my","⭐","أدواتي",["myt","al","codes"],["imp","hid"]],["crd","🔎","بطاقة الصنف",["crd"],["cod","item","brh","bst"],1],["set","⚙","الإعدادات والربط",["up","cfg"],[],1],["find","🔍","البحث",["ask"],[]]];/* 🧭 (v430) 4 خطوات اليوم + الاستلامات والمبيعات والمشتريات وأدواتي في الشريط. الصفحات المكررة خرجت من كل القوائم (تبويباتها القديمة إضافية تحت قسمها). الخانة السادسة = لا يظهر في الشريط ولا القائمة الجانبية */
+const SECS=[["now","📦","المخزون الآن",["now"],[]],["sal","💰","المبيعات",["sal"],["best","sales","val","rpt"]],["prc","🛒","المشتريات",["prc","buy","dist"],["pur"]],["set","⚙","الإعدادات",["al","codes","up","cfg"],["imp","hid"]],["find","🔍","البحث",["ask"],[]]];/* 🧭 (v430) 4 خطوات اليوم + الاستلامات والمبيعات والمشتريات وأدواتي في الشريط. الصفحات المكررة خرجت من كل القوائم (تبويباتها القديمة إضافية تحت قسمها). الخانة السادسة = لا يظهر في الشريط ولا القائمة الجانبية */
 const tabOk=(id,has)=>(has||id==="up")&&!(X.ro&&id==="cfg")&&!(id==="al"&&!alCan())&&!(id==="val"&&!X.sv);
 const secOf=id=>{for(const s of SECS)if(s[3].indexOf(id)>=0||(s[4]&&s[4].indexOf(id)>=0))return s;return SECS[0]};
 const secTabs=(s,has)=>s[3].filter(id=>tabOk(id,has));
@@ -759,12 +730,8 @@ const TQ=[["a","📦","عندك في المستودع والفرع ناقص","أ
 
 // (v400) 🎯 أكواد أختارها: المطلوب اليوم لهذه الأكواد فقط. خاص بهذا المتصفح (localStorage)، ولا يغيّر شيئاً عند غيرك
 let MYC=null;const mycGet=()=>{if(!MYC){MYC={on:0,L:[]};try{const j=JSON.parse(localStorage.getItem("stk_myc")||"null");if(j){MYC.L=impParse(j.s);MYC.on=j.on&&MYC.L.length?1:0}}catch(e){}}return MYC},mycSave=()=>{try{localStorage.setItem("stk_myc",JSON.stringify({on:MYC.on,s:MYC.L.join(",")}))}catch(e){}};
-function mycH(H){const M=mycGet(),my=M.on&&M.L.length?M.L:null,fv=UI.vn?DATA.vn.indexOf(UI.vn):-2,q=String(UI.q||"").trim().toLowerCase();if(!my&&fv===-2&&!q)return H;
- const k=(my?my.join(","):"")+"|"+UI.vn+"|"+q;if(H.MY&&H.MY.k===k)return H.MY.H;let only;
- if(fv===-2&&!q)only=new Set(my);else{only=new Set();const ms=my?new Set(my):null;DATA.code.forEach((ids,code)=>{if(ms&&!ms.has(code))return;if(q&&String(code).toLowerCase().indexOf(q)<0)return;if(fv!==-2&&!ids.some(ki=>DATA.k[ki][3]===fv))return;only.add(code)})}
- const PL=planOnly(DATA,H.PL,only),br=ti=>isBr(DATA.st[ti]),F=Object.assign({},H,{PL,T:todayPlan(DATA,CFG,PL,{period:H.P,days:H.days,isBranch:br,only}),AV:availability(DATA,CFG,{isBranch:br,only}),TD:null,MY:null});H.MY={k,H:F};return F}
+
 // (v408) فلتر المشكلة: فئة الحل (a/b/c/d) أو الحالة (z نفد الآن، s سينفد قريباً)
-const lOk=(l,f)=>!f||(f==="z"||f==="s"?l.st===f:l.cat===f);
 
 // (v408) 🎯 «أكواد أختارها» في شريط الفلاتر (اللوحة وطلبات اليوم): زر يفتح اللوحة الصغيرة
 function myChip(){const M=mycGet(),on=!!(M.on&&M.L.length);return on?`<span class="gz-chip gz-on"><a href="#" data-sk="myx" aria-expanded="${UI.myx?"true":"false"}">🎯 أكواد أختارها <b data-notr>${fmt(M.L.length)}</b></a><button type="button" data-sk="mycoff" aria-label="إلغاء وعرض كل الأكواد" title="إلغاء وعرض كل الأكواد">✕</button></span>`:`<button class="gz-chip" type="button" data-sk="myx" aria-expanded="${UI.myx?"true":"false"}">🎯 أكواد أختارها</button>`}
@@ -773,9 +740,6 @@ function myPanel(){const MY=mycGet(),myOn=!!(MY.on&&MY.L.length),myMiss=MY.L.fil
 
 // ما أُنشئ من طلبات بعد ملف الأرصدة ولم يصل بعد
 
-function tdBuyHtml(H,T,TD){const R=new Set((H.R&&H.R.rows||[]).map(c=>c.code)),I=T.d,sh=I.slice(0,UI.lim),m=tdMoney(H);
- LASTX={name:"لا-حل-إلا-الشراء",head:["الكود","مهم","باع","أصناف × فروع نفدت","قطع مطلوبة على الأقل","قطع تضيع يومياً"],rows:()=>I.map(x=>[x.code,x.imp?"نعم":"",x.sold,x.unmet,x.pcs,Math.round(x.lost*100)/100]),prn:{ttl:"نفد من كل مكان ويُباع",sub:fmt(I.length)+" كوداً"}};
- return `<p class="tdy-hint">لا مستودع ولا فرع عنده فائض، فلا تُحل بالتوزيع. الكمية المقترحة للشراء في «الشراء المقترح».</p><div class="stk-card tdy-list">${sh.length?sh.map(x=>{const L=tdLost(H,x.lost,x.ry||0);return `<div class="tdy-it${x.imp?" im":""}"><div class="c">${x.imp?star():""}<a href="#" data-sk="code" data-c="${E(x.code)}"><bdi dir="ltr" data-notr>${E(x.code)}</bdi></a><span data-notr>${E(nmOf(x.code)||vnOf(x.vi)||"")}</span></div><div class="why">باع <b data-notr>${fmt(x.sold)}</b> · نفد في <b data-notr>${fmt(x.unmet)}</b> ${x.unmet===1?"صنف × فرع":"صنفاً × فرع"} ولا فائض عند أحد${L.big?` · <span class="ls"><span data-notr dir="ltr">${L.v}</span> ${L.u} يضيع يومياً</span>`:""}<em>${R.has(x.code)?"موجود في قائمة «الشراء المقترح» بكمية مقترحة":"ليس في «الشراء المقترح» (رصيده الكلي أو مبيعاته لا يستوفيان شرطها)"}</em></div><div class="a"><button class="bt s" type="button" data-sk="tgo" data-t="buy" data-q="${E(x.code)}">🛒 الشراء المقترح</button></div></div>`}).join(""):`<p class="stk-em">لا أكواد نفدت من كل مكان الآن 👌</p>`}</div>${more(I.length)}`}
 // 🏬 صحة الفروع (بطاقات لوحة اليوم القديمة) و📊 الأكثر والأقل مبيعاً
 // 🏬 (v394) «رصيد فرع»: اختر فرعاً وابحث بأي كود لترى كل ما عنده (حتى ما رصيده صفر)
 
@@ -807,7 +771,7 @@ function gzCalc(){
 }
 
 function gzAsk(){const el=g("stk-gzq"),v=String(el?el.value:"").trim().slice(0,200);if(!v){if(X.toast)X.toast("اكتب كوداً أو فرعاً أو سؤالاً");return}
- const c=v.replace(/\s+/g,"");if(DATA.code.has(c)){UI.code=c;UI.tab="crd";UI.cl="";UI.sz="";paint(false);window.scrollTo(0,0);return}
+ const c=v.replace(/\s+/g,"");if(DATA.code.has(c)){UI.code=c;UI.cl="";UI.sz="";NWP={code:c};UI.tab="now";paint(false);window.scrollTo(0,0);return}
  const lv=v.toLowerCase(),L=stores(1).filter(s=>isBr(s)&&(s.toLowerCase()===lv||(/^\d{1,3}$/.test(v)&&cd(s)===("00"+v).slice(-3))||(lv.length>=3&&s.toLowerCase().indexOf(lv)>=0)));
  if(L.length===1){UI.tab="brh";UI.hx=String(DATA.sti.get(L[0]));UI.hk="n";paint(false);window.scrollTo(0,0);return}
  UI.tab="ask";doAsk(v);window.scrollTo(0,0)}
@@ -827,8 +791,7 @@ async function slpLoad(force){
   for(let i=0;i<np;i++){const d=await fb.getDoc(fb.doc(X.db,"stk","xtransit"+(i?"_"+i:"")));if(!d.exists())throw new Error("part");z+=String(d.data().z||"")}
   SLP={at:N(e.at),rows:slpRows(JSON.parse(await gun(z)))};SLPC=null;return true}
  catch(err){if(!SLP||SLP.err){SLP={at:0,rows:[],err:1};SLPC=null;return true}return false}}
-const slpAge=a=>a<=0?"اليوم":a===1?"أمس":a===2?"منذ يومين":"منذ "+fmt(a)+(a<=10?" أيام":" يوماً");
-const slpBr=nm=>`<bdi dir="ltr" data-notr>${E(nm||"—")}</bdi>`;
+
 function slpCalc(){
  const R=SLP&&SLP.rows||[],key=(SLP?SLP.at+"/"+R.length:"")+"|"+UI.st+"|"+UI.q+"|"+today();if(SLPC&&SLPC.key===key)return SLPC;
  const td=today(),st=UI.st?cd(UI.st):"",q=String(UI.q||"").trim().toLowerCase(),M=new Map();
@@ -838,18 +801,7 @@ function slpCalc(){
  const L=[...M.values()];L.forEach(x=>{x.age=/^\d{4}-\d{2}-\d{2}$/.test(x.day||"")?Math.max(0,Math.round((new Date(td+"T12:00:00")-new Date(x.day+"T12:00:00"))/864e5)):0;x.L.sort((a,b)=>cmpK([a.code,a.color,a.size],[b.code,b.color,b.size]))});
  L.sort((a,b)=>b.age-a.age||b.pcs-a.pcs||(a.slip<b.slip?-1:1));
  SLPC={key,L,old:L.filter(x=>x.age>=SLP_OLD).length,pcs:L.reduce((a,x)=>a+x.pcs,0),brs:new Set(L.map(x=>cd(x.to))).size};return SLPC}
-const slpNone=()=>!SLP?"جاري تحميل السندات…":SLP.err?"تعذّر تحميل السندات. تأكد من الإنترنت، وستُعاد المحاولة بعد دقائق.":"لم تصل بيانات السندات من النظام بعد: تصل مع أول لقطة كاملة بعد تحديث برنامج الربط.";
 
-function vSlp(){
- LASTX=null;if(!SLP||!SLP.at)return `<div class="stk-rep${SLP&&SLP.err?" r":""}">${slpNone()}</div>`;
- const S=slpCalc(),lt=UI.sla==="o",L=lt?S.L.filter(x=>x.age>=SLP_OLD):S.L,pcs=L.reduce((a,x)=>a+x.pcs,0),nbr=new Set(L.map(x=>cd(x.to))).size;if(UI.slx&&!L.some(x=>x.k===UI.slx))UI.slx="";
- LASTX={name:"سندات-لم-تستلم",head:["رقم السند","من","إلى","تاريخ السند","منذ (يوم)","الكود","اللون","المقاس","الكمية"],rows:()=>{const o=[];L.forEach(x=>x.L.forEach(r=>o.push([x.slip,x.from,x.to,x.day,x.age,r.code,r.color,r.size,N(r.qty)])));return o},prn:{ttl:"سندات لم تُستلم",sub:fmt(L.length)+" سند · "+fmt(pcs)+" قطعة"+(UI.st?" · إلى "+UI.st:"")}};
- const det=x=>`<tr class="slp-d"><td colspan="7"><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">الكمية</th></tr></thead><tbody>${x.L.map(r=>`<tr><td class="c" data-notr dir="ltr"><b>${E(r.code)}</b>${nmS(r.code)}</td><td data-notr dir="ltr">${E(r.color||"—")}</td><td class="n" data-notr dir="ltr">${E(r.size||"—")}</td><td class="n"><b>${fmt(r.qty)}</b></td></tr>`).join("")}</tbody></table></div></td></tr>`;
- const row=x=>{const on=UI.slx===x.k;return `<tr class="oxr${on?" oxo":""}" data-sk="slpx" data-v="${E(x.k)}" tabindex="0" role="button" aria-expanded="${on?"true":"false"}"><td class="oxc" aria-hidden="true">${on?"▾":"◂"}</td><td data-notr dir="ltr"><b>${E(x.slip||"—")}</b></td><td>${slpBr(x.from)}</td><td>${slpBr(x.to)}</td><td data-notr dir="ltr">${E(x.day||"—")}</td><td class="n${x.age>=SLP_OLD?" z":""}">${slpAge(x.age)}</td><td class="n">${fmt(x.L.length)} / <b>${fmt(x.pcs)}</b></td></tr>${on?det(x):""}`};
- return `<div class="stk-bar"><label>اعرض<select data-sf="sla" id="stk-sla"><option value=""${lt?"":" selected"}>كل السندات</option><option value="o"${lt?" selected":""}>المتأخرة فقط (${SLP_OLD} أيام أو أكثر)</option></select></label><button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button></div>
- <div class="stk-sum"><span><b>${fmt(L.length)}</b>${sxW(L.length,["سند لم يُستلم","سندان لم يُستلما","سندات لم تُستلم","سنداً لم يُستلم"])}</span><span><b>${fmt(pcs)}</b>قطعة في الطريق</span><span><b>${fmt(nbr)}</b>${sxW(nbr,["جهة مستلِمة","جهة مستلِمة","جهات مستلِمة","جهةً مستلِمة"])}</span>${S.old&&!lt?`<span><b style="color:#c4362b">${fmt(S.old)}</b>متأخر</span>`:""}</div>
- <p class="stk-src" style="margin:0 4px 10px">أذونات تحويل خرجت ولم يُسجَّل استلامها على النظام بعد، الأقدم أولاً. الأحمر = ${SLP_OLD} أيام أو أكثر. من النظام ${E(lnAgo(SLP.at))} (تتحدّث خلال دقيقة أو اثنتين من تسجيل الاستلام على النظام). اضغط السند لترى أصنافه.</p>
- ${L.length?`<div class="stk-pan"><div class="tw"><table class="stk-t stk-ox"><thead><tr><th></th><th>رقم السند</th><th>من</th><th>إلى</th><th>تاريخ السند</th><th class="n">منذ</th><th class="n">أصناف / قطع</th></tr></thead><tbody>${L.slice(0,UI.lim||200).map(row).join("")}</tbody></table></div>${L.length>(UI.lim||200)?'<button class="bt stk-more" type="button" data-sk="more">اعرض المزيد</button>':""}</div>`:`<div class="stk-rep o">${S.L.length?"لا سندات متأخرة 👌":"لا سندات معلّقة لهذا الاختيار 👌"}</div>`}`}
 // 🏬 (v406) قسم «الفروع» من جديد: ترتيب الفروع في صفوف (لا 27 كارتاً)، فلتر الحالة والترتيب والبحث، والضغط على الفرع يفتح صفحته الكاملة
 
 // ⭐ إدارة الأصناف المهمة
@@ -859,7 +811,7 @@ async function saveImp(L){CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="imp")).conca
 async function saveHid(L){CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="hid")).concat(L.length?[{t:"hid",k:"hid",s:L.join(",")}]:[]);HOMEC=null;paint(false);
  try{const fb=await FB(),c={min:N(CFG.min),keep:N(CFG.keep),slow:N(CFG.slow),days:N(CFG.days),stale:N(CFG.stale),ex:(CFG.ex||[]).slice(0,40),wh:String(CFG.wh||DEF.wh),ov:(CFG.ov||[]).slice(0,60),at:Date.now(),by:by().e};await fb.setDoc(fb.doc(X.db,"stk","cfg"),c);if(X.toast)X.toast("تم حفظ الأكواد المخفية ✅")}catch(e){if(X.toast)X.toast("تعذّر حفظ الأكواد المخفية")}}
 const hidNote=()=>{const n=hidList(CFG).length;return n?`<p class="stk-src stk-hidn">🚫 <b data-notr>${fmt(n)}</b> كوداً مخفياً لا يظهر هنا. <a href="#" data-sk="tab" data-t="hid">إدارة الأكواد المخفية</a></p>`:""};
-const hidBtn=code=>{if(X.ro||!code||!DATA.code.has(code))return "";return hidSet(CFG).has(code)?`<button class="bt s" type="button" data-sk="hidx" data-c="${E(code)}">👁 أظهر الكود <bdi dir="ltr" data-notr>${E(code)}</bdi></button>`:`<button class="bt s" type="button" data-sk="hid1" data-c="${E(code)}" title="يختفي من النواقص وكل القوائم حتى تُظهره">🚫 أخفِ الكود <bdi dir="ltr" data-notr>${E(code)}</bdi></button>`};
+
 function vHid(){const L=hidList(CFG),wh=DATA.sti.get(CFG.wh),can=!X.ro,ex=exSet(CFG,DATA),row=c=>{const ids=DATA.code.get(c)||[],o={has:ids.length>0,wh:0,br:0,sold:0};for(const ki of ids){const a=DATA.q[ki];if(!a)continue;for(let j=0;j<a.length;j+=4){if(ex.has(a[j]))continue;if(a[j]===wh)o.wh+=a[j+1];else o.br+=a[j+1];o.sold+=a[j+2]}}return o};
  LASTX=L.length?{name:"الأكواد-المخفية",head:["الكود","الوصف","في المستودع (النظام)","في الفروع","باع"],rows:()=>L.map(c=>{const r=row(c);return [c,nmOf(c)||"",r.wh,r.br,r.sold]})}:null;
  return `<div class="stk-card tdy-impf"><h3>🚫 الأكواد المخفية</h3><p>أكواد لا تريدها في قوائم العمل الآن: بضاعة تحتاج جرداً، أو موجودة في النظام وليست في الواقع.</p><ul><li><b>تختفي من:</b> نواقص الفروع، التحويلات المقترحة، نفد من المستودع، الراكد، الشراء المقترح، وأرقام «الملخّص» و«النواقص» ونسبة التوفر، والطلب المقترح المنشور للفروع.</li><li><b>تبقى في:</b> تقارير المبيعات، و«تحليل صنف» و«رصيد فرع» لو بحثت عنها بنفسك.</li><li><b>لا شيء يُحذف:</b> أظهر الكود في أي وقت فيرجع كما كان.</li></ul>${can?`<div class="tdy-add"><input type="text" id="stk-hid-in" dir="ltr" autocomplete="off" maxlength="4000" list="stk-codes" placeholder="اكتب كوداً أو الصق عدة أكواد من إكسل" aria-label="أكواد تُخفى"><button class="bt p" type="button" data-sk="hidadd">🚫 أخفِ</button></div><small>الفواصل: مسافة أو فاصلة أو سطر جديد. الحد ${fmt(HID_MAX)} كوداً. القائمة مشتركة لكل من يفتح تحليل المخزون.</small>`:`<small>لك صلاحية المشاهدة فقط: القائمة يعدّلها الأدمن أو مالك النظام.</small>`}</div>
@@ -993,78 +945,8 @@ function tdAns(a){
   return box("طلبات اليوم",`${T.br.length?`<b data-notr>${fmt(T.br.length)}</b> فرعاً له طلب جاهز`:"لا فروع تحتاج شيئاً الآن"}${L.big?`، ويضيع يومياً <b data-notr dir="ltr">${L.v}</b> ${L.u}${m?" تقريباً":""}`:""}. ${T.br[0]?`ابدأ بـ${sn(T.br[0].ti)}.`:""}`,`<div class="tdy-list">${TQ.map(q=>{const c=T.cat[q[0]];return `<div class="tdy-it"><div class="c"><b>${q[1]} ${q[2]}</b></div><div class="why"><b data-notr>${fmt(c.n)}</b> ${q[0]==="d"?"كوداً":"صنفاً"} · نفد <b data-notr>${fmt(c.z)}</b>${q[0]==="a"?` · سينفد قريباً <b data-notr>${fmt(c.s)}</b>`:""}</div><div class="a"><span class="tdy-p n">${q[3]}</span></div></div>`}).join("")}</div>`)}
  return "";
 }
-function homeParts(){
- const H=dashCalc(),dp=H.dp,S=H.S,PL=H.PL,R=H.R,CK=chkLoad(),DN=doneMaps(),end=qEnd(),an=ANIMK!==H.k+"|"+UI.hx;ANIMK=H.k+"|"+UI.hx;PLN=PL;
- const A=an?" an":"",cl=c=>`<a href="#" data-sk="code" data-c="${E(c)}" style="color:inherit" data-notr><bdi dir="ltr">${E(c)}</bdi></a>`;
- const isDone=(s,ti)=>!!CK[s+":"+ti]||(s==="n"?DN.n:DN.t).has(cd(DATA.st[ti])),bDone=b=>!!CK["b:"+b.ti]||((!b.nb||isDone("n",b.ti))&&(!b.tb||isDone("t",b.ti)));
- const zeroAll=PL.need.reduce((a,b)=>a+b.zero,0),give=PL.need.reduce((a,b)=>a+b.pcs,0),trp=H.pairs.reduce((a,p)=>a+p.pcs,0),lostAll=PL.need.reduce((a,b)=>a+b.lost,0)+PL.tr.reduce((a,b)=>a+b.lost,0);
- const pv=H.prev!==null?dpct(S.tot,H.prev):null;
- // الفروع
- const BR=S.br.filter(b=>isBr(DATA.st[b.ti])).map(b=>{const nb=H.need.get(b.ti),tb=H.trb.get(b.ti);return {ti:b.ti,sold:b.sold,on:b.on,n:nb?nb.n:0,zero:(nb?nb.zero:0)+(tb?tb.zero:0),lost:(nb?nb.lost:0)+(tb?tb.lost:0),pcs:nb?nb.pcs:0,tp:tb?tb.pcs:0,nb,tb,sell:H.sellN.get(b.ti)||0}}).sort((p,r)=>r.lost-p.lost||r.zero-p.zero||r.sold-p.sold);
- const stt=b=>b.lost>=1||b.zero>=10?"bad":b.n||b.tp?"warn":"good",ok=BR.filter(b=>stt(b)==="good").length,nNeed=BR.filter(b=>b.nb||b.tb).length,nDone=BR.filter(b=>(b.nb||b.tb)&&bDone(b)).length;
- const top20=S.top.slice(0,20),avail=top20.filter(a=>a.wh>0).length;
- // 1) الرأس
- const seg=`<div class="stk-seg stk-dseg" role="tablist">${(dHas()?[["m","هذا الشهر"],["30","آخر 30 يوماً"],["ytd","من أول السنة"]]:[["ytd","من أول السنة"]]).map(a=>`<button type="button" data-sk="hdp" data-v="${a[0]}" class="${dp.k===a[0]?"on":""}">${a[1]}</button>`).join("")}</div>`;
- const hero=`<div class="stk-dhero${A}"><div class="hx"><h2>لوحة اليوم</h2><p>أرصدة حتى نهاية <b data-notr dir="ltr">${E(end)}</b> · المبيعات ${dp.lb}</p></div><div class="hs"><div class="hn"><b data-notr dir="ltr">${fmt(S.tot)}</b><span>قطعة مباعة</span>${pv!==null?`<em class="${pv>=0?"up":"dn"}" data-notr dir="ltr">${pv>=0?"▲":"▼"} ${Math.abs(pv)}%</em>`:""}</div><div class="hn"><b data-notr dir="ltr">${lostAll>=0.95?fmt(lostAll):lostAll>0?"<1":"0"}</b><span>قطعة تخسرها الفروع يومياً</span></div></div><div class="ha">${seg}<button class="bt p" type="button" data-sk="hprn">🖨 صدّر الملخص</button></div></div>`;
- // 2) الحلقات
- const rings=`<div class="stk-rgs">${ring(BR.length?ok/BR.length:1,`${BR.length?Math.round(ok/BR.length*100):100}%`,`${fmt(ok)} من ${fmt(BR.length)} فرع`,"فروع بلا أصناف نافدة تُباع",ok/(BR.length||1)>=.7?"#6f7d45":ok/(BR.length||1)>=.4?"#d99a1c":"#c4362b",null,an)}
-  ${ring(H.shN?H.shG/H.shN:1,`${H.shN?Math.round(H.shG/H.shN*100):100}%`,`${fmt(H.shG)} من ${fmt(H.shN)} قطعة`,"نواقص الفروع يغطيها المستودع","#8a5a83",["hgo","need"],an)}
-  ${ring(top20.length?avail/top20.length:1,`${fmt(avail)}/${fmt(top20.length)}`,"متوفر في المستودع","الأكثر مبيعاً المتوفر لديك","#4cc0d1",["hgo","buy"],an)}
-  ${ring(nNeed?nDone/nNeed:1,`${fmt(nDone)}/${fmt(nNeed)}`,"فرع أنهيته","إنجازك اليوم","#6f7d45",null,an,"يزيد كلما علّمت فرعاً أو أنشأت طلبه")}</div>`;
- // 3) البطاقات الصغيرة
- const mk=(ic,v,l,cls,go)=>`<div class="stk-mk ${cls||""}"${go?` data-sk="${go[0]}" data-t="${go[1]}" role="button" tabindex="0"`:""}><i aria-hidden="true">${ic}</i><div><b data-notr dir="ltr">${v}</b><span>${l}</span></div></div>`;
- const mini=`<div class="stk-mks">${mk("🧺",fmt(PL.need.length),"فرع يحتاج تزويداً","",["hgo","need"])}${mk("⛔",fmt(zeroAll),"صنف نفد وهو يُباع","bad",["hgo","need"])}${mk("🔄",fmt(trp),"قطعة تحويل مقترحة","",["hgo","tr"])}${mk("🛒",fmt(R.rows.length),"كود يحتاج شراء","warn",["hgo","buy"])}</div>`;
- // 4) المبيعات يوماً بيوم
- let chart="";if(H.ser&&H.ser.d.length){const d=H.ser.d,mx=d.reduce((m,x)=>Math.max(m,x[1]),1),sum=d.reduce((a,x)=>a+x[1],0),avg=sum/d.length,best=d.reduce((b,x)=>x[1]>b[1]?x:b,d[0]);
-  chart=`<div class="stk-card stk-dch${A}"><div class="chh"><h3>📈 المبيعات يوماً بيوم</h3><small>${dp.P?dp.lb:"آخر 30 يوماً"} · المتوسط <b data-notr>${fmt(avg)}</b> قطعة/يوم · أعلى يوم <b data-notr dir="ltr">${E(dm(best[0]))}</b> (<b data-notr>${fmt(best[1])}</b>)</small></div>${H.ser.ok?"":`<p class="off">⚠️ بعض أيام هذه الفترة لم يُرفع ملف تاريخها.</p>`}<div class="cols" style="--n:${d.length}">${d.map((x,i)=>`<div class="c${x[0]===best[0]?" hi":""}" title="${E(x[0])}: ${fmt(x[1])}"><i style="height:${Math.max(2,Math.round(x[1]/mx*100))}%;animation-delay:${an?i*18:0}ms"></i></div>`).join("")}</div><div class="cx" data-notr dir="ltr"><span>${E(dm(d[0][0]))}</span><span>${E(dm(d[d.length-1][0]))}</span></div></div>`}
- // 5) بطاقات الفروع (+ تفاصيل الفرع المفتوح)
- const can=!X.ro,openB=UI.hx!==undefined&&UI.hx!==""?BR.find(b=>String(b.ti)===String(UI.hx)):null;
- if(UI.hx&&!openB)UI.hx="";
- const bcard=(b,i)=>{const s=stt(b),dn=(b.nb||b.tb)&&bDone(b),on=openB&&openB.ti===b.ti,av=H.AV&&H.AV.by.get(b.ti),zr=av?av.out:b.zero,share=av?(av.sell>0?Math.max(0,1-av.out/av.sell):1):b.sell>0?Math.max(0,1-b.zero/b.sell):1;
-  return `<div class="stk-bc ${s}${dn?" dn":""}${on?" on":""}${A}" style="animation-delay:${an?Math.min(i,16)*35:0}ms" data-sk="hbx" data-v="${b.ti}" role="button" tabindex="0" aria-expanded="${on?"true":"false"}">
-   <div class="bt1"><span class="rk" data-notr>${i+1}</span><b>${sn(b.ti)}</b>${b.nb||b.tb?`<label class="ck" title="تم"><input type="checkbox" data-hck="b:${b.ti}"${dn?" checked":""} aria-label="تم"></label>`:`<span class="okb">✓</span>`}</div>
-   <div class="bt2"><div class="mr"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="b"/><circle cx="60" cy="60" r="52" class="f${A}" style="stroke-dasharray:${RCF.toFixed(1)};stroke-dashoffset:${(RCF*(1-share)).toFixed(1)}"/></svg><em data-notr dir="ltr">${Math.round(share*100)}%</em></div>
-   <ul><li><b data-notr>${fmt(b.sold)}</b> باع</li><li class="${zr?"z":""}"><b data-notr>${fmt(zr)}</b> نفد ويبيعه</li><li><b data-notr>${b.lost>=0.95?fmt(b.lost):b.lost>0?"&lt;1":"0"}</b> يخسر/يوم</li></ul></div>
-   <div class="bt3">${b.pcs?`<span class="tg n">📦 <b data-notr>${fmt(b.pcs)}</b> من المستودع</span>`:""}${b.tp?`<span class="tg t">🔄 <b data-notr>${fmt(b.tp)}</b> تحويل</span>`:""}${!b.pcs&&!b.tp?`<span class="tg g">لا شيء مطلوب 👌</span>`:""}</div></div>`};
- let drawer="";if(openB){const hk=UI.hk==="t"&&openB.tb?"t":openB.nb?"n":"t",bb=hk==="t"?openB.tb:openB.nb;
-  if(bb&&hk==="n")LASTX={name:"نواقص-"+cd(DATA.st[bb.ti]),head:["الكود","اللون","المقاس","رصيد الفرع","باع","في المستودع","يُرسل له"],rows:()=>srtPri(bb.lines).map(l=>{const x=DATA.k[l.ki];return [x[0],x[1],x[2],l.on,l.sold,l.wh,l.give]}),prn:{ttl:"نواقص فرع "+DATA.st[bb.ti],sub:fmt(bb.n)+" صنف · "+fmt(bb.pcs)+" قطعة من المستودع",ask:1}};
-  else if(bb)LASTX={name:"تحويلات-إلى-"+cd(DATA.st[bb.ti]),head:["يأخذ من فرع","الكود","اللون","المقاس","رصيد المُرسِل","باع المُرسِل","رصيد الفرع","باع","الكمية","الثقة"],rows:()=>bb.lines.map(l=>{const x=DATA.k[l.ki];return [DATA.st[l.src],x[0],x[1],x[2],l.fon,l.fsold,l.ton,l.tsold,l.n,l.sure?"مؤكد":"راجعه"]}),prn:{ttl:"تحويلات إلى فرع "+DATA.st[bb.ti],sub:fmt(bb.pcs)+" قطعة من "+fmt(bb.srcs)+" فرع",ask:1}};
-  drawer=`<div class="stk-card stk-bd${A}" id="stk-bd"><div class="bdh"><h3>${sn(openB.ti)}</h3><div class="stk-seg">${openB.nb?`<button type="button" data-sk="hbk" data-v="n" class="${hk==="n"?"on":""}">📦 نواقص من المستودع <small data-notr>${fmt(openB.nb.n)}</small></button>`:""}${openB.tb?`<button type="button" data-sk="hbk" data-v="t" class="${hk==="t"?"on":""}">🔄 تحويل إليه <small data-notr>${fmt(openB.tb.n)}</small></button>`:""}</div><span class="sp"></span><button class="bt s" type="button" data-sk="hbx" data-v="${openB.ti}">✕ إغلاق</button></div>${bb?(hk==="n"?hDetN(bb,can):hDetT(bb,can)):`<p>لا نواقص ولا تحويلات لهذا الفرع الآن 👌</p>`}</div>`}
- const brs=`<div class="stk-sec"><h3>🏬 الفروع <small>الأحمر أولاً: ابدأ به · الدائرة = نسبة المتوفر عنده من الأصناف التي يبيعها · اضغط الفرع لتفتح أصنافه وتنشئ طلبه</small></h3><div class="stk-bcs">${BR.map(bcard).join("")}</div>${drawer}</div>`;
- // 6) الأكثر والأقل مبيعاً
- const top=S.top.slice(0,10),mx=top.length?top[0].sold:1,md=["🥇","🥈","🥉"];
- const topC=`<div class="stk-card stk-hb${A}"><h3>🏆 الأكثر مبيعاً <small>${dp.lb}</small></h3>${top.length?top.map((a,i)=>`<div class="hbr" style="animation-delay:${an?i*50:0}ms"><span class="m">${md[i]||`<i data-notr>${i+1}</i>`}</span><div class="hbx"><div class="hbt">${cl(a.code)}<small data-notr>${E(vnOf(a.vi)||"")}</small><b data-notr>${fmt(a.sold)}</b></div><div class="tr"><i style="width:${Math.max(3,Math.round(a.sold/mx*100))}%"></i></div>${a.wh<=0?`<small class="z">المستودع خالٍ منه</small>`:`<small>في المستودع <b data-notr>${fmt(a.wh)}</b></small>`}</div></div>`).join(""):`<p>لا مبيعات في هذه الفترة.</p>`}</div>`;
- const low=S.low.slice(0,8),lmx=low.reduce((m,a)=>Math.max(m,a.on+a.wh),1);
- const lowC=`<div class="stk-card stk-hb lw${A}"><h3>🐢 الأقل مبيعاً وعنده رصيد <small>${dp.lb}</small></h3>${low.length?low.map((a,i)=>`<div class="hbr" style="animation-delay:${an?i*50:0}ms"><span class="m">💤</span><div class="hbx"><div class="hbt">${cl(a.code)}<small data-notr>${E(vnOf(a.vi)||"")}</small><b data-notr>${fmt(a.on+a.wh)}</b></div><div class="tr"><i style="width:${Math.max(3,Math.round((a.on+a.wh)/lmx*100))}%"></i></div><small>رصيد <b data-notr>${fmt(a.on+a.wh)}</b> · باع <b data-notr class="${a.sold<=0?"z":""}">${fmt(a.sold)}</b></small></div></div>`).join("")+`<button class="bt s" type="button" data-sk="hgo" data-t="stale">💤 الراكد بالتفصيل</button>`:`<p>لا شيء.</p>`}</div>`;
- // 7) التحويلات المقترحة
- const trC=`<div class="stk-sec"><h3>🔄 تحويلات مقترحة <small>من فرع عنده الصنف ولا يبيعه إلى فرع يبيعه ونفد عنده</small></h3>${H.pairs.length?`<div class="stk-tcs">${H.pairs.slice(0,8).map((p,i)=>`<div class="stk-tc${A}" style="animation-delay:${an?i*40:0}ms" data-sk="hprv" data-f="${E(DATA.st[p.src])}" data-d="${E(DATA.st[p.dst])}" role="button" tabindex="0"><div class="fr">${sn(p.src)}</div><div class="ar"><b data-notr>${fmt(p.pcs)}</b><span>قطعة</span><i aria-hidden="true">←</i></div><div class="to">${sn(p.dst)}</div><small><b data-notr>${fmt(p.n)}</b> صنف${p.sure?` · <span class="ok"><b data-notr>${fmt(p.sure)}</b> مؤكد</span>`:""}</small></div>`).join("")}</div><button class="bt s" type="button" data-sk="hgo" data-t="tr">كل التحويلات (${fmt(H.pairs.length)} زوجاً)</button>`:`<p class="off">لا تحويلات ممكنة الآن 👌</p>`}</div>`;
- // 8) الشراء
- const empty=R.rows.filter(c=>c.wh<=0).sort((p,r)=>r.sold-p.sold).slice(0,8);
- const buyC=empty.length?`<div class="stk-sec"><h3>🛒 يُباع والمستودع خالٍ منه <small>الأعلى مبيعاً أولاً</small></h3><div class="stk-chs">${empty.map(c=>`<a href="#" class="stk-chip" data-sk="code" data-c="${E(c.code)}"><bdi dir="ltr" data-notr>${E(c.code)}</bdi><small>باع <b data-notr>${fmt(c.sold)}</b></small></a>`).join("")}<button class="bt s" type="button" data-sk="hgo" data-t="buy">🛒 قائمة الشراء كاملة (${fmt(R.rows.length)})</button></div></div>`:"";
- const tips=[`فروع بلا أصناف نافدة تُباع: <b>${BR.length?Math.round(ok/BR.length*100):100}%</b> (${fmt(ok)} من ${fmt(BR.length)} فرع).`,`نواقص الفروع يغطيها المستودع: <b>${H.shN?Math.round(H.shG/H.shN*100):100}%</b> (${fmt(H.shG)} من ${fmt(H.shN)} قطعة).`,`الأكثر مبيعاً متوفر في المستودع: <b>${fmt(avail)} من ${fmt(top20.length)}</b> كوداً.`,`الفروع تخسر حوالي <b>${lostAll>=0.95?fmt(lostAll):lostAll>0?"أقل من 1":"0"}</b> قطعة مبيعات يومياً بسبب أصناف نفدت عندها.`].concat(BR[0]&&stt(BR[0])==="bad"?[`ابدأ بفرع ${sn(BR[0].ti)}.`]:[]);
- DASH={dp,S,PL,R,pairs:H.pairs,BR,pv,zeroAll,give,trp,isDone,ok,nNeed,nDone,avail,top20:top20.length,shN:H.shN,shG:H.shG,lostAll,tips};
- if(!openB)LASTX=null;
- return {hero,seg,gap:dp.P&&!H.dcov.ok?gapNote(dp.P):"",rings,mini,chart,brs,topC,lowC,trC,buyC,BR,bDone,isDone,stt,openB,DASH};
-}
+
 // 🖨 الملخص بنفس شكل اللوحة على ورقة A4 (احفظه PDF من نافذة الطباعة)
-function printDash(){
- const tell=m=>{if(X&&X.toast)X.toast(m)},pa=document.getElementById("pa");if(!pa||!DASH){tell("الطباعة غير متاحة هنا");return}
- const d=DASH,q=META&&META.q,nm=ti=>E(DATA.st[ti]),box=(v,l,c)=>`<div class="pk${c?" "+c:""}"><b>${E(v)}</b><span>${l}</span></div>`;
- const pv=d.pv===null?"":` (${d.pv>0?"+":""}${d.pv}%)`;
- const tr=(cells)=>"<tr>"+cells.map(c=>"<td>"+c+"</td>").join("")+"</tr>";
- const tbl=(h,rows)=>rows.length?`<table class="pt"><thead><tr>${h.map(x=>"<th>"+x+"</th>").join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`:"<p>لا شيء.</p>";
- pa.className="stkp stkd";
- pa.innerHTML=`<div class="ph"><h2>ملخص المخزون اليومي</h2><div><b>تاسومة</b> · تحليل المخزون</div></div>
- <p class="pi">تاريخ الطباعة: ${E(today())}${q&&q.at?" · أرصدة ملف: "+E(dts(q.at)):""} · المبيعات: ${d.dp.lb}</p>
- <div class="pks">${box(fmt(d.S.tot)+pv,"قطعة مباعة","k")}${box(fmt(d.PL.need.length),"فرع يحتاج تزويداً",d.PL.need.length?"w":"")}${box(fmt(d.zeroAll),"صنف نفد ويُباع",d.zeroAll?"r":"")}${box(fmt(d.give),"قطعة يغطيها المستودع")}${box(fmt(d.trp),"قطعة تحويل مقترحة")}${box(fmt(d.R.rows.length),"كود يحتاج شراء")}</div>
- ${(d.tips||[]).length?`<div class="pb"><h3>ما تحتاج معرفته اليوم</h3><ul>${d.tips.map(t=>"<li>"+t.replace(/<(?!\/?(?:b|bdi)\b)[^>]*>/g,"")+"</li>").join("")}</ul></div>`:""}
- <div class="pg2"><div class="pb"><h3>ابدأ بهذه الفروع (نواقص من المستودع)</h3>${tbl(["#","الفرع","نفد ويبيعه","يخسر/يوم","قطع من المستودع","تم"],d.PL.need.slice(0,12).map((b,i)=>tr([i+1,nm(b.ti),fmt(b.zero),lostT(b),fmt(b.pcs),d.isDone("n",b.ti)?"✓":""])))}</div>
- <div class="pb"><h3>تحويلات مقترحة</h3>${tbl(["من","إلى","أصناف","قطع"],d.pairs.slice(0,12).map(p=>tr([nm(p.src),nm(p.dst),fmt(p.n),fmt(p.pcs)])))}</div></div>
- <div class="pg2"><div class="pb"><h3>الأكثر مبيعاً · ${d.dp.lb}</h3>${tbl(["#","الكود","باع","المستودع"],d.S.top.map((a,i)=>tr([i+1,E(a.code),fmt(a.sold),fmt(a.wh)])))}</div>
- <div class="pb"><h3>الأقل مبيعاً وعنده رصيد</h3>${tbl(["الكود","الرصيد","باع"],d.S.low.map(a=>tr([E(a.code),fmt(a.on+a.wh),fmt(a.sold)])))}</div></div>
- <div class="pb"><h3>الفروع: المبيعات والنواقص</h3>${tbl(["الفرع","المبيعات","نفد ويبيعه","يخسر/يوم","من المستودع","تحويل إليه"],d.BR.map(b=>tr([nm(b.ti),fmt(b.sold),fmt(b.zero),b.lost>=0.95?fmt(b.lost):b.lost>0?"&lt;1":"0",fmt(b.pcs),fmt(b.tp)])))}</div>`;
- const off=()=>{pa.className="";window.removeEventListener("afterprint",off)};window.addEventListener("afterprint",off);setTimeout(()=>window.print(),80);
-}
 
 /* (v204) 🔍 «تحليل صنف» v3: تقرير يُقرأ من أعلى لأسفل — الحكم على الصنف، ماذا أفعل الآن، اتجاه البيع، أداء كل فرع، المقاسات والألوان، ثم الجدول الحر */
 const IVD={hot:["عاجل","bad","يُباع بسرعة والمستودع خالٍ منه أو يكاد"],fast:["سينفد قريباً","warn","يُباع بسرعة، ورصيده كله يكفي أياماً قليلة"],nowh:["المستودع يكاد يخلو","warn","يُباع، وما في المستودع لا يكفي أسبوعاً من بيعه، والباقي في الفروع"],sold:["نفد","bad","بيع كله ولا رصيد منه الآن"],
@@ -1142,7 +1024,7 @@ async function liveTick(){
   if(UI.tab==="up"){try{const c=await fb.getDoc(fb.doc(X.db,"stk","sched"));const n=c.exists()?c.data():null;if(JSON.stringify(n)!==JSON.stringify(SCHED)){SCHED=n;if(typing()||UI.sch)LIVEDIRTY=true;else paint()}}catch(e){}}// تغيّرت من جهاز آخر: يُعاد رسم الكارت
   if(!DATA||!DATA.has)return;
   if(await slpLoad(false)){if(typing())LIVEDIRTY=true;else paint()}// 🚚 (v412) السندات في الطريق
-  if(alCan()&&UI.tab==="al"&&await alLoad(false)){if(typing()||UI.alf)LIVEDIRTY=true;else paint()}// 🚨 (v418) ما نبّه به السيرفر
+  if(alCan()&&(UI.tab==="al"||UI.tab==="now")&&await alLoad(false)){if(typing()||UI.alf)LIVEDIRTY=true;else paint()}// 🚨 (v418) ما نبّه به السيرفر
   const s=await fb.getDoc(fb.doc(X.db,"stk","qd"));const d=s.exists()?s.data():null;if(!d)return;
   if(META&&META.q&&N(d.base)>N(META.q.at)){LOADED=false;QD=null;load();return}// لقطة كاملة أحدث وصلت: تُحمَّل كلها من جديد
   if(!d.z){if(META&&META.q&&N(d.base)===N(META.q.at))QD={at:N(d.at),n:0,base:N(d.base)};return}
@@ -1267,8 +1149,15 @@ function vUp(){
  return `${REP.map(r=>`<div class="stk-rep ${r.kind==="g"?"g":r.kind==="w"?"w":"r"}">${r.f?`<b data-notr>${E(r.f)}</b> — `:""}${E(r.t)}</div>`).join("")}${hero}${streams}${cov}<div class="stl-two">${log}${qa}</div>${man}`;
 }
 function vCfg(){
+ const no=ndOpt(),nr=(k,t,sub)=>{const d=ND_R[k];return `<div class="f"><div><b>${t}</b><small>${sub} (من <span data-notr>${d[1]}</span> إلى <span data-notr>${d[2]}</span>، الأصل <span data-notr>${d[0]}</span>)</small></div><input type="number" min="${d[1]}" max="${d[2]}" data-cnd="${k}" id="stk-nd-${k}" value="${no[k]}"></div>`};
+ const ndc=`<div class="stk-card stk-cfg"><h3>📦 قواعد «المخزون الآن»</h3><p>نواقص الفروع والتوزيع والتحويلات. والفروع التي تدخل الحساب: كل المخازن ما عدا المستودع وما تختاره في «مخازن خارج التحليل» تحت.</p>
+ ${nr("safe","أيام الأمان","تُضاف إلى أيام وصول التحويل لكل فرع عند حساب ما يحتاجه")}
+ ${nr("win","فترة حساب البيع اليومي (يوماً)","البيع اليومي لكل فرع = مبيعاته في آخر هذا العدد من الأيام، معدَّلاً بموسم السنة الماضية")}
+ ${nr("hi","الفرع المُرسِل يحتفظ ببيع (يوماً)","لا يُقترح التحويل من فرع إلا ما يزيد على بيعه في هذا العدد من الأيام، والزائد عنه «متكدّس»")}
+ ${nr("stale","السند قديم بعد (يوماً)","السند الأقدم من هذا لا يُحسب «في الطريق» ويظهر في «سندات قديمة معلّقة»")}
+ <div class="f"><div></div><button class="bt p" type="button" data-sk="cfgsave">حفظ القواعد</button></div></div>`;
  const row=(k,t,s,mn)=>`<div class="f"><div><b>${t}</b><small>${s}</small></div><input type="number" min="${mn}" max="9999" data-cf="${k}" id="stk-c-${k}" value="${E(CFG[k])}"></div>`;
- return `<div class="stk-card stk-cfg"><h3>⚙ قواعد التحليل</h3><p>تُطبَّق على كل التبويبات، وتُحفظ لك ولملّاك النظام.</p>
+ return ndc+`<div class="stk-card stk-cfg"><h3>⚙ قواعد المبيعات والمشتريات والطلب المقترح للفروع</h3><p>تُطبَّق على المبيعات والمشتريات والطلب المقترح الذي يراه الفرع، و«مخازن خارج التحليل» و«مخزن المستودع» على كل الصفحات. تُحفظ لك ولملّاك النظام.</p>
  ${row("min","حد النواقص","الفرع يحتاج تزويداً إذا كان رصيده من الصنف أقل من هذا الرقم.",1)}
  ${row("keep","أقل كمية تبقى عند الفرع المسحوب منه","عند اقتراح التحويل لا يُسحب من الفرع ما ينزل رصيده عن هذا الرقم.",0)}
  ${row("slow","الفرع «لا يبيع» إذا كانت مبيعاته لا تزيد على","يُسحب فقط من فرع مبيعاته من الصنف في الفترة لا تزيد على هذا الرقم (صفر = لم يبع شيئاً).",0)}
@@ -1279,7 +1168,7 @@ function vCfg(){
  <div class="f"><div><b>مخزن المستودع</b><small>المخزن الذي تُحسب منه النواقص.</small></div><select data-cf="wh" id="stk-c-wh" style="height:42px;max-width:220px">${DATA.st.slice().sort().map(s=>`<option data-notr${s===CFG.wh?" selected":""}>${E(s)}</option>`).join("")}</select></div>
  <div class="f"><div><b>مخازن خارج التحليل</b><small>لا تظهر في النواقص ولا يُسحب منها ولا يُرسل إليها.</small><div class="stk-chk" style="margin-top:8px">${DATA.st.filter(s=>s!==CFG.wh).sort().map(s=>`<label data-notr><input type="checkbox" data-cx="${E(s)}"${(CFG.ex||[]).indexOf(s)>=0?" checked":""}>${E(s)}</label>`).join("")}</div></div></div>
  <div class="f"><div><b>حدود خاصة</b><small>حد نواقص مختلف لمورد أو لكود بعينه (مثلاً 20 لمورد معيّن). الكود يغلب المورد.</small>
- <div style="margin-top:8px">${(CFG.ov||[]).map((o,i)=>o.t==="a"||o.t==="cov"||o.t==="pri"||o.t==="fr"?"":`<div class="stk-day"><span style="width:auto" data-notr>${o.t==="c"?"كود":"مورد"}: ${E(o.k)}</span><b>أقل من ${N(o.min)}</b><button class="bt s" type="button" data-sk="ovx" data-i="${i}">حذف</button></div>`).join("")||`<small>لا حدود خاصة.</small>`}</div>
+ <div style="margin-top:8px">${(CFG.ov||[]).map((o,i)=>!o||(o.t!=="c"&&o.t!=="v")?"":`<div class="stk-day"><span style="width:auto" data-notr>${o.t==="c"?"كود":"مورد"}: ${E(o.k)}</span><b>أقل من ${N(o.min)}</b><button class="bt s" type="button" data-sk="ovx" data-i="${i}">حذف</button></div>`).join("")||`<small>لا حدود خاصة.</small>`}</div>
  <div class="stk-bar" style="margin-top:10px;border:0;padding:0;background:none"><label>النوع<select id="stk-ot"><option value="v">مورد</option><option value="c">كود</option></select></label><label>المورد<select id="stk-ov">${opt(vendors(),"","اختر المورد")}</select></label><label>أو الكود<input type="text" id="stk-oc" list="stk-codes2" dir="ltr" autocomplete="off"></label><label>الحد<input type="number" id="stk-om" min="1" max="9999" value="20"></label><button class="bt" type="button" data-sk="ova">إضافة</button></div><datalist id="stk-codes2">${[...DATA.code.keys()].sort().slice(0,3000).map(c=>`<option value="${E(c)}">`).join("")}</datalist></div></div>
  <div class="f"><div><b>أسماء الفروع في «اسأل»</b><small>الاسم الذي تكتبه في السؤال ليُفهم أنه هذا المخزن (مثلاً «النخيل»). رقم الفرع واسمه الإنجليزي وأشهر الأسماء العربية مفهومة من غير إضافة. الاسم الذي تضيفه يغلب المعروف.</small>
  <div style="margin-top:8px">${(CFG.ov||[]).map((o,i)=>o.t!=="a"?"":`<div class="stk-day"><span style="width:auto;direction:rtl" data-notr>${E(o.k)}</span><b data-notr dir="ltr">${E(o.s)}</b><button class="bt s" type="button" data-sk="ovx" data-i="${i}">حذف</button></div>`).join("")||`<small>لم تُضف أسماء.</small>`}</div>
@@ -2336,7 +2225,7 @@ function rtDrop(from,to,after){const R=rtSt();if(!RTLAST||from===to)return;const
    الصفحات التي لها فلاترها (نواقص بالتفصيل، التحويلات، الشراء المقترح، نفد من المستودع…) كما هي داخل أقسامها */
 const SXMAIN=["home","bal","stl","sal","prc","slp"],SXPER=["sum","bal","sal","prc"],SXP=["sum","bal","stl","sal","prc"];
 const SXK={sal:"s",prc:"p",bal:"b",stl:"z"};
-const SXOLD=["dash","plan","rpt","best","sales","val","pur","stale","more","home","out","tr","cod","item","brh","bst"];/* 🧹 (v431) صفحات مُسحت: معرّفاتها القديمة (من ذيب والروابط والأزرار) تفتح الصفحة الجديدة بنفس السياق */
+const SXOLD=["rpt","best","sales","val","pur"];/* 🧹 (v431) صفحات مُسحت: معرّفاتها القديمة (من ذيب والروابط والأزرار) تفتح الصفحة الجديدة بنفس السياق */
 const SXNONE="__none__",sxW=(n,w)=>n===1?w[0]:n===2?w[1]:n===0||n>=3&&n<=10||n%100>=3&&n%100<=10?w[2]:w[3];
 // المخازن داخل التحليل (بلا «مخازن خارج التحليل» في القواعد) لما لا يُختار فرع
 const sxAll=()=>{const ex=new Set(CFG.ex||[]);return ex.size&&DATA?DATA.st.filter(s=>!ex.has(s)):null};
@@ -2367,21 +2256,15 @@ function sxCalc(R,P,C2){
  if(SXC.D!==DATA)SXC={D:DATA,m:new Map()};const hit=SXC.m.get(k);if(hit)return hit;
  o.val=val;const O=repCalc(DATA,CFG,o);O.bad=(O.bad||[]).filter(b=>b!==SXNONE);if(SXC.m.size>=8)SXC.m.delete(SXC.m.keys().next().value);SXC.m.set(k,O);return O}
 // التبويبات القديمة ← الجديدة بنفس فلاترها (روابط «اسأل» وأزرار الصفحات القديمة والقائمة الجانبية)
+const NOWOLD=["sum","dash","more","nd","shn","plan","home","need","out","dsb","bal","stl","stale","trp","tr","slp","myt","crd","cod","item","brh","bst"];
+function nowFrom(t){const cc=t==="crd"||t==="cod"||t==="item"||t==="bst",c=cc&&UI.code&&DATA&&DATA.code.has(UI.code)?UI.code:"";NWP={tab:t==="trp"||t==="tr"||t==="dsb"?"ds":c?"bs":"sh",code:c};UI.tab="now"}
 function sxFromOld(t){
  const cu=(f,to)=>{if(f&&to&&f<=to){UI.gp="c";UI.gf=f;UI.gt=to;return true}return false},rs=R=>{R.so="";R.open={};R.lim=100;return R};
- if(t==="dash"||t==="more"){UI.tab="sum";return}
- if(t==="plan"||t==="home"){UI.tab="shn";return}
- if(t==="brh"){UI.shb=String(UI.hx||"");UI.shf="";UI.tab="shn";return}
- if(t==="out"){UI.shf="d";UI.shb="";UI.tab="shn";return}
- if(t==="tr"){UI.trx=null;UI.tab="trp";return}
- if(t==="cod"||t==="item"){UI.tab="crd";return}
- if(t==="bst"){if(UI.code&&DATA.code.has(UI.code)){UI.tab="crd";return}const i=DATA.sti.get(UI.st);if(i!==undefined)UI.shb=String(i);UI.shf="";UI.tab="shn";return}
- if(t==="rpt"){const R0=UI.rp;UI.tab=R0&&R0.s==="b"?"bal":R0&&R0.s==="z"?"stl":R0&&R0.s==="p"?"prc":"sal";return}
+ if(t==="rpt"){const R0=UI.rp;UI.tab=R0&&R0.s==="p"?"prc":R0&&(R0.s==="b"||R0.s==="z")?"now":"sal";return}
  if(t==="best"){const R=rs(sxR("s"));R.g1="c";UI.tab="sal";return}
  if(t==="sales"){const R=rs(sxR("s"));if(!cu(UI.from,UI.to))UI.gp="30";if(UI.code){UI.q=UI.code;R.g1="t";R.cl=UI.cl||"";R.z=UI.sz||""}else R.g1="st";UI.tab="sal";return}
  if(t==="val"){const R=rs(sxR("s"));if(!cu(UI.vf,UI.vt))UI.gp="m";if(UI.vs){const s0=stores().find(s=>cd(s)===cd(UI.vs));if(s0)UI.st=s0}R.g1="st";R.u="r";UI.tab="sal";return}
  if(t==="pur"){const R=rs(sxR("p"));if(!cu(UI.pf,UI.pt))UI.gp="90";if(UI.code){UI.q=UI.code;R.g1="t";R.cl=UI.cl||"";R.z=UI.sz||""}else R.g1="v";UI.tab="prc";return}
- if(t==="stale"){const R=rs(sxR("z"));R.zp="ytd";UI.tab="stl";return}
 }
 // الشهور اللازمة لصفحة جديدة: الفترة وفترة المقارنة وحدهما (لا كل ما بينهما)
 function sxMonths(h){const out=new Set(),add=(f,t)=>{if(f&&t&&f<=t)months(f,t).forEach(m=>out.add(m))};if(h)add(h.from,h.to);
@@ -2404,14 +2287,13 @@ function sxHead(t,has){
  const sc=secOf(t),scT=secTabs(sc,has),q=META&&META.q,live=QD&&QD.at&&Date.now()-QD.at<15*60000,M=mycGet(),myOn=!!(M.on&&M.L.length);
  const tip=q?`آخر ملف كميات: ${dts(q.at)} · ${fmt(q.skus)} صنف${q.to?` · المبيعات حتى ${addDays(q.to,-1)}`:""}`:"";
  const age=live?`<span class="gz-live" title="${E(tip)}"><i></i>مباشر من النظام · آخر تحديث ${E(lnAgo(QD.at))}</span>`:q&&q.at?`<span class="gz-live gz-off" title="${E(tip)}"><i></i>آخر تحديث ${E(lnAgo(q.at))}</span>`:"";
- const nAl=AL&&AL.l?AL.l.filter(x=>x.on!==0).length:0;
- const r1=`<div class="sx-cmd"><div class="sx-r1"><button type="button" class="sx-th" data-sk="tab" data-t="ask" title="اسأل ذيب" aria-label="اسأل ذيب"></button><div class="gz-ask sx-ask"><input type="search" id="stk-gzq" autocomplete="off" list="stk-codes" placeholder="اسأل ذيب، أو اكتب كوداً أو اسم فرع… مثلاً: 13016، نواقص الملقا" aria-label="بحث في تحليل المخزون"><button class="bt p" type="button" data-sk="gzask" aria-label="اسأل ذيب">🔍 <span class="sx-bl">اسأل ذيب</span></button></div>${!alCan()?"":`<button type="button" class="sx-ib${t==="al"?" on":""}" data-sk="tab" data-t="al" title="التنبيهات العاجلة" aria-label="التنبيهات العاجلة">🚨 <span class="sx-bl">التنبيهات</span> <b data-notr>${fmt(nAl)}</b></button>`}<button type="button" class="sx-ib${sc[0]==="set"?" on":""}" data-sk="sec" data-v="set" title="الإعدادات والربط" aria-label="الإعدادات والربط">⚙</button></div>${t==="ask"?`<div class="sx-qs"><span>جرّب:</span>${SXQS.map(x=>`<button type="button" class="gz-chip" data-sk="sxq" data-v="${E(x)}">${E(x)}</button>`).join("")}</div>`:""}</div>`;
+ const r1=`<div class="sx-cmd"><div class="sx-r1"><button type="button" class="sx-th" data-sk="tab" data-t="ask" title="اسأل ذيب" aria-label="اسأل ذيب"></button><div class="gz-ask sx-ask"><input type="search" id="stk-gzq" autocomplete="off" list="stk-codes" placeholder="اسأل ذيب، أو اكتب كوداً أو اسم فرع… مثلاً: 13016، نواقص الملقا" aria-label="بحث في تحليل المخزون"><button class="bt p" type="button" data-sk="gzask" aria-label="اسأل ذيب">🔍 <span class="sx-bl">اسأل ذيب</span></button></div></div>${t==="ask"?`<div class="sx-qs"><span>جرّب:</span>${SXQS.map(x=>`<button type="button" class="gz-chip" data-sk="sxq" data-v="${E(x)}">${E(x)}</button>`).join("")}</div>`:""}</div>`;
  let flt="";
  if(SXMAIN.indexOf(t)>=0){const more=UI.sxm||!!(UI.vn||UI.q||myOn),per=SXPER.indexOf(t)>=0;
   if(per&&UI.gp==="c"&&!(UI.gf&&UI.gt)){const P0=rtPer({s:"s",per:"m"});UI.gf=UI.gf||P0.from;UI.gt=UI.gt||P0.to}
   flt=`<div class="gz-flt sx-flt">${per?`<label>📅<select data-sf="gp" id="stk-gp" aria-label="الفترة">${RTPER.map(x=>`<option value="${x[0]}"${(UI.gp||"m")===x[0]?" selected":""}>${x[1]}</option>`).join("")}</select></label>${UI.gp==="c"?`<label>من<input type="date" data-sf="gf" id="stk-gf" value="${E(UI.gf)}"></label><label>إلى<input type="date" data-sf="gt" id="stk-gt" value="${E(UI.gt)}"></label>`:""}`:""}<label>🏬<select data-sf="st" id="stk-st" aria-label="الفرع">${opt(sxStores(),UI.st,t==="slp"?"كل الجهات المستلِمة":"كل الفروع")}</select></label>${more?`${t==="slp"?"":`<label>🏷<select data-sf="vn" id="stk-vn" aria-label="المورد">${opt(vendors(),UI.vn,"كل الموردين")}</select></label>`}<label>🔢<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="الكود أو بدايته" dir="ltr" aria-label="الكود"></label>${t==="slp"?"":myChip()}`:`<button type="button" class="gz-chip sx-more" data-sk="sxmore">＋ فلاتر أخرى</button>`}${UI.st||UI.vn||UI.q?`<button class="bt s stk-fx" type="button" data-sk="fclr" data-k="st,vn,q">✕ مسح الفلاتر</button>`:""}<span class="sp"></span>${age}</div>${UI.myx&&t!=="slp"?myPanel():""}`}
  else flt=age?`<div class="sx-age">${age}</div>`:"";
- const nav=dyPath(sc,has);
+ const nav=`<nav class="snw-nav" aria-label="أقسام تحليل المخزون">${SECS.filter(s=>!s[5]&&s[0]!=="find"&&secTabs(s,has).length).map(s=>`<button type="button" class="${sc[0]===s[0]?"on":""}" data-sk="sec" data-v="${s[0]}"${sc[0]===s[0]?' aria-current="page"':""}>${s[1]} ${s[2]}</button>`).join("")}</nav>`;
  const chips=scT.length>1||sc[5]?`<div class="sx-chips" role="tablist" aria-label="صفحات القسم">${sc[5]&&sc[3].length>1?`<b class="sx-st">${sc[1]} ${sc[2]}</b>`:""}${scT.map(id=>`<button type="button" role="tab" aria-selected="${t===id?"true":"false"}" class="gz-chip${t===id?" gz-on":""}" data-sk="sxt" data-t="${id}">${sxLb(id)}${sxCnt(id)}</button>`).join("")}</div>`:"";
  return `<div class="gz-top gz-g sx-top">${r1}${flt}${nav}${chips}</div>`}
 // ======== 🏠 الملخّص: 4 كروت (كل كارت يفتح قسمه) + «سندات لم تُستلم» ========
@@ -2453,48 +2335,18 @@ function vSim(k){
  LASTX=rtXls(O,R,cols);LASTX.name=NM[k];RTLAST={O,R,P,cols,K:rtKpis(O,R),IN:[],ttl};
  return `<div class="gz-wrap rp-wrap sx-wrap">${ctl}${notes.length?`<div class="rp-nts">${notes.join("")}</div>`:""}${hint}${chart}${tbx}</div>`}
 // ======== 🧭 (v426) «الثوب الجديد» المرحلة 1: مسار اليوم (صباح الخير ← نواقص الفروع ← توزيع الأكواد ← التحويلات) + فلتر الكود واللون والمقاس ========
-const DYS={lo:14,hi:60};// حدّا «ناقص» و«متكدّس» بأيام التغطية
-const DYW={t:["اقتراح واحد","اقتراحان","اقتراحات","اقتراحاً"],c:["كود واحد","كودان","أكواد","كوداً"],b:["فرع واحد","فرعان","فروع","فرعاً"]};
-function dySpread(H){if(H.SP)return H.SP;const im=impList(CFG);H.SP=spreadAll(DATA,CFG,{period:H.P,days:H.days,isBranch:ti=>isBr(DATA.st[ti]),only:im.length?new Set(im):null,lo:DYS.lo,hi:DYS.hi});H.SP.mine=im.length;return H.SP}
-function dyNums(){const H=dashCalc(),T=H.T,c=T.cat,SP=dySpread(H),PR=new Set();let trN=0,trP=0;for(const b of H.PL.tr){trN+=b.n;trP+=b.pcs;for(const l of b.lines)PR.add(l.src+"|"+l.dst)}
- return {H,T,SP,br:T.br.length,items:c.a.n+c.b.n+c.c.n,wh:c.a.n,buy:T.d.length,pile:SP.mine?SP.pile:SP.both,trN,trP,pairs:PR.size}}
+// حدّا «ناقص» و«متكدّس» بأيام التغطية
+
 // شريط مسار اليوم (بدل شريط الأقسام)
-function dyPath(sc,has){let D=null;try{D=has?dyNums():null}catch(e){}
- const sub=(n,w)=>D?`<small>${n?rpCt(n,w):"لا شيء الآن"}</small>`:"<small></small>";
- const S=[["sum","صباح الخير","<small>ملخّص اليوم</small>"],["sht","نواقص الفروع",sub(D?D.br:0,DYW.b)],["dst","توزيع الأكواد",sub(D?D.pile:0,DYW.c)],["trn","التحويلات المقترحة",sub(D?D.trN:0,DYW.t)]];
- const sd=(id,lb)=>`<button type="button" class="${sc[0]===id?"on":""}" data-sk="sec" data-v="${id}"${sc[0]===id?' aria-current="page"':""}>${lb}</button>`;
- return `<nav class="dyp-path" aria-label="مسار اليوم في تحليل المخزون">${S.map((s,i)=>`<button type="button" class="dyp-st${sc[0]===s[0]?" on":""}" data-sk="sec" data-v="${s[0]}"${sc[0]===s[0]?' aria-current="page"':""}><span class="dyp-n" data-notr>${i+1}</span><b>${s[1]}</b>${s[2]}</button>`).join("")}<div class="dyp-side">${sd("rcv","الاستلامات")}${sd("sal","المبيعات")}${sd("prc","المشتريات")}${sd("my","أدواتي")}</div></nav>`}
+
 // فلتر الكود واللون والمقاس: يبقى مع المستخدم بين صفحات المسار. اللون والمقاس يُفتحان حين يدل المكتوب على كود واحد
-function dyCS(){const q=String(UI.q||"").trim().toLowerCase();if(!q)return null;let code="";if(DATA.code.has(String(UI.q).trim()))code=String(UI.q).trim();else{const m=[];DATA.code.forEach((v,k)=>{if(m.length<2&&String(k).toLowerCase().indexOf(q)===0)m.push(k)});if(m.length===1)code=m[0]}
- if(!code)return null;const V=alVars(code);return {code,cl:V.cl.filter(Boolean),z:V.z.filter(Boolean)}}
-const dyOk=l=>{const x=DATA.k[l.ki];return (!UI.fcl||x[1]===UI.fcl)&&(!UI.fz||x[2]===UI.fz)};
-function dyFlt(){const V=dyCS();if(!V||V.cl.indexOf(UI.fcl)<0)UI.fcl="";if(!V||V.z.indexOf(UI.fz)<0)UI.fz="";
- const any=UI.q||UI.vn||UI.fcl||UI.fz;
- return `<div class="gz-flt dyp-flt"><label>الكود<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="الكود أو بدايته" dir="ltr" aria-label="الكود"></label><label>اللون<select data-sf="fcl" id="stk-fcl" aria-label="اللون"${V&&V.cl.length?"":" disabled"}>${opt(V?V.cl:[],UI.fcl,V?"كل الألوان":"اكتب كوداً أولاً")}</select></label><label>المقاس<select data-sf="fz" id="stk-fz" aria-label="المقاس"${V&&V.z.length?"":" disabled"}>${opt(V?V.z:[],UI.fz,V?"كل المقاسات":"اكتب كوداً أولاً")}</select></label><label>المورد<select data-sf="vn" id="stk-vn" aria-label="المورد">${opt(vendors(),UI.vn,"كل الموردين")}</select></label>${myChip()}${any?`<button class="bt s stk-fx" type="button" data-sk="fclr" data-k="q,vn,fcl,fz">✕ مسح الفلاتر</button>`:""}</div>${UI.myx?myPanel():""}`}
+
 // 1) صباح الخير: اليوم في ثلاثة أرقام
-function vDay(){
- const P0=homeParts();DASH=P0.DASH;LASTX=null;const D=dyNums(),T=D.T,SP=D.SP,nb=n=>`<b data-notr>${fmt(n)}</b>`,hr=new Date().getHours();
- const big=(sec,cls,v,l,d,a)=>`<button type="button" class="dyp-bg ${cls}" data-sk="sec" data-v="${sec}"><span class="dyp-v" data-notr>${fmt(v)}</span><span class="dyp-l">${l}</span><span class="dyp-d">${d}</span><span class="dyp-a">${a}</span></button>`;
- const b1=big("sht","r",D.br,"فروع عندها نواقص",D.items?`${nb(D.items)} صنفاً ناقصاً، منها ${nb(D.wh)} لها رصيد في المستودع`:"لا نواقص في الفروع الآن","افتح النواقص");
- const b2=big("dst","y",D.pile,SP.mine?"أكواد متكدّسة":"أكواد متكدّسة هنا وناقصة هناك",SP.mine?`من ${nb(SP.mine)} كوداً في أكوادك المهمة، منها ${nb(SP.both)} ناقصة في فروع أخرى`:"من كل الأكواد. حدّد أكوادك المهمة من «أدواتي» ليخصّها العدد","راجع التوزيع");
- const b3=big("trn","p",D.trN,"تحويلاً مقترحاً بين الفروع",D.trN?`${nb(D.trP)} قطعة بين ${nb(D.pairs)} زوجاً من الفروع، من غير شراء`:"لا تحويلات مقترحة بين الفروع الآن","اعتمد التحويلات");
- const so={z:0,s:1,l:2},I=T.items.slice(0,4).map(x=>{const zb=x.brs.filter(b=>b.st==="z").length,sb=x.brs.filter(b=>b.st==="s").length,st=zb?"z":sb?"s":"l";
-  return `<div class="dyp-li"><span>${x.imp?star():""}<a href="#" data-sk="code" data-c="${E(x.code)}"><b><bdi dir="ltr" data-notr>${E(x.code)}</bdi></b></a> <span data-notr>${E(nmOf(x.code)||"")}</span><small>${zb?`نفد في ${rpCt(zb,DYW.b)}`:sb?`سينفد قريباً في ${rpCt(sb,DYW.b)}`:`ناقص عن الحد في ${rpCt(x.brs.length,DYW.b)}`} · المقترح ${nb(x.pcs)} قطعة</small></span>${stPill(st)}</div>`}).join("");
- const buy=D.buy?`<div class="dyp-li"><span><b>${rpCt(D.buy,DYW.c)}</b> نفد من كل مكان ويُباع<small>لا يُحل بالتوزيع، ويحتاج شراء</small></span><button class="bt s" type="button" data-sk="shf" data-v="d">افتحها</button></div>`:"";
- const att=`<section class="dyp-c"><h3>ذيب: ما يحتاج انتباهك أولاً</h3>${I||buy?I+buy:`<div class="stk-em">كل شيء على ما يرام 👌</div>`}</section>`;
- let al="";if(alCan()&&AL&&AL.l){const on=AL.l.filter(x=>x.on!==0),hit=on.filter(x=>{const s=AL.f[x.id];return s&&Array.isArray(s.k)&&s.k.length});let last=null;for(const x of on){const s=AL.f[x.id];if(s&&s.at&&(!last||s.at>last.at))last=s}
-  al=`<div class="dyp-li"><span>${hit.length?`<b>${nb(hit.length)}</b> من تنبيهاتك ينطبق الآن`:on.length?`${nb(on.length)} من تنبيهاتك تعمل، ولا شيء ينطبق الآن`:"لا تنبيهات عاجلة بعد"}<small>${last?`آخر إشعار ${E(lnAgo(last.at))}: <span data-notr>${E(last.t||"")}</span>`:"إشعار على جوالك لحظة نزول الرصيد إلى حد تحدده"}</small></span><button class="bt s" type="button" data-sk="tab" data-t="al">${on.length?"افتحها":"تنبيه جديد"}</button></div>`}
- const SL=SLP&&SLP.at?slpCalc():null,sl=SL?`<div class="dyp-li"><span>${SL.L.length?`<b>${nb(SL.L.length)}</b> ${sxW(SL.L.length,["سند لم يُستلم","سندان لم يُستلما","سندات لم تُستلم","سنداً لم يُستلم"])}`:"كل السندات مستلمة 👌"}<small>${SL.L.length?`${nb(SL.pcs)} قطعة في الطريق${SL.old?` · ${nb(SL.old)} متأخر`:""}`:"لا بضاعة معلّقة في الطريق"}</small></span><button class="bt s" type="button" data-sk="sxt" data-t="slp">السندات</button></div>`:"";
- const side=`<section class="dyp-c"><h3>تنبيهاتك وسنداتك</h3>${al+sl||`<div class="stk-em">لا شيء هنا بعد.</div>`}</section>`;
- return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}<div class="dyp-hello"><h3>${hr<12?"صباح الخير":"مساء الخير"}، يومك في ثلاثة أرقام</h3><p>ابدأ بالنواقص، ثم راجع توزيع أكوادك، ثم اعتمد التحويلات.</p></div><div class="dyp-big">${b1}${b2}${b3}</div><div class="dyp-two">${att}${side}</div><div class="sx-tools"><button class="bt s" type="button" data-sk="hprn">🖨 تقرير الإدارة</button></div></div>`}
+
 // 2) نواقص الفروع: الفروع بعدد نواقصها، وأصناف الفرع المختار ومن أين تُغطّى
-// 🧺 (v457) «نواقص الفروع» الجديدة (الحساب ndCalc في stkcore.js، العرض stknd.js). تحتاج: شهور المبيعات (آخر 56 يوماً + نفس الأسابيع من السنة الماضية)، تحويلات آخر 15 أسبوعاً (stk/xtrf*)، والسندات (SLP).
-let NDT=null,NDTL=false,NDC=null,NDM=null,NDS=0;
-// stknd.js (العرض) يتحمّل في المتصفح بس وقت فتح الصفحة: stock.js بيتحمّل كمان في node (برنامج الربط والاختبارات) فمايستوردهوش.
-function ndMod(){
- if(NDM)return NDM;if(typeof window!=="undefined"&&window.__tzNd)return NDM=window.__tzNd;
- if(!NDS&&typeof document!=="undefined"){NDS=1;const s=document.createElement("script");s.type="module";s.src="./stknd.js";s.onload=()=>{NDM=window.__tzNd||null;if(!NDM)NDS=0;if(UI.tab==="nd"&&!BUSY)paint()};s.onerror=()=>{NDS=0;if(UI.tab==="nd")paint()};document.head.appendChild(s)}
- return null}
+// 🧺 (v457) «نواقص الفروع» الجديدة (الحساب ndCalc في stkcore.js، العرض stknow.js من v472). تحتاج: شهور المبيعات (آخر 56 يوماً + نفس الأسابيع من السنة الماضية)، تحويلات آخر 15 أسبوعاً (stk/xtrf*)، والسندات (SLP).
+let NDT=null,NDTL=false,NDC=null;
+
 async function ndTrfLoad(){
  if(NDTL||!X)return;NDTL=true;
  try{const fb=await FB(),m=await fb.getDoc(fb.doc(X.db,"stk","xmeta")),k=m.exists()&&m.data()&&m.data().k?m.data().k:{},td=today(),L=[],ms=months(addDays(td,-110),td),at=[];
@@ -2503,7 +2355,7 @@ async function ndTrfLoad(){
    for(const r of slpRows(JSON.parse(await gun(z))))L.push(r)}
   NDT={rows:L,at:at.join(","),t:Date.now()}}
  catch(e){NDT={rows:[],at:"err",err:1,t:Date.now()}}
- NDTL=false;if(UI.tab==="nd"&&!BUSY)paint();
+ NDTL=false;if(UI.tab==="now"&&!BUSY)paint();
 }
 // 🧺 (v461) «نواقص الفروع» المرحلة 2: الإرسال من السلة بنفس طرق الصفحات القديمة
 // طلب من المستودع = X.dispatch + علامة stk_nsent على الجهاز (مثل planSend)، أمر تحويل = X.transfer + علامة stk/sent المشتركة (مثل mkDst)
@@ -2527,158 +2379,80 @@ async function ndSend(P){
  if(add.length){SENT=SENT.filter(e=>e&&N(e.at)>lim).concat(add).slice(-3000);try{const fb=await FB();await fb.setDoc(fb.doc(X.db,"stk","sent"),{l:SENT,at,by:by().e})}catch(e){if(X.toast)X.toast("أُنشئت الأوامر، لكن تعذّر حفظ علامتها: لا تنشئها مرة أخرى")}}
  BUSY="";paint();if(X.toast)X.toast(fail?(done.length?"أُرسل "+done.length+" من "+P.length+"، ثم توقّف: "+fail:"تعذّر الإرسال: "+fail):"✅ تم إرسال "+ndTl(done.length)+" للتنفيذ، ووصل إلى الفروع إشعار");
  return done}
-function vNd(){
- LASTX=null;const M=ndMod();if(!M)return `<div class="stk-busy">${NDS?"جاري التحميل…":"تعذّر تحميل الصفحة. تأكد من الإنترنت وأعد فتحها."}</div>`;const ndView=M.ndView;const td=today(),end=addDays(td,-1),need=ndMonths(td,end).filter(ym=>META&&META.d&&META.d[ym]&&!DATA.d[ym]&&!MFAIL[ym]);
+// 📦 (v472) «المخزون الآن»: stknow.js (العرض) يتحمّل في المتصفح فقط وقت فتح الصفحة، مثل stknd.js قبله
+let NWM=null,NWS=0,NWP=null;
+function nwMod(){
+ if(NWM)return NWM;if(typeof window!=="undefined"&&window.__tzNow)return NWM=window.__tzNow;
+ if(!NWS&&typeof document!=="undefined"){NWS=1;const s=document.createElement("script");s.type="module";s.src="./stknow.js";s.onload=()=>{NWM=window.__tzNow||null;if(!NWM)NWS=0;if(UI.tab==="now"&&!BUSY)paint()};s.onerror=()=>{NWS=0;if(UI.tab==="now")paint()};document.head.appendChild(s)}
+ return null}
+// اسم الفرع بالعربي (من قاموس «اسأل»)، والمستودع باسمه
+const brNm=s=>{const c=cd(s);if(s===CFG.wh||c==="001")return "المستودع";const a=ALIAS[c];return a?(/الله$/.test(a[0])?a[0]:a[0].replace(/ه$/,"ة")):String(s||"").replace(/^\d{3}[-\s]*/,"")||String(s||"")};
+// قيمة التنبيه الآن من بيانات المنصة (للعدّاد في «المخزون الآن»). مبيعات اليوم يعرفها السيرفر فقط
+function alVal(x){const n=x.k==="z"?0:N(x.n);
+ if(x.k==="sold")return {v:null,u:"",p:0,on:false,d:"مبيعات اليوم "+fmt(n)+" قطعة أو أكثر"};
+ if(!DATA||!DATA.has||!Array.isArray(x.c))return {v:null,u:"",p:0,on:false,d:""};
+ const wh=DATA.sti.get(CFG.wh),ex=exSet(CFG,DATA),any=x.br==="*",B=new Set(),G=new Map();
+ if(!any)(Array.isArray(x.br)?x.br:[x.br]).forEach(b=>{const i=DATA.sti.get(b);if(i!==undefined)B.add(i)});
+ for(const c of x.c){const f=x.cs&&x.cs[c];
+  for(const ki of DATA.code.get(c)||[]){const kk=DATA.k[ki];if(f&&((f.cl&&f.cl.length&&f.cl.indexOf(kk[1])<0)||(f.z&&f.z.length&&f.z.indexOf(kk[2])<0)))continue;const a=DATA.q[ki];if(!a)continue;
+   for(let j=0;j<a.length;j+=4){const s=a[j];if(any?(s===wh||ex.has(s)):!B.has(s))continue;if(any&&!(a[j+1]>0)&&!(a[j+2]>0))continue;/* أي فرع: ما لم يكن عنده ولم يبعه لا يُعدّ */const k=x.lv==="s"?s+"|"+ki:s+"|"+c;G.set(k,(G.get(k)||0)+a[j+1])}}
+  if(!any&&x.lv==="c"&&DATA.code.has(c))B.forEach(b=>{if(!G.has(b+"|"+c))G.set(b+"|"+c,0)})}
+ const V=[...G.values()],bad=V.filter(v=>v<=n).length,lim=x.k==="z"?"ينبّه عند النفاد":"الحد "+fmt(n)+" قطعة";
+ if(!V.length)return {v:null,u:"",p:0,on:false,d:lim};
+ if(V.length===1){const v=Math.max(0,V[0]);return {v,u:"قطعة الآن",p:n>0?Math.min(1,v/(n*2)):v>0?1:0,on:bad>0,d:lim}}
+ return {v:bad,u:"من "+fmt(V.length)+(x.k==="z"?" نفد":" تحت الحد"),p:1-bad/V.length,on:bad>0,d:lim}}
+// قواعد «المخزون الآن» من «⚙ القواعد» (عنصر ov نوعه nd)، وكل رقم في حدوده
+const ND_R={safe:[3,0,30],win:[56,14,180],hi:[60,7,365],stale:[14,3,90]};
+const ndOpt=()=>{const o=(CFG.ov||[]).find(x=>x&&x.t==="nd")||{},r={};for(const k in ND_R){const d=ND_R[k],v=o[k]===undefined||o[k]===""?d[0]:Math.round(N(o[k]));r[k]=Math.max(d[1],Math.min(d[2],isNaN(v)?d[0]:v))}return r};
+const nwAge=d=>{const t=Date.parse(String(d||"").slice(0,10)+"T12:00:00");return isNaN(t)?0:Math.max(0,Math.round((Date.parse(today()+"T12:00:00")-t)/864e5))};
+function vNow(){
+ LASTX=null;const M=nwMod();if(!M)return `<div class="stk-busy">${NWS?"جاري التحميل…":"تعذّر تحميل الصفحة. تأكد من الإنترنت وأعد فتحها."}</div>`;
+ if(NWP){if(NWP.code)M.nowCode(NWP.code);else M.nowTab(NWP.tab);NWP=null}
+ const td=today(),end=addDays(td,-1),need=ndMonths(td,end).filter(ym=>META&&META.d&&META.d[ym]&&!DATA.d[ym]&&!MFAIL[ym]);
  if(!NDT||Date.now()-NDT.t>30*60000)ndTrfLoad();
+ const live=!!(QD&&QD.at&&Date.now()-QD.at<15*60000),q=META&&META.q;
+ const base={E,fmt,nmOf,vnOf,bn:brNm,wh:CFG.wh||DEF.wh,AL,alCan:alCan(),alVal,alWhere,slp:SLP,stl:ndOpt().stale,age:nwAge,live,ago:live?"آخر تحديث "+lnAgo(QD.at):q&&q.at?"آخر تحديث "+lnAgo(q.at):"",toast:m=>{if(X&&X.toast)X.toast(m)}};
  const wait=need.length?"جاري تحميل مبيعات آخر 56 يوماً ونفس الأسابيع من السنة الماضية…":!NDT?"جاري تحميل تحويلات الفروع لمعرفة إيقاع كل فرع…":!SLP?"جاري تحميل السندات…":"";
- if(wait){if(need.length&&!BUSY)setTimeout(()=>{if(!BUSY&&UI.tab==="nd")needMonths(need)},0);return ndView({E,wait})}
+ if(wait){if(need.length&&!BUSY)setTimeout(()=>{if(!BUSY&&UI.tab==="now")needMonths(need)},0);return M.nowView(Object.assign(base,{wait}))}
  let I=null;try{I=X&&X.names?nmIdx(X.names()):null}catch(e){}
  const act=I&&I.nm&&I.nm.size>50?c=>I.nm.has(String(c)):null,hid=hidSet(CFG);
- const key=[DATA.q.length,QD?QD.at:"",Object.keys(DATA.d).length,NDT.at,SLP.at,(SLP.rows||[]).length,td,CFG.wh,(CFG.ex||[]).join(","),[...hid].join(","),act?I.nm.size:0].join("|");
- if(!NDC||NDC.key!==key){const t0=Date.now();NDC={key,R:ndCalc(DATA,{today:td,end,wh:CFG.wh||DEF.wh,ex:new Set(CFG.ex||[]),trf:NDT.rows,tr:SLP.rows||[],act,hid,brOk:isBr}),ms:0};NDC.ms=Date.now()-t0}
- return (NDT.err?`<div class="stk-rep w">تعذّر تحميل تحويلات الفروع، فإيقاع كل فرع افتراضي (7 أيام + 3 للوصول + 3 أمان). تأكد من الإنترنت وأعد فتح الصفحة.</div>`:"")+(SLP.err?`<div class="stk-rep w">تعذّر تحميل السندات، فلا شيء محسوب «في الطريق».</div>`:"")+
-  ndView({D:DATA,R:NDC.R,key,E,fmt,nmOf,lastx:o=>{LASTX=o},can:X&&!X.ro&&(X.dispatch||X.transfer)?{wh:!!X.dispatch,tr:!!X.transfer}:null,sent:(SM=>x=>SM.get([x.c,x.cl,x.z,cd(x.st)].join("|"))||null)(ndSentMap()),ago:lnAgo,
-  kiOf:(c,cl,z)=>DATA.ki.get([c,cl,z].join(SEP)),send:ndSend,xls:o=>{const p=LASTX;LASTX=o;csv();LASTX=p},toast:m=>{if(X&&X.toast)X.toast(m)}});
+ const key=[DATA.q.length,QD?QD.at:"",Object.keys(DATA.d).length,NDT.at,SLP.at,(SLP.rows||[]).length,td,CFG.wh,(CFG.ex||[]).join(","),[...hid].join(","),act?I.nm.size:0,JSON.stringify(ndOpt())].join("|");
+ if(!NDC||NDC.key!==key){const t0=Date.now();NDC={key,R:ndCalc(DATA,Object.assign({today:td,end,wh:CFG.wh||DEF.wh,ex:new Set(CFG.ex||[]),trf:NDT.rows,tr:SLP.rows||[],act,hid,brOk:isBr,notbr:/^000|SERVER|DEFAULT/i},ndOpt())),ms:0};NDC.ms=Date.now()-t0}/* (v472) الأونلاين 015 داخل النواقص: طلب محمد «ده أهم فرع» */
+ return (NDT.err?`<div class="stk-rep w">تعذّر تحميل تحويلات الفروع، فإيقاع كل فرع افتراضي (7 أيام + 3 للوصول + 3 أمان). تأكد من الإنترنت وأعد فتح الصفحة.</div>`:"")+
+  M.nowView(Object.assign(base,{D:DATA,R:NDC.R,key,lastx:o=>{LASTX=o},can:X&&!X.ro&&(X.dispatch||X.transfer)?{wh:!!X.dispatch,tr:!!X.transfer}:null,sent:(SM=>x=>SM.get([x.c,x.cl,x.z,cd(x.st)].join("|"))||null)(ndSentMap()),send:ndSend}));
 }
-function vShn(){
- const P0=homeParts(),H=mycH(dashCalc()),T=H.T,TD=tdCalc(H),can=!X.ro;PLN=H.PL;DASH=P0.DASH;LASTX=null;
- const f=["z","s","a","t","d"].indexOf(UI.shf)>=0?UI.shf:"",fl=l=>dyOk(l)&&(f==="t"?l.cat!=="a":lOk(l,f));
- const cn={all:0,z:0,s:0,a:0,t:0};for(const b of T.br)for(const l of b.L){if(!dyOk(l))continue;cn.all++;if(l.st==="z")cn.z++;else if(l.st==="s")cn.s++;if(l.cat==="a")cn.a++;else cn.t++}
- const chip=(v,lb,n)=>`<button type="button" class="gz-chip${f===v?" gz-on":""}" data-sk="shf" data-v="${v}" aria-pressed="${f===v?"true":"false"}">${lb} <b data-notr>${fmt(n)}</b></button>`;
- const chips=`<div class="tdy-fc">${chip("","الكل",cn.all)}${chip("z","نفد الآن",cn.z)}${chip("s","سينفد قريباً",cn.s)}${chip("a","يُغطّى من المستودع",cn.a)}${chip("t","يُغطّى من فرع آخر",cn.t)}${chip("d","يحتاج شراء",T.d.length)}</div>`;
- const head=`<p class="tdy-hint">ما ينقص كل فرع الآن ومن أين يُغطّى. الأكواد المهمة أولاً ثم الأسرع بيعاً.</p>${dyFlt()}${chips}`;
- if(f==="d")return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${head}${tdBuyHtml(H,T,TD)}</div>`;
- const BR=T.br.map(b=>({b,L:b.L.filter(fl)})).filter(x=>x.L.length);
- if(!BR.length)return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${head}<div class="stk-em">لا نواقص بهذه الفلاتر 👌</div></div>`;
- const sel=BR.find(x=>String(x.b.ti)===String(UI.shb))||BR[0],b=sel.b,L=sel.L,isDone=ti=>{const o=P0.BR.find(x=>x.ti===ti);return !!(o&&P0.bDone(o))};
- const list=`<div class="dyp-c dyp-brs">${BR.map(x=>`<button type="button" class="dyp-br${x===sel?" on":""}" data-sk="shb" data-v="${x.b.ti}"${x===sel?' aria-current="true"':""}><b>${sn(x.b.ti)}</b>${isDone(x.b.ti)?`<span class="tdy-p g">✓</span>`:""}<i data-notr>${fmt(x.L.length)}</i></button>`).join("")}</div>`;
- const nbp=H.PL.need.find(x=>x.ti===b.ti),tbp=H.PL.tr.find(x=>x.ti===b.ti),z=L.filter(l=>l.st==="z").length,s=L.filter(l=>l.st==="s").length;
- LASTX={name:"نواقص-"+cd(DATA.st[b.ti]),head:["الكود","اللون","المقاس","مهم","لماذا","رصيده","في الطريق","يبيع يومياً","يأتي من","الكمية"],rows:()=>L.map(l=>{const x=DATA.k[l.ki];return [x[0],x[1],x[2],l.imp?"نعم":"",leftT(l),l.on,l.way,Math.round(l.rate*100)/100,l.cat==="a"?"المستودع":DATA.st[l.src],l.n]}),prn:{ttl:"نواقص فرع "+DATA.st[b.ti],sub:fmt(L.length)+" صنفاً",ask:1}};
- const acts=`<div class="stk-act dyp-acts">${can&&X.dispatch&&b.pw>0&&nbp?`<button class="bt g" type="button" data-sk="pgo" data-v="${b.ti}">📤 اعتمد طلب المستودع (${fmt(Math.min(400,nbp.n))} صنف · ${fmt(nbp.lines.slice(0,400).reduce((a,l)=>a+l.give,0))} قطعة)</button>`:""}${can&&X.transfer&&b.pt>0&&tbp?`<button class="bt g" type="button" data-sk="pdst" data-v="${b.ti}">🔄 اعتمد ${b.srcs===1?"أمر التحويل":fmt(b.srcs)+" أوامر تحويل"} (${fmt(b.pt)} قطعة)</button>`:""}<button class="bt" type="button" data-sk="prn">🖨 طباعة</button><button class="bt" type="button" data-sk="xls">⬇️ إكسل</button>${b.pw>0?`<button class="bt" type="button" data-sk="pneed" data-v="${E(DATA.st[b.ti])}">عدّل الكميات أو اختر أصنافاً</button>`:""}</div>`;
- const rows=L.slice(0,UI.lim).map(l=>{const x=DATA.k[l.ki];return `<div class="dyp-rw${l.imp?" im":""}"><div class="dyp-nm">${l.imp?star():""}<a href="#" data-sk="code" data-c="${E(x[0])}"><b><bdi dir="ltr" data-notr>${E(x[0])}</bdi></b></a> <span data-notr>${E(nmOf(x[0])||"")}</span><small><bdi dir="ltr" data-notr>${E([x[1],x[2]].filter(Boolean).join(" · "))}</bdi></small></div><div class="dyp-q"><b data-notr class="${l.on<=0?"z":""}">${fmt(l.on)}</b>${stPill(l.st,leftT(l))}${l.way?`<small>+<span data-notr>${fmt(l.way)}</span> في الطريق</small>`:""}</div><div class="dyp-src">${srcT(l)}</div><div class="dyp-n2"><b data-notr>${fmt(l.n)}</b><small>قطعة مقترحة</small></div></div>`}).join("");
- const pan=`<div class="dyp-c dyp-pan"><div class="dyp-ph"><h3>${sn(b.ti)}</h3>${z?`<span class="tdy-p z">نفد <b data-notr>${fmt(z)}</b></span>`:""}${s?`<span class="tdy-p s">سينفد قريباً <b data-notr>${fmt(s)}</b></span>`:""}${L.length-z-s>0?`<span class="tdy-p l">ناقص <b data-notr>${fmt(L.length-z-s)}</b></span>`:""}${isDone(b.ti)?`<span class="tdy-p g">✓ أُنشئ طلبه</span>`:""}</div>${f||UI.fcl||UI.fz?`<p class="stk-src" style="margin:8px 0 0">أزرار الاعتماد تشمل طلب الفرع كاملاً، لا المعروض بالفلتر فقط.</p>`:""}${acts}<div class="dyp-rows">${rows}</div>${L.length>UI.lim?`<button class="bt stk-more" type="button" data-sk="more">عرض المزيد (${fmt(L.length-UI.lim)})</button>`:""}</div>`;
- return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${head}<div class="dyp-sh">${list}${pan}</div></div>`}
+
 // المزيد: كل الصفحات الباقية كما هي
 
 // ======== ⚖️ (v427) «الثوب الجديد» المرحلة 2: توزيع الأكواد على ميزان أيام التغطية + «متكدّس هنا وناقص هناك» ========
-const DSW={d:["يوم واحد","يومان","أيام","يوماً"],c:["كود واحد","كودان","أكواد","كوداً"]},DSMAX=120;// الميزان من 0 إلى 120 يوماً وما فوقها يقف عند آخره
-const dsPc=d=>Math.round(Math.min(DSMAX,Math.max(0,d))/DSMAX*1000)/10;
+// الميزان من 0 إلى 120 يوماً وما فوقها يقف عند آخره
+
 // الأكواد الداخلة: المهمة (أو الكل) مع «أكواد أختارها» والمورد والكود المكتوب
-function dsOnly(sc){const M=mycGet(),my=M.on&&M.L.length?new Set(M.L):null,im=sc==="my"?new Set(impList(CFG)):null,fv=UI.vn?DATA.vn.indexOf(UI.vn):-2,q=String(UI.q||"").trim().toLowerCase();
- if(!my&&!im&&fv===-2&&!q)return null;const only=new Set();
- DATA.code.forEach((ids,code)=>{if(my&&!my.has(code))return;if(im&&!im.has(code))return;if(q&&String(code).toLowerCase().indexOf(q)<0)return;if(fv!==-2&&!ids.some(ki=>DATA.k[ki][3]===fv))return;only.add(code)});return only}
-function dsCalc(H,sc){const M=mycGet(),k=[sc,UI.vn,UI.q,UI.fcl,UI.fz,M.on?M.L.join(","):""].join("|");if(H.DS&&H.DS.k===k)return H.DS.SP;
- const SP=spreadAll(DATA,CFG,{period:H.P,days:H.days,isBranch:ti=>isBr(DATA.st[ti]),only:dsOnly(sc),okK:UI.fcl||UI.fz?ki=>{const x=DATA.k[ki];return (!UI.fcl||x[1]===UI.fcl)&&(!UI.fz||x[2]===UI.fz)}:null,lo:DYS.lo,hi:DYS.hi});
- for(const c of SP.codes){let on=0;for(const r of c.rows)if(r.st==="h")on+=r.on;c.hp=on;c.g=c.h&&c.b?0:c.h?1:c.b?2:3}
- SP.codes.sort((a,b)=>a.g-b.g||b.hp-a.hp||b.b-a.b||(a.code<b.code?-1:1));H.DS={k,SP};return SP}
+
 // عدد التحويلات المقترحة بين الفروع لكل كود (من خطة اليوم نفسها)
-function dsTrN(H){if(H.TC)return H.TC;const m=new Map();for(const b of H.PL.tr)for(const l of b.lines){const c=DATA.k[l.ki][0];m.set(c,(m.get(c)||0)+1)}H.TC=m;return m}
-const dsCov=r=>r.on<=0?`<span class="tdy-p z">نفد</span>`:r.cov===Infinity?`<span class="tdy-p l">لم يُبع في الفترة</span>`:`<span class="tdy-p ${r.st==="b"?"z":r.st==="h"?"s":"g"}">${r.cov<1?"أقل من يوم":"يكفي "+rpCt(Math.round(r.cov),DSW.d)}</span>`;
-const dsZones=()=>`<span class="dsb-z b" style="inset-inline-start:0;width:${dsPc(DYS.lo)}%"></span><span class="dsb-z o" style="inset-inline-start:${dsPc(DYS.lo)}%;width:${dsPc(DYS.hi)-dsPc(DYS.lo)}%"></span><span class="dsb-z h" style="inset-inline-start:${dsPc(DYS.hi)}%;width:${100-dsPc(DYS.hi)}%"></span>`;
-const dsDot=r=>`<i class="dsb-d ${r.st}" style="inset-inline-start:${Math.round((1.5+dsPc(r.cov===Infinity?DSMAX:r.cov)*0.97)*10)/10}%" title="${E(DATA.st[r.ti])}"></i>`;
-const dsNames=(L,n)=>L.slice(0,n).map(r=>`<bdi dir="ltr" data-notr>${sn(r.ti)}</bdi>`).join("، ")+(L.length>n?` <span>+<b data-notr>${fmt(L.length-n)}</b></span>`:"");
-function dsVerdict(c){const nb=rpCt(c.b,RPB),nh=rpCt(c.h,RPB);return c.h&&c.b?`غير موزّع جيداً: متكدّس في ${nh} وناقص في ${nb}`:c.h?`متكدّس في ${nh}، ولا فرع ينقصه`:c.b?`ناقص في ${nb}، ولا تكدّس`:"موزّع جيداً في كل الفروع"}
-function dsCard(c,open,TC){const R=c.rows.slice().sort((a,b)=>(a.cov===Infinity?1e9:a.cov)-(b.cov===Infinity?1e9:b.cov)),Hh=R.filter(r=>r.st==="h").reverse(),Bb=R.filter(r=>r.st==="b"),tn=TC.get(c.code)||0,nm=nmOf(c.code)||"";
- const head=`<button type="button" class="dsb-hd" data-sk="dso" data-v="${E(c.code)}" aria-expanded="${open?"true":"false"}"><span class="dsb-nm">${IMPS&&IMPS.has(c.code)?star():""}<b><bdi dir="ltr" data-notr>${E(c.code)}</bdi></b> <span data-notr>${E(nm)}</span><small>${dsVerdict(c)}</small></span><span class="dsb-trk">${dsZones()}${R.map(dsDot).join("")}</span><span class="dsb-cn"><i class="b" data-notr>${fmt(c.b)}</i><i class="o" data-notr>${fmt(c.o)}</i><i class="h" data-notr>${fmt(c.h)}</i></span></button>`;
- if(!open)return `<div class="dyp-c dsb-c g${c.g}">${head}</div>`;
- const both=c.h&&c.b?`<div class="dsb-both"><div><small>متكدّس هنا</small>${dsNames(Hh,4)}</div><div><small>وناقص هناك</small>${dsNames(Bb,4)}</div></div>`:"";
- const acts=`<div class="stk-act dsb-acts">${tn?`<button class="bt g" type="button" data-sk="dstr" data-v="${E(c.code)}">🔄 تحويلات هذا الكود المقترحة (${fmt(tn)})</button>`:""}<button class="bt" type="button" data-sk="dscd" data-v="${E(c.code)}">🔎 بطاقة الصنف: استلم وباع وعنده</button></div>`;
- const rows=`<div class="dsb-rw wh"><b>المستودع</b><span class="dsb-wn">${c.wh>0?"رصيد المستودع من هذا الكود":"لا رصيد في المستودع"}</span><span></span><b data-notr class="${c.wh>0?"":"z"}">${fmt(c.wh)}</b></div>`+R.map(r=>`<div class="dsb-rw${String(UI.dsr)===String(r.ti)?" op":""}"><button type="button" class="dsb-bn" data-sk="dsr" data-v="${r.ti}" aria-expanded="${String(UI.dsr)===String(r.ti)?"true":"false"}" title="الألوان والمقاسات في هذا الفرع"><bdi dir="ltr" data-notr>${sn(r.ti)}</bdi></button><span class="dsb-trk">${dsZones()}${dsDot(r)}</span>${dsCov(r)}<b data-notr class="${r.on<=0?"z":""}">${fmt(r.on)}</b><small>باع <span data-notr>${fmt(r.sold)}</span></small></div>${String(UI.dsr)===String(r.ti)?dsMx(c.code,r.ti):""}`).join("");
- return `<div class="dyp-c dsb-c on g${c.g}">${head}${both}${acts}<div class="dsb-rows"><div class="dsb-rw hh"><span>الفرع</span><span>أيام التغطية</span><span></span><span>الرصيد</span><span>المبيع في الفترة</span></div>${rows}</div></div>`}
-let IMPS=null,DSH=null;
+
 // (v428) خانات الفرع: الألوان × المقاسات، الصفر الذي كان يُباع بالأحمر والمتكدّس بالأصفر
-function dsMx(code,ti){const H=DSH;if(!H)return "";const C=spreadCells(DATA,CFG,code,ti,{period:H.P,days:H.days,hi:DYS.hi}),G=new Map(),Z=new Set();
- for(const x of C){let m=G.get(x.cl);if(!m){m=new Map();G.set(x.cl,m)}m.set(x.z,x);Z.add(x.z)}
- const ZL=[...Z].sort((p,r)=>zk(p)-zk(r)||(p<r?-1:1)),CL=[...G.keys()].sort((p,r)=>{let a=0,b=0;G.get(p).forEach(v=>{a+=Math.max(0,v.on)});G.get(r).forEach(v=>{b+=Math.max(0,v.on)});return b-a||(p<r?-1:1)});
- const cell=x=>!x?`<td class="n dsb-na"></td>`:`<td class="n${x.st==="z"?" dsb-cz":x.st==="h"?" dsb-ch":x.on<=0?" dsb-c0":""}" title="${x.sold>0?"باع "+fmt(x.sold):"لم يُبع في الفترة"}">${fmt(x.on)}</td>`;
- return `<div class="dsb-mx"><div class="tw"><table class="stk-t dsb-mt"><thead><tr><th>اللون</th>${ZL.map(z=>`<th class="n" data-notr dir="ltr">${E(z||"—")}</th>`).join("")}<th class="n">الإجمالي</th></tr></thead><tbody>${CL.map(c=>{const m=G.get(c);let t=0;m.forEach(v=>{t+=v.on});return `<tr><td data-notr dir="ltr">${E(c||"—")}</td>${ZL.map(z=>cell(m.get(z))).join("")}<td class="n"><b>${fmt(t)}</b></td></tr>`}).join("")}</tbody></table></div><p class="dsb-mn"><i class="dsb-cz"></i> صفر وكان يُباع <i class="dsb-ch"></i> زائد عن حاجة الفرع (يكفي أكثر من <b data-notr>${DYS.hi}</b> يوماً أو لم يُبع في الفترة) · الرصيد مع ما في الطريق</p></div>`}
-function vDsb(){
- const P0=homeParts(),H=dashCalc();DASH=P0.DASH;DSH=H;const im=impList(CFG);IMPS=new Set(im);
- const sc=im.length&&UI.dsc!=="all"?"my":"all",SP=dsCalc(H,sc),TC=dsTrN(H),f=["x","h","b","o"].indexOf(UI.dsf)>=0?UI.dsf:"";
- const cn={all:SP.codes.length,x:0,h:0,b:0,o:0};for(const c of SP.codes){if(c.h&&c.b)cn.x++;if(c.h)cn.h++;if(c.b)cn.b++;if(!c.h&&!c.b)cn.o++}
- const ok=c=>!f||(f==="x"?c.h&&c.b:f==="h"?c.h:f==="b"?c.b:!c.h&&!c.b),L=SP.codes.filter(ok);
- const chip=(v,lb,n)=>`<button type="button" class="gz-chip${f===v?" gz-on":""}" data-sk="dsf" data-v="${v}" aria-pressed="${f===v?"true":"false"}">${lb} <b data-notr>${fmt(n)}</b></button>`;
- const scope=im.length?`<div class="stk-seg" role="tablist"><button type="button" data-sk="dsc" data-v="my" class="${sc==="my"?"on":""}">أكوادي المهمة</button><button type="button" data-sk="dsc" data-v="all" class="${sc==="all"?"on":""}">كل الأكواد</button></div>`:`<p class="stk-src" style="margin:0">تُعرض كل الأكواد. حدّد أكوادك المهمة من «أدواتي» لتظهر هنا وحدها.</p>`;
- const chips=`<div class="tdy-fc">${chip("","الكل",cn.all)}${chip("x","متكدّس هنا وناقص هناك",cn.x)}${chip("h","فيه تكدّس",cn.h)}${chip("b","فيه نقص",cn.b)}${chip("o","موزّع جيداً",cn.o)}</div>`;
- const legend=`<div class="dyp-c dsb-lg"><div class="dsb-lt"><span class="b" style="inset-inline-start:0;width:${dsPc(DYS.lo)}%">ناقص</span><span class="o" style="inset-inline-start:${dsPc(DYS.lo)}%;width:${dsPc(DYS.hi)-dsPc(DYS.lo)}%">مضبوط: من <b data-notr>${DYS.lo}</b> إلى <b data-notr>${DYS.hi}</b> يوماً</span><span class="h" style="inset-inline-start:${dsPc(DYS.hi)}%;width:${100-dsPc(DYS.hi)}%">متكدّس: أكثر من <b data-notr>${DYS.hi}</b> يوماً</span></div><span class="dsb-trk">${dsZones()}</span><p>كل نقطة فرع، ومكانها عدد الأيام التي يكفيها رصيده بسرعة بيعه في الفترة المختارة (<b data-notr>${fmt(H.days)}</b> يوماً). الأرقام الثلاثة بجانب كل كود: فروع ناقصة، مضبوطة، متكدّسة.</p></div>`;
- const head=`<p class="tdy-hint">هل الكود موزّع جيداً أم متكدّس؟ اضغط أي كود لترى كل فرع على الميزان.</p>${scope}${dyFlt()}${chips}${legend}`;
- if(!L.length){LASTX=null;return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${head}<div class="stk-em">لا أكواد بهذه الفلاتر.</div></div>`}
- const one=L.length===1?L[0].code:"",op=UI.dso===undefined||UI.dso===null?(one||""):UI.dso,stT={b:"ناقص",o:"مضبوط",h:"متكدّس"};
- LASTX={name:"توزيع-الأكواد",head:["الكود","الوصف","الفرع","الحالة","أيام التغطية","الرصيد","المبيع في الفترة","رصيد المستودع"],rows:()=>{const o=[];for(const c of L)for(const r of c.rows)o.push([c.code,nmOf(c.code)||"",DATA.st[r.ti],stT[r.st],r.cov===Infinity?"":Math.round(r.cov),r.on,r.sold,c.wh]);return o},prn:{ttl:"توزيع الأكواد على الفروع",sub:fmt(L.length)+" كوداً",ask:1}};
- return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${head}<div class="sx-tools"><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button></div><div class="dsb-list">${L.slice(0,UI.lim>200?UI.lim:60).map(c=>dsCard(c,c.code===op,TC)).join("")}</div>${L.length>(UI.lim>200?UI.lim:60)?`<button class="bt stk-more" type="button" data-sk="more">عرض المزيد (${fmt(L.length-(UI.lim>200?UI.lim:60))})</button>`:""}</div>`}
+
 // ======== 🔄 (v429) «الثوب الجديد» المرحلة 3: التحويلات المقترحة (بطاقة لكل تحويل من فرع إلى فرع) + أثر ما اعتُمد + «أدواتي» ========
-const TRW={l:["صنف واحد","صنفان","أصناف","صنفاً"],o:["أمر واحد","أمران","أوامر","أمراً"]};
+
 // «تجاهل اليوم»: على هذا الجهاز فقط، ويرجع الاقتراح غداً
-let TIG=null;const tigDay=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()},tigGet=()=>{if(!TIG){TIG={};try{const j=JSON.parse(localStorage.getItem("stk_tig")||"null");if(j&&j.d===tigDay()&&j.m&&typeof j.m==="object")TIG=j.m}catch(e){}}return TIG},tigSave=()=>{try{localStorage.setItem("stk_tig",JSON.stringify({d:tigDay(),m:TIG}))}catch(e){}};
-const tigKey=p=>cd(DATA.st[p.src])+">"+cd(DATA.st[p.dst]);
-const trCov=(on,sold,days)=>{const r=sold/Math.max(1,days);return on<=0?0:r>0?on/r:Infinity};
-const trCovT=(on,sold,days)=>{const c=trCov(on,sold,days);return on<=0?"نفد":c===Infinity?"لا يبيعه":c<1?"أقل من يوم":"يكفي "+rpCt(Math.round(c),DSW.d)};
-function trLine(l,days){const x=DATA.k[l.ki],on=N(l.ton)+N(l.tway||0),af=on+N(l.n),b=Math.min(100,dsPc(trCov(on,l.tsold,days))*2),a=Math.min(100,dsPc(trCov(af,l.tsold,days))*2);
- return `<div class="trp-ln"><div class="trp-lk">${IMPS&&IMPS.has(x[0])?star():""}<a href="#" data-sk="code" data-c="${E(x[0])}"><b><bdi dir="ltr" data-notr>${E(x[0])}</bdi></b></a> <span data-notr>${E(nmOf(x[0])||"")}</span><small><bdi dir="ltr" data-notr>${E([x[1],x[2]].filter(Boolean).join(" · "))}</bdi></small></div><div class="trp-lq"><b data-notr>${fmt(l.n)}</b><small>قطعة</small></div><div class="trp-lw"><span>المُرسِل: عنده <b data-notr>${fmt(l.fon)}</b> وباع <b data-notr>${fmt(l.fsold)}</b></span><span>المستلم: عنده <b data-notr class="${on<=0?"z":""}">${fmt(on)}</b> وباع <b data-notr>${fmt(l.tsold)}</b></span></div><div class="trp-ef"><span>قبل</span><i><u class="${on<=0||trCov(on,l.tsold,days)<DYS.lo?"b":"o"}" style="width:${Math.max(on>0?4:0,b)}%"></u></i><em>${trCovT(on,l.tsold,days)}</em><span>بعد</span><i><u class="${trCov(af,l.tsold,days)<DYS.lo?"b":"o"}" style="width:${Math.max(4,a)}%"></u></i><em>${trCovT(af,l.tsold,days)}</em></div>${cfB(l)}</div>`}
-function trRev(days){const fi=DATA.sti.get(UI.trx.f),di=DATA.sti.get(UI.trx.d),RL=tPick(TRL.filter(l=>l.src===fi&&l.dst===di)),R4=RL.slice(0,400),Q=UI.trx.q||{};if(!R4.length){UI.trx=null;return ""}
- let n=0,pcs=0;const qv=l=>Q[l.ki]!==undefined?N(Q[l.ki]):l.n;R4.forEach(l=>{const q=qv(l);if(q>0){n++;pcs+=q}});
- return `<div class="dyp-c trp-rev"><h3>عدّل الكميات: ${sn(fi)} <span aria-hidden="true">←</span> ${sn(di)}</h3><p class="tdy-hint">عدّل كمية أي سطر قبل الاعتماد (صفر = لا يُرسل). الكمية لا تزيد على رصيد الفرع المُرسِل.${RL.length>400?" أول 400 سطر فقط، والباقي بطلب آخر.":""}</p><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th>اللون</th><th class="n">المقاس</th><th class="n">رصيد المُرسِل</th><th class="n">مبيعاته</th><th class="n">رصيد المستلم</th><th class="n">مبيعاته</th><th class="n">المقترح</th><th class="n">الكمية</th></tr></thead><tbody>${R4.map(l=>{const q=qv(l);return `<tr${q>0?"":' class="snt"'}>${kCells(l.ki)}<td class="n">${l.fon}</td><td class="n">${l.fsold}</td><td class="n${l.ton<=0?" z":""}">${l.ton}</td><td class="n">${l.tsold}</td><td class="n">${N(l.n)}</td><td class="n"><input type="number" class="stk-tq" min="0" max="${Math.max(0,N(l.fon))}" step="1" data-tq="${l.ki}" id="tq${l.ki}" value="${q}" aria-label="الكمية"></td></tr>`}).join("")}</tbody></table></div><div class="stk-act" style="margin:12px 0 0"><button class="bt g" type="button" data-sk="mkgo"${n?"":" disabled"}>📤 اعتمد التحويل (${fmt(n)} صنف · ${fmt(pcs)} قطعة)</button><button class="bt" type="button" data-sk="mkx">رجوع بلا اعتماد</button></div></div>`}
+
 // أثر ما اعتُمد: أوامر التحويل التي أُنشئت من هنا في آخر 14 يوماً، وحال المستلم الآن
-function trDone(){const lim=Date.now()-SENT_DAYS*864e5,G=new Map();for(const e of SENT){if(!e||!(N(e.at)>lim))continue;const k=String(e.no||"")+"|"+e.f+"|"+e.t;let g=G.get(k);if(!g){g={no:e.no,f:e.f,t:e.t,at:N(e.at),n:0,pcs:0,ok:0,zero:0};G.set(k,g)}g.n++;g.pcs+=N(e.n);
-  const ki=DATA.ki.get([e.c,e.cl,e.z].join(SEP)),a=ki!==undefined?DATA.q[ki]:null;let on=0;if(a)for(let j=0;j<a.length;j+=4)if(cd(DATA.st[a[j]])===e.t)on+=a[j+1];if(on>0)g.ok++;else g.zero++}
- const L=[...G.values()].sort((a,b)=>b.at-a.at);if(!L.length)return "";const qe=String(qEnd()||""),dOf=at=>{const d=new Date(at),p=n=>(n<10?"0":"")+n;return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};for(const g of L)g.wait=!qe||dOf(g.at)>=qe;const nmC=c=>{const s=DATA.st.find(x=>cd(x)===c);return s?sn(DATA.sti.get(s)):E(c)};
- return `<section class="dyp-c trp-done"><h3>أثر ما اعتمدته</h3><p class="tdy-hint">أوامر التحويل التي أُنشئت من هنا في آخر <b data-notr>${SENT_DAYS}</b> يوماً، وحال المستلم في آخر ملف أرصدة.</p>${L.slice(0,8).map(g=>`<div class="dyp-li"><span><b data-notr>${fmt(g.pcs)}</b> قطعة (${rpCt(g.n,TRW.l)}) من ${nmC(g.f)} إلى ${nmC(g.t)}<small>${E(lnAgo(g.at))}${g.no?` · أمر <bdi dir="ltr" data-notr>${E(g.no)}</bdi>`:""} · ${g.wait?"الأرصدة الحالية أقدم من الاعتماد، فالأثر يظهر مع أرصدة اليوم التالي":g.zero?`<b data-notr>${fmt(g.zero)}</b> منها ما زال رصيده صفراً عند المستلم`:"كلها صار لها رصيد عند المستلم"}</small></span><span class="tdy-p ${g.wait?"l":g.zero?(g.ok?"s":"z"):"g"}">${g.wait?"بانتظار الأرصدة":g.zero?(g.ok?"وصل بعضه":"لم يصل بعد"):"تغطّى"}</span></div>`).join("")}${L.length>8?`<p class="stk-src" style="margin:8px 0 0">و<b data-notr>${fmt(L.length-8)}</b> أمراً أقدم.</p>`:""}</section>`}
-function vTrp(){
- const P=period(),days=Math.max(1,pDays(P)),T=transfers(DATA,CFG,{from:UI.fr,to:UI.tt,vendor:UI.vn,q:UI.q,period:P}),SM=sentMap(),M=mycGet(),my=M.on&&M.L.length?new Set(M.L):null,im=impList(CFG);IMPS=new Set(im);
- const f=["z","s","m"].indexOf(UI.trf)>=0?UI.trf:"",okL=l=>{const c=DATA.k[l.ki][0];return dyOk(l)&&(!my||my.has(c))&&isBr(DATA.st[l.src])&&isBr(DATA.st[l.dst])};
- const all=T.rows.filter(okL);let nSent=0;const open=[];for(const l of all){l.sent=SM.get(sentKey(l))||null;if(l.sent)nSent++;else open.push(l)}
- const cn={all:0,z:0,s:0,m:0},pm=new Map();
- for(const l of open){const k=l.src+"|"+l.dst;let e=pm.get(k);if(!e){e={src:l.src,dst:l.dst,L:[],pcs:0,z:0,sure:0,imp:0};pm.set(k,e)}e.L.push(l);e.pcs+=l.n;if(N(l.ton)+N(l.tway||0)<=0)e.z++;if(l.sure)e.sure++;if(IMPS.has(DATA.k[l.ki][0]))e.imp++}
- const IG=tigGet(),PA=[...pm.values()];let nIg=0;for(const p of PA){p.ig=!!IG[tigKey(p)];if(p.ig)nIg++}
- const vis=PA.filter(p=>UI.tgx?p.ig:!p.ig);for(const p of vis){cn.all++;if(p.z)cn.z++;if(p.sure===p.L.length)cn.s++;if(p.imp)cn.m++}
- const L=vis.filter(p=>!f||(f==="z"?p.z:f==="s"?p.sure===p.L.length:p.imp)).sort((a,b)=>b.imp-a.imp||b.z-a.z||b.pcs-a.pcs);
- TRL=open;const can=!!(X&&X.transfer)&&!X.ro,pcs=L.reduce((s,p)=>s+p.pcs,0),dsts=new Set(L.map(p=>p.dst)).size;
- const chip=(v,lb,n)=>`<button type="button" class="gz-chip${f===v?" gz-on":""}" data-sk="trf" data-v="${v}" aria-pressed="${f===v?"true":"false"}">${lb} <b data-notr>${fmt(n)}</b></button>`;
- const any=UI.q||UI.vn||UI.fcl||UI.fz||UI.fr||UI.tt,V=dyCS();if(!V||V.cl.indexOf(UI.fcl)<0)UI.fcl="";if(!V||V.z.indexOf(UI.fz)<0)UI.fz="";
- const flt=`<div class="gz-flt dyp-flt"><label>من فرع<select data-sf="fr" id="stk-fr" aria-label="من فرع">${opt(stores(1),UI.fr,"الكل")}</select></label><label>إلى فرع<select data-sf="tt" id="stk-tt" aria-label="إلى فرع">${opt(stores(1),UI.tt,"الكل")}</select></label><label>الكود<input type="search" data-sf="q" id="stk-q" value="${E(UI.q)}" placeholder="الكود أو بدايته" dir="ltr" aria-label="الكود"></label><label>اللون<select data-sf="fcl" id="stk-fcl" aria-label="اللون"${V&&V.cl.length?"":" disabled"}>${opt(V?V.cl:[],UI.fcl,V?"كل الألوان":"اكتب كوداً أولاً")}</select></label><label>المقاس<select data-sf="fz" id="stk-fz" aria-label="المقاس"${V&&V.z.length?"":" disabled"}>${opt(V?V.z:[],UI.fz,V?"كل المقاسات":"اكتب كوداً أولاً")}</select></label><label>المورد<select data-sf="vn" id="stk-vn" aria-label="المورد">${opt(vendors(),UI.vn,"كل الموردين")}</select></label>${myChip()}${any?`<button class="bt s stk-fx" type="button" data-sk="fclr" data-k="q,vn,fcl,fz,fr,tt">✕ مسح الفلاتر</button>`:""}</div>${UI.myx?myPanel():""}`;
- const chips=`<div class="tdy-fc">${chip("","الكل",cn.all)}${chip("z","المستلم نفد عنده",cn.z)}${chip("s","المؤكد فقط",cn.s)}${im.length?chip("m","فيها أكوادي المهمة",cn.m):""}${nIg||UI.tgx?`<button type="button" class="gz-chip${UI.tgx?" gz-on":""}" data-sk="tgx" aria-pressed="${UI.tgx?"true":"false"}">ما تجاهلته اليوم <b data-notr>${fmt(nIg)}</b></button>`:""}</div>`;
- const whN=(()=>{try{const D=dyNums();return D.wh?`<div class="dyp-li trp-wh"><span><b data-notr>${fmt(D.wh)}</b> صنفاً ناقصاً يُغطّى من المستودع أولاً<small>طلب المستودع لكل فرع يُعتمد من صفحة نواقص الفروع</small></span><button class="bt s" type="button" data-sk="shf" data-v="a">افتحها</button></div>`:""}catch(e){return ""}})();
- const head=`<p class="tdy-hint">كل بطاقة تحويل واحد من فرع إلى فرع: ماذا يُحوَّل ولماذا، وحال المستلم قبل وبعد. القاعدة: نسحب من فرع لا يبيع الصنف ونرسل لفرع ينقصه ويبيعه.</p>${flt}${gapNote(P)}${wayNote()}${chips}`;
- LASTX={name:"تحويلات-مقترحة",head:["من فرع","إلى فرع","الكود","اللون","المقاس","الكمية","رصيد المُرسِل","مبيعات المُرسِل","رصيد المستلم","مبيعات المستلم","الثقة"],rows:()=>{const o=[];for(const p of L)for(const l of p.L){const x=DATA.k[l.ki];o.push([DATA.st[l.src],DATA.st[l.dst],x[0],x[1],x[2],l.n,l.fon,l.fsold,l.ton,l.tsold,l.sure?"مؤكد":"راجعه"])}return o},prn:{ttl:"تحويلات مقترحة بين الفروع",sub:[UI.fr?"من: "+UI.fr:"",UI.tt?"إلى: "+UI.tt:""].filter(Boolean).join("  ←  "),ask:1}};
- if(UI.trx&&can){const rv=trRev(days);if(rv)return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${rv}</div>`}
- const di=UI.tt?DATA.sti.get(UI.tt):undefined,dOrd=di!==undefined&&!UI.tgx&&!f&&!UI.fr&&!UI.q&&!UI.vn&&!my?L.length:0;if(dOrd)PLN=mycH(dashCalc()).PL;
- const bulk=`<div class="trp-bulk"><span>${L.length?`<b data-notr>${fmt(L.length)}</b> تحويلاً، <b data-notr>${fmt(pcs)}</b> قطعة، إلى ${rpCt(dsts,DYW.b)}`:"لا تحويلات"}${nSent?` · <b data-notr>${fmt(nSent)}</b> سطراً اعتُمد من قبل`:""}</span><span class="trp-bb">${can&&dOrd>1&&PLN&&PLN.tr.find(x=>x.ti===di)?`<button class="bt g" type="button" data-sk="pdst" data-v="${di}">اعتمد كل تحويلات ${sn(di)}</button>`:""}<button class="bt s" type="button" data-sk="prn">🖨 طباعة</button><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button></span></div>`;
- if(!L.length)return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${head}${whN?`<div class="dyp-c">${whN}</div>`:""}${bulk}<div class="stk-em">${UI.tgx?"لم تتجاهل شيئاً اليوم.":"لا تحويلات مقترحة بهذه الفلاتر 👌"}</div>${trDone()}</div>`;
- const lim=UI.prs>8?UI.prs:20,card=p=>{const k=p.src+"|"+p.dst,op=UI.tro===k,fN=E(DATA.st[p.src]),dN=E(DATA.st[p.dst]),fs=p.L.reduce((s,l)=>s+Math.max(0,N(l.fsold)),0),rv=p.L.length-p.sure;
-  return `<div class="dyp-c trp-c${p.ig?" ig":""}"><div class="trp-top"><div class="trp-say">حوّل <b class="trp-qn" data-notr>${fmt(p.pcs)}</b> قطعة (${rpCt(p.L.length,TRW.l)})<br>من <b>${sn(p.src)}</b> إلى <b>${sn(p.dst)}</b></div><div class="trp-why"><span class="tdy-p s">المُرسِل: ${fs?`باع منها <b data-notr>${fmt(fs)}</b> فقط في الفترة`:"لم يبع منها شيئاً في الفترة"}</span><span class="tdy-p ${p.z?"z":"l"}">المستلم: ${p.z?`نفد عنده ${rpCt(p.z,TRW.l)}`:"رصيده أقل من الحد ويبيعها"}</span>${p.imp?`<span class="tdy-p x">${star()} ${rpCt(p.imp,TRW.l)} من أكوادك المهمة</span>`:""}${rv?`<span class="tdy-p l">${rpCt(rv,TRW.l)} بعلامة «راجعه»</span>`:`<span class="tdy-p g">كلها مؤكدة</span>`}${rtTag(p)}</div></div><div class="trp-acts">${p.ig?`<button class="bt s" type="button" data-sk="tig" data-v="${E(tigKey(p))}">أرجعه</button>`:`${can?`<button class="bt g" type="button" data-sk="trgo" data-f="${fN}" data-d="${dN}">اعتمد</button><button class="bt" type="button" data-sk="mk" data-f="${fN}" data-d="${dN}">عدّل الكمية</button>`:""}<button class="bt" type="button" data-sk="tig" data-v="${E(tigKey(p))}">تجاهل اليوم</button>`}<button class="bt s" type="button" data-sk="tro" data-v="${k}" aria-expanded="${op?"true":"false"}">${op?"أخفِ الأصناف":"اعرض الأصناف"}</button></div>${op?`<div class="trp-lines">${p.L.slice(0,60).map(l=>trLine(l,days)).join("")}${p.L.length>60?`<p class="stk-src">و<b data-notr>${fmt(p.L.length-60)}</b> صنفاً آخر (كلها في الإكسل).</p>`:""}</div>`:""}</div>`};
- return `<div class="gz-wrap sx-wrap dyp-w">${hidNote()}${head}${whN?`<div class="dyp-c">${whN}</div>`:""}${bulk}<div class="trp-list">${L.slice(0,lim).map(card).join("")}</div>${L.length>lim?`<button class="bt stk-more" type="button" data-sk="prsmore">عرض المزيد (${fmt(L.length-lim)})</button>`:""}${trDone()}</div>`}
+
 // «أدواتي»: الأدوات الثلاث التي تغيّر ما يظهر في كل الصفحات
-function vMyt(){LASTX=null;const im=impList(CFG),hd=hidList(CFG),alOk=tabOk("al",true)&&AL&&AL.l,on=alOk?AL.l.filter(x=>x.on!==0):[],hit=on.filter(x=>{const s=AL.f[x.id];return s&&Array.isArray(s.k)&&s.k.length}).length,M=mycGet();
- const card=(t,v,l,d,b,tab)=>`<section class="dyp-c myt-c"><h3>${t}</h3><div class="myt-v" data-notr>${fmt(v)}</div><b>${l}</b><p>${d}</p><button class="bt" type="button" data-sk="sxt" data-t="${tab}">${b}</button></section>`;
- return `<div class="gz-wrap sx-wrap dyp-w"><p class="tdy-hint">ثلاث أدوات تغيّر ما تراه في كل الصفحات: المهم يظهر أولاً، والمخفي لا يظهر، والتنبيه يصلك على جوالك.</p><div class="myt-g">${alOk?card("التنبيهات العاجلة",on.length,on.length?(hit?`تنبيهات تعمل، وينطبق منها ${fmt(hit)} الآن`:"تنبيهات تعمل، ولا شيء ينطبق الآن"):"لا تنبيهات بعد","إشعار على جوالك لحظة نزول الرصيد إلى حد تحدده.",on.length?"افتح التنبيهات":"تنبيه جديد","al"):""}${card("الأكواد المهمة",im.length,"كوداً تظهر أولاً في النواقص والتحويلات","وهي التي يفتح عليها «توزيع الأكواد»، وتُنبَّه إليها قبل أن تنفد.","عدّل القائمة","imp")}${card("الأكواد المخفية",hd.length,"كوداً لا تظهر في النواقص ولا التحويلات","تبقى في المبيعات وتحليل الكود ورصيد الفرع.","عدّل القائمة","hid")}</div><section class="dyp-c"><h3>أكواد أختارها</h3><p class="tdy-hint" style="margin:0 0 10px">فلتر مؤقت على هذا الجهاز: يحصر كل صفحات المسار في أكواد تكتبها، ويُلغى بضغطة.${M.on&&M.L.length?` يعمل الآن على <b data-notr>${fmt(M.L.length)}</b> كوداً.`:""}</p>${myChip()}${UI.myx?myPanel():""}</section></div>`}
+
 // ======== 🪪 (v430) بطاقة الصنف: لكل فرع استلم كم وباع كم وعنده كم (بدل «رصيد الكود» و«تحليل الكود» و«رصيد فرع» في القوائم) ========
-function vCrd(){
- const code=String(UI.code||"").trim(),has=code&&DATA.code.has(code),inp=`<label>الكود<input type="search" data-sf="code" id="stk-code" value="${E(code)}" placeholder="اكتب الكود" dir="ltr" aria-label="الكود"></label>`;
- if(!has){LASTX=null;return `<div class="gz-wrap sx-wrap dyp-w"><div class="gz-flt dyp-flt">${inp}</div><div class="stk-em">${code?`الكود <b data-notr dir="ltr">${E(code)}</b> غير موجود في ملف الكميات.`:"اكتب كوداً هنا أو في البحث أعلى الصفحة، أو اضغط أي كود في أي صفحة، لترى ما استلمه كل فرع منه وما باعه وما عنده."}</div></div>`}
- if(UI._kc!==code){UI._kc=code;UI.ccl="";UI.cz="";UI.dsr=""}
- const V=alVars(code),CL=V.cl.filter(Boolean),ZL=V.z.filter(Boolean);if(CL.indexOf(UI.ccl)<0)UI.ccl="";if(ZL.indexOf(UI.cz)<0)UI.cz="";
- const H=dashCalc(),P=H.P;DSH=H;const days=Math.max(1,H.days),K=crdCalc(DATA,CFG,code,{period:P,isBranch:ti=>isBr(DATA.st[ti]),okK:UI.ccl||UI.cz?ki=>{const x=DATA.k[ki];return (!UI.ccl||x[1]===UI.ccl)&&(!UI.cz||x[2]===UI.cz)}:null});
- const R=K.rows.slice().sort((a,b)=>b.sold-a.sold||b.on-a.on||(DATA.st[a.ti]<DATA.st[b.ti]?-1:1)),T={rcv:0,sold:0,on:0};for(const r of R){T.rcv+=r.rcv;T.sold+=r.sold;T.on+=Math.max(0,r.on)}
- const qf=META&&META.q&&META.q.from?String(META.q.from).slice(0,10):"",win=qf?qf+" ← "+qEnd():"حتى "+qEnd(),rc=n=>K.rc?fmt(n):"—";
- const nb=n=>`<b data-notr>${fmt(n)}</b>`,nm=nmOf(code),tn=dsTrN(H).get(code)||0,flt=UI.ccl||UI.cz;
- const cov=r=>{const on=r.on+r.way,c=trCov(on,Math.max(0,r.ps),days),st=on<=0?(r.ps>0||r.sold>0?"z":"l"):c===Infinity?"l":c<DYS.lo?"z":c>DYS.hi?"s":"g";return `<span class="tdy-p ${st}">${on<=0?(r.ps>0||r.sold>0?"نفد":"لا رصيد"):c===Infinity?"لم يُبع في الفترة":c<1?"أقل من يوم":"يكفي "+rpCt(Math.round(c),DSW.d)}</span>`};
- LASTX={name:"بطاقة-الصنف-"+code,head:["الكود","المخزن","استلم","باع","عنده","في الطريق"],rows:()=>[[code,DATA.st[K.wh.ti]||CFG.wh,"","",K.wh.on,""]].concat(R.map(r=>[code,DATA.st[r.ti],K.rc?r.rcv:"",r.sold,r.on,r.way])),prn:{ttl:"بطاقة الصنف "+code+(nm?" · "+nm:"")+(UI.ccl?" · "+UI.ccl:"")+(UI.cz?" · "+UI.cz:""),sub:win+(K.rc?" · استلمت الفروع "+fmt(T.rcv):"")+" · باعت "+fmt(T.sold)+" · عندها "+fmt(T.on)}};
- const row=r=>{const op=!flt&&String(UI.dsr)===String(r.ti);return `<div class="crd-rw${op?" op":""}">${flt?`<b><bdi dir="ltr" data-notr>${sn(r.ti)}</bdi></b>`:`<button type="button" class="dsb-bn" data-sk="dsr" data-v="${r.ti}" aria-expanded="${op?"true":"false"}" title="الألوان والمقاسات في هذا الفرع"><bdi dir="ltr" data-notr>${sn(r.ti)}</bdi></button>`}<span class="crd-n" data-notr>${rc(r.rcv)}</span><span class="crd-n" data-notr>${fmt(r.sold)}</span><span class="crd-n crd-on${r.on<=0?" z":""}" data-notr>${fmt(r.on)}</span><span class="crd-w">${r.way?`+<span data-notr>${fmt(r.way)}</span> في الطريق`:""}</span>${cov(r)}</div>${op?dsMx(code,r.ti):""}`};
- return `<div class="gz-wrap sx-wrap dyp-w"><div class="gz-flt dyp-flt">${inp}<label>اللون<select data-sf="ccl" id="stk-ccl" aria-label="اللون"${CL.length>1?"":" disabled"}>${opt(CL,UI.ccl,"كل الألوان")}</select></label><label>المقاس<select data-sf="cz" id="stk-cz" aria-label="المقاس"${ZL.length>1?"":" disabled"}>${opt(ZL,UI.cz,"كل المقاسات")}</select></label>${flt?`<button class="bt s stk-fx" type="button" data-sk="fclr" data-k="ccl,cz">✕ مسح الفلاتر</button>`:""}</div>
- <section class="dyp-c crd-hd"><div class="crd-tt"><h3><bdi dir="ltr" data-notr>${E(code)}</bdi> <small data-notr>${E(nm||"")}</small>${IMPS&&IMPS.has(code)?star():""}</h3><div class="stk-act">${tn&&!flt?`<button class="bt s" type="button" data-sk="dstr" data-v="${E(code)}">🔄 تحويلاته المقترحة (${fmt(tn)})</button>`:""}<button class="bt s" type="button" data-sk="crdds" data-v="${E(code)}">توزيعه على الميزان</button><button class="bt s" type="button" data-sk="prn">🖨 طباعة</button><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button></div></div>
- <div class="crd-big"><div><span data-notr>${rc(T.rcv)}</span><b>استلمته الفروع</b></div><div><span data-notr>${fmt(T.sold)}</span><b>باعته الفروع</b></div><div><span data-notr>${fmt(T.on)}</span><b>عند الفروع الآن</b></div><div class="wh"><span data-notr>${fmt(Math.max(0,K.wh.on))}</span><b>في المستودع</b>${K.wh.pur?`<small>استلم من المورد ${nb(K.wh.pur)} في فترة المبيعات المختارة</small>`:""}</div></div></section>
- <section class="dyp-c crd-tb"><div class="crd-rw hh"><span>الفرع</span><span>استلم</span><span>باع</span><span>عنده</span><span></span><span>يكفيه</span></div>${R.length?R.map(row).join(""):`<div class="stk-em">لا فرع استلم هذا الصنف ولا باعه ولا عنده منه شيء${flt?" بهذا اللون والمقاس":""}.</div>`}</section>
- <p class="stk-src">«استلم» و«باع» من لقطة الأرصدة نفسها (${qf?`من <span data-notr dir="ltr">${E(qf)}</span> إلى <span data-notr dir="ltr">${E(qEnd())}</span>`:`حتى <span data-notr dir="ltr">${E(qEnd())}</span>`})، و«عنده» الرصيد الآن، و«يكفيه» بمعدل بيع الفترة المختارة.${K.rc?"":" ملف الأرصدة الحالي بلا عمود «المستلم»، فخانة «استلم» فارغة."}${flt?"":" اضغط اسم الفرع لترى ألوانه ومقاساته."}</p></div>`}
+
 function body(){
  if(LOADING&&!DATA)return `<div class="stk-busy">جاري تحميل بيانات المخزون…</div>`;
- if(DATA&&DATA.has&&SXOLD.indexOf(UI.tab)>=0)sxFromOld(UI.tab);if(UI.tab==="imp"||UI.tab==="hid")UI.tab="codes";/* 🧭 (v421) الصفحات القديمة ← الأقسام الخمسة */if((X.ro&&UI.tab==="cfg")||(UI.tab==="al"&&!alCan()))UI.tab="sum";if(UI.tab==="plan")UI.tab="shn";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
+ if(NOWOLD.indexOf(UI.tab)>=0)nowFrom(UI.tab);if(DATA&&DATA.has&&SXOLD.indexOf(UI.tab)>=0)sxFromOld(UI.tab);if(UI.tab==="imp"||UI.tab==="hid")UI.tab="codes";/* 🧭 (v421) الصفحات القديمة ← الأقسام الخمسة */if((X.ro&&UI.tab==="cfg")||(UI.tab==="al"&&!alCan()))UI.tab="now";// (v194) صلاحية المشاهدة: بلا تبويب القواعد
  const has=DATA&&DATA.has,t=has?UI.tab:"up",q=META&&META.q;if(has)envSync();
  const top=sxHead(t,has);// 🧭 (v421) البحث و🚨 و⚙ والفلاتر العامة والأقسام في رأس واحد
  const busy=BUSY?`<div class="stk-busy">${E(BUSY)} <span id="stk-pg" data-notr></span></div>`:"";
  // ملف الكميات أقدم من اليوم: الأرصدة المعروضة ليست أرصدة اللحظة
  const old=q&&q.to&&q.to<today()?Math.round((new Date(today()+"T12:00:00")-new Date(q.to+"T12:00:00"))/864e5):0;
  const stl=has&&old>0&&t!=="up"?`<div class="stk-rep w">ملف الكميات المرفوع قديم (${old===1?"من أمس":"منذ "+old+" يوماً"}): الأرصدة هنا حتى نهاية يوم <b data-notr>${E(qEnd())}</b>. ارفع ملف اليوم من تبويب «الربط مع النظام» لتكون الأرقام محدَّثة.</div>`:"";
- let v="";try{v=t==="up"?vUp():!has?vUp():t==="sum"?vDay():t==="nd"?vNd():t==="shn"?vShn():t==="dsb"?vDsb():t==="trp"?vTrp():t==="myt"?vMyt():t==="crd"?vCrd():t==="bal"?vSim("b"):t==="stl"?vSim("z"):t==="sal"?vSim("s"):t==="prc"?vSim("p"):t==="codes"?vImp()+vHid():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="need"?vNeed():t==="imp"?vImp():t==="hid"?vHid():t==="slp"?vSlp():t==="al"?vAl():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
+ let v="";try{v=t==="up"?vUp():!has?vUp():t==="now"?vNow():t==="sal"?vSim("s"):t==="prc"?vSim("p"):t==="codes"?vImp()+vHid():t==="buy"?vBuy():t==="dist"?vDist():t==="ask"?vAsk():t==="imp"?vImp():t==="hid"?vHid():t==="al"?vAl():vCfg()}catch(e){v=`<div class="stk-rep r">تعذّر عرض هذا التبويب (${E(String(e&&e.message||e).slice(0,80))}).</div>`}
  const mf=Object.keys(MFAIL).sort(),mfl=mf.join(" · "),fail=mf.length&&t!=="up"&&t!=="cfg"?`<div class="stk-rep r">تعذّر تحميل مبيعات هذه الشهور من ملفات التاريخ: <b data-notr>${E(mfl)}</b>، فالمبيعات المعروضة للفترة ناقصة بقدرها. تأكد من الإنترنت ثم <button class="bt s" type="button" data-sk="mretry">أعد المحاولة</button></div>`:"";
  return top+busy+(t!=="cfg"?stl:"")+fail+v;
 }
@@ -2722,19 +2496,6 @@ function wire(){
   if(/^rt/.test(a)){rtClick(a,t,e);return}// (v407) «التقارير»
   if(a==="fclr"){String(t.dataset.k||"").split(",").forEach(k=>{if(k==="st"||k==="vn"||k==="q"||k==="min"||k==="fr"||k==="tt"||k==="son"||k==="fcl"||k==="fz"||k==="ccl"||k==="cz")UI[k]=""});UI.trx=null;UI.lim=200;paint(false)}
   else if(a==="trf"){UI.trf=t.dataset.v||"";UI.tro="";UI.prs=0;paint(false)}
-  else if(a==="tgx"){UI.tgx=UI.tgx?0:1;UI.tro="";UI.prs=0;paint(false)}
-  else if(a==="tro"){const v=t.dataset.v||"";UI.tro=UI.tro===v?"":v;paint(false)}
-  else if(a==="tig"){const m=tigGet(),k=t.dataset.v||"";if(m[k])delete m[k];else m[k]=1;tigSave();paint(false)}
-  else if(a==="trgo")mkTransfer(t.dataset.f,t.dataset.d,{});
-  else if(a==="dsc"){UI.dsc=t.dataset.v||"";UI.dso=null;UI.lim=200;paint(false)}
-  else if(a==="dsf"){UI.dsf=t.dataset.v||"";UI.dso=null;UI.lim=200;paint(false)}
-  else if(a==="dso"){const v=t.dataset.v||"",cur=t.getAttribute("aria-expanded")==="true";UI.dso=cur?"":v;UI.dsr="";paint(false)}
-  else if(a==="dsr"){const v=String(t.dataset.v||"");UI.dsr=String(UI.dsr)===v?"":v;paint(false)}
-  else if(a==="dstr"){UI.q=t.dataset.v||"";UI.fcl="";UI.fz="";UI.tab="trp";UI.fr="";UI.tt="";UI.trf="";UI.tgx=0;UI.tro="";UI.lim=200;paint(false);window.scrollTo(0,0);if(X.nav)try{X.nav()}catch(x){}}
-  else if(a==="crdds"){UI.q=t.dataset.v||"";UI.fcl="";UI.fz="";UI.dsf="";UI.dsc="all";UI.dso=null;UI.tab="dsb";paint(false);window.scrollTo(0,0);if(X.nav)try{X.nav()}catch(x){}}
-  else if(a==="dscd"){UI.code=t.dataset.v||"";UI.tab="crd";paint(false);window.scrollTo(0,0);if(X.nav)try{X.nav()}catch(x){}}
-  else if(a==="shb"){UI.shb=String(t.dataset.v||"");UI.lim=200;paint(false)}
-  else if(a==="shf"){UI.shf=t.dataset.v||"";UI.shb="";UI.lim=200;if(UI.tab!=="shn")UI.tab="shn";paint(false);if(X.nav)try{X.nav()}catch(x){}}
   else if(a==="sec"){stockGo(t.dataset.v);if(X.nav)try{X.nav()}catch(x){}}
   else if(a==="sxt"){UI.tab=t.dataset.t;UI.fr="";UI.tt="";UI.trx=null;UI.lim=200;paint(false);window.scrollTo(0,0)}// 🧭 (v421) فلتر الكود العام يبقى
   else if(a==="sxq"){const el=g("stk-gzq");if(el)el.value=t.dataset.v||"";gzAsk()}// 🧭 (v423) سؤال جاهز لذيب
@@ -2747,7 +2508,6 @@ function wire(){
    else if(a==="mycoff")M.on=0;
    else{M.L=M.L.filter(c=>c!==t.dataset.c);if(!M.L.length)M.on=0}
    mycSave();GZC=null;UI.hx="";UI.tc="";UI.lim=200;paint(false)}
-  else if(a==="tgo"){if(!TABS.some(x=>x[0]===t.dataset.t))return;UI.q=t.dataset.q||"";UI.st="";UI.vn="";UI.tab=t.dataset.t;UI.lim=200;paint(false);window.scrollTo(0,0)}
   else if(a==="impadd"){const el=g("stk-imp-in"),add=impParse(el?el.value:""),L=impList(CFG);if(!add.length){if(X.toast)X.toast("اكتب كوداً واحداً على الأقل");return}const nw=add.filter(c=>L.indexOf(c)<0);if(!nw.length){if(X.toast)X.toast("هذه الأكواد موجودة في القائمة");return}const all=L.concat(nw);if(all.length>IMP_MAX&&X.toast)X.toast("الحد "+IMP_MAX+" كوداً: أُضيف ما يتسع فقط");saveImp(all.slice(0,IMP_MAX))}
   else if(a==="impx"){saveImp(impList(CFG).filter(c=>c!==t.dataset.c))}
   else if(a==="gzask"){gzAsk()}
@@ -2755,7 +2515,6 @@ function wire(){
   else if(a==="hidx"){saveHid(hidList(CFG).filter(c=>c!==t.dataset.c))}
   else if(a==="hidclr"){if(UI.hidc){UI.hidc=0;saveHid([])}else{UI.hidc=1;if(X.toast)X.toast("اضغط «إظهار الكل» مرة أخرى للتأكيد");setTimeout(()=>{UI.hidc=0},5000)}}
   else if(a==="impclr"){if(UI.impc){UI.impc=0;saveImp([])}else{UI.impc=1;if(X.toast)X.toast("اضغط «حذف الكل» مرة أخرى للتأكيد");setTimeout(()=>{UI.impc=0},5000)}}
-  else if(a==="bstgo"){UI.tab="bst";UI.lim=200;paint(false);window.scrollTo(0,0)}
   else if(a==="tab"){if(UI.tab!==t.dataset.t){UI.q="";UI.fr="";UI.tt="";UI.trx=null}/* فتح تبويب باليد = عرض جديد بلا بحث الكود ولا زوج الفروع السابق */UI.tab=t.dataset.t;UI.lim=200;paint(false);window.scrollTo(0,0)}
   else if(a==="more"){UI.lim+=400;paint()}
   else if(a==="xls")csv();
@@ -2775,8 +2534,6 @@ function wire(){
   else if(a==="pexp"){const v=String(t.dataset.v||"");UI.px=UI.px===v?"":v;paint(false);if(UI.px){const r=ROOT.querySelector("tr.oxo");if(r&&r.scrollIntoView)try{r.scrollIntoView({block:"nearest"})}catch(e){}}}
   else if(a==="pgo")planSend(N(t.dataset.v));
   else if(a==="pdst")mkDst(N(t.dataset.v));
-  else if(a==="pneed"){UI.q="";UI.vn="";UI.st=t.dataset.v||"";UI.sold=1;UI.tab="need";UI.lim=200;paint(false);window.scrollTo(0,0)}
-  else if(a==="ptr"){UI.q="";UI.vn="";UI.fr="";UI.tt=t.dataset.v||"";UI.trv="pair";UI.tab="tr";UI.lim=200;paint(false);window.scrollTo(0,0)}
   else if(a==="slpo"){UI.tab="slp";UI.slx=t.dataset.v||"";UI.sla="";UI.lim=200;paint(false);window.scrollTo(0,0);const r=ROOT.querySelector("tr.oxo");if(r&&r.scrollIntoView)try{r.scrollIntoView({block:"center"})}catch(e){}}
   else if(a==="slpx"){const v=t.dataset.v||"";UI.slx=UI.slx===v?"":v;paint(false)}
   else if(a==="oexp"){const c=t.dataset.c||"";UI.ox=UI.ox===c?"":c;paint(false);if(UI.ox){const r=ROOT.querySelector("tr.oxo");if(r&&r.scrollIntoView)try{r.scrollIntoView({block:"nearest"})}catch(e){}}}
@@ -2789,7 +2546,6 @@ function wire(){
   else if(a==="lxp"){const L=lexLoad(),q=String(UI.aq||"").trim().slice(0,200);if(q){const on=L.p.indexOf(q)<0;lexDb(T=>{T.p=T.p.filter(x=>x!==q);if(on)T.p.unshift(q)});paint(false)}}
   else if(a==="lxup"){const q=t.dataset.x;lexDb(T=>{T.p=T.p.filter(x=>x!==q)});paint(false)}
   else if(a==="nmk"){if(!nSel().length){if(X.toast)X.toast("حدِّد السطور أولاً بالمربع في أول كل سطر");return}UI.nrx={q:{}};paint(false);try{ROOT.scrollIntoView({block:"start"})}catch(x){}}
-  else if(a==="nmkx"){UI.nrx=null;paint(false)}
   else if(a==="nmkgo")nSend();
   else if(a==="nsclr"){UI.nsel={};UI.nrx=null;paint(false)}
   else if(a==="tsclr"){UI.tsel={};paint(false)}
@@ -2822,16 +2578,9 @@ function wire(){
   else if(a==="dsn"){UI.dsn=!UI.dsn;UI.dsel={};paint(false)}
   else if(a==="dsall"){const S=dLoad(),v=t.dataset.v==="1";UI.dsel={};DORD.forEach(o=>{const s=S.sent[o.c];if(!(s&&s.h===o.h))UI.dsel[o.c]=v});paint(false)}
   else if(a==="dgo")dSend();
-  else if(a==="mkx"){UI.trx=null;UI.fr="";UI.tt="";paint(false)}
   else if(a==="mkgo"&&UI.trx)mkTransfer(UI.trx.f,UI.trx.d,UI.trx.q||{});
   // (v186) اليوم / الشراء / التحويلات بالكود
   else if(a==="bx"){UI.bx=UI.bx===t.dataset.c?"":t.dataset.c;paint(false)}
-  else if(a==="hgo"){const tb=t.dataset.t;if(tb!=="buy"&&tb!=="need"&&tb!=="tr"&&tb!=="stale")return;UI.q="";UI.st="";UI.vn="";UI.fr="";UI.tt="";if(tb==="tr")UI.trv=t.dataset.v==="code"?"code":"pair";if(tb==="need")UI.sold=1;UI.tab=tb;UI.lim=200;paint(false);window.scrollTo(0,0)}
-  else if(a==="hbx"||a==="hpl"){if(e.target&&e.target.closest&&e.target.closest("label.ck,input"))return;e.preventDefault();const v=String(t.dataset.v||"");if(a==="hpl"||UI.tab!=="brh")UI.tab="home";UI.hx=a==="hbx"&&UI.hx===v?"":v;paint(false);if(UI.hx){const d=g("stk-bd");if(d&&d.scrollIntoView){try{d.scrollIntoView({block:"start",behavior:"smooth"})}catch(x){}}}}
-  else if(a==="hbk"){UI.hk=t.dataset.v==="t"?"t":"n";paint(false)}
-  else if(a==="hprv"){UI.tab="tr";UI.trv="pair";UI.trx=null;UI.q="";UI.vn="";UI.fr=t.dataset.f||"";UI.tt=t.dataset.d||"";UI.lim=200;paint(false);window.scrollTo(0,0)}
-  else if(a==="hdp"){UI.dp=t.dataset.v==="30"||t.dataset.v==="ytd"?t.dataset.v:"m";paint(false)}
-  else if(a==="hprn")printDash();
   else if(a==="vretry"){VALS=0;paint(false)}
   else if(a==="norank"&&UI.a){UI.a.rank=null;paint(false)}
   else if(a==="zrk"&&UI.a){UI.a.rank={dir:-1,n:60,by:"size",m:"sold"};UI.a.zs=[];UI.a.cls=[];UI.lim=200;paint(false)}
@@ -2867,7 +2616,6 @@ function wire(){
   else if(a==="ala"){const k=String(g("stk-an").value||"").trim().slice(0,40),s=g("stk-as").value;if(!k||!s){if(X.toast)X.toast("اكتب الاسم واختر المخزن");return}
    const rest=(CFG.ov||[]).filter(o=>!(o.t==="a"&&wkey(o.k)===wkey(k)));if(rest.length>=60){if(X.toast)X.toast("وصلت إلى الحد الأقصى (60) للحدود الخاصة والأسماء");return}CFG.ov=rest.concat([{t:"a",k,s}]);askReset();paint()}
   else if(a==="mk"){UI.trx={f:t.dataset.f,d:t.dataset.d,q:{}};UI.fr=t.dataset.f;UI.tt=t.dataset.d;UI.lim=200;paint(false);window.scrollTo(0,0)}/* (v188) مراجعة وتعديل الكميات أولاً */
-  else if(a==="prsmore"){UI.prs=(UI.prs||8)+20;paint()}
   else if(a==="cfgsave")saveCfg();
   else if(a==="cfgdef"){CFG=Object.assign({},DEF,{ex:DEF.ex.slice(),ov:[]});paint()}
   else if(a==="ovx"){CFG.ov=(CFG.ov||[]).filter((o,i)=>i!==+t.dataset.i);askReset();paint()}
@@ -2901,6 +2649,7 @@ function wire(){
   if(t.dataset.hck){const o=chkLoad(),k=String(t.dataset.hck).slice(0,20);if(t.checked)o[k]=1;else delete o[k];chkSave(o);return true}
   if(t.dataset.pr){const v=priParse(t.value).join(",");CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="pri")).concat([{t:"pri",k:"pri",s:v}]);t.value=priParse(v).join(", ");return false}
   if(t.dataset.frs){const v=Math.max(0,Math.min(365,Math.round(N(t.value))));CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="fr")).concat([{t:"fr",k:"fr",min:v}]);ENVK="";HOMEC=null;return false}
+  if(t.dataset.cnd){const k=t.dataset.cnd,d=ND_R[k];if(!d)return false;const v=Math.max(d[1],Math.min(d[2],Math.round(N(t.value))));const o=Object.assign({},(CFG.ov||[]).find(x=>x&&x.t==="nd")||{t:"nd",k:"nd"});o[k]=isNaN(v)?d[0]:v;CFG.ov=(CFG.ov||[]).filter(x=>!(x&&x.t==="nd")).concat([o]);t.value=o[k];NDC=null;return false}
   if(t.dataset.cv){const v=Math.max(0,Math.min(365,Math.round(N(t.value))));CFG.ov=(CFG.ov||[]).filter(o=>!(o&&o.t==="cov")).concat([{t:"cov",k:"cov",min:v}]);HOMEC=null;return false}
   if(t.dataset.cf){const c=t.dataset.cf;CFG[c]=c==="wh"?t.value:Math.max(0,Math.min(9999,N(t.value)));return false}
   if(t.dataset.cx!==undefined){const s=new Set(CFG.ex||[]);if(t.checked)s.add(t.dataset.cx);else s.delete(t.dataset.cx);CFG.ex=[...s];return false}return false};
@@ -2917,8 +2666,9 @@ function wire(){
  ROOT.addEventListener("input",e=>{if(e.target&&e.target.id==="stk-ask"){const k=kidHero();if(k&&k.dataset.kp!=="wave")kidPose(k,kidBase())}});
  ROOT.addEventListener("click",e=>{const k=e.target&&e.target.closest&&e.target.closest(".stk-kid.big");if(!k)return;const L=["yay","point","found","wave","perfume","shoe","confused"];let p=L[Math.floor(Math.random()*L.length)];if(p===k.dataset.kp)p=p==="yay"?"perfume":"yay";kidFor(p,kidMs(p));kidSnd(p)});
  ROOT.addEventListener("focusin",e=>{const t=e.target;if(PF&&t&&t.select&&(t.id==="stk-code"||t.id==="stk-a-code"||t.id==="stk-q")){PF=0;setTimeout(()=>{try{if(document.activeElement===t)t.select()}catch(x){}},0)}});
- ROOT.addEventListener("click",e=>{if(NDM)NDM.ndClick(e,paint)});// 🧺 (v457)
- ROOT.addEventListener("input",e=>{if(NDM&&NDM.ndInput(e,later))return;const t=e.target;if(t.dataset&&t.dataset.rp!==undefined){if(t.dataset.rp==="find"&&rtSet(t))later();return}if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
+ ROOT.addEventListener("click",e=>{if(NWM)NWM.nowClick(e,paint)});// 📦 (v472)
+ ROOT.addEventListener("keydown",e=>{if(NWM&&NWM.nowKey(e,paint))e.preventDefault()});
+ ROOT.addEventListener("input",e=>{if(NWM&&NWM.nowInput(e,later))return;const t=e.target;if(t.dataset&&t.dataset.rp!==undefined){if(t.dataset.rp==="find"&&rtSet(t))later();return}if(t.id==="stk-file"||t.dataset.fo)return;if(t.dataset.lx){if(UI.lx&&t.dataset.lx!=="t")UI.lx[t.dataset.lx]=t.value;return}if(t.id==="stk-ask"){UI.aq=t.value;if(!t.value.trim()&&(UI.a||UI.think)){UI.a=null;UI.think=false;UI.rev=false;clearTimeout(AITH);paint()}return}if(t.id==="stk-an"||t.id==="stk-a-ccodes"||t.id==="stk-dpt"||t.dataset.tq!==undefined||t.dataset.nq!==undefined||t.dataset.dw!==undefined||t.dataset.dx!==undefined||t.dataset.dl!==undefined||t.dataset.dr!==undefined||t.dataset.dv!==undefined)return;/* قائمة الأكواد تُطبَّق عند الخروج من الخانة أو Enter */if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date")return;if(set(t))later()});
  // (v192) خانة التاريخ: أثناء كتابة السنة يمرّ المتصفح بتواريخ ناقصة (سنة 0002…) ويطلق change مع كل رقم، وإعادة الرسم كانت تقطع الكتابة («بيعلّق»).
  // فالتاريخ غير المعقول يُتجاهل، والمعقول يُطبَّق بعد توقف قصير عن الكتابة
  ROOT.addEventListener("change",e=>{const t=e.target;if(t.dataset&&(t.dataset.ndq||t.dataset.nds))return;if(t.dataset&&t.dataset.rp!==undefined){if(t.dataset.rp==="find")return;if(rtSet(t)){clearTimeout(PT);if(t.type==="date")PT=setTimeout(()=>paint(),900);else paint()}return}if(t.id==="stk-file"){const f=[...t.files];t.value="";onFiles(f);return}
