@@ -108,9 +108,9 @@ function brView(M){
  else h+=`<div class="rce-rank"><div class="rce-medal rce-mx"><b>🏁</b><small>${now<M.fr?"لم يبدأ":"بانتظار النتائج"}</small></div></div>`;
  h+=`</section>`;
  // كروت: الشهر، السلسلة، النجوم
- let ms=0;if(o.d)Object.keys(o.d).forEach(k=>{if(k.slice(0,7)===M.mo)ms+=o.d[k]});const ex=C.expOf(M,o),mpv=C.pct(ms,o.m),due=ex==null?0:o.m*ex/100,gap=ms-due;
+ let ms=0;if(o.d)M.days.forEach(k=>{if(o.d[k]!=null)ms+=o.d[k]});/* (v474) أيام الفعالية فقط */const ex=C.expOf(M,o),mpv=C.pct(ms,o.m),due=ex==null?0:o.m*ex/100,gap=ms-due;
  const mxT=Math.max.apply(null,(o.t||[0]).concat([0])),nxt=idx>=0&&idx+1<M.days.length?N(o.t[idx+1]):0;
- h+=`<div class="rce-row rce-r3"><div class="rce-c"><h3>🎯 هدف الشهر<span class="rce-sp"></span><small>${C.MONTHS[+M.mo.slice(5,7)-1]} كاملاً</small></h3>`+
+ h+=`<div class="rce-row rce-r3"><div class="rce-c"><h3>🎯 هدف الشهر<span class="rce-sp"></span><small>أيام الفعالية فقط</small></h3>`+
   `<div class="rce-big">${pc(mpv)} <small>· ${sar(ms)} من ${sar(o.m)} ريال</small></div><div class="rce-bar"><i style="width:${Math.min(100,N(mpv))}%"></i>${ex!=null&&M.last?`<u style="right:${Math.min(100,ex)}%"></u>`:""}</div>`+
   `<div class="rce-meta">${ex!=null&&M.last?"<span>▍ = المطلوب حتى آخر يوم وصل</span>":""}<span>باقٍ للشهر: <b>${sar(Math.max(0,o.m-ms))}</b></span></div>`+
   (M.last?`<div class="rce-hint">${gap>=0?`🚀 أنتم متقدمون على المطلوب بـ ${sar(gap)} ريال`:`⏳ متأخرون عن المطلوب بـ ${sar(-gap)} ريال`}</div>`:"")+`</div>`;
@@ -134,7 +134,7 @@ function raceBoard(M,o,RR,st){
  let h=`<div class="rce-row rce-r2"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span><span class="rce-tabs">${tabs.map(t=>`<button type="button" data-rce="tab" data-k="${t[0]}" class="${t[0]===tb?"rce-on":""}">${t[1]}</button>`).join("")}</span></h3>`;
  if(!arr.length)h+=`<p class="rce-mut">يظهر الترتيب مع أول نتيجة تصل من النظام.</p>`;
  else{h+=podium(arr)+`<div class="rce-lanes">`;(arr.length<3?arr:arr.slice(3)).forEach(s=>{h+=`<div class="rce-ln${s.c===meC?" rce-me":""}"><span class="rce-k">${NB(s.k)}</span><span class="rce-nm">${BN(s.n)}${s.c===meC?`<em class="rce-you">أنتم</em>`:""}</span>${track(s.v)}<span class="rce-p">${pc(s.v)}</span></div>`});
-  h+=`</div><div class="rce-legend"><span>الخط المتقطع = 100% من الهدف</span><span>${tb==="r"?"الترتيب بنسبة الإنجاز في أيام الفعالية حتى آخر يوم وصل":tb==="m"?"نسبة هدف الشهر كاملاً":"نسبة هدف ذلك اليوم"}، فكل فرع ينافس على هدفه هو</span></div>`}
+  h+=`</div><div class="rce-legend"><span>الخط المتقطع = 100% من الهدف</span><span>${tb==="r"?"الترتيب بنسبة الإنجاز في أيام الفعالية حتى آخر يوم وصل":tb==="m"?"نسبة هدف الشهر من مبيعات أيام الفعالية فقط":"نسبة هدف ذلك اليوم"}، فكل فرع ينافس على هدفه هو</span></div>`}
  h+=`</div>`;
  if(!o||o.out)return h+`</div>`;
  const me=RR.find(x=>x.c===o.c),nb=C.near(RR,o.c);let tt=0;M.days.forEach((d,i)=>{if(M.last&&d<=M.last)tt+=N(o.t[i])});
@@ -192,7 +192,7 @@ function setup(M){
  if(M){h+=`<div class="rce-srow"><span>«<b data-notr>${E(M.nm)}</b>» · ${dyT(M.fr)} ← ${dyT(M.to)} · ${NB(M.br.length)} فرعاً</span><span class="rce-sp"></span>`+
   `<button type="button" class="rce-btn ${M.on?"":"rce-pri"}" data-rce="tog" ${WB?"disabled":""}>${M.on?"⏸ إيقاف الفعالية":"▶ تشغيل الفعالية"}</button>`+`<button type="button" class="rce-btn" data-rce="ren" ${WB?"disabled":""}>✎ تعديل الاسم</button>`+
   (X.own?`<button type="button" class="rce-btn rce-del" data-rce="del" ${WB?"disabled":""}>🗑 حذف</button>`:"")+`</div>`}
- h+=`<p class="rce-mut">استيراد شيت الأهداف (إكسل): ورقة فيها «رقم | الفرع | 13 الأحد | 14 الاثنين …» للهدف اليومي، وورقة «ملخص» فيها «ديسمبر المتوقع كامل» للهدف الشهري. الأهداف شاملة الضريبة، والأونلاين يدخل كارتاً وحده خارج الترتيب.</p>`+
+ h+=`<p class="rce-mut">استيراد شيت الأهداف (إكسل): ورقة فيها «رقم | الفرع | 13 الأحد | 14 الاثنين …» للهدف اليومي، وهدف الشهر = مجموع أهداف أيام الفعالية. الأهداف شاملة الضريبة، والأونلاين يدخل كارتاً وحده خارج الترتيب.</p>`+
   `<div class="rce-srow"><label>شهر الأيام <input type="month" data-rce="ym" value="${E(IMP&&IMP.ym||ym)}"></label><label class="rce-btn rce-pri">📥 اختر ملف الأهداف<input type="file" data-rce="file" accept=".xlsx,.csv" hidden></label></div>`;
  if(IMP&&IMP.err)h+=`<p class="rce-err">${E(IMP.err)}</p>`;
  if(IMP&&IMP.p){const P=IMP.p,cs=Object.keys(P.br).sort(),inT=cs.filter(c=>P.ex.indexOf(c)<0).reduce((a,c)=>a+P.br[c].t.reduce((x,y)=>x+y,0),0),exT=P.ex.reduce((a,c)=>a+P.br[c].t.reduce((x,y)=>x+y,0),0);

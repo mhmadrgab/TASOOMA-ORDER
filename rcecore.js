@@ -23,14 +23,14 @@ export function model(rec){
  const sd=full?(rec.s&&rec.s.d||{}):null,last=String(full?(rec.s&&rec.s.to||""):(rec&&rec.to||"")),me=rec&&rec.me&&rec.me.c?String(rec.me.c):"";
  const br=Object.keys(ev.br||{}).sort().map(c=>{
   const b=ev.br[c]||{},o={c,n:String(b.n||c),out:ex.has(c),t:null,m:null,d:null,dp:{},mp:null,rp:null,rpy:null};
-  if(full){o.t=Array.isArray(b.t)?b.t.map(N):[];o.m=N(b.m);o.d={};
+  if(full){o.t=Array.isArray(b.t)?b.t.map(N):[];o.m=R2(o.t.reduce((a,x)=>a+x,0));o.d={};/* (v474) هدف الشهر = مجموع أهداف أيام الفعالية */
    Object.keys(sd).forEach(k=>{if(sd[k]&&sd[k][c]!=null)o.d[k]=N(sd[k][c])});
    D.forEach((d,i)=>{if(sd[d]&&N(o.t[i])>0)o.dp[d]=pct(sd[d][c],o.t[i])});
-   if(o.m>0){let s=0;Object.keys(sd).forEach(k=>{if(k.slice(0,7)===mo)s+=N(sd[k][c])});o.mp=pct(s,o.m)}
+   if(o.m>0){let s=0;D.forEach(k=>{if(sd[k])s+=N(sd[k][c])});o.mp=pct(s,o.m)}/* (v474) مبيعات أيام الفعالية فقط، لا من أول الشهر */
    let t=0,s=0,ty=0,sy=0;D.forEach((d,i)=>{if(!last||d>last)return;const v=sd[d]?N(sd[d][c]):0,x=N(o.t[i]);t+=x;s+=v;if(d<last){ty+=x;sy+=v}});o.rp=pct(s,t);o.rpy=pct(sy,ty)}
   else{D.forEach(d=>{const p=rec.p&&rec.p[d];if(p&&p[c]!=null)o.dp[d]=N(p[c])});
    if(rec.mp&&rec.mp[c]!=null)o.mp=N(rec.mp[c]);if(rec.rp&&rec.rp[c]!=null)o.rp=N(rec.rp[c]);if(rec.rpy&&rec.rpy[c]!=null)o.rpy=N(rec.rpy[c]);
-   if(me===c){o.t=Array.isArray(rec.me.t)?rec.me.t.map(N):[];o.m=N(rec.me.m);o.d={};Object.keys(rec.me.d||{}).forEach(k=>{o.d[k]=N(rec.me.d[k])})}}
+   if(me===c){o.t=Array.isArray(rec.me.t)?rec.me.t.map(N):[];o.m=R2(o.t.reduce((a,x)=>a+x,0));o.d={};Object.keys(rec.me.d||{}).forEach(k=>{o.d[k]=N(rec.me.d[k])})}}
   return o});
  return {id:String(rec&&rec.id||""),nm:String(ev.nm||""),fr:String(ev.fr||""),to:String(ev.to||""),mo,on:ev.on===true,days:D,last,full,br,me};
 }
@@ -59,7 +59,7 @@ export function near(R,c){const i=R.findIndex(x=>x.c===c);if(i<0)return {up:null
  return {up:i>0?{c:R[i-1].c,n:R[i-1].n,k:R[i-1].k,gap:Math.round((R[i-1].v-r.v)*10)/10}:null,dn:i+1<R.length?{c:R[i+1].c,n:R[i+1].n,k:R[i+1].k,gap:Math.round((r.v-R[i+1].v)*10)/10}:null}}
 // مجاميع الإدارة (فروع السباق فقط): هدف اليوم ومبيعاته، والشهر
 export function totals(M,d,L){L=L||racers(M);const i=tIdx(M,d);let t=0,s=0,mt=0,ms=0,has=false;
- L.forEach(o=>{if(!o.t)return;if(i>=0)t+=N(o.t[i]);if(o.d&&o.d[d]!=null){s+=o.d[d];has=true}mt+=N(o.m);if(o.d)Object.keys(o.d).forEach(k=>{if(k.slice(0,7)===M.mo)ms+=o.d[k]})});
+ L.forEach(o=>{if(!o.t)return;if(i>=0)t+=N(o.t[i]);if(o.d&&o.d[d]!=null){s+=o.d[d];has=true}mt+=N(o.m);if(o.d)M.days.forEach(k=>{if(o.d[k]!=null)ms+=o.d[k]})});
  return {t:R2(t),s:R2(s),has,p:pct(s,t),mt:R2(mt),ms:R2(ms),mp:pct(ms,mt)}}
 
 // 📥 ملف المبيعات بالريال stkv/yYYYY المفكوك {y, st:[أسماء], r:[شهر×100+يوم، رقم الفرع، المبلغ…]} ← مبيعات أيام الشهور المطلوبة لكل فرع
@@ -96,7 +96,7 @@ export function parseSheet(T,ym){
    if(fc>=0){const v=num(row[fc]);if(v!=null&&v>=0&&v<=1e9)full[c]=R2(v)}}}
  if(!days||!Object.keys(br).length)return {ok:false,err:"none"};
  const dim=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate();if(days[0]<1||days[days.length-1]>dim)return {ok:false,err:"days"};
- Object.keys(br).forEach(c=>{const s=br[c].t.reduce((a,b)=>a+b,0);br[c].m=full[c]!=null&&full[c]>=s?full[c]:R2(s)});
+ Object.keys(br).forEach(c=>{br[c].m=R2(br[c].t.reduce((a,b)=>a+b,0))});/* (v474) هدف الشهر = مجموع أيام الفعالية؛ «المتوقع كامل» لا يُستعمل (فيه فعلي أول الشهر) */
  const ex=Object.keys(br).filter(c=>c==="015"||/أونلاين|اونلاين|online/i.test(br[c].n));
  return {ok:true,fr:ym+"-"+p2(days[0]),to:ym+"-"+p2(days[days.length-1]),mo:ym,br,ex,bad,n:Object.keys(br).length};
 }
