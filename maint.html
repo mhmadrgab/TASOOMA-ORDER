@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co https://*.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>تاسومة — صيانة</title>
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts/cairo.css">
+<style>
+/* 🛠 (v481) شاشة الصيانة (الشكل «أ» التروس، اختيار محمد 15 ديسمبر 2026). صفحة مستقلة: لا تكتب شيئاً، تسأل maint_state() فقط.
+   تصلها الصفحات من smode.js، وترجع وحدها للصفحة الأصلية (?r=) لما الصيانة تتقفل. كلاسات smd- */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg1:#f6eee3;--bg2:#f2e9dd;--card:#fffaf3;--ink:#2a1d2c;--mut:#74687a;--line:rgba(138,90,131,.18);--m:#5f3a59;--m2:#8a5a83;--m3:#b48aab;--m4:#f2e5ee;--dot:rgba(138,90,131,.10)}
+html[data-theme=dark]{--bg1:#2a1d2c;--bg2:#1d1720;--card:#1d1720;--ink:#f2e5ee;--mut:#a498a7;--line:rgba(255,255,255,.08);--m:#b48aab;--m3:#cfb1c8;--m4:#382d3b;--dot:rgba(255,255,255,.05)}
+html,body{height:100%}
+body{font-family:Cairo,sans-serif;color:var(--ink);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;
+ background:radial-gradient(circle at 1px 1px,var(--dot) 1px,transparent 0) 0 0/22px 22px,linear-gradient(170deg,var(--bg1),var(--bg2))}
+.smd-c{position:relative;width:100%;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:34px 30px 28px;text-align:center;box-shadow:0 24px 60px -30px rgba(42,29,44,.45)}
+.smd-lg{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:15px;color:var(--m);margin-bottom:22px}
+.smd-lg img{width:28px;height:28px;border-radius:8px}
+.smd-g{position:relative;width:170px;height:130px;margin:0 auto}
+.smd-g svg{position:absolute}
+.smd-g .g1{width:104px;height:104px;top:8px;right:18px;color:var(--m);animation:smdrt 6s linear infinite}
+.smd-g .g2{width:66px;height:66px;top:62px;left:22px;color:var(--m3);animation:smdrt 3.8s linear infinite reverse}
+.smd-g .wr{width:40px;height:40px;top:0;left:30px;color:#d99a1c;transform-origin:80% 80%;animation:smdwr 1.6s ease-in-out infinite}
+@keyframes smdrt{to{transform:rotate(360deg)}}
+@keyframes smdwr{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(22deg)}}
+.smd-h{font-size:22px;font-weight:800;line-height:1.5;margin-top:18px;word-wrap:break-word}
+.smd-p{font-size:14px;color:var(--mut);line-height:1.9;margin-top:6px}
+.smd-t{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:8px 16px;border-radius:999px;background:var(--m4);color:var(--m);font-weight:700;font-size:14px}
+.smd-t svg{width:17px;height:17px}
+.smd-t b{font-size:18px;font-variant-numeric:tabular-nums;direction:ltr}
+.smd-t[hidden]{display:none}
+.smd-bar{height:6px;border-radius:9px;background:var(--m4);overflow:hidden;margin-top:18px;position:relative}
+.smd-bar i{position:absolute;top:0;bottom:0;left:-40%;width:38%;border-radius:9px;background:linear-gradient(90deg,var(--m2),var(--m3));animation:smdbr 1.8s ease-in-out infinite}
+@keyframes smdbr{0%{left:-40%}100%{left:102%}}
+.smd-f{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:16px;font-size:12px;color:var(--mut)}
+.smd-f .d{width:8px;height:8px;border-radius:50%;background:#d99a1c;animation:smdpl 1.4s ease-in-out infinite}
+@keyframes smdpl{50%{opacity:.25}}
+@media (max-width:480px){.smd-c{padding:28px 20px 24px;border-radius:20px}.smd-h{font-size:19px}}
+@media (prefers-reduced-motion:reduce){.smd-g *,.smd-bar i,.smd-f .d{animation:none!important}.smd-bar i{left:31%}}
+</style>
+</head>
+<body>
+<main class="smd-c" role="status" aria-live="polite">
+ <div class="smd-lg"><img src="icon-192.png" alt=""><span data-notr>تاسومة</span></div>
+ <div class="smd-g" aria-hidden="true">
+  <svg class="g1" viewBox="0 0 100 100" fill="currentColor"><path d="M43 4h14l2 12a35 35 0 0 1 9 4l10-7 10 10-7 10a35 35 0 0 1 4 9l12 2v14l-12 2a35 35 0 0 1-4 9l7 10-10 10-10-7a35 35 0 0 1-9 4l-2 12H43l-2-12a35 35 0 0 1-9-4l-10 7-10-10 7-10a35 35 0 0 1-4-9L3 57V43l12-2a35 35 0 0 1 4-9l-7-10 10-10 10 7a35 35 0 0 1 9-4zM50 32a18 18 0 1 0 0 36 18 18 0 0 0 0-36z"/></svg>
+  <svg class="g2" viewBox="0 0 100 100" fill="currentColor"><path d="M43 4h14l2 12a35 35 0 0 1 9 4l10-7 10 10-7 10a35 35 0 0 1 4 9l12 2v14l-12 2a35 35 0 0 1-4 9l7 10-10 10-10-7a35 35 0 0 1-9 4l-2 12H43l-2-12a35 35 0 0 1-9-4l-10 7-10-10 7-10a35 35 0 0 1-4-9L3 57V43l12-2a35 35 0 0 1 4-9l-7-10 10-10 10 7a35 35 0 0 1 9-4zM50 32a18 18 0 1 0 0 36 18 18 0 0 0 0-36z"/></svg>
+  <svg class="wr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg>
+ </div>
+ <h1 class="smd-h" id="smh">يوجد إصلاحات على قاعدة البيانات</h1>
+ <p class="smd-p" id="smp">نعمل الآن على تحسين المنصة لتكون أسرع وأكثر أماناً.<br>ستفتح الصفحة وحدها فور الانتهاء، لا تحتاج إلى أي إجراء.</p>
+ <div class="smd-t" id="smt" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span id="sml">الوقت المتبقي المتوقع</span> <b id="smn" data-notr></b></div>
+ <div class="smd-bar" aria-hidden="true"><i></i></div>
+ <div class="smd-f"><span class="d"></span><span>نتحقق من الحالة كل 20 ثانية</span></div>
+</main>
+<script src="./i18n.js"></script>
+<script>
+(function(){
+ "use strict";
+ try{if(localStorage.getItem("tz_theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}
+ var SB="https://kycuhijnrzoqggonrsbx.supabase.co",VP="https://tasooma-push.tasooma.workers.dev/sb",K="sb_publishable_CKCnA4MaSdGltJWsIrREaQ_guOg-CPa";
+ var via="";try{via=localStorage.getItem("tz_via")}catch(e){}
+ var U=(via==="p"?VP:SB)+"/rest/v1/rpc/maint_state";
+ var Q=new URLSearchParams(location.search),R=Q.get("r")||"";
+ // الرجوع لصفحة من صفحات الموقع فقط (اسم ملف .html في نفس الفولدر)، وإلا الصفحة الرئيسية
+ if(!/^[a-z0-9-]+\.html([?#][^\s]*)?$/i.test(R)||/^maint\.html/i.test(R))R="index.html";
+ var DOWN=Q.get("d")==="1",DEF_H=document.getElementById("smh").textContent;
+ var h=document.getElementById("smh"),p=document.getElementById("smp"),t=document.getElementById("smt"),l=document.getElementById("sml"),n=document.getElementById("smn");
+ var until=0,skew=0,ok5=0;
+ if(DOWN){h.textContent="قاعدة البيانات لا تستجيب الآن";p.innerHTML="نعمل على إعادتها بأسرع وقت.<br>ستفتح الصفحة وحدها فور عودتها، لا تحتاج إلى أي إجراء."}
+ function back(){location.replace("./"+R)}
+ function tok(){try{var v=JSON.parse(localStorage.getItem("tz-sb-admin")||"null");return v&&v.access_token||""}catch(e){return""}}
+ function ask(tk){var hd={apikey:K,"content-type":"application/json"};if(tk)hd.authorization="Bearer "+tk;return fetch(U,{method:"POST",headers:hd,body:"{}",cache:"no-store"})}
+ function tick(){
+  if(!until){t.hidden=true;return}
+  var s=Math.round((until-(Date.now()+skew))/1000);t.hidden=false;
+  if(s<=0){l.textContent="يستغرق الإصلاح وقتاً أطول قليلاً من المتوقع";n.textContent="";return}
+  l.textContent="الوقت المتبقي المتوقع";
+  var hh=Math.floor(s/3600),mm=Math.floor(s%3600/60),ss=s%60;
+  n.textContent=(hh?hh+":"+String(mm).padStart(2,"0"):mm)+":"+String(ss).padStart(2,"0");
+ }
+ function chk(){
+  var tk=tok();
+  ask(tk).then(function(r){return r.status===401&&tk?ask(""):r}).then(function(r){
+   if(r.status>=500)return;            // القاعدة لسه واقعة: نستنى
+   if(!r.ok){if(DOWN&&++ok5>=2)back();return} // الدالة غير موجودة (قبل لصق القواعد) والقاعدة ترد = لا صيانة
+   return r.json().then(function(s){
+    if(!s||!s.on||s.me)return back();
+    if(s.now)skew=new Date(s.now).getTime()-Date.now();
+    until=s.until?new Date(s.until).getTime():0;
+    if(DOWN){DOWN=false;p.innerHTML="نعمل الآن على تحسين المنصة لتكون أسرع وأكثر أماناً.<br>ستفتح الصفحة وحدها فور الانتهاء، لا تحتاج إلى أي إجراء."}
+    if(s.msg){h.textContent=s.msg;h.setAttribute("data-notr","")}else{h.textContent=DEF_H;h.removeAttribute("data-notr")}
+    tick();
+   });
+  }).catch(function(){});
+ }
+ chk();setInterval(chk,20000);setInterval(tick,1000);
+ document.addEventListener("visibilitychange",function(){if(!document.hidden)chk()});
+})();
+</script>
+</body>
+</html>

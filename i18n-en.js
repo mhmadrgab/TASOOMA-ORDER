@@ -11273,4 +11273,16 @@ export default {
 "لا يوجد اسم بهذا البحث":"No name matches this search",
 "يصل الطلب إلى الشخص الذي تختاره من موظفي الإدارة والمستودع، وبعد قراره يرجع إليك بالحالة نفسها (":"The request goes to the person you choose from the management and warehouse staff; after their decision it comes back to you in the same status (",
 "اختر الشخص الذي يعمّد الطلب":"Choose who will approve the request",
+// 🛠 (v481) وضع الصيانة
+"تاسومة — صيانة":"Tasooma — Maintenance",
+"يوجد إصلاحات على قاعدة البيانات":"Database maintenance in progress",
+"نعمل الآن على تحسين المنصة لتكون أسرع وأكثر أماناً.":"We are improving the platform to make it faster and more secure.",
+"ستفتح الصفحة وحدها فور الانتهاء، لا تحتاج إلى أي إجراء.":"The page will reopen by itself once we finish; you do not need to do anything.",
+"الوقت المتبقي المتوقع":"Expected time remaining",
+"يستغرق الإصلاح وقتاً أطول قليلاً من المتوقع":"The maintenance is taking a little longer than expected",
+"نتحقق من الحالة كل 20 ثانية":"Checking the status every 20 seconds",
+"قاعدة البيانات لا تستجيب الآن":"The database is not responding right now",
+"نعمل على إعادتها بأسرع وقت.":"We are working to bring it back as soon as possible.",
+"ستفتح الصفحة وحدها فور عودتها، لا تحتاج إلى أي إجراء.":"The page will reopen by itself once it is back; you do not need to do anything.",
+"وضع الصيانة يعمل: الحفظ مقفول للجميع عداك":"Maintenance mode is on: saving is locked for everyone except you",
 };
