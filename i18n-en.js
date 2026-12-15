@@ -11442,4 +11442,8 @@ export default {
 "اكتب رقم الفاتورة بالأرقام فقط":"Enter the invoice number in digits only",
 "اختير الصنف من الفاتورة":"Item picked from the invoice",
 "فاتورة الشكوى: تفاصيل فاتورة البيع من نظام الشركة (الأصناف والكميات والمبالغ والتاريخ، بلا أي بيانات عن العميل)":"Complaint invoice: sales invoice details from the company system (items, quantities, amounts and date, with no customer data)",
+// 🧾 (v486) إجمالي الفاتورة وجوال العميل
+"ابحث برقم الجوال أو رقم الفاتورة أو رقم الشكوى أو اسم العميل أو الكود":"Search by mobile, invoice no., complaint no., customer name or code",
+"إجمالي الفاتورة":"Invoice total",
+"جوال العميل":"Customer mobile",
 };
