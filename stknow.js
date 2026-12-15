@@ -2,7 +2,7 @@
 // «المخزون الآن»: لوحة مباشرة (التنبيهات العاجلة بعدّاد لكل تنبيه + في الطريق) ← 3 كروت (نواقص الفروع · التوزيع والتحويلات · مخزون الفروع) ← جدول واحد يتبع الكارت المختار.
 // الحساب كله من ndCalc في stkcore.js (نفس قواعد «نواقص الفروع» v460)، وهذا الملف العرض فقط. الإرسال عبر c.send في stock.js (نفس X.dispatch/X.transfer).
 // الكلاسات تبدأ بـ snw- والأزرار data-nw (data-sk للتنقّل فقط: يلتقطه مستمع stock.js).
-const S={tab:"sh",F:{st:"",c:"",cl:"",z:""},sf:"",sel:{},ex:{},srch:"",lim:100,dl:60,key:"",C:null,M:null,zp:"30",zm:"on"};// zp/zm (v476): فترة كارت الكود والرصيد/المبيعات
+const S={tab:"sh",F:{st:"",c:"",cl:"",z:""},sf:"",sel:{},ex:{},srch:"",lim:100,dl:60,key:"",C:null,M:null,zp:"30",zm:"on",rp:"30",rs:"ok",RC:null};// rp/rs (v484): فترة «استلامات الفروع» وعرضها// zp/zm (v476): فترة كارت الكود والرصيد/المبيعات
 const RANK={out:0,low:1,gap:2};
 const rk=x=>x.c+"|"+x.cl+"|"+x.z+"|"+x.st;
 const zz=z=>z===""||z==null?"—":z;
@@ -10,7 +10,7 @@ const frN=(n,f)=>n===1?"فرع واحد":n===2?"فرعين":n<=10?f(n)+" فرو�
 export function nowReset(){S.F={st:"",c:"",cl:"",z:""};S.sf="";S.sel={};S.ex={};S.lim=100;S.dl=60}
 // كود جاي من ذيب أو رابط قديم (بطاقة الصنف / رصيد كود): يفتح «مخزون الفروع» عليه
 export function nowCode(code,tab){if(!code)return;S.srch=String(code);S.F.c="";S.F.cl="";S.F.z="";S.tab=tab||"bs"}
-export function nowTab(t){if(t==="sh"||t==="ds"||t==="bs"){S.tab=t;S.sf=""}}
+export function nowTab(t){if(t==="sh"||t==="ds"||t==="bs"||t==="rc"){S.tab=t;S.sf=""}}
 
 // ===== الحساب المشتق من ndCalc (مرة لكل key) =====
 function model(c){
@@ -71,7 +71,7 @@ function filters(c){const E=c.E,D=c.D,F=S.F,cl=new Set(),zs=new Set();
  ${on?`<button type="button" class="snw-clr" data-nw="clr">✕ مسح الفلتر</button>`:`<span class="snw-hint">الفلتر يُطبَّق على الكروت والجدول معاً</span>`}</div>`}
 
 // ===== الكروت الثلاثة =====
-function cards(c,M){const E=c.E,f=c.fmt,t=stat(c,M),q=t.q,tt=t.pcs||1,sel=k=>S.tab===k?" sel":"";
+function cards(c,M){const E=c.E,f=c.fmt,t=stat(c,M),q=t.q,tt=t.pcs||1,sel=k=>S.tab===k?" sel":"",RA=c.rcv?rcData(c):null;
  const lg=`<span><i class="snw-k o"></i>الكود نفد كله</span><span><i class="snw-k l"></i>مقاسات ناقصة</span><span><i class="snw-k g"></i>سليم</span><span><i class="snw-k v"></i>متكدّس</span><span><i class="snw-k n"></i>لا يبيعه</span>`;
  const top=[];c.D.code.forEach((ks,code)=>{let s=0;for(const ki of ks){const a=c.D.q[ki];if(a)for(let j=0;j<a.length;j+=4)s+=Math.max(0,+a[j+2]||0)}top.push([code,s])});top.sort((a,b)=>b[1]-a[1]);
  return `<div class="snw-cards">
@@ -86,7 +86,11 @@ function cards(c,M){const E=c.E,f=c.fmt,t=stat(c,M),q=t.q,tt=t.pcs||1,sel=k=>S.t
  <div class="snw-c${sel("bs")}" data-nw="tab" data-v="bs" role="button" tabindex="0"><span class="snw-ch"><span class="snw-ic">🏬</span><b>مخزون الفروع</b><span class="snw-sp"></span><span class="snw-go">اعرض ‹</span></span>
   <span class="snw-cs"><input id="snw-q" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود… مثلاً 41007" value="${E(S.srch)}" aria-label="ابحث بالكود" autocomplete="off" list="stk-codes"><button type="button" data-nw="srch">أين يوجد؟</button></span>
   <span class="snw-qk"><span>الأكثر مبيعاً:</span>${top.slice(0,5).map(x=>`<button type="button" data-nw="pick" data-v="${E(x[0])}" data-notr>${E(x[0])}</button>`).join("")}</span>
-  <span class="snw-lg">المستودع وكل الفروع بكل لون ومقاس في جدول واحد</span></div></div>`}
+  <span class="snw-lg">المستودع وكل الفروع بكل لون ومقاس في جدول واحد</span></div>
+ <button type="button" class="snw-c${sel("rc")}" data-nw="tab" data-v="rc"><span class="snw-ch"><span class="snw-ic">📥</span><b>استلامات الفروع</b><span class="snw-sp"></span><span class="snw-go">اعرض ‹</span></span>
+  ${RA?`<span class="snw-big"><b data-notr>${f(RA.pcs)}</b> <small>قطعة استُلمت · <span>${RCP[S.rp]}</span></small></span>
+  <span class="snw-ln"><span><i class="snw-k w"></i> <span>من المستودع</span> <b data-notr>${f(RA.wh)}</b></span><span><i class="snw-k t"></i> <span>من فروع أخرى</span> <b data-notr>${f(RA.br)}</b></span><span><i class="snw-k o"></i> <span>لم يُستلم بعد</span> <b data-notr>${f(RA.pp)}</b> <span>قطعة</span></span></span>`:`<span class="snw-big"><small>جاري تحميل تحويلات الفروع…</small></span>`}
+  <span class="snw-lg">من يستلم ماذا، ومن أين، ومتى</span></button></div>`}
 
 // ===== الجدول 1: نواقص الفروع =====
 const canDo=(x,c)=>!!(c.can&&x.fx.some(f=>f.t!=="buy"&&c.can[f.t]));
@@ -233,11 +237,58 @@ export function zcView(c,o){
 
 // ===== الصفحة =====
 // c = {D, R (ndCalc أو null وقت التحميل), key, wait, E, fmt, nmOf, vnOf, bn, wh, can, sent, send, xls, lastx, toast, AL, alCan, alVal, alWhere, slp, stl, age, live, ago}
+
+// ===== الجدول 4: استلامات الفروع (v484) =====
+// المستلَم من ملف التحويلات الليلي (stk/xtrf، نفس NDT في stock.js): السطر المستلم st=4 بتاريخ استلامه rday والكمية rcvd من المرسل sent.
+// «لم يُستلم بعد» من السندات المعلّقة الحية (c.slp، تتحدّث كل دقيقة) برقم السند.
+const RCP={"7":"آخر 7 أيام","30":"آخر 30 يوماً","90":"آخر 90 يوماً"};
+const dAdd=(d,n)=>{const t=new Date(String(d).slice(0,10)+"T12:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const rcF=r=>{const F=S.F;return (!F.c||String(r.code||"").indexOf(F.c)===0)&&(!F.cl||String(r.color||"")===F.cl)&&(!F.z||String(r.size||"")===F.z)};
+export function rcData(c){const R=c.rcv||[],P=c.slp&&c.slp.rows||[],td=c.td||new Date().toISOString().slice(0,10),from=dAdd(td,-(+S.rp-1)),stc=S.F.st?cd3(S.F.st):"",whc=cd3(c.wh);
+ const key=[R.length,P.length,c.slp&&c.slp.at,td,S.rp,S.F.st,S.F.c,S.F.cl,S.F.z,c.wh].join("|");if(S.RC&&S.RC.key===key&&S.RC.R===R&&S.RC.P===P)return S.RC;
+ const BR=new Set((c.R?c.R.B:[]).map(ti=>cd3(c.D.st[ti]))),isB=s=>{const k=cd3(s);return k!==whc&&BR.has(k)};
+ const G=new Map(),Pd=new Map(),by=new Map(),codes=new Set();let pcs=0,wh=0,br=0,short=0,pp=0;
+ for(const r of R){if(+r.st!==4||!(+r.rcvd>0))continue;const d=String(r.rday||"");if(!d||d<from||d>td)continue;if(!isB(r.to)||(stc&&cd3(r.to)!==stc)||!rcF(r))continue;
+  const k=[d,r.from,r.to,r.code,r.color,r.size].join("|");let x=G.get(k);if(!x){x={d,fr:String(r.from||""),to:String(r.to||""),c:String(r.code||""),cl:String(r.color||""),z:String(r.size||""),q:0,s:0};G.set(k,x)}
+  x.q+=+r.rcvd||0;x.s+=+r.sent||0}
+ const L=[...G.values()];for(const x of L){pcs+=x.q;codes.add(x.c);if(cd3(x.fr)===whc)wh+=x.q;else br+=x.q;if(x.s>x.q)short++;by.set(x.to,(by.get(x.to)||0)+x.q)}
+ L.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(a.to<b.to?-1:a.to>b.to?1:(a.c<b.c?-1:a.c>b.c?1:0)));
+ for(const r of P){const q=+r.qty||0;if(!(q>0)||!isB(r.to)||(stc&&cd3(r.to)!==stc)||!rcF(r))continue;const k=[r.slip||r.day,r.from,r.to,r.code,r.color,r.size].join("|");let x=Pd.get(k);if(!x){x={d:String(r.day||""),no:String(r.slip||""),fr:String(r.from||""),to:String(r.to||""),c:String(r.code||""),cl:String(r.color||""),z:String(r.size||""),q:0};Pd.set(k,x)}x.q+=q;pp+=q}
+ const PL=[...Pd.values()].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+ S.RC={key,R,P,from,to:td,L,PL,pcs,wh,br,short,pp,codes:codes.size,by};return S.RC}
+const fromH=(c,s)=>cd3(s)===cd3(c.wh)?"🏭 المستودع":c.E(c.bn(s));
+const codeTd=(c,x)=>{const E=c.E,nm=c.nmOf(x.c);return `<td><button type="button" class="snw-code" data-nw="pick" data-v="${E(x.c)}" data-notr>${E(x.c)}</button><span class="snw-mz" data-notr>${nm?E(nm)+"<br>":""}<bdi dir="ltr">${E(x.cl||"—")} · <b>${E(zz(x.z))}</b></bdi></span></td><td class="snw-ds snw-hm" data-notr>${E(nm||"—")}</td><td class="snw-hm"><bdi dir="ltr" data-notr>${E(x.cl||"—")} · <b>${E(zz(x.z))}</b></bdi></td>`};
+function tRc(c){const E=c.E,f=c.fmt,one=!!S.F.st;
+ const bo=(L,v,ph)=>`<option value="">${ph}</option>`+L.map(x=>`<option value="${E(x[0])}"${x[0]===v?" selected":""} data-notr>${E(x[1])}</option>`).join("");
+ const per=["7","30","90"].map(k=>`<button type="button" data-nw="rp" data-v="${k}" class="${S.rp===k?"on":""}">${RCP[k]}</button>`).join("");
+ const head=X=>`<div class="snw-th"><h3>📥 استلامات الفروع</h3><select data-nwf="st" class="snw-bsel${one?" on":""}" aria-label="الفرع">${bo(brOpt(c),S.F.st,"اختر الفرع (كل الفروع)")}</select>${X||""}<span class="snw-sp"></span><button type="button" class="bt s" data-sk="xls">⬇️ إكسل</button></div>`;
+ if(!c.rcv&&!c.rcvErr)return head()+`<div class="snw-emp"><b>جاري تحميل تحويلات الفروع…</b></div>`;
+ const A=rcData(c),seg=[["ok","ما استُلم"],["short","استُلم أقل من المرسل"],["pend","لم يُستلم بعد"]].map(x=>`<button type="button" data-nw="rs" data-v="${x[0]}" class="${S.rs===x[0]?"on":""}">${x[1]}${x[0]==="short"&&A.short?` <b data-notr>${f(A.short)}</b>`:x[0]==="pend"&&A.pp?` <b data-notr>${f(A.pp)}</b>`:""}</button>`).join("");
+ let h=head(`<span class="snw-seg">${seg}</span>${S.rs==="pend"?"":`<span class="snw-seg">${per}</span>`}`);
+ const who=one?`<b>${E(c.bn(S.F.st))}</b>`:"<b>كل الفروع</b>";
+ if(c.rcvErr)h+=`<div class="snw-stl">تعذّر تحميل تحويلات الفروع الآن. تأكد من الإنترنت وأعد فتح الصفحة.</div>`;
+ if(S.rs==="pend"){const V=A.PL.slice(0,S.lim);
+  c.lastx({name:"لم-يستلم-بعد",head:["رقم السند","خرج في","من","إلى","الكود","الوصف","اللون","المقاس","الكمية","منذ (يوم)"],rows:()=>A.PL.map(x=>[x.no,x.d,x.fr,x.to,x.c,c.nmOf(x.c),x.cl,zz(x.z),x.q,c.age?c.age(x.d):""])});
+  h+=`<div class="snw-sum">${who}: <b data-notr>${f(A.pp)}</b> <span>قطعة خرجت ولم تُستلم بعد</span>. <span>السندات تتحدّث كل دقيقة من النظام.</span></div>`;
+  if(!V.length)return h+`<div class="snw-emp"><b>لا شيء معلّق 🎉</b>كل ما خرج إلى الفروع بهذا الفلتر استُلم.</div>`;
+  return h+`<div class="snw-w"><table class="snw-t snw-rct"><thead><tr><th>السند</th><th>خرج في</th>${one?"":"<th>إلى</th>"}<th>من</th><th>الكود</th><th class="snw-hm">الوصف</th><th class="snw-hm">اللون · المقاس</th><th class="n">الكمية</th><th class="n">منذ</th></tr></thead><tbody>${V.map(x=>{const ag=c.age?c.age(x.d):0;
+   return `<tr><td data-notr>${E(x.no||"—")}</td><td><bdi dir="ltr" data-notr>${E(x.d)}</bdi></td>${one?"":`<td><b>${E(c.bn(x.to))}</b></td>`}<td>${fromH(c,x.fr)}</td>${codeTd(c,x)}<td class="n"><b data-notr>${f(x.q)}</b></td><td class="n"><span class="${ag>c.stl?"snw-bad":ag>=3?"snw-hi2":""}" data-notr>${f(ag)}</span> <small>يوماً</small></td></tr>`}).join("")}</tbody></table></div>
+  <div class="snw-act"><span class="snw-mut">${A.PL.length>V.length?`أول <span data-notr>${f(V.length)}</span> من <span data-notr>${f(A.PL.length)}</span> · <button type="button" class="snw-lnk" data-nw="more">اعرض المزيد</button>`:`<span data-notr>${f(A.PL.length)}</span> سطراً`}</span></div>`}
+ const R=S.rs==="short"?A.L.filter(x=>x.s>x.q):A.L,V=R.slice(0,S.lim);
+ c.lastx({name:"استلامات-الفروع",head:["تاريخ الاستلام","الفرع","من","الكود","الوصف","اللون","المقاس","استلم","أُرسل"],rows:()=>R.map(x=>[x.d,x.to,x.fr,x.c,c.nmOf(x.c),x.cl,zz(x.z),x.q,x.s])});
+ h+=`<div class="snw-sum">${who} <span>استلم في</span> <span>${RCP[S.rp]}</span>: <b data-notr>${f(A.pcs)}</b> <span>قطعة</span> · <span data-notr>${f(A.codes)}</span> <span>كوداً</span> — <span>من المستودع</span> <b data-notr>${f(A.wh)}</b>، <span>ومن فروع أخرى</span> <b data-notr>${f(A.br)}</b>.${A.short?` <button type="button" class="snw-lnk" data-nw="rs" data-v="short">⚠ <span data-notr>${f(A.short)}</span> <span>سطراً استُلم أقل من المرسل</span></button>`:""} <small class="snw-mut">من ملف النظام الليلي: استلام اليوم يظهر غداً.</small></div>`;
+ if(!one&&A.by.size){const T=[...A.by].sort((a,b)=>b[1]-a[1]).slice(0,14);h+=`<div class="snw-rcb"><span class="snw-mut">حسب الفرع:</span>${T.map(e=>`<button type="button" data-nw="zst" data-v="${E(e[0])}"><span>${E(c.bn(e[0]))}</span> <b data-notr>${f(e[1])}</b></button>`).join("")}</div>`}
+ if(!c.rcv||!c.rcv.length)return h+`<div class="snw-emp"><b>لم تصل بيانات التحويلات من النظام بعد</b>تصل كل ليلة مع مبيعات الأيام.</div>`;
+ if(!V.length)return h+`<div class="snw-emp"><b>${S.rs==="short"?"لا شيء استُلم أقل من المرسل 🎉":"لا استلامات بهذا الفلتر في هذه الفترة"}</b>غيّر الفترة أو الفلتر.</div>`;
+ h+=`<div class="snw-w"><table class="snw-t snw-rct"><thead><tr><th>تاريخ الاستلام</th>${one?"":"<th>الفرع</th>"}<th>من</th><th>الكود</th><th class="snw-hm">الوصف</th><th class="snw-hm">اللون · المقاس</th><th class="n">استلم</th></tr></thead><tbody>${V.map(x=>`<tr><td><bdi dir="ltr" data-notr>${E(x.d)}</bdi></td>${one?"":`<td><b>${E(c.bn(x.to))}</b></td>`}<td>${fromH(c,x.fr)}</td>${codeTd(c,x)}<td class="n"><b data-notr>${f(x.q)}</b>${x.s>x.q?`<small class="snw-hi2 snw-rcs"><span>من</span> <span data-notr>${f(x.s)}</span> <span>أُرسلت</span></small>`:""}</td></tr>`).join("")}</tbody></table></div>
+ <div class="snw-act"><span class="snw-mut">${R.length>V.length?`أول <span data-notr>${f(V.length)}</span> من <span data-notr>${f(R.length)}</span> · <button type="button" class="snw-lnk" data-nw="more">اعرض المزيد</button>`:`<span data-notr>${f(R.length)}</span> سطراً`}</span></div>`;
+ return h}
+
 export function nowView(c){S.C=c;
  const top=hero(c);
  if(!c.R)return `<div class="snw">${top}<div class="stk-busy">${c.E(c.wait||"جاري الحساب…")}</div></div>`;
  const M=model(c);
- const tb=S.tab==="ds"?tDs(c,M):S.tab==="bs"?tBs(c,M):tSh(c,M);
+ const tb=S.tab==="ds"?tDs(c,M):S.tab==="bs"?tBs(c,M):S.tab==="rc"?tRc(c):tSh(c,M);
  return `<div class="snw">${top}${filters(c)}${cards(c,M)}<section class="snw-tb">${tb}</section></div>`}
 
 // الإرسال: طلب من المستودع لكل فرع، وأمر تحويل لكل فرعين (الشراء لا يُنشئ شيئاً: يظهر في «الشراء المقترح» والإكسل)
@@ -255,6 +306,8 @@ export function nowClick(e,paint){const t=e.target.closest&&e.target.closest("[d
  else if(a==="srch"){const el=document.getElementById("snw-q");S.srch=el?String(el.value||"").trim():"";S.tab="bs"}
  else if(a==="zper")S.zp=v==="7"||v==="90"||v==="y"?v:"30";// 🔎 (v476) كارت الكود
  else if(a==="zm")S.zm=v==="sold"?"sold":"on";
+ else if(a==="rp"){S.rp=v==="7"||v==="90"?v:"30";S.lim=100}// 📥 (v484) استلامات الفروع
+ else if(a==="rs"){S.rs=v==="short"||v==="pend"?v:"ok";S.tab="rc";S.lim=100}
  else if(a==="zst"){S.F.st=v||"";S.lim=100}
  else if(a==="bsr"){const el=document.getElementById("snw-bq");S.srch=el?String(el.value||"").trim():"";S.F.cl="";S.F.z="";S.tab="bs";S.lim=100}
  else if(a==="bsx"){S.srch="";S.F.c="";S.F.cl="";S.F.z="";S.lim=100}
@@ -403,6 +456,14 @@ const CSS=`.snw{display:grid;gap:12px;margin-top:6px}.snw>*{min-width:0}
 .snw-zq{border:1px solid var(--line);border-radius:20px;background:var(--card);margin-top:8px}.snw-zx{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:0 14px 12px}
 [data-theme=dark] .snw-ok2{background:color-mix(in srgb,#6f7d45 30%,transparent);color:#b9c68a}[data-theme=dark] .snw-hi2{background:#3a2a08;color:#f6c770}[data-theme=dark] .snw-zh .snw-zt,[data-theme=dark] .snw-zg td small.w,[data-theme=dark] .snw-za th.cg{color:#cfb1c8}[data-theme=dark] .snw-zn.r b{color:#f6c770}
 @media (max-width:600px){.snw-zns{grid-template-columns:repeat(2,minmax(0,1fr))}.snw-zn b{font-size:20px}.snw-zf select{min-width:0;max-width:150px}.snw-zh>b{font-size:19px}.snw-zc{padding:10px}.snw-ds{min-width:110px}.snw-bsr input{width:110px}.snw-t .snw-hm{display:none}.snw-mz{display:block;font-size:11.5px;color:var(--mut);line-height:1.35;margin-top:2px}}
+/* 📥 (v484) استلامات الفروع: كارت رابع */
+.snw-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.snw-rcb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 2px 8px}
+.snw-rcb button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;font:inherit;font-size:12.5px;color:inherit;cursor:pointer}
+.snw-rcb button:hover{border-color:#8a5a83;color:#8a5a83}.snw-rcb b{color:#8a5a83}
+.snw-rcs{display:block;font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:8px;margin-top:2px}
+.snw-rct td:first-child{white-space:nowrap}
+@media (max-width:1300px){.snw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1050px){.snw-body{grid-template-columns:minmax(0,1fr)}.snw-rules{grid-template-columns:repeat(2,minmax(0,1fr))}.snw-cards{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){.snw-hero{padding:14px;border-radius:20px}.snw-hd h2{font-size:21px}.snw-rv b{font-size:22px}.snw-tv b{font-size:28px}.snw-al,.snw-trn{padding:10px}.snw-flt input{width:110px}.snw-big b{font-size:24px}.snw-t{font-size:12.5px}.snw-t td,.snw-t th{padding:6px}.snw-nm{max-width:130px}}`;
 if(typeof document!=="undefined"&&!document.getElementById("snw-css")){const st=document.createElement("style");st.id="snw-css";st.textContent=CSS;document.head.appendChild(st)}

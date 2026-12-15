@@ -2447,7 +2447,7 @@ function vNow(){
  const td=today(),end=addDays(td,-1),need=ndMonths(td,end).filter(ym=>META&&META.d&&META.d[ym]&&!DATA.d[ym]&&!MFAIL[ym]);
  if(!NDT||Date.now()-NDT.t>30*60000)ndTrfLoad();
  const live=!!(QD&&QD.at&&Date.now()-QD.at<15*60000),q=META&&META.q;
- const base={E,fmt,nmOf,vnOf,bn:brNm,wh:CFG.wh||DEF.wh,AL,alCan:alCan(),alVal,alWhere,slp:SLP,stl:ndOpt().stale,age:nwAge,live,ago:live?"آخر تحديث "+lnAgo(QD.at):q&&q.at?"آخر تحديث "+lnAgo(q.at):"",toast:m=>{if(X&&X.toast)X.toast(m)}};
+ const base={E,fmt,nmOf,vnOf,bn:brNm,wh:CFG.wh||DEF.wh,td,AL,alCan:alCan(),alVal,alWhere,slp:SLP,stl:ndOpt().stale,age:nwAge,live,ago:live?"آخر تحديث "+lnAgo(QD.at):q&&q.at?"آخر تحديث "+lnAgo(q.at):"",toast:m=>{if(X&&X.toast)X.toast(m)}};
  const wait=need.length?"جاري تحميل مبيعات آخر 56 يوماً ونفس الأسابيع من السنة الماضية…":!NDT?"جاري تحميل تحويلات الفروع لمعرفة إيقاع كل فرع…":!SLP?"جاري تحميل السندات…":"";
  if(wait){if(need.length&&!BUSY)setTimeout(()=>{if(!BUSY&&UI.tab==="now")needMonths(need)},0);return M.nowView(Object.assign(base,{wait}))}
  let I=null;try{I=X&&X.names?nmIdx(X.names()):null}catch(e){}
@@ -2455,7 +2455,7 @@ function vNow(){
  const key=[DATA.q.length,QD?QD.at:"",Object.keys(DATA.d).length,NDT.at,SLP.at,(SLP.rows||[]).length,td,CFG.wh,(CFG.ex||[]).join(","),[...hid].join(","),act?I.nm.size:0,JSON.stringify(ndOpt())].join("|");
  if(!NDC||NDC.key!==key){const t0=Date.now();NDC={key,R:ndCalc(DATA,Object.assign({today:td,end,wh:CFG.wh||DEF.wh,ex:new Set(CFG.ex||[]),trf:NDT.rows,tr:SLP.rows||[],act,hid,brOk:isBr,notbr:/^000|SERVER|DEFAULT/i},ndOpt())),ms:0};NDC.ms=Date.now()-t0}/* (v472) الأونلاين 015 داخل النواقص: طلب محمد «ده أهم فرع» */
  return (NDT.err?`<div class="stk-rep w">تعذّر تحميل تحويلات الفروع، فإيقاع كل فرع افتراضي (7 أيام + 3 للوصول + 3 أمان). تأكد من الإنترنت وأعد فتح الصفحة.</div>`:"")+
-  M.nowView(Object.assign(base,{D:DATA,R:NDC.R,key,lastx:o=>{LASTX=o},can:X&&!X.ro&&(X.dispatch||X.transfer)?{wh:!!X.dispatch,tr:!!X.transfer}:null,sent:(SM=>x=>SM.get([x.c,x.cl,x.z,cd(x.st)].join("|"))||null)(ndSentMap()),send:ndSend,zc:{per:zcPer,ret:zcRet}}));
+  M.nowView(Object.assign(base,{D:DATA,R:NDC.R,key,lastx:o=>{LASTX=o},can:X&&!X.ro&&(X.dispatch||X.transfer)?{wh:!!X.dispatch,tr:!!X.transfer}:null,sent:(SM=>x=>SM.get([x.c,x.cl,x.z,cd(x.st)].join("|"))||null)(ndSentMap()),send:ndSend,zc:{per:zcPer,ret:zcRet},rcv:NDT.err?null:NDT.rows,rcvErr:!!NDT.err}));/* 📥 (v484) استلامات الفروع من نفس تحويلات آخر 110 أيام */
 }
 
 // المزيد: كل الصفحات الباقية كما هي
