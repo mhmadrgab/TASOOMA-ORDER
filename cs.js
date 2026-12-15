@@ -76,7 +76,7 @@ const CSS=`
 .cs-ivw button{font:inherit;font-weight:700;border:0;background:none;color:#1c4f86;cursor:pointer;padding:0 4px;text-decoration:underline}
 .cs-ivd{margin-top:8px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .cs-ivd>b{display:block;padding:8px 12px;background:var(--bg);font-size:14px}
-.cs-ivh{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:14px}.cs-ivh b{font-size:16px}
+.cs-ivh{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 12px;border-top:1px solid var(--line);font-size:14px}.cs-ivh b{font-size:16px}.cs-ivhn{display:block;margin-top:4px;font-size:13px;color:var(--mut)}
 .cs-ivl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;font:inherit;text-align:start;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer}
 .cs-ivl small{color:var(--mut);font-size:12px}.cs-ivl em{font-style:normal;font-weight:700;grid-row:span 2;align-self:center}
 .cs-ivl.on{background:#f2e5ee;box-shadow:inset 4px 0 0 #8a5a83}.cs-ivl.cs-rt em{color:#c4362b}
@@ -206,7 +206,7 @@ function openM(h,v){const m=box();m.innerHTML=`<div class="cs-k">${h}</div>`;m.c
 function closeM(){const m=g("csm");if(m){m.className="";m.innerHTML="";m.dataset.v=""}IVQ="";IVR=null;IVD="";IVK="";IVT=null;IVP="";IVS="";VID=null;VSIG="";ACT="";MP=null;DRAFT=null;BUSY=false}
 function err(m){X.toast(m,"er");const w=g("csm");if(!w||!w.classList.contains("on"))return;const o=w.querySelector(".cs-err");if(o)o.remove();const a=w.querySelector(".cs-act:last-of-type");if(!a)return;const d=document.createElement("div");d.className="cs-err";d.setAttribute("role","alert");d.textContent=m;a.parentNode.insertBefore(d,a)}
 // ---------- تذكرة جديدة ----------
-let FT="",IVQ="",IVR=null,IVD="",IVK="",IVT=null,IVP="",IVS="";// (v487) IVS اسم البائع// 🧾 (v486) IVT إجمالي الفاتورة المختارة، IVP الجوال اللي اتملى من الفاتورة
+let FT="",IVQ="",IVR=null,IVD="",IVK="",IVT=null,IVP="",IVS="",IVA=false;// (v488) IVA بحث في كل الفروع// (v487) IVS اسم البائع// 🧾 (v486) IVT إجمالي الفاتورة المختارة، IVP الجوال اللي اتملى من الفاتورة
 // 🧾 (v485) رقم عشوائي لطلب الفاتورة (csinv/{id}، القواعد: 8–24 حرفاً صغيراً ورقماً)
 const rid=()=>{const a="abcdefghijklmnopqrstuvwxyz0123456789";let o="";try{const u=crypto.getRandomValues(new Uint8Array(14));for(let i=0;i<u.length;i++)o+=a[u[i]%36]}catch(e){for(let i=0;i<14;i++)o+=a[Math.floor(Math.random()*36)]}return o};
 function form(){
@@ -217,7 +217,7 @@ function form(){
  <div class="cs-g2"><div><label for="cs-cn">اسم العميل *</label><input id="cs-cn" maxlength="60" autocomplete="off" data-notr></div><div><label for="cs-ph">الجوال *</label><input id="cs-ph" maxlength="16" inputmode="tel" dir="ltr" autocomplete="off" placeholder="05xxxxxxxx"></div></div>
  <div id="cs-pv"></div>
  <div><label>نوع الشكوى *</label><div class="cs-ty">${TYK.map(k=>`<button type="button" data-cs="ty" data-id="${k}">${TY[k][0]} ${TY[k][1]}</button>`).join("")}</div></div>
- <div><label for="cs-inv">رقم الفاتورة</label><div class="cs-ivb"><input id="cs-inv" maxlength="40" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="اختياري"><button type="button" class="cs-bt" data-cs="ivget">🔍 عرض الفاتورة</button></div><div id="cs-ivr"></div></div>
+ <div><label for="cs-inv">رقم الفاتورة</label><div class="cs-ivb"><input id="cs-inv" maxlength="40" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="اختياري"><button type="button" class="cs-bt" data-cs="ivget">🔍 عرض الفاتورة</button></div>${isBr()?"":`<small class="cs-ivhn">لا تعرف الفرع؟ اترك الفرع فارغاً واضغط «عرض الفاتورة»، فنبحث في كل الفروع ونختار الفرع وحده.</small>`}<div id="cs-ivr"></div></div>
  <div class="cs-g2"><div><label for="cs-k">الكود</label><input id="cs-k" maxlength="40" dir="ltr" autocomplete="off" placeholder="اختياري"></div><div><label for="cs-nm">الصنف</label><input id="cs-nm" maxlength="80" autocomplete="off" placeholder="اختياري"></div></div>
  <div class="cs-g2"><div><label for="cs-cl">اللون</label><input id="cs-cl" maxlength="40" dir="ltr" autocomplete="off" placeholder="اختياري"></div><div><label for="cs-sz">المقاس</label><input id="cs-sz" maxlength="20" dir="ltr" autocomplete="off" placeholder="اختياري"></div></div>
  <div><label for="cs-tx">تفاصيل الشكوى *</label><textarea id="cs-tx" rows="4" maxlength="1000" placeholder="ماذا حدث؟ وماذا يطلب العميل؟"></textarea></div>
@@ -230,20 +230,20 @@ function form(){
 function ivPaint(r){
  const el=g("cs-ivr");if(!el)return;
  if(!r){el.innerHTML="";return}
- if(r.st==="w"){el.innerHTML=`<div class="cs-ivw">⏳ نطلب الفاتورة من النظام... قد يستغرق ذلك دقيقة${r.s?` (<bdi dir="ltr">${N(r.s)}</bdi> ثانية)`:""} <button type="button" data-cs="ivx">إلغاء</button></div>`;return}
- if(r.st==="nf"){el.innerHTML=`<div class="cs-ivw">لا توجد فاتورة بهذا الرقم في هذا الفرع خلال آخر 400 يوم. تأكّد من الرقم، أو اكتب الصنف بنفسك.</div>`;return}
+ if(r.st==="w"){el.innerHTML=`<div class="cs-ivw">⏳ ${IVA?"نبحث عن الفاتورة في كل الفروع":"نطلب الفاتورة من النظام"}... قد يستغرق ذلك دقيقة${r.s?` (<bdi dir="ltr">${N(r.s)}</bdi> ثانية)`:""} <button type="button" data-cs="ivx">إلغاء</button></div>`;return}
+ if(r.st==="nf"){el.innerHTML=`<div class="cs-ivw">لا توجد فاتورة بهذا الرقم ${IVA?"في أي فرع":"في هذا الفرع"} خلال آخر 400 يوم. تأكّد من الرقم، أو اكتب الصنف بنفسك.</div>`;return}
  if(r.st!=="ok"||!r.r||!Array.isArray(r.r.d)||!r.r.d.length){el.innerHTML=`<div class="cs-ivw">⚠ جهاز الربط لا يستجيب الآن. اكتب الصنف بنفسك، ويُحفظ رقم الفاتورة مع الشكوى.</div>`;return}
  const D=r.r.d;
- el.innerHTML=`<div class="cs-ivw">اضغط على الصنف الذي يشتكي منه العميل${D.length>1?`. يوجد ${D.length} فواتير بهذا الرقم، الأحدث أولاً`:""}</div>`+D.map((d,i)=>`<div class="cs-ivd"><b>🧾 <bdi dir="ltr">${E(d.dt)}</bdi> · <bdi dir="ltr" data-notr>${E(d.s)}</bdi></b>${typeof d.t==="number"||d.ph||d.sp?`<div class="cs-ivh">${typeof d.t==="number"?`<span>إجمالي الفاتورة: <b><bdi dir="ltr">${fmt(d.t)}</bdi> ر.س</b></span>`:""}${d.ph?`<span>📱 جوال العميل: <b><bdi dir="ltr" data-notr>${E(d.ph)}</bdi></b></span>`:""}${d.sp?`<span>👤 البائع: <b data-notr>${E(d.sp)}</b></span>`:""}</div>`:""}${(d.l||[]).map((l,j)=>{const k=i+":"+j,cz=[l[2],l[3]].filter(Boolean).join(" · ");
+ el.innerHTML=`<div class="cs-ivw">اضغط على الصنف الذي يشتكي منه العميل${D.length>1?`. يوجد ${D.length} فواتير بهذا الرقم، الأحدث أولاً`:""}</div>`+D.map((d,i)=>`<div class="cs-ivd"><b>🧾 <bdi dir="ltr">${E(d.dt)}</bdi> · <bdi dir="ltr" data-notr>${E(d.s)}</bdi></b>${IVA?`<div class="cs-ivh"><span>🏬 الفرع الذي اشترى منه: <b><bdi dir="ltr" data-notr>${E(d.s)}</bdi></b></span></div>`:""}${typeof d.t==="number"||d.ph||d.sp?`<div class="cs-ivh">${typeof d.t==="number"?`<span>إجمالي الفاتورة: <b><bdi dir="ltr">${fmt(d.t)}</bdi> ر.س</b></span>`:""}${d.ph?`<span>📱 جوال العميل: <b><bdi dir="ltr" data-notr>${E(d.ph)}</bdi></b></span>`:""}${d.sp?`<span>👤 البائع: <b data-notr>${E(d.sp)}</b></span>`:""}</div>`:""}${(d.l||[]).map((l,j)=>{const k=i+":"+j,cz=[l[2],l[3]].filter(Boolean).join(" · ");
   return `<button type="button" class="cs-ivl${IVK===k?" on":""}${N(l[4])<0?" cs-rt":""}" data-cs="ivl" data-id="${k}"><span><bdi dir="ltr" data-notr>${E(l[0])}</bdi> <span data-notr>${E(l[1])}</span></span><em><bdi dir="ltr">${N(l[4])<0?"مرتجع ":""}${Math.abs(N(l[4]))} ×${l[5]==null?"":" "+fmt(Math.abs(N(l[5])))+" ر.س"}</bdi></em><small>${cz?`<bdi dir="ltr" data-notr>${E(cz)}</bdi>`:"—"}</small></button>`}).join("")}</div>`).join("");
 }
 async function ivGet(){
  if(!X)return;
- const br=String(isBr()?X.code:(g("cs-br")||{}).value||"").slice(0,3),inp=g("cs-inv"),no=toEn(inp&&inp.value||"").replace(/\s/g,"");
- if(!/^[0-9]{3}$/.test(br)){err("اختر الفرع أولاً");return}
+ const br0=String(isBr()?X.code:(g("cs-br")||{}).value||"").slice(0,3),br=!isBr()&&!br0?"*":br0,inp=g("cs-inv"),no=toEn(inp&&inp.value||"").replace(/\s/g,"");
+ if(!/^[0-9]{3}$/.test(br)&&br!=="*"){err("اختر الفرع أولاً");return}// 🏬 (v488) بلا فرع = كل الفروع
  if(!/^[0-9]{1,12}$/.test(no)){err("اكتب رقم الفاتورة بالأرقام فقط");if(inp)inp.focus();return}
  if(inp)inp.value=no;
- const id=rid();IVQ=id;IVR=null;IVD="";IVK="";ivPaint({st:"w"});
+ const id=rid();IVQ=id;IVR=null;IVD="";IVK="";IVA=br==="*";ivPaint({st:"w"});
  try{await withTimeout(setDoc(doc(X.db,"csinv",id),{br,no,by:meE(),at:Date.now(),st:"w"}),15000)}
  catch(e){if(IVQ===id){IVQ="";ivPaint(null)}const w=await failReason(e);err(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w]);return}
  const t0=Date.now();
@@ -251,18 +251,20 @@ async function ivGet(){
   if(IVQ!==id||!g("cs-ivr"))return;let r=null;
   try{const s=await withTimeout(getDoc(doc(X.db,"csinv",id)),10000);if(s.exists())r=s.data()}catch(e){}
   if(IVQ!==id||!g("cs-ivr"))return;
-  if(r&&r.st&&r.st!=="w"){IVQ="";if(r.st==="ok"){IVR=r;const D=r.r&&r.r.d||[];if(D.length===1)ivPhone(D[0].ph)}ivPaint(r);return}
+  if(r&&r.st&&r.st!=="w"){IVQ="";if(r.st==="ok"){IVR=r;const D=r.r&&r.r.d||[];if(D.length===1){ivPhone(D[0].ph);ivBr(D[0].s)}}ivPaint(r);return}
   if(Date.now()-t0>150000){IVQ="";ivPaint({st:"to"});return}
   ivPaint({st:"w",s:Math.round((Date.now()-t0)/1000)});setTimeout(tick,3000)};
  setTimeout(tick,2500);
 }
 // يملأ خانة الجوال من الفاتورة لو فاضية أو لو كان اتملى قبل كده من الفاتورة (ما يمسحش رقم كتبه الموظف)
 function ivPhone(ph){const e=g("cs-ph");if(!e||!ph||!/^\+?[0-9]{7,15}$/.test(String(ph)))return;const cur=phOf(e.value);if(cur&&cur!==IVP)return;e.value=String(ph);IVP=String(ph);pvPaint()}
+// 🏬 (v488) يختار فرع الفاتورة في قائمة الفروع (خدمة العملاء فقط، ولو الفرع موجود في القائمة)
+function ivBr(s){if(isBr())return;const e=g("cs-br"),b=String(s||"").slice(0,3);if(!e||!/^[0-9]{3}$/.test(b)||e.value===b)return;if([].some.call(e.options,o=>o.value===b))e.value=b}
 function ivPick(k){
  const p=String(k||"").split(":"),d=IVR&&IVR.r&&IVR.r.d[+p[0]],l=d&&d.l&&d.l[+p[1]];if(!l)return;
  const put=(id,v)=>{const e=g(id);if(e)e.value=String(v==null?"":v)};
  put("cs-k",String(l[0]||"").slice(0,40));put("cs-nm",String(l[1]||"").slice(0,80));put("cs-cl",String(l[2]||"").slice(0,40));put("cs-sz",String(l[3]||"").slice(0,20));
- IVD=String(d.dt||"").slice(0,16);IVK=k;IVT=typeof d.t==="number"?d.t:null;IVS=String(d.sp||"").slice(0,60);ivPhone(d.ph);ivPaint(IVR);X.toast("✅ اختير الصنف من الفاتورة");
+ IVD=String(d.dt||"").slice(0,16);IVK=k;IVT=typeof d.t==="number"?d.t:null;IVS=String(d.sp||"").slice(0,60);ivPhone(d.ph);ivBr(d.s);ivPaint(IVR);X.toast("✅ اختير الصنف من الفاتورة");
 }
 const phOf=v=>{v=toEn(v).replace(/[\s\-().]/g,"");return v};
 function pvPaint(){

@@ -11444,6 +11444,12 @@ export default {
 "فاتورة الشكوى: تفاصيل فاتورة البيع من نظام الشركة (الأصناف والكميات والمبالغ والتاريخ، بلا أي بيانات عن العميل)":"Complaint invoice: sales invoice details from the company system (items, quantities, amounts and date, with no customer data)",
 // 🧾 (v486) إجمالي الفاتورة وجوال العميل
 "البائع":"Salesperson",
+"⏳ نبحث عن الفاتورة في كل الفروع... قد يستغرق ذلك دقيقة":"⏳ Searching all branches for the invoice... this may take a minute",
+"نبحث عن الفاتورة في كل الفروع... قد يستغرق ذلك دقيقة":"Searching all branches for the invoice... this may take a minute",
+"لا توجد فاتورة بهذا الرقم في أي فرع خلال آخر 400 يوم. تأكّد من الرقم، أو اكتب الصنف بنفسك.":"No invoice with this number in any branch in the last 400 days. Check the number, or type the item yourself.",
+"الفرع الذي اشترى منه":"Branch of purchase",
+"🏬 الفرع الذي اشترى منه:":"🏬 Branch of purchase:",
+"لا تعرف الفرع؟ اترك الفرع فارغاً واضغط «عرض الفاتورة»، فنبحث في كل الفروع ونختار الفرع وحده.":"Don’t know the branch? Leave it empty and press «Show invoice»; we search all branches and pick the branch for you.",
 "ابحث برقم الجوال أو رقم الفاتورة أو رقم الشكوى أو اسم العميل أو الكود":"Search by mobile, invoice no., complaint no., customer name or code",
 "إجمالي الفاتورة":"Invoice total",
 "جوال العميل":"Customer mobile",
