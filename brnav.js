@@ -12,6 +12,7 @@ const ICO={
  cus:'<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 15h2"/>',
  dc:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
  hr:'<circle cx="9" cy="8" r="3.4"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6"/><path d="M16 4.8a3.2 3.2 0 0 1 0 6.2M17.5 14.4c2.1.8 3.5 2.8 3.5 5.6"/>',
+ cs:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
  ev:'<path d="M12 3l2.6 5.4 5.9.8-4.3 4.2 1 5.9L12 16.5l-5.2 2.8 1-5.9L3.5 9.2l5.9-.8z"/>',
  tgt:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
  stk:'<path d="M3.5 8 12 4l8.5 4v8L12 20l-8.5-4z"/><path d="M3.5 8 12 12l8.5-4M12 12v8"/>',// 🧺 (v470) مخزوني
@@ -57,6 +58,8 @@ html[data-bsec]:not([data-bsec="cus"]) .lock #bcus{display:none!important}
 html[data-bsec]:not([data-bsec="dc"]) .lock #bday{display:none!important}
 html[data-bsec]:not([data-bsec="hr"]) .lock #bhr{display:none!important}
 html[data-bsec]:not([data-bsec="ev"]) .lock #bev{display:none!important}
+html[data-bsec]:not([data-bsec="cs"]) .lock #bcs{display:none!important}
+html[data-bsec="cs"] .lock .sheet,html[data-bsec="cs"] .lock .act,html[data-bsec="cs"] .lock .tip,html[data-bsec="cs"] .lock #my,html[data-bsec="cs"] .lock #xf,html[data-bsec="cs"] .lock #hist,html[data-bsec="cs"] .lock #stkn,html[data-bsec="cs"] .lock #catn,html[data-bsec="cs"] .lock #hello,html[data-bsec="cs"] .lock #bcus{display:none!important}
 html[data-bsec]:not([data-bsec="tgt"]) .lock #btgt{display:none!important}
 html[data-bsec]:not([data-bsec="rce"]) .lock #brce{display:none!important}
 html[data-bsec]:not([data-bsec="stk"]) .lock #bmy{display:none!important}
@@ -74,10 +77,10 @@ html.bnv[data-bsec="hist"] .lock #hist{display:block!important}
 `;
 let X=null,SEC="new",OBS=null,TMR=0;
 const H=document.documentElement;
-const SECS=[["new","طلب جديد","new"],["my","طلباتي ومتابعتها","my"],["hist","سجل الأوراق","hist"],["cus","العهدة","cus"],["dc","اليومية","dc"],["hr","خدمات الموظفين","hr"],["ev","التقييمات","ev"],["tgt","التارجت","tgt"],["rce","فعالية ديسمبر","rce"],["stk","مخزوني","stk"]];
+const SECS=[["new","طلب جديد","new"],["my","طلباتي ومتابعتها","my"],["hist","سجل الأوراق","hist"],["cus","العهدة","cus"],["dc","اليومية","dc"],["hr","خدمات الموظفين","hr"],["ev","التقييمات","ev"],["cs","شكاوى العملاء","cs"],["tgt","التارجت","tgt"],["rce","فعالية ديسمبر","rce"],["stk","مخزوني","stk"]];
 function cnt(id,sel){const b=g(id);if(!b)return 0;let n=0;b.querySelectorAll(sel).forEach(s=>{const m=/\d+/.exec(String(s.textContent||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)));if(m)n+=+m[0]});return n}
 function items(){
- const L=[["الطلبات"]].concat(SECS.filter(s=>s[0]!=="cus"&&s[0]!=="dc"&&s[0]!=="hr"&&s[0]!=="ev"&&s[0]!=="tgt"&&s[0]!=="rce"&&s[0]!=="stk").map(s=>({k:s[0],t:s[1],ic:s[2],n:s[0]==="my"?(X.myCount?X.myCount():0):0})));
+ const L=[["الطلبات"]].concat(SECS.filter(s=>s[0]!=="cus"&&s[0]!=="dc"&&s[0]!=="hr"&&s[0]!=="ev"&&s[0]!=="cs"&&s[0]!=="tgt"&&s[0]!=="rce"&&s[0]!=="stk").map(s=>({k:s[0],t:s[1],ic:s[2],n:s[0]==="my"?(X.myCount?X.myCount():0):0})));
  const fr=[];
  if(g("gfbtn"))fr.push({a:"gfbtn",t:"الهدايا والعينات",ic:"gift",n:cnt("gfbtn",".bd span")});
  if(g("mtbtn"))fr.push({a:"mtbtn",t:"طلبات الصيانة",ic:"mnt",n:cnt("mtbtn",".m-bd span")});
@@ -87,7 +90,8 @@ function items(){
  if(g("btgt"))fr.push({k:"tgt",t:"التارجت",ic:"tgt",n:0});// 🎯 (v349)
  if(g("bcus"))fr.push({k:"cus",t:"العهدة",ic:"cus",n:0});// 💼 (v218) عهدة الفرع = قسم
  if(g("bhr"))fr.push({k:"hr",t:"خدمات الموظفين",ic:"hr",n:+(g("bhr").dataset.n||0)});// 🧑‍💼 (v332) الرقم = ما أُعيد للفرع لاستكماله
- if(g("bev"))fr.push({k:"ev",t:"التقييمات",ic:"ev",n:+(g("bev").dataset.n||0)});// ⭐ (v335) الرقم = ما لم يطّلع عليه الفرع
+ if(g("bev"))fr.push({k:"ev",t:"التقييمات",ic:"ev",n:+(g("bev").dataset.n||0)});
+ if(g("bcs"))fr.push({k:"cs",t:"شكاوى العملاء",ic:"cs",n:+(g("bcs").dataset.n||0)});// 📞 (v483) الرقم = ما حُوّل للفرع وينتظر ردّه// ⭐ (v335) الرقم = ما لم يطّلع عليه الفرع
  (X.extra?X.extra():[]).forEach(e=>fr.push(e));
  if(fr.length)L.push(["الفرع"]),fr.forEach(x=>L.push(x));
  if(g("bcme")){L.push(["التواصل"]);L.push({a:"bcme",t:"المحادثات",ic:"chat",n:X.chatCount?X.chatCount():0})}
