@@ -11430,5 +11430,16 @@ export default {
 "لا شيء استُلم أقل من المرسل 🎉":"Nothing received less than sent 🎉",
 "لا استلامات بهذا الفلتر في هذه الفترة":"No receipts with this filter in this period",
 "غيّر الفترة أو الفلتر.":"Change the period or the filter.",
-"أُرسلت":"sent"
+"أُرسلت":"sent",
+// 🧾 (v485) عرض الفاتورة في الشكاوى
+"عرض الفاتورة":"Show the invoice",
+"تاريخ الفاتورة":"Invoice date",
+"نطلب الفاتورة من النظام... قد يستغرق ذلك دقيقة":"Requesting the invoice from the system... this may take a minute",
+"لا توجد فاتورة بهذا الرقم في هذا الفرع خلال آخر 400 يوم. تأكّد من الرقم، أو اكتب الصنف بنفسك.":"No invoice with this number in this branch in the last 400 days. Check the number, or enter the item yourself.",
+"جهاز الربط لا يستجيب الآن. اكتب الصنف بنفسك، ويُحفظ رقم الفاتورة مع الشكوى.":"The sync computer is not responding now. Enter the item yourself; the invoice number is saved with the complaint.",
+"اضغط على الصنف الذي يشتكي منه العميل":"Tap the item the customer is complaining about",
+"فواتير بهذا الرقم، الأحدث أولاً":"invoices with this number, newest first",
+"اكتب رقم الفاتورة بالأرقام فقط":"Enter the invoice number in digits only",
+"اختير الصنف من الفاتورة":"Item picked from the invoice",
+"فاتورة الشكوى: تفاصيل فاتورة البيع من نظام الشركة (الأصناف والكميات والمبالغ والتاريخ، بلا أي بيانات عن العميل)":"Complaint invoice: sales invoice details from the company system (items, quantities, amounts and date, with no customer data)",
 };

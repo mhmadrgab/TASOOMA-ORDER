@@ -1,7 +1,8 @@
 // 📞 (v483) تذاكر شكاوى العملاء: أول جزء من «خدمة العملاء» (طلب محمد، 15 ديسمبر 2026).
 // يفتح التذكرة الفرع (لعميل عنده) أو صاحب صلاحية «خدمة العملاء» p.cs، ويستلمها ويحلّها p.cs (والأدمن ومالك النظام).
-// cst/{id} = {no, ts, dt, br, brn, cu:{n,ph}, ty, hi?, k?, nm?, inv?, tx, by:{e,n,src:"br"|"cs"}, st:"nw"|"wk"|"br"|"dn",
+// cst/{id} = {no, ts, dt, br, brn, cu:{n,ph}, ty, hi?, k?, nm?, cl?, sz?, inv?, ivd?, tx, by:{e,n,src:"br"|"cs"}, st:"nw"|"wk"|"br"|"dn",
 //             as?:{e,n,at}, rs?:{e,n,at,nt}, h:[{s,e,n,at,nt?}]}  — كل خطوة = سطر واحد جديد في h (القواعد cs_write)
+// 🧾 (v485) «عرض الفاتورة»: csinv/{id} = {br,no,by,at,st:"w"} ← برنامج الربط يرد {st:"ok"|"nf"|"to", r:{tx,at,d:[{dt,s,l:[[كود,صنف,لون,مقاس,كمية,مبلغ]]}]}}
 // الصور: cst/{id}/x/2..5 (صاحب التذكرة وهي جديدة). كلاسات هذا الملف تبدأ بـ cs- والنافذة #csm. المتأخرة = مفتوحة منذ أكثر من 48 ساعة (عرض فقط).
 import {collection,doc,getDoc,setDoc,deleteDoc,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {E,N,fmt,today} from "./cust.js";
@@ -69,6 +70,14 @@ const CSS=`
 .cs-rt{width:100%;border-collapse:collapse;font-size:14px}.cs-rt th,.cs-rt td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}.cs-rt td.cs-n{text-align:center;font-weight:700}
 .cs-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center;font-size:14px}.cs-bar i{display:block;height:10px;border-radius:6px;background:#b48aab}
 #bcs{margin-top:20px}
+.cs-ivb{display:flex;gap:8px;align-items:stretch}.cs-ivb input{flex:1;min-width:0}.cs-ivb .cs-bt{white-space:nowrap}
+.cs-ivw{border-radius:12px;padding:9px 12px;background:var(--bg);color:var(--mut);font-size:14px;line-height:1.7;margin-top:6px}
+.cs-ivw button{font:inherit;font-weight:700;border:0;background:none;color:#1c4f86;cursor:pointer;padding:0 4px;text-decoration:underline}
+.cs-ivd{margin-top:8px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.cs-ivd>b{display:block;padding:8px 12px;background:var(--bg);font-size:14px}
+.cs-ivl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;font:inherit;text-align:start;border:0;border-top:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;cursor:pointer}
+.cs-ivl small{color:var(--mut);font-size:12px}.cs-ivl em{font-style:normal;font-weight:700;grid-row:span 2;align-self:center}
+.cs-ivl.on{background:#f2e5ee;box-shadow:inset 4px 0 0 #8a5a83}.cs-ivl.cs-rt em{color:#c4362b}
 @media (max-width:620px){.cs-kp{grid-template-columns:repeat(2,minmax(0,1fr))}.cs-g3{grid-template-columns:minmax(0,1fr)}.cs-in{grid-template-columns:minmax(0,1fr)}}
 :where([data-theme=dark]) .cs-bt.cs-p,:where([data-theme=dark]) .cs-tabs button.on{background:#b48aab;border-color:#b48aab;color:#2a1d2c}
 :where([data-theme=dark]) .cs-row.cs-lt{background:#40191a}:where([data-theme=dark]) .cs-prev{background:#3a2a08;color:#f6c770}:where([data-theme=dark]) .cs-rs{background:#262a1b;color:#d3dcae}
@@ -134,7 +143,7 @@ function row(r,i){
  <span class="cs-m"><b>${t[0]} <bdi data-notr>${E(r.cu&&r.cu.n||"")}</bdi> · ${t[1]}</b><small><bdi dir="ltr">${E(r.no||"")}</bdi> · ${who} · ${ageTxt(r.ts)}${r.k?` · <bdi dir="ltr" data-notr>${E(r.k)}</bdi>`:""}</small><span class="cs-tgs">${tags.join("")}</span></span>
  <span class="cs-e">${r.as&&!isBr()?`<small><bdi data-notr>${E(r.as.n)}</bdi></small>`:""}</span></button>`;
 }
-const hitOf=r=>fltHit(F,{t:[r.no,r.brn,r.br,r.cu&&r.cu.n,r.cu&&r.cu.ph,r.k,r.nm,r.inv,r.tx,tyOf(r)[1],r.as&&r.as.n],d:r.ts,o:{st:r.st,br:r.br,ty:r.ty,lt:isLate(r)?"1":""}});
+const hitOf=r=>fltHit(F,{t:[r.no,r.brn,r.br,r.cu&&r.cu.n,r.cu&&r.cu.ph,r.k,r.nm,r.cl,r.sz,r.inv,r.tx,tyOf(r)[1],r.as&&r.as.n],d:r.ts,o:{st:r.st,br:r.br,ty:r.ty,lt:isLate(r)?"1":""}});
 function fltOpt(A){
  const brs=new Map();A.forEach(r=>{if(!brs.has(r.br))brs.set(r.br,String(r.brn||brName(r.br)))});
  return {ph:"ابحث بالرقم أو اسم العميل أو الجوال أو الكود",d:"تاريخ الشكوى",sel:[
@@ -188,24 +197,64 @@ function paintBr(){
 // ---------- النافذة ----------
 function box(){let m=g("csm");if(!m){m=document.createElement("div");m.id="csm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.addEventListener("click",e=>{if(e.target===m&&m.dataset.v==="view"&&!ACT)closeM()});document.body.appendChild(m)}return m}
 function openM(h,v){const m=box();m.innerHTML=`<div class="cs-k">${h}</div>`;m.className="on";m.dataset.v=v||""}
-function closeM(){const m=g("csm");if(m){m.className="";m.innerHTML="";m.dataset.v=""}VID=null;VSIG="";ACT="";MP=null;DRAFT=null;BUSY=false}
+function closeM(){const m=g("csm");if(m){m.className="";m.innerHTML="";m.dataset.v=""}IVQ="";IVR=null;IVD="";IVK="";VID=null;VSIG="";ACT="";MP=null;DRAFT=null;BUSY=false}
 function err(m){X.toast(m,"er");const w=g("csm");if(!w||!w.classList.contains("on"))return;const o=w.querySelector(".cs-err");if(o)o.remove();const a=w.querySelector(".cs-act:last-of-type");if(!a)return;const d=document.createElement("div");d.className="cs-err";d.setAttribute("role","alert");d.textContent=m;a.parentNode.insertBefore(d,a)}
 // ---------- تذكرة جديدة ----------
-let FT="";
+let FT="",IVQ="",IVR=null,IVD="",IVK="";
+// 🧾 (v485) رقم عشوائي لطلب الفاتورة (csinv/{id}، القواعد: 8–24 حرفاً صغيراً ورقماً)
+const rid=()=>{const a="abcdefghijklmnopqrstuvwxyz0123456789";let o="";try{const u=crypto.getRandomValues(new Uint8Array(14));for(let i=0;i<u.length;i++)o+=a[u[i]%36]}catch(e){for(let i=0;i<14;i++)o+=a[Math.floor(Math.random()*36)]}return o};
 function form(){
- if(!(isBr()||canAct()))return;DRAFT=null;FT="";
+ if(!(isBr()||canAct()))return;DRAFT=null;FT="";IVQ="";IVR=null;IVD="";IVK="";
  const brs=isBr()?[]:(X.branches?X.branches():[]).map(String).filter(b=>/^\d{3}/.test(b));
  openM(`<h3>📞 ${isBr()?"شكوى عميل جديدة":"تذكرة شكوى جديدة"}</h3>
  ${isBr()?`<div style="color:var(--mut)">الفرع: <bdi dir="ltr" data-notr>${E(X.brn||X.code)}</bdi></div>`:`<div><label for="cs-br">الفرع *</label><select id="cs-br"><option value="">اختر الفرع</option>${brs.map(b=>`<option value="${E(b.slice(0,3))}" data-notr>${E(b)}</option>`).join("")}</select></div>`}
  <div class="cs-g2"><div><label for="cs-cn">اسم العميل *</label><input id="cs-cn" maxlength="60" autocomplete="off" data-notr></div><div><label for="cs-ph">الجوال *</label><input id="cs-ph" maxlength="16" inputmode="tel" dir="ltr" autocomplete="off" placeholder="05xxxxxxxx"></div></div>
  <div id="cs-pv"></div>
  <div><label>نوع الشكوى *</label><div class="cs-ty">${TYK.map(k=>`<button type="button" data-cs="ty" data-id="${k}">${TY[k][0]} ${TY[k][1]}</button>`).join("")}</div></div>
- <div class="cs-g3"><div><label for="cs-k">الكود</label><input id="cs-k" maxlength="40" dir="ltr" autocomplete="off" placeholder="اختياري"></div><div><label for="cs-nm">الصنف</label><input id="cs-nm" maxlength="80" autocomplete="off" placeholder="اختياري"></div><div><label for="cs-inv">رقم الفاتورة</label><input id="cs-inv" maxlength="40" dir="ltr" autocomplete="off" placeholder="اختياري"></div></div>
+ <div><label for="cs-inv">رقم الفاتورة</label><div class="cs-ivb"><input id="cs-inv" maxlength="40" inputmode="numeric" dir="ltr" autocomplete="off" placeholder="اختياري"><button type="button" class="cs-bt" data-cs="ivget">🔍 عرض الفاتورة</button></div><div id="cs-ivr"></div></div>
+ <div class="cs-g2"><div><label for="cs-k">الكود</label><input id="cs-k" maxlength="40" dir="ltr" autocomplete="off" placeholder="اختياري"></div><div><label for="cs-nm">الصنف</label><input id="cs-nm" maxlength="80" autocomplete="off" placeholder="اختياري"></div></div>
+ <div class="cs-g2"><div><label for="cs-cl">اللون</label><input id="cs-cl" maxlength="40" dir="ltr" autocomplete="off" placeholder="اختياري"></div><div><label for="cs-sz">المقاس</label><input id="cs-sz" maxlength="20" dir="ltr" autocomplete="off" placeholder="اختياري"></div></div>
  <div><label for="cs-tx">تفاصيل الشكوى *</label><textarea id="cs-tx" rows="4" maxlength="1000" placeholder="ماذا حدث؟ وماذا يطلب العميل؟"></textarea></div>
  <label class="cs-chk"><input type="checkbox" id="cs-hi"> 🔥 عاجلة</label>
  <div><label>صور (اختياري، حتى 4)</label><div id="cs-at"></div></div>
  <div class="cs-act"><button type="button" class="cs-bt cs-p" data-cs="save">✅ إرسال الشكوى</button><button type="button" class="cs-bt" data-cs="close">إلغاء</button></div>`,"form");
  MP=multiPick(g("cs-at"),{max:4,toast:X.toast,w:1400,cap:300000,pdf:false});
+}
+// ---------- 🧾 (v485) عرض الفاتورة: نكتب طلباً، وبرنامج الربط على جهاز المدير يقرؤها من النظام ويرد (عادةً خلال دقيقة) ----------
+function ivPaint(r){
+ const el=g("cs-ivr");if(!el)return;
+ if(!r){el.innerHTML="";return}
+ if(r.st==="w"){el.innerHTML=`<div class="cs-ivw">⏳ نطلب الفاتورة من النظام... قد يستغرق ذلك دقيقة${r.s?` (<bdi dir="ltr">${N(r.s)}</bdi> ثانية)`:""} <button type="button" data-cs="ivx">إلغاء</button></div>`;return}
+ if(r.st==="nf"){el.innerHTML=`<div class="cs-ivw">لا توجد فاتورة بهذا الرقم في هذا الفرع خلال آخر 400 يوم. تأكّد من الرقم، أو اكتب الصنف بنفسك.</div>`;return}
+ if(r.st!=="ok"||!r.r||!Array.isArray(r.r.d)||!r.r.d.length){el.innerHTML=`<div class="cs-ivw">⚠ جهاز الربط لا يستجيب الآن. اكتب الصنف بنفسك، ويُحفظ رقم الفاتورة مع الشكوى.</div>`;return}
+ const D=r.r.d;
+ el.innerHTML=`<div class="cs-ivw">اضغط على الصنف الذي يشتكي منه العميل${D.length>1?`. يوجد ${D.length} فواتير بهذا الرقم، الأحدث أولاً`:""}</div>`+D.map((d,i)=>`<div class="cs-ivd"><b>🧾 <bdi dir="ltr">${E(d.dt)}</bdi> · <bdi dir="ltr" data-notr>${E(d.s)}</bdi></b>${(d.l||[]).map((l,j)=>{const k=i+":"+j,cz=[l[2],l[3]].filter(Boolean).join(" · ");
+  return `<button type="button" class="cs-ivl${IVK===k?" on":""}${N(l[4])<0?" cs-rt":""}" data-cs="ivl" data-id="${k}"><span><bdi dir="ltr" data-notr>${E(l[0])}</bdi> <span data-notr>${E(l[1])}</span></span><em><bdi dir="ltr">${N(l[4])<0?"مرتجع ":""}${Math.abs(N(l[4]))} ×${l[5]==null?"":" "+fmt(Math.abs(N(l[5])))+" ر.س"}</bdi></em><small>${cz?`<bdi dir="ltr" data-notr>${E(cz)}</bdi>`:"—"}</small></button>`}).join("")}</div>`).join("");
+}
+async function ivGet(){
+ if(!X)return;
+ const br=String(isBr()?X.code:(g("cs-br")||{}).value||"").slice(0,3),inp=g("cs-inv"),no=toEn(inp&&inp.value||"").replace(/\s/g,"");
+ if(!/^[0-9]{3}$/.test(br)){err("اختر الفرع أولاً");return}
+ if(!/^[0-9]{1,12}$/.test(no)){err("اكتب رقم الفاتورة بالأرقام فقط");if(inp)inp.focus();return}
+ if(inp)inp.value=no;
+ const id=rid();IVQ=id;IVR=null;IVD="";IVK="";ivPaint({st:"w"});
+ try{await withTimeout(setDoc(doc(X.db,"csinv",id),{br,no,by:meE(),at:Date.now(),st:"w"}),15000)}
+ catch(e){if(IVQ===id){IVQ="";ivPaint(null)}const w=await failReason(e);err(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w]);return}
+ const t0=Date.now();
+ const tick=async()=>{
+  if(IVQ!==id||!g("cs-ivr"))return;let r=null;
+  try{const s=await withTimeout(getDoc(doc(X.db,"csinv",id)),10000);if(s.exists())r=s.data()}catch(e){}
+  if(IVQ!==id||!g("cs-ivr"))return;
+  if(r&&r.st&&r.st!=="w"){IVQ="";if(r.st==="ok")IVR=r;ivPaint(r);return}
+  if(Date.now()-t0>150000){IVQ="";ivPaint({st:"to"});return}
+  ivPaint({st:"w",s:Math.round((Date.now()-t0)/1000)});setTimeout(tick,3000)};
+ setTimeout(tick,2500);
+}
+function ivPick(k){
+ const p=String(k||"").split(":"),d=IVR&&IVR.r&&IVR.r.d[+p[0]],l=d&&d.l&&d.l[+p[1]];if(!l)return;
+ const put=(id,v)=>{const e=g(id);if(e)e.value=String(v==null?"":v)};
+ put("cs-k",String(l[0]||"").slice(0,40));put("cs-nm",String(l[1]||"").slice(0,80));put("cs-cl",String(l[2]||"").slice(0,40));put("cs-sz",String(l[3]||"").slice(0,20));
+ IVD=String(d.dt||"").slice(0,16);IVK=k;ivPaint(IVR);X.toast("✅ اختير الصنف من الفاتورة");
 }
 const phOf=v=>{v=toEn(v).replace(/[\s\-().]/g,"");return v};
 function pvPaint(){
@@ -227,6 +276,7 @@ async function save(){
   by:{e:X.me.e,n:meN(),src:isBr()?"br":"cs"},st:"nw",h:[{s:"new",e:X.me.e,n:meN(),at:ts}]};
  const k=g("cs-k").value.trim().slice(0,40),nm=g("cs-nm").value.trim().slice(0,80),inv=g("cs-inv").value.trim().slice(0,40);
  if(k)d.k=k;if(nm)d.nm=nm;if(inv)d.inv=inv;if(g("cs-hi").checked)d.hi=1;
+ const cl=g("cs-cl").value.trim().slice(0,40),sz=g("cs-sz").value.trim().slice(0,20);if(cl)d.cl=cl;if(sz)d.sz=sz;if(inv&&IVD)d.ivd=IVD;// 🧾 (v485)
  BUSY=true;const btn=document.querySelector('[data-cs="save"]');if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ الإرسال..."}
  if(!DRAFT)DRAFT=doc(collection(X.db,"cst")).id;const id=DRAFT;
  const fin=async()=>{let bad=0;const im=MP?MP.imgs():[];if(im.length)bad=await saveExtras(X.db,"cst",id,im,2);ALL.set(id,Object.assign({id},d));if(X.ping)X.ping(id);closeM();
@@ -262,7 +312,7 @@ function view(id){
  const ask=ACT&&ASK[ACT];
  openM(`<div class="cs-hd"><div class="cs-t"><h3>${t[0]} ${t[1]}</h3><small><bdi dir="ltr">${E(r.no)}</bdi> · <bdi dir="ltr" data-notr>${E(r.brn||brName(r.br))}</bdi> · ${ageTxt(r.ts)}</small><div class="cs-tgs"><span class="cs-tg ${s[1]}">${s[0]}</span>${N(r.hi)?'<span class="cs-tg cs-r">🔥 عاجلة</span>':""}${isLate(r)?'<span class="cs-tg cs-r">⏰ متأخرة</span>':""}</div></div></div>
  <div class="cs-in"><div><small>العميل</small><b data-notr>${E(r.cu&&r.cu.n||"")}</b></div><div><small>الجوال</small><b><a href="tel:${E(r.cu&&r.cu.ph||"")}" dir="ltr">📞 ${E(r.cu&&r.cu.ph||"")}</a></b></div>
- ${r.k||r.nm?`<div><small>الصنف</small><b><bdi dir="ltr" data-notr>${E(r.k||"")}</bdi> <span data-notr>${E(r.nm||"")}</span></b></div>`:""}${r.inv?`<div><small>رقم الفاتورة</small><b><bdi dir="ltr" data-notr>${E(r.inv)}</bdi></b></div>`:""}
+ ${r.k||r.nm?`<div><small>الصنف</small><b><bdi dir="ltr" data-notr>${E(r.k||"")}</bdi> <span data-notr>${E(r.nm||"")}</span>${r.cl||r.sz?` · <bdi dir="ltr" data-notr>${E([r.cl,r.sz].filter(Boolean).join(" · "))}</bdi>`:""}</b></div>`:""}${r.inv?`<div><small>رقم الفاتورة</small><b><bdi dir="ltr" data-notr>${E(r.inv)}</bdi>${r.ivd?` · <bdi dir="ltr">${E(r.ivd)}</bdi>`:""}</b></div>`:""}
  <div><small>فتحها</small><b><bdi data-notr>${E(r.by&&r.by.n||"")}</bdi> · ${r.by&&r.by.src==="br"?"الفرع":"خدمة العملاء"}</b></div><div><small>المسؤول عنها</small><b>${r.as?`<bdi data-notr>${E(r.as.n)}</bdi>`:"لم تُستلم بعد"}</b></div></div>
  ${pv.length?`<div class="cs-prev">🔁 لهذا العميل ${pv.length} شكوى سابقة: ${pv.slice(0,4).map(x=>`<button type="button" data-cs="view" data-id="${E(x.id)}"><bdi dir="ltr">${E(x.no)}</bdi></button> (${stOf(x)[0]})`).join(" · ")}</div>`:""}
  <div class="cs-tx" data-notr>${E(r.tx||"")}</div>
@@ -306,8 +356,8 @@ async function del(id){
 function csv(){
  const A=rowsAll().filter(hitOf).sort((a,b)=>N(b.ts)-N(a.ts)),q=v=>{const s=String(v==null?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s},dt=t=>t?new Date(N(t)).toLocaleString("en-GB"):"";
  if(!A.length){X.toast("لا توجد شكاوى للتصدير");return}
- const head=["الرقم","التاريخ","الوقت","الفرع","العميل","الجوال","النوع","عاجلة","الكود","الصنف","رقم الفاتورة","التفاصيل","فتحها","من","الحالة","المسؤول","الحل","حلّها","وقت الحل","ساعات الحل","شكاوى سابقة للعميل"];
- const lines=A.map(r=>[r.no,r.dt,new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),r.brn||brName(r.br),r.cu&&r.cu.n,r.cu&&r.cu.ph,tyOf(r)[1],N(r.hi)?"نعم":"",r.k,r.nm,r.inv,r.tx,r.by&&r.by.n,r.by&&r.by.src==="br"?"الفرع":"خدمة العملاء",stOf(r)[0],r.as&&r.as.n,r.rs&&r.rs.nt,r.rs&&r.rs.n,dt(r.rs&&r.rs.at),r.rs?Math.round((N(r.rs.at)-N(r.ts))/H*10)/10:"",prevOf(r.cu&&r.cu.ph,r.id).length||""].map(q).join(","));
+ const head=["الرقم","التاريخ","الوقت","الفرع","العميل","الجوال","النوع","عاجلة","الكود","الصنف","اللون","المقاس","رقم الفاتورة","تاريخ الفاتورة","التفاصيل","فتحها","من","الحالة","المسؤول","الحل","حلّها","وقت الحل","ساعات الحل","شكاوى سابقة للعميل"];
+ const lines=A.map(r=>[r.no,r.dt,new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),r.brn||brName(r.br),r.cu&&r.cu.n,r.cu&&r.cu.ph,tyOf(r)[1],N(r.hi)?"نعم":"",r.k,r.nm,r.cl,r.sz,r.inv,r.ivd,r.tx,r.by&&r.by.n,r.by&&r.by.src==="br"?"الفرع":"خدمة العملاء",stOf(r)[0],r.as&&r.as.n,r.rs&&r.rs.nt,r.rs&&r.rs.n,dt(r.rs&&r.rs.at),r.rs?Math.round((N(r.rs.at)-N(r.ts))/H*10)/10:"",prevOf(r.cu&&r.cu.ph,r.id).length||""].map(q).join(","));
  const blob=new Blob(["﻿"+[head.join(","),...lines].join("\r\n")],{type:"text/csv;charset=utf-8"});
  const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=`tasooma-complaints-${today()}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
@@ -320,6 +370,9 @@ function click(e){
  if(a==="new")return void form();
  if(a==="ty"){FT=id;document.querySelectorAll('#csm [data-cs="ty"]').forEach(b=>b.classList.toggle("on",b.dataset.id===id));return}
  if(a==="save")return void save();
+ if(a==="ivget")return void ivGet();
+ if(a==="ivx"){IVQ="";ivPaint(null);return}
+ if(a==="ivl")return void ivPick(id);
  if(a==="close")return void closeM();
  if(a==="view"){ACT="";return void view(id)}
  if(a==="peek"){const r=ALL.get(id);if(r)X.toast(`${r.no} · ${tyOf(r)[1]} · ${stOf(r)[0]}`);return}
@@ -330,4 +383,4 @@ function click(e){
  if(a==="csv")return void csv();
  if(a==="zoom"){const L=(ATT.get(VID)||[]).filter(x=>x&&x.src&&!x.file&&!x.pdf).map(x=>({src:x.src}));if(L.length)zoomGallery(L,"صور الشكوى",+id||0);return}
 }
-function input(e){const t=e.target;if(!X||!t)return;if(t.id==="cs-ph")pvPaint()}
+function input(e){const t=e.target;if(!X||!t)return;if(t.id==="cs-ph")pvPaint();if((t.id==="cs-inv"||t.id==="cs-br")&&(IVR||IVQ||IVD)){IVQ="";IVR=null;IVD="";IVK="";ivPaint(null)}}
