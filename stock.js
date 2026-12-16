@@ -1150,7 +1150,7 @@ function vUp(){
 }
 function vCfg(){
  const no=ndOpt(),nr=(k,t,sub)=>{const d=ND_R[k];return `<div class="f"><div><b>${t}</b><small>${sub} (من <span data-notr>${d[1]}</span> إلى <span data-notr>${d[2]}</span>، الأصل <span data-notr>${d[0]}</span>)</small></div><input type="number" min="${d[1]}" max="${d[2]}" data-cnd="${k}" id="stk-nd-${k}" value="${no[k]}"></div>`};
- const ndc=`<div class="stk-card stk-cfg"><h3>📦 قواعد «المخزون الآن»</h3><p>نواقص الفروع والتوزيع والتحويلات. والفروع التي تدخل الحساب: كل المخازن ما عدا المستودع وما تختاره في «مخازن خارج التحليل» تحت.</p>
+ const ndc=`<div class="stk-card stk-cfg"><h3>📦 قواعد النواقص والتوزيع</h3><p>نواقص الفروع والتوزيع والتحويلات. والفروع التي تدخل الحساب: كل المخازن ما عدا المستودع وما تختاره في «مخازن خارج التحليل» تحت.</p>
  ${nr("safe","أيام الأمان","تُضاف إلى أيام وصول التحويل لكل فرع عند حساب ما يحتاجه")}
  ${nr("win","فترة حساب البيع اليومي (يوماً)","البيع اليومي لكل فرع = مبيعاته في آخر هذا العدد من الأيام، معدَّلاً بموسم السنة الماضية")}
  ${nr("hi","الفرع المُرسِل يحتفظ ببيع (يوماً)","لا يُقترح التحويل من فرع إلا ما يزيد على بيعه في هذا العدد من الأيام، والزائد عنه «متكدّس»")}
@@ -1402,10 +1402,10 @@ function orbInit(){if(ORB||!orbOn()||!X)return;KIDLP=Date.now();try{if(sessionSt
   else if(k==="al"){orbAlGet(true);if(ORB.classList.contains("mv")){const r=ORB.getBoundingClientRect();clearTimeout(ORBN);clearInterval(ORBS);ORB._x=Math.round(r.left);ORB._y=Math.round(r.top);ORB.style.transition="";ORB.style.transform="translate3d("+ORB._x+"px,"+ORB._y+"px,0)";ORB.classList.remove("mv","lt")}
    if(ORB.classList.contains("say")&&ORB.querySelector(".stk-oar")){ORB.classList.remove("say");kidPose(orbKid(),"idle")}else{clearTimeout(ORBN);orbAlSay("")}}
   else if(k==="almore")orbAlMore();
-  else if(k==="al1"){const a=ORBAL.find(x=>x.k===t.dataset.k);ORB.classList.remove("say");kidPose(orbKid(),"idle");aiSnd("pop");if(a&&a.stk){UI.tab=a.stk;UI.tc="";UI.tv="br";UI.hx="";if(X&&X.open)X.open();if(ROOT)paint(false)}else if(a&&X&&X.goAlert)X.goAlert(a)}
+  else if(k==="al1"){const a=ORBAL.find(x=>x.k===t.dataset.k);ORB.classList.remove("say");kidPose(orbKid(),"idle");aiSnd("pop");if(a&&a.stk&&X&&X.ask&&X.open){X.open()}else if(a&&a.stk){UI.tab=a.stk;UI.tc="";UI.tv="br";UI.hx="";if(X&&X.open)X.open();if(ROOT)paint(false)}else if(a&&X&&X.goAlert)X.goAlert(a)}
   else if(k==="hide"){try{localStorage.setItem("stk_orb","0")}catch(x){}orbKill();if(X&&X.toast)X.toast("أخفيتُ ذيب المتجوّل. تستطيع إظهاره من قسم «اسأل».");if(UI.tab==="ask")paint(false)}
-  else if(k==="ask"){ORB.classList.remove("say");orbOpen();UI.tab="ask";doAsk(t.dataset.q);window.scrollTo(0,0)}
-  else if(k==="open"){ORB.classList.remove("say");aiSnd("pop");orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
+  else if(k==="ask"){ORB.classList.remove("say");if(X&&X.ask){X.ask(t.dataset.q);return}orbOpen();UI.tab="ask";doAsk(t.dataset.q);window.scrollTo(0,0)}/* 🧭 (v489) ذيب يفتح «اسأل» في القسم الجديد */
+  else if(k==="open"){ORB.classList.remove("say");aiSnd("pop");if(X&&X.ask){X.ask("");return}orbOpen();if(LOADED&&(!DATA||!DATA.has)){UI.tab="up";paint(false);setTimeout(()=>orbSay(ORB_TAB.up),700);return}UI.tab="ask";UI.a=null;UI.aq="";UI.think=false;paint(false);window.scrollTo(0,0);setTimeout(()=>{const el=g("stk-ask");if(el)el.focus()},450)}});
  const o=orbPts();ORBP=0;ORB._so=stkOpen();ORB.style.transform="translate3d("+o.P[0][0]+"px,"+o.P[0][1]+"px,0)";ORB._x=o.P[0][0];ORB._y=o.P[0][1];ORB.classList.add("up");
  clearInterval(ORBI);ORBI=setInterval(orbTick,1200);if(!ORBRZ){ORBRZ=true;window.addEventListener("resize",()=>{if(ORB)orbGo(ORBP)})}/* ⚡ (v403) مستمع واحد */
  orbTick();clearTimeout(ORBT);ORBT=setTimeout(orbRoam,22000);
@@ -2739,3 +2739,7 @@ export const stockTabs=()=>{if(!X)return [];const has=!!(DATA&&DATA.has);return 
 export const stockTab=()=>secOf(DATA&&DATA.has?UI.tab:"up")[0];
 export function stockGo(id){if(!X)return;{const sc=SECS.find(x=>x[0]===id);if(sc){const has=!!(DATA&&DATA.has),L=secTabs(sc,has);if(!L.length)return;id=L.indexOf(UI.tab)>=0?UI.tab:L[0]}}if(!TABS.some(a=>a[0]===id))return;if(UI.tab!==id){UI.fr="";UI.tt="";UI.trx=null}UI.tab=id;UI.lim=200;if(ROOT){paint(false);try{window.scrollTo(0,0)}catch(e){}}}
 export const stockState=()=>({loaded:LOADED,has:!!(DATA&&DATA.has),meta:META,cfg:CFG,ui:UI,rep:REP,busy:BUSY});
+
+// 🧭 (v489) باب قراءة لقسم «تحليل المستودع والمبيعات» (wsa.js): نفس الداتا المحمّلة هنا وطرق التحميل والإرسال كما هي، بلا أي تغيير في هذا القسم
+export const stockApi=()=>!X?null:{X,loaded:LOADED,loading:LOADING,busy:BUSY,data:DATA,meta:META,cfg:CFG,qd:QD,slp:SLP,ndt:NDT,mfail:MFAIL,today,addDays,nmOf,vnOf,brNm,isBr,wh:CFG.wh||DEF.wh,hid:hidSet(CFG),nd:ndOpt(),sep:SEP,AL,alVal,alWhere,alCan:alCan(),
+ load:()=>{if(!LOADED&&!LOADING)load()},orbOn:()=>orbOn(),orbSet:on=>{try{localStorage.setItem("stk_orb",on?"1":"0")}catch(e){}if(on)orbInit();else orbKill()},trf:()=>{if(!NDT||Date.now()-NDT.t>30*60000)ndTrfLoad();return NDT},slp2:()=>slpLoad(false),months:l=>needMonths(l),send:P=>ndSend(P),sent:()=>ndSentMap(),live:()=>liveStart()};

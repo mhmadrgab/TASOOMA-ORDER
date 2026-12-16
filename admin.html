@@ -164,9 +164,11 @@ function lazyMod(url,ini,stp){const o={m:null,p:null,c:null,ep:0,on:false,ft:0};
  return o}
 const LZW='<p class="nt" style="text-align:center;padding:30px 0">جارٍ التحميل…</p>';
 const STK=lazyMod("./stock.js","initStock","stopStock"),TGM=lazyMod("./tg.js","initTg","stopTg"),HFM=lazyMod("./hrforms.js","initHf","stopHf"),RCM=lazyMod("./rce.js","initRce","stopRce");
-const initStock=c=>{STK.init(c);setTimeout(()=>STK.open(),tab==="stk"?0:1200)},stopStock=()=>STK.stop();// ذيب المتجوّل يحتاج المديول بعد الدخول (بعد ظهور اللوحة)
-const stockTabs=()=>STK.on?STK.m.stockTabs():[],stockTab=()=>STK.on?STK.m.stockTab():"",stockGo=v=>{if(STK.on)STK.m.stockGo(v)};
-const stockMount=h=>{if(!h)return;if(!STK.open()){if(!h.firstChild)h.innerHTML=LZW;return}[...h.children].forEach(c=>{if(c.id!=="stk")c.remove()});STK.m.stockMount(h)};
+const WSM=lazyMod("./wsa.js","initWsa","stopWsa");/* 🧭 (v489) «تحليل المخزون» الجديد (wsa.js) مكان القديم: stock.js يبقى للبيانات والربط والقواعد والتنبيهات وذيب فقط */
+let WSQ=null;/* سؤال من ذيب المتجوّل ينتظر تحميل القسم */
+const initStock=c=>{c.ask=q=>{if(!okTab("stk"))return;WSQ=String(q||"");tab="stk";if(WSM.on){WSM.m.wsaAsk(WSQ);WSQ=null}draw();window.scrollTo(0,0)};STK.init(c);WSM.init({stk:()=>STK.on?STK.m:null,open:()=>STK.open(),nav:()=>navSync(),q0:()=>{const v=WSQ;WSQ=null;return v}});setTimeout(()=>STK.open(),tab==="stk"?0:1200)},stopStock=()=>{WSM.stop();STK.stop()};
+const wsaTabs=()=>WSM.on?WSM.m.wsaTabs():[],wsaTab=()=>WSM.on?WSM.m.wsaTab():"",wsaGo=v=>{if(WSM.on)WSM.m.wsaGo(v)};
+const wsaMount=h=>{if(!h)return;if(!WSM.open()){if(!h.firstChild)h.innerHTML=LZW;return}[...h.children].forEach(c=>{if(c.id!=="wsa")c.remove()});WSM.m.wsaMount(h)};// ذيب المتجوّل يحتاج المديول بعد الدخول (بعد ظهور اللوحة)
 const sheetTexts=async f=>(await STK.load()).sheetTexts(f);
 const initTg=c=>TGM.init(c),stopTg=()=>TGM.stop(),tgView=()=>TGM.open()?TGM.m.tgView():LZW;
 const initRce=c=>{RCM.init(c);setTimeout(()=>{if(RCM.c===c)RCM.open()},4000)},stopRce=()=>RCM.stop(),rceView=()=>RCM.open()?RCM.m.rceView():LZW;/* 🏁 (v467) سباق الفروع: جهاز الأدمن ومالك النظام يحمّله بعد الدخول ليحدّث المبيعات */
@@ -618,7 +620,7 @@ const whoLbl=()=>ROLE.v===true?(Object.keys(ROLE.p).some(k=>k!=="nc")?"👁 مت
 // 🗂 (v402) أقسام كل مديول تحت اسمه: [القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال]. مديول جديد بأقسام = سطر هنا + 3 دوال في ملفه (والقسم الواحد لا يظهر)
 const NSUB={
  set:[()=>ROLE.admin?setSubs().map(x=>[x[0],x[2]]):[],()=>sub,v=>{sub=v;try{localStorage.setItem("st_sub",v)}catch(x){}}],
- stk:[()=>stockTabs().map(x=>[x[0],x[2]]),()=>stockTab(),v=>stockGo(v)],
+ stk:[()=>wsaTabs().map(x=>[x[0],x[2]]),()=>wsaTab(),v=>wsaGo(v)],
  tk:[spaceSubs,spaceSub,spaceGo],wk:[wkSubs,wkSub,wkGo],bt:[btSubs,btSub,btGo],po:[poSubs,poSub,poGo],trf:[trfSubs,trfSub,trfGo],
  gift:[()=>{const L=giftsOn()?giftSubs().slice():[];if(giftsOn()&&!L.length)L.push(["g","الهدايا"]);if(unfOn())L.push(["u","يوني فورم"]);return L},()=>unfOn()&&(unfSel()||!giftsOn())?"u":giftSub(),v=>{if(v==="u")unfSel(true);else{unfSel(false);giftGo(v)}}],/* 👔 (v458) */mk:[mkSubs,mkSub,mkGo],hr:[hrSubs,hrSub,hrGo],ev:[evSubs,evSub,evGo],cs:[csSubs,csSub,csGo]};
 const subsOf=t=>{const x=NSUB[t];if(!x)return [];try{const L=x[0]()||[];return L.length>1?L:[]}catch(e){return []}};
@@ -692,13 +694,13 @@ function drawNow(){
  if(tab!=="chat")bcPrev=tab;
  if(HT.getAttribute("data-tab")!==tab){HT.setAttribute("data-tab",tab);try{sessionStorage.setItem("tz_tab",tab)}catch(x){}}
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
- const stkOn=(tab==="stk"&&g("stkhost")&&g("stkhost").firstElementChild&&g("stkhost").firstElementChild.id==="stk")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
+ const stkOn=(tab==="stk"&&g("wsahost")&&g("wsahost").firstElementChild&&g("wsahost").firstElementChild.id==="wsa")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
  // ⚡ (v403) نفس الصفحة بالحرف (تحديث لحظي لا يخص القسم المفتوح): لا نعيد بناءها، فلا وميض ولا ضياع حالة ولا شغل على الجهاز
- if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="bl"?blView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="stkhost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
+ if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="bl"?blView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="wsahost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
   if(h===LASTM&&LASTT===tab&&m.firstChild)same=true;else{ui=snapUi();m.innerHTML=h;LASTM=h;LASTT=tab}}else LASTT="";
  showSheet();
  if(tab==="chat")mountWh(g("bchost"));else hideWh();// الدردشة عنصر ثابت بيتحط في مكانه (الكتابة والتسجيل مايضيعوش)
- if(tab==="stk")stockMount(g("stkhost"));
+ if(tab==="stk")wsaMount(g("wsahost"));
  if(tab==="mk")mkMount(g("mkhost"));
  if(tab==="tk")spaceMount(g("wshost"));// 🗂 (v245) مساحتي: عنصر ثابت (الكتابة في الملاحظة ماتضيعش مع التحديث اللحظي)// تحليل المخزون: عنصر ثابت كذلك
  wireButtons();document.getElementById("bell").hidden=!("Notification" in window);adminHdr();
