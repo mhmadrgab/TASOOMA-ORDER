@@ -11630,7 +11630,7 @@ export default {
 "لا كميات للإرسال":"No quantities to send",
 "تنبيه على الموبايل لما رصيد كود ينزل لحد تحدده أو ينفد أو تصل مبيعات اليوم لعدد":"A mobile alert when a code's balance drops to a limit you set, runs out, or today's sales reach a number",
 "تنبيهاً يعمل الآن":"alerts active now",
-"الربط مع النظام والقواعد والأكواد — نفس إعدادات «تحليل المخزون»، وأي تغيير هنا يظهر هناك":"System link, rules and codes — the same settings as «Stock analysis»; any change here shows there",
+"الربط مع النظام والقواعد والأكواد":"System link, rules and codes",
 "الأكواد المهمة والمخفية":"Important and hidden codes",
 "لا توجد بيانات مخزون بعد. افتح «الإعدادات ← الربط مع النظام» لمعرفة حالة الربط.":"No stock data yet. Open «Settings ← System link» to see the link status.",
 "تعذّر عرض هذه الصفحة":"Could not show this page",

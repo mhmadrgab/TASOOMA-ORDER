@@ -224,7 +224,7 @@ const SETS=()=>[["up","🔌","الربط مع النظام"]].concat(A&&A.X&&!A.
 function vAl(){const n=alOn();return head("التنبيهات العاجلة","تنبيه على الموبايل لما رصيد كود ينزل لحد تحدده أو ينفد أو تصل مبيعات اليوم لعدد")+
  (n?`<div class="wsa-pv wal2">🔔 ${N(n)} <span>تنبيهاً يعمل الآن</span></div>`:"")+`<div class="wsa-emb"></div>`}
 function vSet(){const L=SETS();if(!L.some(x=>x[0]===S.set))S.set=L[0][0];
- return head("الإعدادات","الربط مع النظام والقواعد والأكواد — نفس إعدادات «تحليل المخزون»، وأي تغيير هنا يظهر هناك")+
+ return head("الإعدادات","الربط مع النظام والقواعد والأكواد")+
  `<div class="wsa-tb">${L.map(x=>`<button type="button" data-wset="${x[0]}" class="${S.set===x[0]?"on":""}"><span>${x[1]}</span> <span>${x[2]}</span></button>`).join("")}</div><div class="wsa-emb"></div>`}
 function embed(){const host=ROOT&&ROOT.querySelector(".wsa-emb"),id=S.pg==="al"?"al":S.pg==="set"?S.set:"";if(!host||!id||!M)return;
  try{if(!EMB){const st=M.stockState();PREVT=st&&st.ui?st.ui.tab:""}M.stockMount(host);if(EMB!==id||((M.stockState()||{}).ui||{}).tab!==id)M.stockGo(id);EMB=id}catch(e){console.error(e)}}
