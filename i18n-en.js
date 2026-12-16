@@ -11634,5 +11634,23 @@ export default {
 "الأكواد المهمة والمخفية":"Important and hidden codes",
 "لا توجد بيانات مخزون بعد. افتح «الإعدادات ← الربط مع النظام» لمعرفة حالة الربط.":"No stock data yet. Open «Settings ← System link» to see the link status.",
 "تعذّر عرض هذه الصفحة":"Could not show this page",
-"لا صفوف للتنزيل":"No rows to download"
+"لا صفوف للتنزيل":"No rows to download",
+/* (v491) 📱 الطباعة والحفظ على الآيفون */
+"الطباعة":"Printing",
+"نجهّز الصفحة للطباعة...":"Preparing the page for printing...",
+"جارٍ تجهيز ملف الطباعة...":"Preparing the print file...",
+"جارٍ تجهيز الصفحات:":"Preparing pages:",
+"الملف جاهز، عدد الصفحات:":"The file is ready. Pages:",
+"الملف جاهز (صفحة واحدة).":"The file is ready (one page).",
+"اضغط «طباعة أو حفظ» ثم اختر «طباعة»، أو «حفظ في الملفات».":"Tap “Print or save”, then choose “Print” or “Save to Files”.",
+"تعذّر تجهيز الطباعة. تأكد من الإنترنت ثم أعد المحاولة.":"Could not prepare printing. Check your internet and try again.",
+"طباعة أو حفظ":"Print or save",
+"حفظ أو مشاركة":"Save or share",
+"حفظ الملف":"Save the file",
+"اضغط «حفظ أو مشاركة» ثم اختر «حفظ الصورة»، أو اضغط مطولاً على الصورة.":"Tap “Save or share”, then choose “Save Image”, or long-press the image.",
+"اضغط «حفظ أو مشاركة» ثم اختر «طباعة» أو «حفظ في الملفات».":"Tap “Save or share”, then choose “Print” or “Save to Files”.",
+"اضغط «حفظ أو مشاركة» ثم اختر «حفظ في الملفات» أو التطبيق الذي تريد.":"Tap “Save or share”, then choose “Save to Files” or the app you want.",
+"اضغط مطولاً على الصورة واختر «حفظ في الصور».":"Long-press the image and choose “Save to Photos”.",
+"المشاركة غير مدعومة على هذا الجهاز. حدّث نظام الآيفون ثم أعد المحاولة.":"Sharing is not supported on this device. Update iOS and try again.",
+"تعذّرت المشاركة، حاول مرة أخرى.":"Sharing failed, try again."
 };

@@ -30,7 +30,7 @@ const CSS=`#zbx{display:none;position:fixed;inset:0;z-index:95;background:rgba(0
 #zbx .zpdf em{font-style:normal;font-weight:800;font-size:12px;letter-spacing:.5px;background:#2a1d2c;color:#fff;border-radius:8px;padding:3px 10px}
 #zbx .zs{color:#fff;font-size:14px;min-height:1.4em;text-align:center}#zbx .zs.er{color:#f1a5a0}
 #zbx .zb button:disabled{opacity:.6;cursor:progress}
-img[data-zoom]{cursor:zoom-in}`;
+img[data-zoom]{cursor:zoom-in}@media (hover:none){img[data-zoom],[data-podv]{cursor:pointer}}`;
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function box(){
  let b=document.getElementById("zbx");

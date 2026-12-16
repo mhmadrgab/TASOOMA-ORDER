@@ -806,3 +806,6 @@ html.tzwv .tzgle::before{content:"";position:absolute;top:26px;left:50%;width:72
 html.tzwv[data-theme=dark] .tzgle{background:radial-gradient(260px 160px at 50% 0%,rgba(138,90,131,.3),transparent 70%),var(--card,#1d1720)!important;border-color:rgba(255,255,255,.08)!important}
 }
 /* (v479) 🌊 الموجات والزجاج — نهاية */
+
+/* (v491) 📱 الآيفون: لا يكبّر الخط وحده عند تدوير الجوال */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

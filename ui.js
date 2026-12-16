@@ -794,3 +794,86 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  function go(){if(find())return;try{var w=new MutationObserver(function(){if(find())w.disconnect()});w.observe(document.body,{childList:true,subtree:true})}catch(e){}}
  if(document.readyState!=="loading")go();else document.addEventListener("DOMContentLoaded",go);
 })();
+/* (v491) 📱 الآيفون: الطباعة وحفظ الملفات + منع تكبير الصفحة عند الكتابة.
+   - التطبيق المثبّت على الشاشة الرئيسية (navigator.standalone) يتجاهل window.print() وتنزيل الملفات بصمت، وداخل إطار (الورقة اليدوية جوه اللوحة)
+     الآيفون يطبع الصفحة الأم بدل الورقة ← window.print يصوّر الصفحة بشكل الطباعة لحظتها ويحوّلها PDF بزر «طباعة أو حفظ» (tzprint.js يتحمّل عند الحاجة)،
+     وأي <a download> (حفظ صورة، إكسل، CSV، PDF) ← نافذة «حفظ أو مشاركة» بقائمة المشاركة في الآيفون.
+   - خانة خطها أقل من 16px: الآيفون يكبّر الصفحة ويسيبها مكبّرة ← maximum-scale=1 للآيفون فقط (التكبير بالصباعين باقٍ في الآيفون).
+   للتجربة على الكمبيوتر: localStorage.tz_iosx="1". */
+(function(){
+ var ua=navigator.userAgent||"",IOS=/iP(hone|ad|od)/.test(navigator.platform||"")||/iPhone|iPad|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ var test=false;try{test=localStorage.getItem("tz_iosx")==="1"}catch(e){}
+ if(!IOS&&!test)return;
+ var vp=document.querySelector('meta[name="viewport"]');
+ if(vp&&!/maximum-scale/.test(vp.content))vp.content=vp.content.replace(/\s*,?\s*user-scalable=no/,"")+", maximum-scale=1";
+ var inFrame=false;try{inFrame=window.top!==window}catch(e){inFrame=true}
+ var STAND=navigator.standalone===true||test;
+ if(!STAND&&!inFrame)return;
+ var Q=window.__tzPQ=window.__tzPQ||[];
+ function lib(){if(window.__tzPrintReady||document.getElementById("tzprint-js"))return;var s=document.createElement("script");s.id="tzprint-js";s.src="./tzprint.js";document.head.appendChild(s)}
+ function run(k,a,b){if(window.__tzPrintReady){if(k==="p")window.tzPrintNow(a);else window.tzSaveFile(a,b)}else{(window.__tzPQ=window.__tzPQ||[]).push([k,a,b]);lib()}}
+ // ---------- لقطة الصفحة بشكل الطباعة ----------
+ function absUrls(t,base){return t.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g,function(m,q,u){if(/^(data:|blob:|#)/i.test(u))return m;try{return 'url("'+new URL(u,base).href+'")'}catch(e){return m}})}
+ function rulesText(list,base,out){
+  for(var i=0;i<list.length;i++){var r=list[i];
+   if(r.type===4){var mt=String(r.media&&r.media.mediaText||"").toLowerCase();
+    if(/\bprint\b/.test(mt)){rulesText(r.cssRules,base,out);continue}// قواعد الطباعة تتطبّق على اللقطة
+    if(/^\s*(only\s+)?screen\s*$/.test(mt))continue;// قواعد الشاشة وحدها لا
+    out.push(absUrls(r.cssText,base));continue}
+   if(r.type===6)continue;// @page
+   out.push(absUrls(r.cssText,base));
+  }
+ }
+ function allCss(){
+  var out=[];
+  for(var i=0;i<document.styleSheets.length;i++){var sh=document.styleSheets[i],rl;
+   try{rl=sh.cssRules}catch(e){continue}// ملف من دومين آخر
+   if(!rl)continue;if(sh.media&&sh.media.mediaText&&!/\b(all|print)\b/i.test(sh.media.mediaText)&&/screen/i.test(sh.media.mediaText))continue;
+   rulesText(rl,sh.href||location.href,out);
+  }
+  return out.join("\n");
+ }
+ // نسخة ثابتة من الصفحة لحظة الطلب (قبل ما الصفحة ترجع لشكلها): بلا سكريبتات، بقيم الخانات، والرسومات صور
+ function snapNow(){
+  var D=document.documentElement,cl=D.cloneNode(true);
+  [].forEach.call(cl.querySelectorAll("script,noscript,#tzpx,iframe,video,audio"),function(x){x.remove()});
+  var li=D.querySelectorAll("input,textarea,select"),lc=cl.querySelectorAll("input,textarea,select");
+  if(li.length===lc.length)for(var i=0;i<li.length;i++){var a=li[i],c=lc[i];
+   if(a.tagName==="TEXTAREA")c.textContent=a.value;
+   else if(a.tagName==="SELECT"){[].forEach.call(c.options,function(o,k){if(a.options[k]&&a.options[k].selected)o.setAttribute("selected","");else o.removeAttribute("selected")})}
+   else if(a.type==="checkbox"||a.type==="radio"){if(a.checked)c.setAttribute("checked","");else c.removeAttribute("checked")}
+   else c.setAttribute("value",a.value)}
+  var ci=D.querySelectorAll("canvas"),cc=cl.querySelectorAll("canvas");
+  if(ci.length===cc.length)for(var j=0;j<ci.length;j++){try{var im=document.createElement("img");im.src=ci[j].toDataURL("image/png");im.style.cssText="width:"+ci[j].offsetWidth+"px;height:"+ci[j].offsetHeight+"px";im.className=ci[j].className;cc[j].replaceWith(im)}catch(e){}}
+  return {html:cl,css:allCss(),title:document.title};
+ }
+ window.print=function(){
+  var s=null;try{s=snapNow()}catch(e){}
+  if(s)run("p",s);
+  // الصفحة ترجع لشكلها (اللقطة اتاخدت خلاص)
+  setTimeout(function(){try{dispatchEvent(new Event("afterprint"))}catch(e){}},1200);
+ };
+ if(!STAND)return;// داخل إطار في سفاري العادي: الطباعة بس، والتنزيل شغّال
+ var BL=new Map(),oc=URL.createObjectURL.bind(URL),or=URL.revokeObjectURL.bind(URL);
+ URL.createObjectURL=function(o){var u=oc(o);try{if(o instanceof Blob){BL.set(u,o);if(BL.size>40)BL.delete(BL.keys().next().value)}}catch(e){}return u};
+ URL.revokeObjectURL=function(u){setTimeout(function(){BL.delete(u)},120000);return or(u)};
+ function blobOf(h){
+  if(/^blob:/.test(h))return BL.get(h)||null;
+  var m=/^data:([^;,]*)(;base64)?,(.*)$/.exec(h||"");if(!m)return null;
+  try{var raw=m[2]?atob(m[3]):decodeURIComponent(m[3]),u=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i)&255;return new Blob([u],{type:m[1]||"application/octet-stream"})}catch(e){return null}
+ }
+ function dl(a){
+  var h=a.getAttribute("href")||"";if(!a.hasAttribute("download")||!/^(blob|data):/.test(h))return false;
+  var b=blobOf(a.href||h);if(!b)return false;
+  var nm=a.getAttribute("download")||("tasooma-"+Date.now());if(!/\.[a-z0-9]{2,5}$/i.test(nm)){var t=(b.type||"").split("/")[1]||"bin";nm+="."+(t==="jpeg"?"jpg":t.replace(/[^a-z0-9]/g,"").slice(0,5))}
+  run("f",b,nm);return true;
+ }
+ var ck=HTMLAnchorElement.prototype.click;
+ HTMLAnchorElement.prototype.click=function(){if(dl(this))return;return ck.apply(this,arguments)};
+ document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[download]");if(a&&dl(a)){e.preventDefault();e.stopPropagation()}},true);
+ // ملف PDF يتفتح في تبويب جديد (window.open لرابط blob) ← نفس النافذة
+ var wo=window.open;
+ window.open=function(u){if(typeof u==="string"&&/^blob:/.test(u)&&BL.get(u)){run("f",BL.get(u),"tasooma-"+Date.now()+".pdf");return {closed:false,close:function(){},focus:function(){}}}return wo.apply(window,arguments)};
+ // نحمّل المكتبة بعد ما الصفحة تهدى (علشان الطباعة تبقى فورية)
+ setTimeout(lib,4000);
+})();

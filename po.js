@@ -201,7 +201,7 @@ html.lite #pov.pq-in .pq-dk{animation:none}html.lite .pq-c{transition:none}
 @media (max-width:860px){.pq-2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:620px){.pq-dh{padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));gap:8px}.pq-db{padding:12px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));gap:12px}.pq-fx{grid-template-columns:repeat(2,minmax(0,1fr))}.pq-nx{padding:16px}.pq-nx .pq-nb{width:100%}.pq-nx .pq-nb .pq-b{flex:1 1 100%}.pq-ed .pq-b{flex:1 1 0}.pq-sec{padding:14px}.pq-dh .pq-b .pq-tx{display:none}.pq-dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* مدة الوصول: كارت لكل مورد */
-.pq-sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-bottom:14px}
+.pq-sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:12px;margin-bottom:14px}
 .pq-sc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
 .pq-sc .pq-sh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.pq-sc .pq-sh b{font-size:17px;line-height:1.4}.pq-sc .pq-sh small{display:block;color:var(--mut);font-size:13px}
 .pq-sc .pq-pl{text-align:center;flex:none;border-radius:14px;padding:6px 14px;background:color-mix(in srgb,#6f7d45 15%,var(--card))}.pq-sc .pq-pl b{font-size:19px;display:block}.pq-sc .pq-pl small{font-size:13px}

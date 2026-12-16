@@ -121,7 +121,7 @@ const CSS=`
 .asgt td.ag-no{grid-area:no;color:var(--mut);font-size:13px}.asgt td.ag-pc{grid-area:pc;font-weight:800;text-align:end!important;white-space:nowrap!important}.asgt td.ag-pc small{display:inline;font-weight:500;color:var(--mut)}
 .asgt td.ag-as{grid-area:as}.asgt td.ag-as:has(>.off){display:none}.asgt td.ag-sd{grid-area:sd}.asgt td.ag-sc{grid-area:sc}.asgt td.ag-sd select,.asgt td.ag-sc select{width:100%;min-width:0;margin:0}
 .asgt td.ag-bt2{grid-area:bt;display:flex;gap:8px}.asgt td.ag-bt2 .bt{flex:1;min-height:42px}
-.asgt tbody{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}.asgt tbody tr{margin:0!important}.asgt tbody tr:has(td[colspan]){grid-column:1/-1}
+.asgt tbody{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px}.asgt tbody tr{margin:0!important}.asgt tbody tr:has(td[colspan]){grid-column:1/-1}
 .asgt td[colspan]{grid-column:1/-1}.asgt td.ag-no{white-space:nowrap!important;font-size:12px}
 }
 .fm{display:none;position:fixed;inset:0;z-index:76;background:rgba(0,0,0,.55);overflow:auto;padding:18px}.fm.on{display:block}

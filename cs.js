@@ -66,7 +66,7 @@ const CSS=`
 .cs-tl small{color:var(--mut)}.cs-tl q{display:block;quotes:none;color:var(--ink);background:var(--bg);border-radius:10px;padding:4px 10px;margin-top:2px}
 .cs-nb{border:1.5px solid #b48aab;border-radius:14px;padding:12px;display:grid;gap:8px}
 .cs-err{border-radius:10px;padding:8px 12px;background:#fdecea;color:#8a2218;font-weight:700}
-.cs-rp{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.cs-rp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px}
 .cs-rc{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:14px;display:grid;gap:8px;align-content:start}.cs-rc h4{margin:0;font-size:16px}
 .cs-rt{width:100%;border-collapse:collapse;font-size:14px}.cs-rt th,.cs-rt td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:start}.cs-rt td.cs-n{text-align:center;font-weight:700}
 .cs-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center;font-size:14px}.cs-bar i{display:block;height:10px;border-radius:6px;background:#b48aab}

@@ -62,7 +62,7 @@ html.tz-en .ms-bk,html.tz-en .ms-cn .ms-ib{transform:scaleX(-1)}
 .ms-fd{list-style:none;margin:0;padding:0;display:grid;gap:2px}.ms-fd li{display:flex;gap:10px;padding:8px;border-radius:10px;font-size:14px;line-height:1.6}.ms-fd li[data-mkq]{cursor:pointer}.ms-fd li[data-mkq]:hover,.ms-fd li:focus-visible{background:var(--soft);outline:0}.ms-fd .i{flex:0 0 22px;text-align:center}.ms-fd small{display:block;color:var(--mut);font-size:12px}
 
 /* بطاقات الحملات */
-.ms-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.ms-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:14px}
 .ms-cc{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 14px;cursor:pointer;transition:border-color .15s,box-shadow .2s,transform .2s}.ms-cc::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--cc,#8a5a83)}
 .ms-cc:hover,.ms-cc:focus-visible{border-color:var(--cc,#8a5a83);box-shadow:0 10px 26px -10px rgba(42,29,44,.28);transform:translateY(-2px);outline:0}.ms-cc header{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}.ms-cc header b{font-size:17px;line-height:1.4;min-width:0}
 .ms-cc>small{color:var(--mut);font-size:13px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.ms-ms{display:grid;gap:7px}.ms-cc footer{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-height:26px}
@@ -329,7 +329,7 @@ details.msx-more.mtd-new>div{min-width:200px}details.msx-more.mtd-new[open]>summ
 .ms-tl.mtm-tl{grid-template-columns:repeat(3,minmax(0,1fr))}.mtm-bx{padding-top:12px}.mtm-bx>.ms-wl:last-child{margin-bottom:0}
 @media (max-width:760px){.ms-tl.mtm-tl{grid-template-columns:1fr 1fr}.ms-tl.mtm-tl>button:first-child{grid-column:1/-1}}
 /* (جولة 2) الحملات: كارت بسيط يقول المطلوب · المطلوب منك: قائمة واحدة */
-.ms-g.mcl-g{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}.mcl-inb{max-width:980px}
+.ms-g.mcl-g{grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr));align-items:start}.mcl-inb{max-width:980px}
 .mcl-c{cursor:pointer;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--cc,#8a5a83);border-radius:18px;padding:16px;display:grid;gap:10px;align-content:start;min-width:0;transition:box-shadow .15s,transform .15s}.mcl-c:hover{box-shadow:0 10px 24px -14px rgba(42,29,44,.55);transform:translateY(-2px)}.mcl-c:focus-visible{outline:2px solid var(--acc,#8a5a83);outline-offset:2px}
 .mcl-c header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mcl-c header b{flex:1 1 auto;min-width:0;font-size:18px;font-weight:800;overflow-wrap:anywhere}.mcl-c>small{color:var(--mut);font-size:13px}
 .mcl-n{background:rgba(184,114,15,.1);border-radius:12px;padding:10px 12px;display:grid;gap:4px}.mcl-c.bad .mcl-n{background:rgba(196,54,43,.08)}.mcl-n>b{font-size:13px;color:var(--w)}.mcl-c.bad .mcl-n>b{color:var(--r)}.mcl-n ul{margin:0;padding-inline-start:18px;display:grid;gap:3px;font-size:14.5px;font-weight:600;line-height:1.6}.mcl-n>small{color:var(--mut);font-size:12px}
