@@ -2,10 +2,11 @@
 // المدخل D: {at, sFrom, sTo, td, st:[[كود، اسم المخزن، الاسم العربي]] (0 = المستودع), cyc, items:{كود:[اسم، مورد، قسم، نشط]}, q:[[كود، لون، مقاس، فرع، رصيد، باع من أول السنة، استلم…]],
 //   days:[يوم], sales:[[يوم، فرع، كود، لون، باع، مرتجع، مقاس؟]], transit:[[يوم، من، إلى، سند، كود، لون، مقاس، كمية]], recv:[[يوم، مورد، سند، كود، لون، مقاس، كمية]], po:[…], sz:1 لو المبيعات بالمقاس}
 // المصدر في المنصة: fromStock() من بيانات تحليل المخزون نفسها (stock.js)، وفي المعاينة: dev-tools/v489/data.mjs. كل الأرقام من داتا Prism كما هي؛ ما لا تغطيه الداتا يُقال صراحة ولا يُخمَّن.
-var KEEP_MIN = 3, KEEP_DAYS = 60, WIN = 56, STALE = 14, SAFE = 3, OVER_DAYS = 90, OVER_MIN = 5;
-// (v489) القواعد من «⚙ القواعد» في تحليل المخزون (o = {safe, win, hi, stale})؛ بلاها = الأصل 3/56/60/14
-function setOpt(o) { o = o || {}; var n = function (v, d) { v = Math.round(+v); return isFinite(v) && v > 0 ? v : d }; SAFE = o.safe === 0 ? 0 : n(o.safe, 3); WIN = n(o.win, 56); KEEP_DAYS = n(o.hi, 60); STALE = n(o.stale, 14) }
-function opt() { return { safe: SAFE, win: WIN, hi: KEEP_DAYS, stale: STALE } }
+var KEEP_MIN = 3, KEEP_DAYS = 60, WIN = 56, STALE = 14, SAFE = 3, OVER_DAYS = 90, OVER_MIN = 5, COV = 30, PAST_MIN = 3;
+// (v489) القواعد من «⚙ القواعد» في تحليل المخزون (o = {safe, win, hi, stale, cov})؛ بلاها = الأصل 3/56/60/14/30
+// (v493) cov = التحويل للفرع يكفي هذا العدد من الأيام على الأقل (كان يكفي دورة الفرع فقط ≈ 10 أيام)
+function setOpt(o) { o = o || {}; var n = function (v, d) { v = Math.round(+v); return isFinite(v) && v > 0 ? v : d }; SAFE = o.safe === 0 ? 0 : n(o.safe, 3); WIN = n(o.win, 56); KEEP_DAYS = n(o.hi, 60); STALE = n(o.stale, 14); COV = n(o.cov, 30) }
+function opt() { return { safe: SAFE, win: WIN, hi: KEEP_DAYS, stale: STALE, cov: COV } }
 function U(s) { return String(s == null ? "" : s).trim().toUpperCase() }
 function dnum(s) { return Date.parse(s + "T00:00:00Z") }
 function addD(s, n) { return new Date(dnum(s) + n * 864e5).toISOString().slice(0, 10) }
@@ -35,17 +36,26 @@ function build(D) {
 }
 // معدل البيع اليومي للمقاس في الفرع: بيع اللون آخر 56 يوماً ÷ 56، يُوزَّع على المقاسات بنسبة بيع كل مقاس في الفرع هذه السنة (أو في كل الفروع)
 function rate(I, o, s) {
-  var mk = o.k + "#" + s, M = I._r || (I._r = {}); if (mk in M) return M[mk]; return (M[mk] = rate0(I, o, s)) }
+  var M = o._r || (o._r = []); return M[s] === undefined ? (M[s] = rate0(I, o, s)) : M[s] }
+function yAll(I, o) { if (o._y === undefined) { var t = 0; for (var j = 1; j < I.NS; j++) t += nz(o.ytd[j]); o._y = t } return o._y }
 function rate0(I, o, s) {
-  var n = nz(I.cl56[s][o.cl] || 0); if (!n) return 0;
-  var L = I.byCL[o.cl], t = 0, ta = 0, a = 0, i, j;
-  for (i = 0; i < L.length; i++) { t += nz(L[i].ytd[s]); for (j = 1; j < I.NS; j++) ta += nz(L[i].ytd[j]) }
-  for (j = 1; j < I.NS; j++) a += nz(o.ytd[j]);
+  var n = nz(I.cl56[s][o.cl] || 0); if (!n) return pastOut(I, o, s) ? nz(o.ytd[s]) / yDays(I) : 0;
+  var L = I.byCL[o.cl], t = 0, ta = 0, a = yAll(I, o), i;
+  for (i = 0; i < L.length; i++) { t += nz(L[i].ytd[s]); ta += yAll(I, L[i]) }
   var sh = t >= 3 ? nz(o.ytd[s]) / t : ta > 0 ? a / ta : 1 / L.length;
   return n / WIN * sh;
 }
 // المقاس «عليه طلب في الفرع» = الفرع باع اللون آخر 56 يوماً، وباع هذا المقاس هذه السنة (أو باع اللون قطعتين أو أكثر)
-function relevant(I, o, s) { var c = I.cl56[s][o.cl] || 0; return c >= 1 && (o.ytd[s] > 0 || c >= 2) }
+function relevant(I, o, s) { var c = I.cl56[s][o.cl] || 0; return (c >= 1 && (o.ytd[s] > 0 || c >= 2)) || pastOut(I, o, s) }
+// 🩹 (v493) «نفد من فترة»: المقاس صفر في الفرع، واللون كله نفد عنده (قطعة واحدة أو أقل) فلم يبعه آخر 56 يوماً، لكنه باع هذا المقاس 3 قطع أو أكثر هذه السنة،
+// والصنف في موسمه (فروع أخرى باعت اللون 3 قطع أو أكثر آخر 56 يوماً). كان يختفي من النواقص (مثال: عطر كشمير 31002 في الملقا: باع 84 ورصيده صفر).
+// معدل بيعه = بيع المقاس هذه السنة ÷ أيامها.
+function pastOut(I, o, s) {
+  if (nz(o.on[s]) !== 0 || I.cl56[s][o.cl] > 0 || nz(o.ytd[s]) < PAST_MIN) return false;
+  var L = I.byCL[o.cl], t = 0, i; for (i = 0; i < L.length; i++) t += nz(L[i].on[s]); if (t > 1) return false;
+  return netCL(I, o.cl) - nz(I.cl56[s][o.cl] || 0) >= PAST_MIN }
+function netCL(I, cl) { var M = I._net || (I._net = {}); if (cl in M) return M[cl]; var t = 0; for (var s = 1; s < I.NS; s++) t += nz(I.cl56[s][cl] || 0); return (M[cl] = t) }
+function yDays(I) { return I._yd || (I._yd = Math.max(1, ageD(I.D.qFrom || I.to.slice(0, 4) + "-01-01", I.to) + 1)) }
 function active(I, c) { return I.item(c)[3] !== 0 }
 function cycDays(I, s) { var y = I.D.cyc[s]; return y ? y[2] : 10 }
 // ما يحتفظ به الفرع المانح: 3 قطع على الأقل وبيع 60 يوماً
@@ -57,12 +67,13 @@ function plan(I) {
   var needs = [], k, o, s;
   for (k in I.cells) { o = I.cells[k]; if (!active(I, o.c)) continue;
     for (s = 1; s < I.NS; s++) { if (!relevant(I, o, s)) continue;
-      var r = rate(I, o, s), tg = Math.max(2, Math.ceil(r * cycDays(I, s))), on = nz(o.on[s]), inc = I.inc[s][k] || 0, nd = tg - on - inc;
-      if (nd > 0) needs.push({ o: o, s: s, on: on, inc: inc, tg: tg, nd: nd, r: r }) } }
+      var r = rate(I, o, s), tg = Math.max(2, Math.ceil(r * Math.max(cycDays(I, s), COV))), on = nz(o.on[s]), inc = I.inc[s][k] || 0, nd = tg - on - inc;
+      if (nd > 0) needs.push({ o: o, s: s, on: on, inc: inc, tg: tg, nd: nd, r: r, po: pastOut(I, o, s) ? 1 : 0 }) } }
   // الأولوية: نفد تماماً ثم الأسرع بيعاً
   needs.sort(function (a, b) { return (a.on ? 1 : 0) - (b.on ? 1 : 0) || b.r - a.r });
   var whLeft = {}, sur = {}, out = [], none = [];
-  function surplus(o, d) { var key = o.k + "#" + d; if (!(key in sur)) sur[key] = nz(o.on[d]) - keepOf(I, o, d); return sur[key] }
+  function surOf(o) { return sur[o.k] || (sur[o.k] = []) }
+  function surplus(o, d) { if (nz(o.on[d]) <= KEEP_MIN) return 0; var a = surOf(o); return a[d] === undefined ? (a[d] = nz(o.on[d]) - keepOf(I, o, d)) : a[d] }
   needs.forEach(function (n) {
     var o = n.o, left = n.nd, wh = o.k in whLeft ? whLeft[o.k] : nz(o.on[0]);
     if (wh > 0) { var q = Math.min(wh, left); whLeft[o.k] = wh - q; left -= q;
@@ -70,7 +81,7 @@ function plan(I) {
     if (left > 0) {
       var best = -1, bs = 0;
       for (var d = 1; d < I.NS; d++) { if (d === n.s) continue; var sp = surplus(o, d); if (sp > bs || (sp === bs && sp > 0 && rate(I, o, d) < rate(I, o, best))) { bs = sp; best = d } }
-      if (best > 0) { var q2 = Math.min(bs, left); sur[o.k + "#" + best] = bs - q2; left -= q2;
+      if (best > 0) { var q2 = Math.min(bs, left); surOf(o)[best] = bs - q2; left -= q2;
         var rd = rate(I, o, best), kp = keepOf(I, o, best);
         out.push({ to: n.s, fr: best, o: o, q: q2, q0: q2, on: n.on, inc: n.inc, tg: n.tg, r: n.r, frOn: nz(o.on[best]), frKeep: kp, frR: rd,
           why: (o.on[0] > 0 ? "المستودع لا يكفي، و" : "المستودع صفر، و") + "الفرع المانح عنده " + nz(o.on[best]) + " ويبقى له " + (nz(o.on[best]) - q2) + " (يحتاج " + kp + (rd > 0 ? " = بيع " + KEEP_DAYS + " يوماً" : " حداً أدنى") + ")" }) }
@@ -82,7 +93,11 @@ function plan(I) {
 }
 
 // ── 1) نواقص الفروع: رصيد صفر أو أقل من قطعتين، في مقاس من تشكيلة الفرع، والصنف نشط ──
-function shortages(I, f) {
+function memo(I, k, f, fn) { var M = I._m || (I._m = {}), key = k + JSON.stringify(f || {}); if (!M[key]) { if ((I._mn = (I._mn || 0) + 1) > 40) { I._m = M = {}; I._mn = 1 } M[key] = fn(I, f || {}) } return M[key] }
+// (v493) نفس الفلتر = نفس الناتج بلا إعادة حساب (كل ضغطة كانت تعيد الحساب كله)
+function shortages(I, f) { return memo(I, "sh", f, shortages0) }
+function spread(I, f) { return memo(I, "sp", f, spread0) }
+function shortages0(I, f) {
   var P = plan(I), sug = {}, rows = [], k, o, s;
   P.rows.forEach(function (p) { var key = p.o.k + "#" + p.to; (sug[key] = sug[key] || []).push(p) });
   var per = f.per || "ytd", from = per === "ytd" ? null : addD(I.to, -(+per - 1)), bySz = !!I.D.sz, clp = from ? soldCL(I, from, I.to, bySz) : null;
@@ -91,7 +106,7 @@ function shortages(I, f) {
       var sg = sug[k + "#" + s] || [], wh = nz(o.on[0]), it = I.item(o.c);
       var row = { s: s, c: o.c, nm: it[0], vn: it[1], l: o.l, z: o.z, on: on, wh: wh, inc: I.inc[s][k] || 0, sold: from ? (clp[s][bySz ? o.k : o.cl] || 0) : o.ytd[s], sg: sg };
       var co = 0; for (var j = 1; j < I.NS; j++) if (j !== s) co += nz(o.on[j]);
-      row.s56 = I.cl56[s][o.cl] || 0;
+      row.s56 = I.cl56[s][o.cl] || 0; row.po = pastOut(I, o, s) ? 1 : 0;
       row.st = sg.length ? (sg[0].fr === 0 ? "wh" : "br") : wh > 0 || co > 0 ? "xs" : "no";
       if (f.st && f.st !== row.st && !(f.st === "sell" && row.sold > 0)) continue;
       rows.push(row) } }
@@ -99,7 +114,7 @@ function shortages(I, f) {
   return { rows: rows, solds: from && !bySz ? "اللون" : "المقاس" };
 }
 function okF(I, o, f) {
-  if (f.code && o.c.indexOf(U(f.code)) !== 0) return false;
+  if (f.code && o.c.indexOf(U(f.code)) !== 0 && !(/[^\d-]/.test(f.code) && f.code.length > 2 && norm(I.item(o.c)[0]).toUpperCase().indexOf(norm(f.code).toUpperCase()) >= 0)) return false;
   if (f.vn && I.item(o.c)[1] !== f.vn) return false;
   if (f.cl && U(o.l) !== U(f.cl)) return false;
   if (f.z && U(o.z) !== U(f.z)) return false;
@@ -112,7 +127,7 @@ function soldCL(I, from, to, sz) {
 }
 
 // ── 2) الأصناف غير الموزّعة جيداً: 4 حالات ──
-function spread(I, f) {
+function spread0(I, f) {
   var A = [], B = [], C = [], Dx = [], k, o, s;
   for (k in I.cells) { o = I.cells[k]; if (!active(I, o.c) || !okF(I, o, f)) continue;
     var wh = nz(o.on[0]), miss = [], has = [], dead = [], want = [];
@@ -126,11 +141,13 @@ function spread(I, f) {
     if (f.br) { miss = miss.filter(function (x) { return x === f.br }); want = want.filter(function (x) { return x === f.br }) }
     if (wh > 0 && miss.length) A.push({ o: o, wh: wh, miss: miss });
     if (dead.length && want.length) B.push({ o: o, dead: dead, want: want, wh: wh });
-    if (!wh && has.length && miss.length) C.push({ o: o, has: has, miss: miss });
+    // 🩹 (v493) C = ناقص في فروع (صفر وعليه طلب أو نفد من فترة) وزائد في فروع أخرى عن حاجتها (3 قطع أو بيع 60 يوماً)، والمستودع أياً كان
+    if (miss.length) { var sur = [], tot = 0; for (s = 1; s < I.NS; s++) { var on2 = nz(o.on[s]); if (on2 < 2) continue; var sp2 = on2 - keepOf(I, o, s); if (sp2 > 0) { sur.push({ s: s, sp: sp2, on: on2 }); tot += sp2 } }
+      if (sur.length) { sur.sort(function (a, b) { return b.sp - a.sp }); C.push({ o: o, has: sur.map(function (x) { return x.s }), sur: sur, tot: tot, miss: miss, wh: wh }) } }
   }
   A.sort(function (a, b) { return b.miss.length - a.miss.length || b.wh - a.wh });
   B.sort(function (a, b) { return b.want.length - a.want.length });
-  C.sort(function (a, b) { return b.miss.length - a.miss.length });
+  C.sort(function (a, b) { return b.miss.length - a.miss.length || b.tot - a.tot });
   Dx.sort(function (a, b) { return b.cov - a.cov });
   return { A: A, B: B, C: C, D: Dx };
 }
@@ -195,21 +212,78 @@ function findBr(I, t) {
   var out = []; hits.forEach(function (h) { if (out.indexOf(h.s) < 0) out.push(h.s) });
   return out;
 }
+// 🐺 (v493) أسئلة يجيبها هذا المحرك من جداول القسم نفسها (النواقص والتوزيع والتحويلات)، والباقي كله لـ«اسأل» الكامل (parseAsk في stkcore.js). null = ليس لي
+var ASK_TR = /اقترح|حول |حوّل|تحويلات|انقل|نقل/, ASK_SH = /نواقص|ناقص|نقص|ينقص|نفد|نفذ|خلص|مخلص|خلصان|خلصت|خلصانه/, ASK_SU = /فايض|فائض|زياده|زايد|زائد|متكدس|مكدس|كثير عند|كتير عند/, ASK_DS = /توزيع|وزع|موزع/;
 function ask(I, txt) {
-  var t = norm(digits(txt)), brs = findBr(I, txt), cm = t.match(/\b\d{4,6}(-\d{1,3})?\b/), code = cm ? cm[0].toUpperCase() : "", nm = t.match(/(\d{1,2})\s*(صنف|اصناف|كود|اكواد)/), N = nm ? Math.min(50, +nm[1]) : 10;
-  var bw = (t.match(/فرع ([^\s،؟?.]+(?: [^\s،؟?.]+)?)/g) || []).map(function (x) { return x.slice(4) }), unk = bw.filter(function (w) { return !findBr(I, w).length && !/^\d/.test(w) });
-  if (unk.length) return { k: "nobr", w: unk[0].split(" ")[0] };
-  var src = "داتا Prism: الرصيد " + I.D.at + "، المبيعات " + I.D.sFrom + " إلى " + I.D.sTo, br = brs.filter(function (s) { return s > 0 });
-  var vn = ""; Object.keys(vendorsOf(I)).forEach(function (v) { if (v && norm(v).length > 2 && t.indexOf(norm(v)) >= 0 && v.length > vn.length) vn = v });
-  if (/اقترح|تحويل/.test(t) && br.length) return { k: "trp", br: br[0], src: src };
-  if (/نواقص|ناقص|ينقص/.test(t) && br.length) return { k: "sh", br: br[0], src: src };
-  if (/فائض|زياده|زايد|زائد/.test(t) && code) return { k: "sur", code: code, src: src };
-  if (/يبيع|بيع|يبيعه|يبيعها/.test(t) && /لا تتوفر|غير متوفر|مش موجود|ولا يتوفر|لا يوجد|مش عند/.test(t) && br.length >= 2) return { k: "gap", a: br[0], b: br[1], src: src };
-  if (/اكثر|اعلي|افضل|top/.test(t) && /مبيع|بيع/.test(t)) return { k: "top", n: N, all: /كل فرع|لكل فرع|كل الفروع/.test(t), br: br[0] || 0, src: src };
-  if (/مشتريات|اشترينا|استلمنا|المورد/.test(t) && vn) return { k: "pur", vn: vn, src: src };
-  if (code && br.length) return { k: "lk", br: br[0], code: code, src: src };
-  if (code) return { k: "where", code: code, src: src };
-  return { k: "?", src: src };
+  var t = norm(digits(txt)).toUpperCase().trim(), brs = findBr(I, txt).filter(function (s) { return s > 0 });
+  if (/كم |مبيع|بعنا|اكثر|اقل|قارن|تقرير|متوسط|لماذا|ليش|ليه|اشتر|مشتر|سينفد/.test(t) && !/تتوفر|متوفر/.test(t)) return null;
+  // «المطلوب اليوم» لكل الفروع، أو لفرع بعينه
+  if (/^(ما|ايه|وش|ايش)?\s*(هو)?\s*المطلوب\s*(مني|مننا)?\s*(عمله)?\s*(اليوم|النهارده)?\s*[؟?]?$/.test(t) || /^(ما|هات|اعرض|وريني)?\s*(هي)?\s*(نواقص|تحويلات)\s*(كل)?\s*(الفروع)\s*(اليوم|المقترحه)?\s*[؟?]?$/.test(t)) return { k: "day" };
+  var w = t.split(/[\s،؟?.!:]+/).filter(Boolean), code = "", i, n;
+  for (i = 0; i < w.length; i++) if (I.byCode[w[i]]) { code = w[i]; break }
+  var unk = w.filter(function (x) { return /^\d{4,6}(-\d+)?$/.test(x) && !I.byCode[x] }); if (unk.length) return null;
+  if ((n = w.filter(function (x) { return I.byCode[x] }).length) > 1) return null;
+  var tr = ASK_TR.test(t), sh = ASK_SH.test(t), su = ASK_SU.test(t), ds = ASK_DS.test(t);
+  if (/مقاس|لون |الوان/.test(t) && !tr) return null;
+  if (code && (tr || sh || su || ds)) return { k: "dst", code: code, br: brs[0] || 0 };
+  if (code) return null;
+  if (/يبيع|بيع/.test(t) && /لا تتوفر|لا يتوفر|غير متوفر|مش موجود|لا يوجد|مش عند|مو موجود/.test(t) && brs.length >= 2) return { k: "gap", a: brs[0], b: brs[1] };
+  var rest = w.filter(function (x) { return !/^(ما|هي|هو|ايه|في|فرع|الفرع|من|لتغطيه|تغطيه|كل|عند|اعرض|هات|وريني|اريد|ابي|ابغي|عايز|لي|ل|الي|المقترحه|المقترح|اليوم|الان|دلوقتي|الكود|كود|الاكواد|اكواد|الصنف|الاصناف|اصناف|اللي|التي|الذي|المطلوب|مطلوب)$/.test(x) && !ASK_TR.test(x + " ") && !ASK_SH.test(x) && !ASK_SU.test(x) });
+  if (brs.length !== 1) return null;
+  var al = norm((ALIAS[I.D.st[brs[0]][0]] || []).concat([I.D.st[brs[0]][2] || ""]).join(" ")).toUpperCase() + " " + I.D.st[brs[0]][0];
+  if (rest.some(function (x) { return al.indexOf(x.replace(/^(لل|ل|ب)/, "")) < 0 && al.indexOf(x) < 0 })) return null;// كلمة زائدة (مورد، اسم صنف، فترة) = سؤال أدق من هذا
+  if (tr || /مطلوب/.test(t)) return { k: "trp", br: brs[0] };
+  if (sh) return { k: "sh", br: brs[0] };
+  return null;
+}
+// اسم الصنف بالعربي والاسم في النظام إنجليزي: «كشمير» = KASHMIR، «لومال» = LEMALE. هيكل الحروف الساكنة فقط
+var SKA = { "ك": "K", "ق": "K", "ش": "X", "ج": "J", "غ": "G", "ب": "B", "ف": "F", "س": "S", "ص": "S", "ث": "S", "ت": "T", "ط": "T", "د": "D", "ض": "D", "ذ": "D", "ز": "Z", "ظ": "Z", "ر": "R", "ل": "L", "م": "M", "ن": "N", "ه": "H", "ح": "H", "خ": "K" };
+function dbl(x) { return x.replace(/(.)\1+/g, "$1") }
+function skA(w) { var o = ""; for (var i = 0; i < w.length; i++) o += SKA[w[i]] || ""; return dbl(o) }
+function skL(w) { return dbl(U(w).replace(/SCH|SH|CH/g, "X").replace(/PH/g, "F").replace(/KH/g, "K").replace(/C(?=[EIY])/g, "S").replace(/X(?=$|[^A-Z])/g, "X").replace(/[CQ]/g, "K").replace(/P/g, "B").replace(/V/g, "F").replace(/[^A-Z]|[AEIOUWY]/g, "")) }
+var LAS = /^(BLACK|BROWN|BROWEN|WHITE|BLUE|GREEN|GREY|GRAY|RED|BEIGE|CAMEL|NAVY|GOLD|PINK|OFF|THE|SMOOTH|CORN|NUBUCK|LEATHER|DEEP|ARMY)$/, ARS = /^(ما|من|في|فين|وين|اين|كم|كل|علي|الي|عن|هذا|هذه|اي|انهي|اللي|قارن|قارني|فرع|فروع|الفروع|كود|الكود|صنف|الصنف|مبيعات|المبيعات|بيع|مبيع|اكثر|اقل|افضل|رصيد|مخزون|تقرير|متوسط|معدل|امس|اليوم|الاسبوع|الشهر|السنه|مقاس|لون|اسود|ابيض|بني|ازرق|اخضر|كحلي|رمادي|بيج|بلاك|براون|ناقص|نواقص|زايد|زياده|زائد|فايض|فائض|مخلص|خلص|نفد|توزيع|وزع|حول|تحويل|تحويلات|اقترح|ليه|لماذا|مين|عنده|عند|اكواد|اصناف|مورد|قديم|جديد)$/;
+function nameIdx(I) {
+  if (I._nx) return I._nx;
+  return (I._nx = Object.keys(I.byCode).filter(function (c) { return I.item(c)[0] }).map(function (c) {
+    var ws = norm(I.item(c)[0]).split(/[\s+.\/-]+/).filter(function (x) { return x && !/^\d+$/.test(x) }), sold = 0; I.byCode[c].forEach(function (o) { sold += yAll(I, o) });
+    return { c: c, ar: ws.filter(function (x) { return /[\u0600-\u06FF]/.test(x) }), la: ws.filter(function (x) { return /[A-Za-z]{2}/.test(x) }).map(function (x) { return { w: U(x).replace(/[^A-Z]/g, ""), k: skL(x) } }).filter(function (x) { return !LAS.test(x.w) }), n: ws.length, sold: sold } })) }
+// {codes:[الأقرب أولاً], words:[الكلمات المطابقة]} أو null. لا بد من كلمة واحدة على الأقل تطابق اسماً إنجليزياً (الأسماء العربية يفهمها «اسأل» وحده)
+function nameHit(I, txt) {
+  var W0 = norm(digits(txt)).split(/[\s،؟?.!:]+/).filter(Boolean), X = nameIdx(I), hits = [], best = 0, arB = 0, arH = [];
+  if (W0.some(function (x) { return I.byCode[U(x)] })) return null;
+  var T = W0.map(function (x) { var a = /[\u0600-\u06FF]/.test(x), y = x.replace(/^ال(?=...)/, ""); return { w: x, y: y, a: a, k: a ? skA(y) : "", l: a ? "" : U(x).replace(/[^A-Z]/g, "") } });
+  var brw = {}; Object.keys(ALIAS).forEach(function (k) { ALIAS[k].forEach(function (a) { norm(a).split(" ").forEach(function (b) { brw[b] = 1 }) }) });
+  X.forEach(function (x) { var ws = [], la = 0;
+    T.forEach(function (q) { if (brw[q.w] || ARS.test(q.w) || ARS.test(q.y)) return;
+      if (q.a && x.ar.some(function (n) { return n === q.w || n === q.y || n.replace(/^ال/, "") === q.y })) { if (q.y.length > 2) ws.push(q.w) }
+      else if (x.la.some(function (n) { return q.l.length > 2 ? n.w === q.l : q.k.length > 2 && n.k === q.k && Math.abs(n.w.length - q.y.length) <= 4 })) { ws.push(q.w); la++ } });
+    var h = { c: x.c, ws: ws, n: x.n, sold: x.sold };
+    if (la) { hits.push(h); best = Math.max(best, ws.length) } else if (ws.length) { arH.push(h); arB = Math.max(arB, ws.length) } });
+  if (!hits.length || arB > best) return null;// اسم عربي كامل يطابق أكثر («شال كشمير») = يفهمه «اسأل» وحده
+  if (arB === best) hits = hits.concat(arH.filter(function (h) { return hits.some(function (g) { return g.ws.join() === h.ws.join() }) }));
+  hits = hits.filter(function (h) { return h.ws.length === best });
+  var cs = {}; hits.forEach(function (h) { cs[h.c] = 1 });
+  hits = hits.filter(function (h) { var b = h.c.replace(/\s*-\s*T$/, ""); return b === h.c || !cs[b] });// التستر لا يزاحم العطر نفسه
+  hits.sort(function (a, b) { return b.sold - a.sold });
+  return { codes: hits.map(function (h) { return h.c }), one: hits.length === 1 ? hits[0].c : "", words: hits[0].ws };
+}
+// السؤال بعد وضع الكود مكان الاسم: «عطر كشمير مخلص فين» ← «31002 مخلص فين»
+function nameQ(I, txt) { var h = nameHit(I, txt); if (!h) return null;
+  var mk = function (code) { var put = 0; return String(txt).split(/(\s+)/).map(function (w) { var x = norm(w.replace(/[،؟?.!:]/g, "")); if (x && h.words.indexOf(x) >= 0) { if (put) return ""; put = 1; return code } return w }).join("").replace(/\s+/g, " ").trim() };
+  return h.one ? { h: h, q: mk(h.one) } : { h: h, q: "", opt: h.codes.slice(0, 8).map(function (c) { return { c: c, nm: I.item(c)[0], q: mk(c) } }) } }
+// توزيع كود واحد على كل الفروع: نفد / ناقص مقاسات / زائد / مضبوط، وما يُقترح لكل خانة ناقصة
+function dist(I, code) {
+  var c = U(code), L = I.byCode[c]; if (!L) return null;
+  var P = plan(I).rows.filter(function (p) { return p.o.c === c }), SH = shortages(I, { code: c }).rows.filter(function (r) { return r.c === c }), rows = [], idle = 0, wh = 0;
+  L.forEach(function (o) { wh += o.on[0] || 0 });
+  for (var s = 1; s < I.NS; s++) { var on = 0, raw = 0, y = 0, inc = 0, sp = 0, cl = {}, s56 = 0;
+    L.forEach(function (o) { on += nz(o.on[s]); raw += o.on[s] || 0; y += nz(o.ytd[s]); inc += I.inc[s][o.k] || 0; cl[o.cl] = 1; var k = nz(o.on[s]); if (k > KEEP_MIN) sp += nz(k - keepOf(I, o, s)) });
+    Object.keys(cl).forEach(function (k) { s56 += nz(I.cl56[s][k] || 0) });
+    var miss = SH.filter(function (r) { return r.s === s }), give = P.filter(function (p) { return p.fr === s }).reduce(function (t, p) { return t + p.q }, 0), get = P.filter(function (p) { return p.to === s });
+    if (!on && !y && !inc && !miss.length) { idle++; continue }
+    rows.push({ s: s, on: nz(raw), y: y, s56: s56, inc: inc, sp: sp, miss: miss, give: give, get: get, st: !on && (miss.length || y >= PAST_MIN) ? "z" : miss.length ? "m" : sp > 0 ? "x" : "k" }) }
+  var W1 = { z: 0, m: 1, x: 2, k: 3 }; rows.sort(function (a, b) { return W1[a.st] - W1[b.st] || (a.st === "x" ? b.sp - a.sp : b.y - a.y) });
+  return { c: c, nm: I.item(c)[0], wh: nz(wh), rows: rows, idle: idle, nv: L.length, plan: P, q: P.reduce(function (t, p) { return t + p.q }, 0) };
 }
 function vendorsOf(I) { if (I._vn) return I._vn; var v = {}; Object.keys(I.D.items).forEach(function (c) { var x = I.D.items[c][1]; if (x) v[x] = 1 }); I.D.recv.forEach(function (r) { if (r[1]) v[r[1]] = 1 }); return (I._vn = v) }
 // أين يوجد الكود: لكل مخزن إجمالي رصيده وعدد ألوانه ومقاساته المتوفرة
@@ -263,6 +337,6 @@ function fromStock(A, o) {
 }
 // الشهور التي يحتاجها المحرك من سطور الأيام (آخر 56 يوماً حتى أمس)
 function needYm(A) { var td = A.today(), end = A.addDays(td, -1), a = A.addDays(end, -(WIN - 1)), out = []; for (var m = a.slice(0, 7); m <= end.slice(0, 7); m = addD(m + "-01", 32).slice(0, 7)) out.push(m); return out }
-var API = { setOpt: setOpt, opt: opt, fromStock: fromStock, needYm: needYm, build: build, plan: plan, shortages: shortages, spread: spread, lookup: lookup, sales: sales, purch: purch, ask: ask, where: where, surplusOf: surplusOf, gap: gap, rate: rate, norm: norm, addD: addD, ageD: ageD, U: U, K: { KEEP_MIN: KEEP_MIN, KEEP_DAYS: KEEP_DAYS, WIN: WIN, STALE: STALE, OVER_DAYS: OVER_DAYS, OVER_MIN: OVER_MIN } };
+var API = { setOpt: setOpt, opt: opt, okF: okF, pastOut: pastOut, nameHit: nameHit, nameQ: nameQ, dist: dist, fromStock: fromStock, needYm: needYm, build: build, plan: plan, shortages: shortages, spread: spread, lookup: lookup, sales: sales, purch: purch, ask: ask, where: where, surplusOf: surplusOf, gap: gap, rate: rate, norm: norm, addD: addD, ageD: ageD, U: U, K: { KEEP_MIN: KEEP_MIN, KEEP_DAYS: KEEP_DAYS, WIN: WIN, STALE: STALE, OVER_DAYS: OVER_DAYS, OVER_MIN: OVER_MIN } };
 export default API;
-export { setOpt, opt, fromStock, needYm, build, plan, shortages, spread, lookup, sales, purch, ask, where, surplusOf, gap, rate, norm, addD, ageD, U };
+export { setOpt, opt, okF, nameHit, nameQ, dist, fromStock, needYm, build, plan, shortages, spread, lookup, sales, purch, ask, where, surplusOf, gap, rate, norm, addD, ageD, U };
