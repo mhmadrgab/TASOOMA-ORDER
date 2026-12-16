@@ -17,7 +17,7 @@ const BN=n=>`<span data-notr>${E(n)}</span>`;
 const mk=n=>n===1?"مركزاً واحداً":n===2?"مركزين":n<=10?NB(n)+" مراكز":NB(n)+" مركزاً";
 const dyT=d=>`${C.WD[C.wdOf(d)]} ${NB(+d.slice(8,10))} ${C.MONTHS[+d.slice(5,7)-1]}`;
 const gun=async z=>{const b=atob(z),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()};
-let X=null,UN=[],RAW={},L=[],R="",PB=0,AGAIN=0,LASTJ="",META=null,BUSY=false,TRY={},YC={},SEL="",TAB="r",DAY="",SET=false,IMP=null,WB=false,LBR="",LBM="",TK=0,GONE=false;
+let X=null,UN=[],RAW={},L=[],R="",PB=0,AGAIN=0,LASTJ="",META=null,BUSY=false,TRY={},YC={},SEL="",TAB="r",DAY="",SRT="p",SET=false,IMP=null,WB=false,LBR="",LBM="",TK=0,GONE=false;
 const isBr=()=>!!X&&X.mode==="branch";
 // ctx: {db, toast, mode:"branch"|"wh", code?, brn?, own?, can?, me:{e,n}, redraw?, active?, sheets?(file), nav?(), go?(sec)}
 export function initRce(ctx){
@@ -26,7 +26,7 @@ export function initRce(ctx){
  TK=setInterval(tick,1000);UN.push(()=>clearInterval(TK));
  if(!isBr()&&c.own)UN.push(onSnapshot(doc(c.db,"stkv","meta"),s=>{if(X!==c)return;META=s.exists()?s.data():null;sync()},()=>{}));
 }
-export function stopRce(){pClose();UN.forEach(f=>{try{f()}catch(e){}});UN=[];RAW={};L=[];R="";PB=0;AGAIN=0;LASTJ="";META=null;BUSY=false;TRY={};YC={};SEL="";DAY="";SET=false;IMP=null;WB=false;LBR="";LBM="";GONE=false;
+export function stopRce(){pClose();UN.forEach(f=>{try{f()}catch(e){}});UN=[];RAW={};L=[];R="";PB=0;AGAIN=0;LASTJ="";META=null;BUSY=false;TRY={};YC={};SEL="";DAY="";SRT="p";SET=false;IMP=null;WB=false;LBR="";LBM="";GONE=false;
  if(X){document.removeEventListener("click",onClick);document.removeEventListener("change",onChange)}
  ["brce","brcem"].forEach(id=>{const e=g(id);if(e)e.remove()});X=null}
 async function pull(c){
@@ -165,7 +165,7 @@ export function rceView(){
  return `<div class="rce" data-noico><div class="rce-wrap">${h}</div></div>`;
 }
 function adminBoard(M){
- const days=C.played(M),sh=DAY&&days.indexOf(DAY)>=0?DAY:shownOf(M),RR=C.raceRank(M),T=C.totals(M,sh||cur(M)),out=M.br.filter(o=>o.out),now=C.today();
+ const days=C.played(M),sh=DAY&&days.indexOf(DAY)>=0?DAY:shownOf(M),RR=C.raceRank(M),SRTS=[["p","نسبة الإنجاز في الفعالية","الترتيب بنسبة الإنجاز في أيام الفعالية"]].concat(sh?[["dp","إنجاز اليوم","الترتيب بنسبة إنجاز هدف اليوم المختار"]]:[]).concat(M.full&&sh?[["ds","مبيعات اليوم: من الأعلى للأقل","الترتيب بمبيعات اليوم المختار من الأعلى للأقل"]]:[]).concat(M.full?[["es","مبيعات الفعالية: من الأعلى للأقل","الترتيب بمجموع مبيعات أيام الفعالية من الأعلى للأقل"]]:[]),srt=SRTS.some(x=>x[0]===SRT)?SRT:"p",T=C.totals(M,sh||cur(M)),out=M.br.filter(o=>o.out),now=C.today();
  let evT=0,evS=0;C.racers(M).forEach(o=>{M.days.forEach((d,i)=>{evT+=N(o.t[i]);if(o.d&&o.d[d]!=null)evS+=o.d[d]})});
  const sub=now<M.fr?`يبدأ <b>${dyT(M.fr)}</b>`:now>M.to?"انتهت الفعالية":`${dyT(cur(M))} · اليوم <b>${NB(C.tIdx(M,cur(M))+1)}</b> من <b>${NB(M.days.length)}</b>`;
  let h=`<section class="rce-hero rce-adm"><span class="rce-flag"></span><span class="rce-glow"></span><div><span class="rce-kick"><span class="rce-live"></span>لوحة الإدارة</span><h1 class="rce-title" data-notr>${E(M.nm)}</h1>`+
@@ -179,11 +179,15 @@ function adminBoard(M){
  h+=`<div class="rce-row rce-k4">${[["🏆","rce-kg",hit,"حققوا هدف اليوم"],["⚡","rce-ky",nr,"قريبون من الهدف"],["⏳","rce-kp2",lo,"بعيدون عن الهدف"],["🎯","rce-kb",pc(T.mp),"هدف الشهر للفروع"]]
   .map(x=>`<div class="rce-c rce-kp"><span class="rce-ki ${x[1]}">${x[0]}</span><div><div class="rce-kv">${typeof x[2]==="number"?NB(x[2]):x[2]}</div><div class="rce-kl">${x[3]}</div></div></div>`).join("")}</div>`;
  const opt=days.slice().reverse().map(d=>`<option value="${d}"${d===sh?" selected":""}>${C.WD[C.wdOf(d)]} ${+d.slice(8,10)} ${C.MONTHS[+d.slice(5,7)-1]}</option>`).join("");
- h+=`<div class="rce-row"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span>${days.length?`<label class="rce-dl">اليوم <select data-rce="day">${opt}</select></label>`:""}${days.length&&M.full&&RR.length?`<span class="rce-pbs"><button type="button" class="rce-btn rce-pb" data-rce="pst" data-k="d" data-d="${E(sh)}">🖼 بوستر بطل اليوم</button><button type="button" class="rce-btn rce-pb" data-rce="pst" data-k="l" data-d="${E(sh)}">🖼 بوستر المتصدّر</button></span>`:""}<small>الترتيب بنسبة الإنجاز في أيام الفعالية · المبالغ شاملة الضريبة</small></h3>`;
- const rows=RR.length?RR:C.racers(M).map((o,i)=>({c:o.c,n:o.n,v:null,k:i+1,mv:0}));
- h+=`<div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th><th>هدف اليوم</th><th>المبيعات</th><th>إنجاز اليوم</th><th></th><th>الفعالية</th><th>الشهر</th><th>⭐</th><th>🔥</th><th>الحركة</th></tr></thead><tbody>`;
+ h+=`<div class="rce-row"><div class="rce-c"><h3>🏁 ترتيب الفروع<span class="rce-sp"></span>${days.length?`<label class="rce-dl">اليوم <select data-rce="day">${opt}</select></label>`:""}${days.length&&M.full&&RR.length?`<span class="rce-pbs"><button type="button" class="rce-btn rce-pb" data-rce="pst" data-k="d" data-d="${E(sh)}">🖼 بوستر بطل اليوم</button><button type="button" class="rce-btn rce-pb" data-rce="pst" data-k="l" data-d="${E(sh)}">🖼 بوستر المتصدّر</button></span>`:""}${SRTS.length>1?`<label class="rce-dl">ترتيب حسب <select data-rce="srt">${SRTS.map(x=>`<option value="${x[0]}"${x[0]===srt?" selected":""}>${x[1]}</option>`).join("")}</select></label>`:""}<small>${SRTS.find(x=>x[0]===srt)[2]} · المبالغ شاملة الضريبة</small></h3>`;
+ /* (v492) ترتيب الجدول: نسبة الفعالية أو إنجاز اليوم أو المبيعات من الأعلى للأقل */
+ const evS1=o=>C.evSales(M,o,""),SR=srt==="ds"?C.salesRank(M,sh):srt==="es"?C.salesRank(M,""):srt==="dp"?C.dayRank(M,sh):RR,mvOf={};RR.forEach(x=>{mvOf[x.c]=x.mv});
+ const seen={},rows=SR.map(x=>{seen[x.c]=1;return {c:x.c,n:x.n,v:x.v,k:x.k,mv:mvOf[x.c]||0}});C.racers(M).forEach(o=>{if(!seen[o.c])rows.push({c:o.c,n:o.n,v:null,k:null,mv:mvOf[o.c]||0})});
+ const rpOf={};RR.forEach(x=>{rpOf[x.c]=x.v});
+ h+=`<div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th><th>هدف اليوم</th><th>المبيعات</th><th>إنجاز اليوم</th><th></th><th>الفعالية</th>${M.full?"<th>مبيعات الفعالية</th>":""}<th>الشهر</th><th>⭐</th><th>🔥</th><th>الحركة</th></tr></thead><tbody>`;
  rows.forEach(x=>{const o=C.one(M,x.c),st=C.stats(M,o),p=sh?o.dp[sh]:null,t=C.tOf(M,o,sh||cur(M)),s=sh&&o.d&&o.d[sh]!=null?o.d[sh]:null;
-  h+=`<tr><td>${NB(x.k)}</td><td class="rce-tn">${BN(o.n)}</td><td>${sar(t)}</td><td>${s==null?"—":sar(s)}</td><td><span class="rce-ch rce-${cls(p)}">${pc(p)}</span></td><td class="rce-tk2">${track(p)}</td><td>${pc(x.v)}</td><td>${pc(o.mp)}</td><td>${NB(st.win)}</td><td>${st.streak?NB(st.streak):"–"}</td><td><span class="rce-mvs ${x.mv>0?"rce-u":x.mv<0?"rce-d":"rce-z"}">${x.mv>0?"▲ "+NB(x.mv):x.mv<0?"▼ "+NB(-x.mv):"–"}</span></td></tr>`});
+  const es=M.full?evS1(o):null;
+  h+=`<tr${(srt==="ds"||srt==="es")&&x.k===1?' class="rce-tr1"':""}><td>${x.k==null?"—":NB(x.k)}</td><td class="rce-tn">${BN(o.n)}</td><td>${sar(t)}</td><td>${s==null?"—":sar(s)}</td><td><span class="rce-ch rce-${cls(p)}">${pc(p)}</span></td><td class="rce-tk2">${track(p)}</td><td>${pc(rpOf[x.c])}</td>${M.full?`<td>${es==null?"—":sar(es)}</td>`:""}<td>${pc(o.mp)}</td><td>${NB(st.win)}</td><td>${st.streak?NB(st.streak):"–"}</td><td><span class="rce-mvs ${x.mv>0?"rce-u":x.mv<0?"rce-d":"rce-z"}">${x.mv>0?"▲ "+NB(x.mv):x.mv<0?"▼ "+NB(-x.mv):"–"}</span></td></tr>`});
  h+=`</tbody></table></div></div></div>`;
  return h}
 function setup(M){
@@ -266,6 +270,7 @@ function onChange(e){
  if(a==="file"){const f=t.files&&t.files[0];t.value="";importFile(f);return}
  if(a==="sel"){SEL=t.value;DAY="";paint();return}
  if(a==="day"){DAY=t.value;paint();return}
+ if(a==="srt"){SRT=t.value;paint();return}
 }
 /* ---- التصميم (ألوان لوحة تاسومة فقط) ---- */
 function css(){if(g("rce-css"))return;const s=document.createElement("style");s.id="rce-css";s.textContent=CSS;document.head.appendChild(s)}
@@ -412,6 +417,7 @@ const CSS=`
 .rce-tb td{background:var(--soft);padding:7px 10px;white-space:nowrap}
 .rce-tb tr td:first-child{border-radius:0 12px 12px 0;font-weight:900;color:var(--mut);text-align:center;width:36px}
 .rce-tb tr td:last-child{border-radius:12px 0 0 12px}
+.rce-tb tr.rce-tr1 td{background:var(--goldbg)}.rce-tb tr.rce-tr1 td:first-child{color:var(--gold3)}
 .rce-tn{font-weight:900}.rce-tk2{width:22%;min-width:90px}
 .rce-ch{display:inline-block;border-radius:999px;padding:0 9px;font-weight:900;font-size:12px}
 .rce-ch.rce-hi{background:#e9ecd9;color:#6f7d45}.rce-ch.rce-md{background:#fff1d6;color:#b8720f}.rce-ch.rce-lo{background:#f2e5ee;color:#5f3a59}

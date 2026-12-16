@@ -43,6 +43,9 @@ export function raceRank(M){const now=rankBy(racers(M),o=>o.rp),pre=rankBy(racer
  return now.map(x=>({c:x.o.c,n:x.o.n,v:x.v,k:x.k,mv:pk[x.o.c]!=null&&M.last>M.fr?pk[x.o.c]-x.k:0}))}
 // ترتيب هدف الشهر (نسبة الشهر كاملاً)
 export const monthRank=M=>rankBy(racers(M),o=>o.mp).map(x=>({c:x.o.c,n:x.o.n,v:x.v,k:x.k}));
+// (v492) مبيعات الفرع بالريال: يوم بعينه، أو مجموع أيام الفعالية (للإدارة فقط؛ الفرع لا يرى ريالات غيره)
+export function evSales(M,o,d){if(!o||!o.d)return null;if(d)return o.d[d]==null?null:N(o.d[d]);let s=0,h=false;M.days.forEach(k=>{if(o.d[k]!=null){s+=N(o.d[k]);h=true}});return h?R2(s):null}
+export const salesRank=(M,d)=>rankBy(racers(M),o=>evSales(M,o,d)).map(x=>({c:x.o.c,n:x.o.n,v:x.v,k:x.k}));
 export const dayRank=(M,d)=>rankBy(racers(M),o=>o.dp[d]==null?null:o.dp[d]).map(x=>({c:x.o.c,n:x.o.n,v:x.v,k:x.k}));
 // أيام الحدث التي وصلت مبيعاتها
 export const played=M=>M.days.filter(d=>M.last&&d<=M.last);
