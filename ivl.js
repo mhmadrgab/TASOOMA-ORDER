@@ -16,7 +16,7 @@ const rid=()=>{const a="abcdefghijklmnopqrstuvwxyz0123456789";let s="";const r=n
 const WAIT=240000,PAGE=200,AUTO=120000;
 let X=null,UN=[],S=null,CM=null,DT=null,BUSY=false;
 const fresh=()=>{const d=C.ymd(Date.now());return {tab:"l",all:true,brs:new Set(),d1:d,d2:d,h1:"",h2:"",t:"a",q:"",fb:"",pk:false,pq:"",wait:null,R:null,req:null,shown:PAGE,err:"",srt:"net"}};
-const freshC=()=>({cfg:null,ld:false,R:null,at:0,wait:null,err:"",xs:true,ed:null});
+const freshC=()=>({cfg:null,ld:false,R:null,at:0,wait:null,err:"",xs:true,ed:null,mt:(()=>{try{return localStorage.getItem("ivl_mt")==="n"?"n":"q"}catch(e){return "q"}})()});
 // ctx: {db, toast, me:{e,n}, branches(), redraw?, active?(), xlsx?(sheets)}
 export function initIvl(ctx){
  stopIvl();X=ctx;S=fresh();CM=freshC();css();document.addEventListener("click",onClick);document.addEventListener("change",onChange);document.addEventListener("input",onInput);
@@ -164,18 +164,19 @@ function compView(){
  const cf=cfgNow(),st=C.compState(cf,Date.now()),stT={pre:"لم تبدأ بعد",on:"🔴 جارية الآن",end:"انتهت"}[st]||"";
  const head=`<div class="ivl-card ivl-ch1"><div class="ivl-lh"><div><h3 data-notr>${E(cf.nm)}</h3><p class="ivl-nt">📅 ${NB(cf.d)} · من ${NB(cf.h1)} إلى ${NB(cf.h2)} · <b class="ivl-st ivl-st-${st}">${stT}</b>${CM.cfg?"":" · (إعداد الشيت، لم يُحفظ بعد)"}</p></div>
   <div class="ivl-row"><button type="button" class="ivl-bt ivl-s" data-ivl="ced">⚙ تعديل المسابقة</button><button type="button" class="ivl-bt ivl-p" data-ivl="cget" ${CM.wait?"disabled":""}>${CM.wait?"⏳ جارٍ التحديث…":"🔄 حدّث الآن"}</button></div></div>
-  <p class="ivl-hint">العدد = فواتير البيع − فواتير المرتجع داخل وقت المسابقة (الاستبدال لا يُحسب)${CM.xs?"، ناقص الفواتير الزائدة المشتبه بتجزئتها":""}. ${st==="on"?"يتحدّث وحده كل دقيقتين والصفحة مفتوحة.":""}</p>
-  <label class="ivl-ck"><input type="checkbox" data-ivl-c="xs" ${CM.xs?"checked":""}> استبعد الفواتير المجزّأة (نفس العميل بنفس الجوال في أكثر من فاتورة خلال 30 دقيقة)</label></div>`;
+  <div class="ivl-row"><span class="ivl-nt">المعيار:</span><button type="button" class="ivl-ch ${CM.mt==="q"?"on":""}" data-ivl="mt" data-v="q">عدد القطع</button><button type="button" class="ivl-ch ${CM.mt==="n"?"on":""}" data-ivl="mt" data-v="n">عدد الفواتير</button></div>
+  <p class="ivl-hint">${CM.mt==="q"?"العدد = القطع المباعة − القطع المرتجعة داخل وقت المسابقة (الاستبدال يُحسب بقطعه الصافية)":"العدد = فواتير البيع − فواتير المرتجع داخل وقت المسابقة (الاستبدال لا يُحسب)"+(CM.xs?"، ناقص الفواتير الزائدة المشتبه بتجزئتها":"")}. ${st==="on"?"يتحدّث وحده كل دقيقتين والصفحة مفتوحة.":""}</p>
+  ${CM.mt==="q"?"":`<label class="ivl-ck"><input type="checkbox" data-ivl-c="xs" ${CM.xs?"checked":""}> استبعد الفواتير المجزّأة (نفس العميل بنفس الجوال في أكثر من فاتورة خلال 30 دقيقة)</label>`}</div>`;
  let body="";
  if(CM.err)body+=`<p class="ivl-er">${E(CM.err)}</p>`;
  if(CM.wait&&!CM.R)body+=`<div class="ivl-card ivl-wait">⏳ جهاز الربط يعدّ الفواتير… <span id="ivl-cw">${MS(CM.wait.s)}</span></div>`;
  else if(!CM.R&&!CM.err)body+=`<div class="ivl-empty">اضغط «🔄 حدّث الآن» لعدّ فواتير الفروع${st==="pre"?" (المسابقة لم تبدأ بعد، فالعدد صفر)":""}</div>`;
  if(CM.R){
-  const B=C.board(CM.R,cf.g,CM.xs);
+  const B=C.board(CM.R,cf.g,CM.xs,CM.mt);
   body+=`<p class="ivl-when">آخر تحديث ${NB(new Date(CM.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))}${CM.wait?" · ⏳ جارٍ التحديث":""}</p><div class="ivl-gr">${B.map(G=>`<div class="ivl-card ivl-g">
    <div class="ivl-gh"><b data-notr>${E(G.n)}</b>${G.pr!=null?`<span class="ivl-pr">🏆 ${NB(fmt(G.pr))} ر.س</span>`:""}</div>
    ${G.top.length?`<div class="ivl-win">👑 ${G.top.map(z=>brLbl(z.br)).join(" و")} ${G.top.length>1?"(تعادل)":`بفارق ${NB(G.gap)}`}</div>`:`<div class="ivl-win ivl-w0">لا فائز بعد</div>`}
-   <ol class="ivl-rk">${G.L.map(z=>`<li class="${z.rk===1&&z.sc>0?"ivl-1":""}"><span class="ivl-rn">${NB(z.rk)}</span><span class="ivl-bn">${brLbl(z.br)}</span><b>${NB(z.sc)}</b><small>فواتير بيع ${NB(z.s)}${z.r?` · فواتير مرتجع ${NB(z.r)}`:""}${z.g?` · <span class="ivl-gw">🚫 ${NB(z.g)}</span>`:""}</small></li>`).join("")}</ol></div>`).join("")}</div>
+   <ol class="ivl-rk">${G.L.map(z=>`<li class="${z.rk===1&&z.sc>0?"ivl-1":""}"><span class="ivl-rn">${NB(z.rk)}</span><span class="ivl-bn">${brLbl(z.br)}</span><b>${NB(z.sc)}</b><small>${CM.mt==="q"?`قطع بيع ${NB(z.sq)}${z.rq?` · قطع مرتجع ${NB(z.rq)}`:""} · فواتير ${NB(z.s)}`:`فواتير بيع ${NB(z.s)}${z.r?` · فواتير مرتجع ${NB(z.r)}`:""}`}${CM.mt!=="q"&&z.g?` · <span class="ivl-gw">🚫 ${NB(z.g)}</span>`:""}</small></li>`).join("")}</ol></div>`).join("")}</div>
    <p class="ivl-nt">لتفاصيل فواتير فرع: تبويب «🧾 الفواتير» بنفس اليوم والساعات، ثم ضغطة على رقم الفاتورة.</p>`;
  }
  return head+body;
@@ -221,6 +222,7 @@ function onClick(e){
  else if(k==="inv")openInv(b.dataset.br,String(v||""));
  else if(k==="mx")closeM();
  else if(k==="cget")getComp();
+ else if(k==="mt"){CM.mt=v==="n"?"n":"q";try{localStorage.setItem("ivl_mt",CM.mt)}catch(e){}paint()}
  else if(k==="ced"){const c=cfgNow();CM.ed={nm:c.nm,d:c.d,h1:c.h1,h2:c.h2,g:c.g.map(G=>({n:G.n,pr:G.pr==null?null:G.pr,b:G.b.slice()}))};CM.err="";paint()}
  else if(k==="cx"){CM.ed=null;CM.err="";paint()}
  else if(k==="csv")saveCfg();

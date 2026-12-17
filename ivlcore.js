@@ -44,10 +44,11 @@ export function summary(R) {
   return { L, T };
 }
 // المسابقة: لكل مجموعة ترتيب فروعها بالعدد (البيع − المرتجع − المجزّأ الزائد لو xs). التعادل = نفس المركز، والأعلى مبلغ بيع أولاً للعرض فقط.
-export function board(R, groups, xs) {
+export function board(R, groups, xs, mode) {
+  const Q = mode === "q";// (v494c) المعيار: q = القطع (البيع − المرتجع)، غير كده = عدد الفواتير
   const b = (R && R.b) || {};
   return (groups || []).map(G => {
-    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), sc = x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sa: x[5], sc } })
+    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), sc = Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc } })
       .sort((p, q) => q.sc - p.sc || q.sa - p.sa || (p.br < q.br ? -1 : 1));
     let rk = 0, last = null; L.forEach((z, i) => { if (z.sc !== last) { rk = i + 1; last = z.sc } z.rk = rk });
     const top = L.length && L[0].sc > 0 ? L.filter(z => z.rk === 1) : [];
