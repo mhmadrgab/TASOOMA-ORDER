@@ -1300,6 +1300,7 @@ const aiBox=()=>`<div class="stk-ai-box${UI.think?" go":UI.rev?(UI.a&&askFailK(U
 const aiSug=L=>L.length?`<div class="stk-ai-lbl">جرّب أن تسأل</div><div class="stk-ai-sug">${L.slice(0,4).map((x,i)=>`<button type="button" data-sk="ex" data-x="${E(x)}" data-notr><i>${i+1}</i><span>${E(x)}</span></button>`).join("")}</div>`:"";
 const aiLast=H=>H.length?`<div class="stk-chips"><i>آخر أسئلتك</i>${H.slice(0,5).map(chip).join("")}</div>`:"";
 const aiMore=H=>`<details class="sqa-mo"${UI.mo||lexLoad().qo||(UI.a&&!UI.think&&askFailK(UI.a)==="q")?" open":""}><summary>أسئلة محفوظة وتعليم ذيب</summary><div>${H.length?`<div class="stk-chips"><i>آخر أسئلتك</i>${H.map(chip).join("")}</div>`:""}${lexBox()}</div></details>`;
+const FR=h=>ASKH&&ASKH.frame?ASKH.frame(UI.aq,h):h;
 const aiQ=()=>`<div class="stk-ai-q"><small>سؤالك</small><b data-notr>${E(UI.aq)}</b></div>${aiNt()}`,aiNt=()=>UI.a&&UI.a.nt?`<div class="stk-ai-nt">${UI.a.nt}</div>`:"";
 const aiThink=()=>`<div class="stk-ai-th" role="status"><div class="r">${aiAv("sm","","search")}<span>ذيب يقرأ سؤالك ويحسب من ملفاتك</span><span class="stk-ai-dots"><i></i><i></i><i></i></span></div><div class="stk-ai-sk a"></div><div class="stk-ai-sk b"></div><div class="stk-ai-sk c"></div></div>`;
 const aiHead=(ok,no,rp)=>`<div class="stk-ai-ah">${aiAv("sm",no?`<i class="qm">؟</i>`:"",no?"confused":ok?"found":"think")}<b>ذيب</b><small>${no?"لم أفهم سؤالك، جرّب صياغة أخرى":ok?"هذا ما وجدته في ملفاتك":"أحتاج توضيحاً منك"}</small><span class="sp"></span>${ok?`${rp?"":`<button class="rp" type="button" data-sk="rprn">📄 تقرير للطباعة</button>`}<span class="ok">محسوب من ملفاتك</span>`:""}</div>`;
@@ -1347,8 +1348,8 @@ function vAsk(){
  const hero=aiHero(),bx=aiBox(),sh=(cls,inner)=>`<div class="stk-ai${cls}">${hero}${bx}${inner}</div>`;
  if(!a){LASTX=null;return sh(" idle",aiSug(X0)+aiLast(H)+aiMore([]))}
  if(UI.think){LASTX=null;return sh("",aiQ()+aiThink())}
- if(a.nw){LASTX=null;return sh("",aiQ()+`<div class="rev">${a.nw}</div>`+aiMore(H))}
- if(tdOk(a)){const h=tdAns(a);if(h)return sh("",aiQ()+h+aiMore(H))}
+ if(a.nw){LASTX=null;return sh("",aiNt()+`<div class="rev">${a.nw}</div>`+aiMore(H))}
+ if(tdOk(a)){const h=tdAns(a);if(h)return sh("",aiNt()+FR(h)+aiMore(H))}
  const P=askP(),ids=a.code?DATA.code.get(a.code)||[]:[],cols=[...new Set(ids.map(k=>DATA.k[k][1]))].sort(),szs=[...new Set(ids.filter(k=>!a.cl||DATA.k[k][1]===a.cl).map(k=>DATA.k[k][2]))].sort((x,y)=>zk(x)-zk(y));
  const curZ=a.z,pEnd=P?P.to:"",K=kindA(a),B=askB(),cs=a.cmp&&a.cmp.st&&a.cmp.st.length>1?a.cmp.st:null,r=a.rank;
  const stSel=cs?cs.map((s,i)=>`<label>${i?"مع":"قارن"}<select data-af="cst" data-i="${i}" id="stk-a-cs${i}">${opt(stores(0),s,"— بلا —")}</select></label>`).join("")+(cs.length<4?`<label>فرع آخر<select data-af="cst" data-i="${cs.length}" id="stk-a-cs${cs.length}">${opt(stores(0),"","— أضف —")}</select></label>`:""):`<label>الفرع<select data-af="store" id="stk-a-st">${opt(stores(0),a.store,"كل الفروع")}</select></label>`;
@@ -1400,7 +1401,8 @@ function vAsk(){
  let RM=null;const sq=!perBad&&sqK(a,K);if(!perBad&&!ZC&&!(a.near&&!a.code)&&(sq?UI.full:RPK[K])){try{RM=rpModel(a,P,sq&&a.code?"c":K)}catch(e){RM=null}if(RM){ans=(a.code&&sq?codeExtra(a,P).h:"")+rpShort(RM,a)}else if(K==="g")ans=em("لا بيانات كافية لهذا التقرير.")}
  const vnote=a.vendor&&(K==="c"||K==="w")?`<div class="stk-rep">الجواب عن الكود كله؛ المورد لا يغيّر أرقام كود بعينه.</div>`:"";
  const noA=askFailK(a)==="q",okA=!!(ans&&K&&!perBad&&!noA&&!(a.near&&!a.code)),rev=UI.rev;UI.rev=false;
- return sh("",(okA?aiNt():aiQ())+`<div class="stk-ai-ans${rev?" rev":""}${noA?" nope":""}${rev&&noA?" nq":""}">${okA?"":aiHead(okA,noA,!!RM)}${okA&&a.report&&!RM&&!sq?aiRep(a):""}${nt.join("")}${okA?"":und}${K==="p"||K==="sp"?"":gapNote(P)}${K==="x"&&B&&!cs?gapNote(B):""}${vnote}${ans}${ans&&K&&K!=="m"&&!perBad&&!RM&&!ZC?src:""}${okA&&!sq?aiFU(a,K,X0):""}${okA&&!ZC?`<details class="srp-ed"${UI.dto?" open":""}><summary>تعديل السؤال: الفرع والكود والمورد والفترة</summary><div>${und}</div></details>`:""}</div>`+aiMore(H));
+ const BD=`<div class="stk-ai-ans${rev?" rev":""}${noA?" nope":""}${rev&&noA?" nq":""}">${okA?"":aiHead(okA,noA,!!RM)}${okA&&a.report&&!RM&&!sq?aiRep(a):""}${nt.join("")}${okA?"":und}${K==="p"||K==="sp"?"":gapNote(P)}${K==="x"&&B&&!cs?gapNote(B):""}${vnote}${ans}${ans&&K&&K!=="m"&&!perBad&&!RM&&!ZC?src:""}${okA&&!sq?aiFU(a,K,X0):""}${okA&&!ZC?`<details class="srp-ed"${UI.dto?" open":""}><summary>تعديل السؤال: الفرع والكود والمورد والفترة</summary><div>${und}</div></details>`:""}</div>`;
+ return sh("",(okA?aiNt()+FR(BD):aiQ()+BD)+aiMore(H));
 }
 /* (v180) أجوبة الترتيب و«مين عنده» والمورد والمقارنة. الضغط على أي اسم في جدول يفتح بطاقته (rgo) */
 const stL=ti=>`<a href="#" data-sk="rgo" data-k="store" data-v="${E(DATA.st[ti])}" style="color:inherit">${sn(ti)}</a>`;
