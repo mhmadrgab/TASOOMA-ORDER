@@ -8,7 +8,7 @@
  if(window.tzDev)return;
  var SB="https://kycuhijnrzoqggonrsbx.supabase.co",VP="https://tasooma-push.tasooma.workers.dev/sb",WK="https://tasooma-push.tasooma.workers.dev",K="sb_publishable_CKCnA4MaSdGltJWsIrREaQ_guOg-CPa";
  var ST=null,box=null,mode="",busy=false,timer=null,fast=null,T=window.__tzDevTest||null;// T: نقاط اختبار (نسخة التجربة فقط)
- function sess(){try{return JSON.parse(localStorage.getItem("tz-sb-admin")||"null")}catch(e){return null}}
+ function sess(){/* (v510) صفحة الفرع تحفظ الدخول في tz-sb-branch (makeFb("branch"))، واللوحة في tz-sb-admin */try{return JSON.parse(localStorage.getItem("tz-sb-branch")||localStorage.getItem("tz-sb-admin")||"null")}catch(e){return null}}
  function tok(){var s=sess();return s&&s.access_token||""}
  function mail(){var s=sess();return String(s&&s.user&&s.user.email||"").toLowerCase()}
  function brOf(){var m=/^(\d{3})@tasooma\.app$/.exec(mail());return m?m[1]:""}
@@ -97,7 +97,7 @@
    box.addEventListener("click",function(ev){var b=ev.target.closest("[data-bdv]");if(!b)return;var a=b.getAttribute("data-bdv");
     if(a==="ok")confirmDev();else if(a==="reg")registerDev();else if(a==="toreg"){mode=mode==="free"?"free":"reg";box._v="reg";box._m="";paint()}
     else if(a==="tok"){box._v="ok";box._m="";paint()}else if(a==="x"){mode="";paint()}
-    else if(a==="out"){try{localStorage.removeItem("tz-sb-admin")}catch(e){}location.reload()}});
+    else if(a==="out"){try{localStorage.removeItem("tz-sb-branch");localStorage.removeItem("tz-sb-admin")}catch(e){}location.reload()}});
    box.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&ev.target.tagName==="INPUT"){ev.preventDefault();registerDev()}});
   }
   var lock=mode!=="free",ids=ST&&ST.ids||[],v=box._v||(lock&&ids.length?"ok":"reg"),key=mode+"|"+v+"|"+(busy?1:0);
