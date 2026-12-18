@@ -281,12 +281,13 @@ const TABS=[
  ["wk","👷","العمال",()=>ROLE.admin||ROLE.v===true,null,"hr"],
  ["chat","💬","الدردشة",()=>ROLE.owner===true||ROLE.p.nc!==true,()=>bcUnread(),"me"],
  ["tk","✅","المهام والتذكيرات",()=>true,()=>tkCount(),"me"],// 🗂 (v245) ملاحظات ومهام ودخل ومصروفات// ✅ (v243) لكل حسابات المستودع والإدارة؛ كل واحد يرى مهامه (القواعد)
- ["my","🙋","طلباتي",()=>true,()=>hrMyCount(),"me"],// 🙋 (v361) كل حساب يقدّم إجازة أو سلفة لنفسه
+ ["team","👥","فريقي",()=>!!ROLE.dm&&!ROLE.admin,null,"me"],// 🧭 (v508) مدير القسم: فريقه (المدير يراه في الإعدادات)
+  ["my","🙋","طلباتي",()=>true,()=>hrMyCount(),"me"],// 🙋 (v361) كل حساب يقدّم إجازة أو سلفة لنفسه
  ["bl","🎱","البلياردو",()=>ROLE.v!==true||ROLE.owner===true,null,"me"],// 🎱 (v432) لعبة الإدارة (لا المتابع)
  ["set","⚙","الإعدادات",()=>ROLE.admin,null,"sys"],
  ["log","📜","السجل",()=>(ROLE.owner===true||ROLE.v===true)&&secOk("log"),null,"sys"]];
 // أول قسم يفتح لمن لا يرى الطلبات: نفس ترتيب الشريط القديم (حتى لا يتغيّر ما يراه أحد عند الدخول)
-const LAND=["req","dc","hr","chat","fl","cus","wk","set","gift","mnt","po","rcv","log","sh","stk","mk","bt","tgt","cs","my"];// (v241) dc صلاحية جديدة: لا تغيّر ما يفتح لأي دور قديم
+const LAND=["req","dc","hr","chat","fl","cus","wk","set","gift","mnt","po","rcv","log","sh","stk","mk","bt","tgt","cs","team","my"];// (v241) dc صلاحية جديدة: لا تغيّر ما يفتح لأي دور قديم
 const landTab=()=>ROLE.p.gm===true&&ROLE.owner!==true&&!ROLE.admin&&okTab("mk")?"mk":LAND.find(t=>okTab(t))||"req";// (v254) مدير التسويق يفتح على الحملات
 // حساب المتابع: أزرار الحفظ والتعديل والحذف بتستخبى وبتتقفل (والقواعد في Firebase بتمنع أي كتابة أصلاً). العرض والطباعة والتقارير شغّالة
 const RO_SEL='[data-a]:not([data-a="print"]),[data-fl]:not([data-fl="trd"]):not([data-fl="tmap"]):not([data-fl="pmap"]):not([data-fl="mfit"]):not([data-fl="mwh"]):not([data-fl="mbig"]):not([data-fl="mfollow"]):not([data-fl="ohv"]):not([data-fl="ohx"]):not([data-fl="oilv"]):not([data-fl="rep"]):not([data-fl="mrep"]):not([data-fl="cancel"]),[data-cx]:not([data-cx="img"]):not([data-cx="ps"]):not([data-cx="stmt"]):not([data-cx="cancel"]),[data-wk]:not([data-wk="rep"]):not([data-wk="slip"]),[data-gf="ok"],[data-gf="no"],[data-gf="new"],[data-gf="edit"],[data-gf="del"],[data-wst],[data-asd],[data-asc],[data-bk],#bkall,[data-bkd],#bkd,#bkc';
@@ -512,7 +513,7 @@ function start(){
   newTr:()=>{if(!okTab("sh"))return;tab="sh";draw();let n=0;const iv=setInterval(()=>{n++;const f=g("sf"),d=f&&f.contentDocument,s=d&&d.getElementById("ty");if(s&&d.readyState==="complete"){clearInterval(iv);if(s.value!=="tr"){s.value="tr";s.dispatchEvent(new d.defaultView.Event("input",{bubbles:true}))}}else if(n>40)clearInterval(iv)},150)},
   assign:async(id,dv,c)=>{const r=R.find(x=>x.id===id),u={asg:{drv:dv.id,drvn:dv.name,car:c.id,carn:c.name+(c.plate?" "+c.plate:"")},upd:Date.now()};if(r&&r.st==="new")u.st="prep";await updateDoc(doc(db,"requests",id),u);ping(auth,[id])}});
  // تبويب الموظفين: المدير بيشوف بس، والتعديل لمالك النظام فقط (والقواعد بتمنع غير كده)
- if(adm)initStaff({setPw:adminSetPw,tmpPw,db,toast,tab:()=>tab==="set"&&(sub==="perm"||sub==="pm"||sub==="lk")?"stf":tab,redraw:draw,pw:()=>P,owner:ROLE.owner===true,root:ROLE.root===true,co:ROLE.co===true,lock:()=>ROLE.owner===true?LOCK:lkMine(),rootEmail:ADMIN_EMAIL,pm:ROLE.owner!==true&&!!(ROLE.p&&ROLE.p.pm),me:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),name:ROLE.name,test:to=>pushTest(auth,to)});
+ if(adm||ROLE.dm)initStaff({dm:ROLE.dm||"",adm:!!adm,setPw:adminSetPw,tmpPw,db,toast,tab:()=>tab==="team"||(tab==="set"&&(sub==="perm"||sub==="pm"||sub==="lk"))?"stf":tab,redraw:draw,pw:()=>P,owner:ROLE.owner===true,root:ROLE.root===true,co:ROLE.co===true,lock:()=>ROLE.owner===true?LOCK:lkMine(),rootEmail:ADMIN_EMAIL,pm:ROLE.owner!==true&&!!(ROLE.p&&ROLE.p.pm),me:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),name:ROLE.name,test:to=>pushTest(auth,to)});
  if(ROLE.owner===true)initStock({alerts:orbAlerts,goAlert:orbOpenAt,sv:true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},transfer:stockTransfer,dispatch:stockDispatch,branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});
  else if(ROLE.p.stk===true)initStock({alerts:orbAlerts,goAlert:orbOpenAt,sv:ROLE.p.sv===true,al:ROLE.p.sal===true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,ro:true,me:{e:me,get n(){return ROLE.name||me}},branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});/* (v194) صلاحية «تحليل المخزون»: مشاهدة وتحليل فقط */// 📊 تحليل المخزون (يحمّل بياناته عند فتح القسم فقط)
  initDash({redraw:draw});// لوحة الأداء أول تبويب الطلبات
@@ -700,7 +701,7 @@ function drawNow(){
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
  const stkOn=(tab==="stk"&&g("wsahost")&&g("wsahost").firstElementChild&&g("wsahost").firstElementChild.id==="wsa")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
  // ⚡ (v403) نفس الصفحة بالحرف (تحديث لحظي لا يخص القسم المفتوح): لا نعيد بناءها، فلا وميض ولا ضياع حالة ولا شغل على الجهاز
- if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="bl"?blView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="ivl"?ivlView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="wsahost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
+ if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="bl"?blView():tab==="team"?staffView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="ivl"?ivlView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="wsahost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
   if(h===LASTM&&LASTT===tab&&m.firstChild)same=true;else{ui=snapUi();m.innerHTML=h;LASTM=h;LASTT=tab}}else LASTT="";
  showSheet();
  if(tab==="chat")mountWh(g("bchost"));else hideWh();// الدردشة عنصر ثابت بيتحط في مكانه (الكتابة والتسجيل مايضيعوش)
@@ -1000,7 +1001,7 @@ const deny=async m=>{lastErr=m;stop();login(m);try{await signOut(auth)}catch(e){
 // صلاحيات الحساب من staff/{email}. المتابع (v) مالوش أي صلاحية تعديل حتى لو اتعلّم غلط
 // 👁 (v222) المتابع: يحتفظ بالصلاحيات التي يعلّمها له الأدمن أو مالك النظام (VWK) فيعمل في أقسامها، وباقي الأقسام مشاهدة فقط
 const VWK=["req","cus","fl","gift","mt","po","rcv","stk","sv","ga","nc","dc","mk","mf","tg","tv"],vwP=p=>{const o={};VWK.forEach(k=>{if(p&&p[k]===true)o[k]=true});return o};
-const roleOf=s=>{const v=s.v===true,co=!v&&s.admin===true&&s.co===true;window.__tzCo=co;window.__tzRoot=false;return {admin:!v&&s.admin===true,owner:co,co,root:false,v,cw:!v&&s.cw===true,p:v?vwP(s.p):(s.p||{}),name:s.name||"",k:s.k||""}};
+const roleOf=s=>{const v=s.v===true,co=!v&&s.admin===true&&s.co===true;window.__tzCo=co;window.__tzRoot=false;return {admin:!v&&s.admin===true,owner:co,co,root:false,v,cw:!v&&s.cw===true,p:v?vwP(s.p):(s.p||{}),name:s.name||"",k:s.k||"",dm:!v&&s.lv==="m"&&typeof s.d==="string"&&s.d?s.d:""}};// 🧭 (v508) dm = قسم مدير القسم
 async function enterStaff(u){
  const em=String(u.email||"").toLowerCase();
  try{
@@ -1013,7 +1014,7 @@ async function enterStaff(u){
    if(!d.exists()||d.data().enabled!==true){if(stW){stW();stW=null}deny("تم إيقاف حسابك");return}
    if(first2){first2=false;return}
    const nr=roleOf(d.data());
-   if(JSON.stringify(nr.p)!==JSON.stringify(ROLE.p)||nr.name!==ROLE.name||nr.admin!==ROLE.admin||nr.v!==ROLE.v||nr.owner!==ROLE.owner||!!nr.cw!==!!ROLE.cw){const wasCo=ROLE.co===true;ROLE=nr;stop();start();if(nr.co&&!wasCo)try{window.dispatchEvent(new CustomEvent("tz-news-check"))}catch(x){}}
+   if(JSON.stringify(nr.p)!==JSON.stringify(ROLE.p)||nr.name!==ROLE.name||nr.admin!==ROLE.admin||nr.v!==ROLE.v||nr.owner!==ROLE.owner||!!nr.cw!==!!ROLE.cw||nr.dm!==ROLE.dm){const wasCo=ROLE.co===true;ROLE=nr;stop();start();if(nr.co&&!wasCo)try{window.dispatchEvent(new CustomEvent("tz-news-check"))}catch(x){}}
    else if((d.data().k||"")!==ROLE.k){ROLE.k=d.data().k||"";draw()}// الكنية اتغيّرت بس
   },()=>{});
  }catch(e){
