@@ -12026,4 +12026,22 @@ export default {
 "من يبقى بلا قسم لا يتغيّر فيه شيء.":"Anyone left without a department stays unchanged.",
 "✓ اعتماد الترتيب":"✓ Confirm",
 "✅ اعتُمد الترتيب":"✅ Sorting confirmed",
+/* 🎁 (v506) الهدايا: سطر الصنف بالكتالوج + إكسل بالـ UPC */
+"الكود أو UPC":"Code or UPC",
+"هذا الكود غير موجود في كتالوج الأصناف. تأكد منه، ويمكنك التسجيل كما هو.":"This code is not in the item catalog. Check it; you can still record it as is.",
+"⚠️ نُزّل الملف لكن بلا UPC: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)":"⚠️ File downloaded without UPC: the item catalog is not uploaded (⚙ Settings ← Item catalog)",
+"نُزّل الملف لكن بلا UPC: كتالوج الأصناف غير مرفوع":"File downloaded without UPC: the item catalog is not uploaded",
+"(لا أصناف غير مرفوضة في هذه الفترة)":"(no non-rejected items in this period)",
+"ملف إكسل بالـ UPC: سطر لكل صنف":"Excel file with UPC: one line per item",
+"وكلها بـ UPC":"all with UPC",
+"✅ نُزّل الملف:":"✅ File downloaded:",
+"📥 نُزّل الملف":"📥 File downloaded",
+/* 👥 (v507) «فريقي» لمدير القسم */
+"فريقي":"My team",
+"👥 فريقي":"👥 My team",
+"أضف موظفاً لقسمك، وعدّل صلاحيات فريقك في صلاحيات القسم. اضغط على أي اسم لترى ملفه.":"Add an employee to your department and edit your team's permissions within the department. Click any name to see their file.",
+"كلمة المرور والحذف من مالك النظام.":"Passwords and deletion are handled by the system owner.",
+"تعدّل صلاحيات قسمك فقط. يُحفظ فوراً.":"You can edit your department's permissions only. Saved immediately.",
+"صلاحيات الأقسام الأخرى يمنحها مالك النظام.":"Permissions from other departments are granted by the system owner.",
+"→ رجوع لفريقي":"→ Back to my team",
 };

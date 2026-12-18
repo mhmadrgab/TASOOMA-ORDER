@@ -10,6 +10,8 @@ import {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,onSnapshot,quer
 import {E,N,fmt,today,shrink,printStmt,ensurePrintCss} from "./cust.js";
 import {initZoom,zoomOpen,zoomGallery} from "./zoom.js";
 import {multiPick,saveExtras,loadExtras,dropExtras,loadAtts,putAtt,dropAtt,attMs} from "./att.js";
+import {catLoad,catNow,catCode,catName,catColors,catSizes,catColorKey,catUpc,catUpcOf} from "./cat.js";
+import {imp} from "./lazy.js";
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[٬,]/g,"");
 const WHY=["هدية لعميل","تعويض عميل","عينة","تسويق / مؤثر","مناسبة / حدث","أخرى"];
@@ -40,7 +42,12 @@ const CSS=`
 .gfk{max-width:680px;margin:3vh auto;background:var(--card);border-radius:18px;padding:20px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
 .gfk h3{margin:0 0 4px}.gfk label{display:block;color:var(--mut);font-size:13px;margin:12px 0 4px}.gfk input,.gfk select,.gfk textarea{width:100%}
 .gfk textarea{background:var(--field);border:1.5px solid transparent;border-radius:11px;padding:10px 12px;font:inherit;color:var(--ink)}
-.gf-rows{display:grid;gap:6px}.gf-row{display:grid;grid-template-columns:1.4fr 1fr .8fr .7fr auto;gap:6px;align-items:center}.gf-row input{padding:9px 8px;text-align:center}
+.gf-rows{display:grid;gap:6px}.gf-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.7fr) auto;gap:6px;align-items:center}.gf-row input{padding:9px 8px;text-align:center;min-width:0}
+.gf-row .gf-nm{grid-column:1/-1;font-size:13px;color:var(--mut);margin:-2px 4px 0}.gf-row .gf-nm[hidden],.gf-row .gf-w[hidden]{display:none}
+.gf-row .gf-w{grid-column:1/-1;font-size:13px;color:#8a5a00;background:#fff1d6;border-radius:9px;padding:4px 10px;margin:0}
+.gf-row input.gf-bad{background:#fff1d6}
+:where([data-theme=dark]) .gf-row .gf-w,:where([data-theme=dark]) .gf-row input.gf-bad{background:#3a2a08;color:#f6c770}
+@media(max-width:560px){.gfk .gf-row{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr) auto}.gf-row [data-r="k"]{grid-column:1/-1}.gf-row+.gf-row{border-top:1px dashed var(--line);padding-top:6px}}
 .gf-row button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--mut)}
 .gf-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.gf-2{grid-template-columns:1fr}.gf-row{grid-template-columns:1fr 1fr 1fr .8fr auto}}
 .gf-up{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;cursor:pointer;display:block;color:var(--mut)}.gf-up.ok{border-color:#6f7d45;color:#3f4a22;background:#e9ecd9}
@@ -416,7 +423,7 @@ function logHtml(){
  const myP=!X.noNew&&!X.view?A().filter(r=>kOk(r)&&byMe(r)&&r.st==="pend").length:0;
  let lastD="",i=0;const list=vis.slice(0,SHOWN).map(r=>{const k=dayKey(r.ts),h=k!==lastD?`<div class="g5-day">${E(dayLbl(r.ts))}</div>`:"";lastD=k;return h+logRow(r,i++)}).join("");
  return `<div class="g5-tools"><div class="g5-per">${pers.map(([p,l])=>`<button type="button" class="${PER===p&&!F.mine?"on":""}" data-gf="per" data-id="${p}">${l}</button>`).join("")}</div>
- <div class="g5-exp"><button class="bt s" data-gf="print" type="button" title="${KIND==="s"?"تقرير العينات PDF":"تقرير الهدايا PDF"}">🖨<span class="tx">PDF</span></button><button class="bt s" data-gf="csv" type="button" title="ملف إكسل">⬇️<span class="tx">إكسل</span></button></div></div>
+ <div class="g5-exp"><button class="bt s" data-gf="print" type="button" title="${KIND==="s"?"تقرير العينات PDF":"تقرير الهدايا PDF"}">🖨<span class="tx">PDF</span></button><button class="bt s" data-gf="csv" type="button" title="ملف إكسل بالـ UPC: سطر لكل صنف">⬇️<span class="tx">إكسل</span></button></div></div>
  ${F.mine?"":`<div class="g5-sum">${KIND==="s"?`<span><b>${ok.length}</b>عينة معتمدة</span><span><b>${fmt(out)}</b>قطعة خرجت</span><span><b>${fmt(back)}</b>رجعت</span><span><b>${fmt(pcs)}</b>الصافي</span>`:`<span><b>${ok.length}</b>هدية معتمدة</span><span><b>${fmt(pcs)}</b>قطعة</span>`}${ok.length?`<button type="button" class="g5-lnk" data-gf="sum" aria-expanded="${SUMOPEN}">${SUMOPEN?"إخفاء التفاصيل":"التفاصيل حسب الفرع"}</button>`:""}</div>
  ${SUMOPEN&&ok.length?`<div class="g5-sumd${KIND==="s"?" one":""}"><div><h4>حسب الفرع (قطع صافي)</h4>${bars(per,brName)}</div>${KIND==="s"?"":`<div><h4>حسب البند</h4>${bars(pw,w=>w)}</div>`}</div>`:""}`}
  <div class="g5-find">${searchBox()}
@@ -473,7 +480,34 @@ function closeM(){const m=g("gfm");if(m){m.className="gfm";m.innerHTML="";m.data
 // 🛟 (v238) رقم الهدية الجديدة ثابت طول ما النموذج مفتوح: لو الحفظ وصل والرد اتأخر، الضغط تاني مابيعملش هدية تانية
 let GDRAFT=null;
 // ---------- نموذج التسجيل ----------
-const rowHtml=(x={})=>`<div class="gf-row"><input data-r="k" placeholder="الكود" dir="ltr" maxlength="40" value="${E(x.k||"")}"><input data-r="c" placeholder="اللون" maxlength="40" value="${E(x.c||"")}"><input data-r="z" placeholder="المقاس" maxlength="20" value="${E(x.z||"")}"><input data-r="q" placeholder="العدد" inputmode="numeric" value="${x.q?E(x.q):""}"><button type="button" data-gf="rmrow" title="احذف السطر">✕</button></div>`;
+// 📦 (v506) السطر مربوط بكتالوج الأصناف زي الطلبات وأوامر الشراء: الكود يتكتب زي النظام، اللون = ألوان الكود ده بس، والمقاس = مقاسات الكود واللون دول بس،
+// والـ UPC (باركود أو كتابة 8–20 رقم في خانة الكود) يملّى الكود واللون والمقاس. اللي مش في الكتالوج تحذير أصفر بس (الحفظ مسموح). نفس طريقة unf.js
+let GRN=0;
+const rowHtml=(x={})=>{const n=++GRN;return `<div class="gf-row" data-n="${n}"><input data-r="k" placeholder="الكود أو UPC" dir="ltr" maxlength="40" autocomplete="off" aria-label="الكود" value="${E(x.k||"")}"><input data-r="c" placeholder="اللون" maxlength="40" list="gfc${n}" autocomplete="off" aria-label="اللون" value="${E(x.c||"")}"><input data-r="z" placeholder="المقاس" dir="ltr" maxlength="20" list="gfz${n}" autocomplete="off" aria-label="المقاس" value="${E(x.z||"")}"><input data-r="q" placeholder="العدد" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="العدد" value="${x.q?E(x.q):""}"><button type="button" data-gf="rmrow" title="احذف السطر">✕</button><datalist id="gfc${n}"></datalist><datalist id="gfz${n}"></datalist><small class="gf-nm" data-notr hidden></small><small class="gf-w" hidden></small></div>`};
+const gfDl=(id,L)=>{const d=g(id);if(d)d.innerHTML=(L||[]).slice(0,200).map(v=>`<option value="${E(v)}"></option>`).join("")};
+const lcs=s=>String(s||"").trim().toLowerCase();
+function rowSync(row,f){
+ const el=k=>row.querySelector(`[data-r="${k}"]`),v=k=>{const e=el(k);return e?e.value.trim():""},set=(k,x)=>{const e=el(k);if(e)e.value=x};
+ const n=row.dataset.n,w=row.querySelector(".gf-w"),nm=row.querySelector(".gf-nm");
+ const show=(warn,name,bad)=>{if(w){w.textContent=warn;w.hidden=!warn}if(nm){nm.textContent=name||"";nm.hidden=!name}["k","c","z"].forEach(k=>{const e=el(k);if(e)e.classList.toggle("gf-bad",bad===k)})};
+ if(!catNow()){gfDl("gfc"+n,[]);gfDl("gfz"+n,[]);show("","","");return}
+ // UPC في خانة الكود
+ if(f==="k"&&/^\d{8,20}$/.test(v("k"))&&!catCode(v("k"))){const h=catUpc(v("k"));if(h){set("k",String(h.c||"").slice(0,40));set("c",String(h.cl||"").slice(0,40));set("z",String(h.z||"").slice(0,20));const q=el("q");if(q&&!q.value)q.focus()}}
+ const code=v("k");if(!code){gfDl("gfc"+n,[]);gfDl("gfz"+n,[]);show("","","");return}
+ const cols=catColors(code);
+ if(!cols){gfDl("gfc"+n,[]);gfDl("gfz"+n,[]);show("هذا الكود غير موجود في كتالوج الأصناف. تأكد منه، ويمكنك التسجيل كما هو.","","k");return}
+ if(f==="k"){const o=catCode(code);if(o&&o.c&&o.c!==el("k").value)set("k",String(o.c).slice(0,40));if(cols.length===1&&!v("c"))set("c",cols[0])}
+ gfDl("gfc"+n,cols);
+ const c=v("c"),ck=c?catColorKey(code,c):null;if(c&&ck&&ck!==c)set("c",ck);
+ const zs=catSizes(code,ck||c)||[];gfDl("gfz"+n,zs);
+ if(f!=="z"&&zs.length===1&&!v("z")&&(ck||cols.length===1))set("z",zs[0]);
+ const z=v("z"),zk=z?zs.find(s=>lcs(s)===lcs(z)):null;if(zk&&zk!==z)set("z",zk);
+ const name=catName(code)||"";
+ if(c&&!ck)return void show("هذا اللون غير موجود لهذا الكود في الكتالوج.",name,"c");
+ if(z&&zs.length&&!zk)return void show("هذا المقاس غير موجود لهذا الكود واللون في الكتالوج.",name,"z");
+ show("",name,"");
+}
+const syncRows=()=>document.querySelectorAll("#gfrows .gf-row").forEach(r=>rowSync(r,""));
 function form(r){
  edit=r||null;img="";imgBusy=false;
  FK=r?kindOf(r):(X.mode!=="branch"&&KIND==="s"&&!X.noSample?"s":"g");// النوع: من الهدية نفسها عند التعديل، وإلا من القسم المفتوح في اللوحة
@@ -491,11 +525,14 @@ function form(r){
  ${r&&!isOwner()?`<div class="m" style="margin-top:12px;font-size:13px;color:var(--mut)">📎 صور السند تبقى كما هي. يمكنك التعديل حتى يعتمدها مدير التسويق.</div>`:`<label>${r?"مرفقات سند جديدة (اختياري، تستبدل الحالية)":"مرفقات السند: صور أو ملفات (اختياري)"}</label><div id="gfmp"></div>`}
  <div class="gf-act"><button class="bt p" data-gf="save" type="button">${r?"💾 حفظ التعديل":"✅ تسجيل"}</button><button class="bt" data-gf="${X.mode==="branch"&&!r?"bopen":"close"}" type="button">رجوع</button></div>`,"form");
  PK=g("gfmp")?multiPick(g("gfmp"),{w:1400,cap:230000,toast:X.toast,add:"صور أو ملفات للسند"}):null;
+ try{if(catNow())syncRows();const p=catLoad(X.db);if(p&&p.then)p.then(()=>{if(g("gfrows"))syncRows()},()=>{})}catch(e){}
 }
 async function save(){
  if(PK&&PK.busy()){X.toast("انتظر حتى تنتهي الصور");return}
  const IMS=PK?PK.imgs():[],PDFS=PK?PK.files():[],EXTRA=IMS.slice(1).concat(PDFS);img=IMS[0]||"";// (ملفات PDF بتتحفظ مع المرفقات الإضافية)
- const rows=[...document.querySelectorAll("#gfrows .gf-row")].map(el=>{const v=k=>el.querySelector(`[data-r="${k}"]`).value.trim();return {k:v("k").slice(0,40),c:v("c").slice(0,40),z:v("z").slice(0,20),q:Math.min(99999,Math.round(N(toEn(v("q")))))}}).filter(x=>x.k&&x.q>0).map(x=>{const o={k:x.k,q:x.q};if(x.c)o.c=x.c;if(x.z)o.z=x.z;return o});
+ const raw=[...document.querySelectorAll("#gfrows .gf-row")].map(el=>{const v=k=>el.querySelector(`[data-r="${k}"]`).value.trim();return {k:v("k").slice(0,40),c:v("c").slice(0,40),z:v("z").slice(0,20),q:Math.min(99999,Math.round(N(toEn(v("q")))))}});
+ const half=raw.find(x=>(x.k&&!(x.q>0))||(!x.k&&(x.q>0||x.c||x.z)));if(half){X.toast(half.k?"اكتب العدد لكل صنف":"اكتب الكود لكل صنف","er");return}
+ const rows=raw.filter(x=>x.k&&x.q>0).map(x=>{const o={k:x.k,q:x.q};if(x.c)o.c=x.c;if(x.z)o.z=x.z;return o});
  const to={n:g("gfn").value.trim().slice(0,60)},ph=toEn(g("gfp").value).replace(/[^\d+]/g,"").slice(0,20);if(ph)to.ph=ph;
  const why=FK==="s"?"عينة":g("gfw").value,note=g("gfnote").value.trim().slice(0,300),byN=g("gfby").value.trim().slice(0,60);
  if(!rows.length){X.toast("اكتب صنفاً واحداً على الأقل (الكود والعدد)");return}
@@ -696,6 +733,21 @@ function printReport(){
  <div class="tt"><span>العدد ${rs.length}</span><span>المعتمد ${ok.length}</span><span><b>قطع معتمدة (صافي) ${fmt(ok.reduce((s,r)=>s+net(r),0))}</b></span></div>
  <div class="sg"><span>المحاسب</span><span>مدير المستودع</span><span>المدير</span></div></div>`);
 }
+// 📥 (v506) إكسل حقيقي (.xlsx) للمحاسب: ورقة «Items» سطر لكل صنف بالـ UPC وأسماء أعمدة نظام الشركة (زي تصدير أمر الشراء v262)، والكمية = الصافي بعد رجوع العينة،
+// والمرفوضة مش فيها (ماخرجتش من المخزون). ورقة «Gifts» = نفس أعمدة الإكسل القديم سطر لكل هدية. بلا الدالة (الفرع) نرجع للـ CSV القديم
+async function xlsx(){
+ let mk=X.xlsx;if(!mk){try{mk=(await imp("./po.js")).xlsxBlob}catch(e){mk=null}}if(!mk)return void csv();// po.js محمّل أصلاً في اللوحة (الكاش)، فده مابيحمّلش حاجة جديدة
+ const rs=reportRows();if(!rs.length){X.toast("لا توجد هدايا في هذه الفترة");return}
+ try{await catLoad(X.db,true)}catch(e){}
+ const has=!!catNow(),tm=t=>t?new Date(N(t)).toLocaleString("en-GB"):"",st=r=>(STL[r.st]||"").replace(/^\S+\s/,"");let miss=0,lines=0,pcs=0;
+ const it=[["UPC","DESCRIPTION2","ATTRIBUTE","ITEM_SIZE","QTY","Description1","GIFT_NO","DATE","BRANCH","RECIPIENT","REASON","TYPE","STATUS","SYSTEM_REF","ISSUED_QTY","RETURNED_QTY"]];
+ rs.filter(r=>r.st!=="no").forEach(r=>{const rows=Array.isArray(r.rows)?r.rows:[],rl=r.rb&&Array.isArray(r.rb.lines)?r.rb.lines:null;
+  rows.forEach((x,i)=>{const u=has?catUpcOf(x.k,x.c,x.z):"",back=rl?N(rl[i]):0,q=Math.max(0,N(x.q)-back);if(!u)miss++;lines++;pcs+=q;
+   it.push([u,String(x.k||""),String(x.c||""),String(x.z||""),q,(has&&catName(x.k))||"",String(r.no||""),String(r.dt||""),String(r.brn||brName(r.br)||""),String(r.to&&r.to.n||""),String(r.why||""),isSample(r)?"عينة":"هدية",st(r),r.sa?String(r.sa.ref||""):"",N(x.q),back])})});
+ const gs=[["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","يوجد سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"]].concat(rs.map(r=>[String(r.dt||""),new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),String(r.brn||brName(r.br)||""),String(r.no||""),String(r.to&&r.to.n||""),String(r.to&&r.to.ph||""),String(r.why||""),String(r.note||""),itemsTxt(r),N(r.pcs),st(r),String(r.by&&r.by.n||""),String(r.ap&&r.ap.n||""),r.ap?tm(r.ap.at):"",r.st==="no"&&r.ap?String(r.ap.note||""):"",r.img?"نعم":"لا",r.sa?String(r.sa.ref||""):"",r.sa?String(r.sa.n||""):"",r.sa?tm(r.sa.at):"",r.rt===true?"نعم":r.rt===false?"لا":"",r.rb?retQ(r):"",isAp(r)?net(r):"",isSample(r)?"عينة":"هدية"]));
+ const b=mk([{name:"Items",rows:it,w:[17,16,14,11,8,30,20,12,16,20,16,8,14,16,10,12]},{name:"Gifts",rows:gs,w:[11,7,16,20,20,14,16,24,40,9,14,16,16,18,20,8,18,16,18,10,6,7,7],rtl:true}]);
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tasooma-${KIND==="s"?"samples":"gifts"}-${F.br||"all"}-${F.from}-${F.to}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+ X.toast(!has?"⚠️ نُزّل الملف لكن بلا UPC: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)":!lines?"📥 نُزّل الملف (لا أصناف غير مرفوضة في هذه الفترة)":miss?`📥 نُزّل الملف · ⚠️ ${miss} من ${lines} سطر بلا UPC (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${lines} سطر · ${pcs.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,!has||miss?"er":undefined)}
 function csv(){
  const rs=reportRows(),q=v=>{const s=String(v==null?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
  const head=["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","يوجد سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"];
@@ -736,13 +788,14 @@ async function click(e){
  if(a==="retsave")return void retSave(id);
  if(a==="set")return void settle(id,t);
  if(a==="print")return void printReport();
- if(a==="csv")return void csv();
+ if(a==="csv")return void xlsx();
  if(a==="edit"){const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(r&&(isOwner()||canEditMine(r)))form(r);return}
  if(a==="del"){if(!isOwner())return;const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r||!confirm(`حذف هدية ${r.no} نهائياً مع السند الخاص بها؟`))return;
   try{const b=writeBatch(X.db);b.delete(doc(X.db,"gifts",id));b.delete(doc(X.db,"giftimg",id));await withTimeout(b.commit(),15000);dropExtras(X.db,"giftimg",id);dropAcc(id);L.delete(id);OLD.delete(id);PEND.delete(id);X.toast("حُذفت");closeM();if(X.redraw)X.redraw()}
   catch(e){X.toast("تعذر الحذف")}}
 }
 function change(e){
+ {const t=e.target,row=t&&t.closest&&t.closest(".gf-row");if(X&&row&&t.dataset&&t.dataset.r){if(t.dataset.r!=="q")rowSync(row,t.dataset.r);return}}
  const id=e.target&&e.target.id;if(!X||!["gx-from","gx-to","gx-br","gx-st","gx-why"].includes(id))return;
  const v=e.target.value;SHOWN=30;if(id==="gx-from"||id==="gx-to")PER="c";if(id==="gx-from")F.from=v;if(id==="gx-to")F.to=v;if(id==="gx-br")F.br=v;if(id==="gx-st")F.st=v;if(id==="gx-why")F.why=v;
  if(F.from&&F.to&&F.from>F.to)[F.from,F.to]=[F.to,F.from];
@@ -752,6 +805,7 @@ function change(e){
 // Enter في خانة مرجع السند = تسوية (أسرع للمحاسب)
 document.addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||!t||!t.dataset||!t.dataset.gfref||!X)return;e.preventDefault();settle(t.dataset.gfref,t)});
 function input(e){
+ {const t=e.target,row=t&&t.closest&&t.closest(".gf-row");if(X&&row&&t.dataset&&t.dataset.r){if(t.dataset.r==="q"){const v=toEn(t.value).replace(/[^\d]/g,"");if(v!==t.value)t.value=v}else if(t.dataset.r==="c"||t.dataset.r==="z")rowSync(row,t.dataset.r);return}}
  if(!X||!e.target||e.target.id!=="gx-q")return;F.q=e.target.value.trim();const q=F.q.toLowerCase();
  document.querySelectorAll(".g5-list .g5-row[data-s]").forEach(el=>{el.hidden=!!q&&!el.dataset.s.includes(q)});
  document.querySelectorAll(".g5-day").forEach(d=>{let n=d.nextElementSibling,any=false;while(n&&!n.classList.contains("g5-day")){if(!n.hidden)any=true;n=n.nextElementSibling}d.hidden=!any});
