@@ -7,7 +7,7 @@
 // دورة العمل: المهمة التي «تحتاج اعتماداً» (rq) يرسلها المسؤول للمراجعة (rev) ← المدير يعتمدها (done + ok) أو يعيدها بملاحظة (rt، rn+1).
 // القواعد mk_read / mk_write / mk_sub_write في 002_rules.sql، والإشعارات onMkTask / onMkDeal / onMkCm في السيرفر.
 import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, onSnapshot, query, where, withTimeout} from "./fb.js";
-import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, attMs, FILE_ACCEPT} from "./att.js";
+import {loadAtts, putAtt, dropAtt, readFile, fileErr, openRef, openPdf, attMs, FILE_ACCEPT} from "./att.js";
 import {E, N, money, today, dmy, addD, nid, num, CH, PF, KP, RL, XK, DST, PRI, CLR, TPL, lab, rl, tasksOf, dealsOf, exOf, kpOf, kpName,
   spend, queue, ibanNorm, ibanOk, ibanFmt, taskCan, ymAdd, PTY, normName, partyKey, dealKey, parties, ADP, adOf, ADS, adPf, adBud, adKey, LKP, lkId, lkUrl, lkTo, lkDirect, bkLock} from "./mkt-core.js";
 import {topHtml, pgOf, bodyHtml, drawerHtml, reportHtml, viewsOf, helpHtml, nameOf as nameOfA, av as avA} from "./mkt-views.js";
@@ -20,7 +20,7 @@ const g = id => document.getElementById(id);
 let X = null, ROOT = null, TOP = null, BODY = null, ON = false, LOADED = false, BUSY = false, UN = [], PEND = null, WD = new Map(), SEEN = {}, RT = 0, DRAG = "";
 const RAW = new Map(), M = {C: new Map(), T: new Map(), D: new Map(), X: new Map(), P: new Map(), L: new Map(), LS: {}, LSOK: false}, IBC = new Map();// 🔗 (v390) L روابط التتبّع، LS نقراتها
 const S = {tf: "", mf: "", io: "", cs: "tasks", pg: "", pr: "d7", pl: "ch", pc: "", c: "", v: "", tl: "list", f: "act", lay: "cards", q: "", cm: "", who: "", wr: "", tm: "", iq: "", if: "all"};
-const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, un: null, busy: false, back: null};
+const DR = {k: "", id: "", tab: "cm", cm: [], cmOk: false, at: [], bx: [], atOk: false, up: 0, un: null, busy: false, back: null};
 const SKEY = "tz_mk_ui", SEENK = () => "tz_mk_seen_" + me(), WELK = () => "tz_mk_wel_" + me();
 let WEL = null;// (v362) ترحيب أول مرة مخفي؟ (يُحفظ على الجهاز لكل حساب)
 const welHid = () => { if (WEL == null) { try { WEL = localStorage.getItem(WELK()) === "1" } catch (e) { WEL = false } } return WEL };
@@ -136,7 +136,7 @@ function openItem(ref) { const k = ref[0], id = ref.slice(2); if ((k === "t" && 
 // ---------- الدرج الجانبي ----------
 function openDrawer(k, id) {
   if (DR.k === k && DR.id === id) return; const back = DR.k ? DR.back : document.activeElement; closeDrawer(true);
-  Object.assign(DR, {k, id, tab: "cm", cm: [], cmOk: false, at: [], atOk: false, up: 0, busy: false, back});
+  Object.assign(DR, {k, id, tab: "cm", cm: [], cmOk: false, at: [], bx: [], atOk: false, up: 0, busy: false, back});
   let d = g("msd"); if (!d) { d = document.createElement("div"); d.id = "msd"; d.className = "ms"; document.body.appendChild(d) }
   d.innerHTML = `<div class="msd-bg" data-mkq="dx"></div><aside class="msd-p" role="dialog" aria-modal="true" aria-label="التفاصيل"><div id="msd-h"></div><div id="msd-m" class="msd-s"></div>
   <div id="msd-f" class="msd-f"><textarea id="msd-t" rows="1" maxlength="1000" placeholder="اكتب تعليقاً…" aria-label="تعليق جديد"></textarea><button type="button" class="ms-b p" data-mkq="cmsend">إرسال</button></div>
@@ -149,7 +149,7 @@ function openDrawer(k, id) {
   setTimeout(() => { const b = d.querySelector('[data-mkq="dx"].ms-ib'); if (b) b.focus() }, 40);
 }
 function closeDrawer(silent) {
-  if (DR.un) { try { DR.un() } catch (e) {} } const back = DR.back; Object.assign(DR, {k: "", id: "", un: null, cm: [], at: [], up: 0, back: null, scr: false});
+  if (DR.un) { try { DR.un() } catch (e) {} } const back = DR.back; Object.assign(DR, {k: "", id: "", un: null, cm: [], at: [], bx: [], up: 0, back: null, scr: false});
   const d = g("msd"); if (d) { d.classList.remove("on"); d.innerHTML = "" } document.documentElement.classList.remove("msd-on");
   if (!silent && back && back.isConnected) { try { back.focus() } catch (e) {} }
 }
@@ -176,7 +176,10 @@ async function cmDel(cid) {
 // 📎 المرفقات (صور تُصغَّر، وملفات حتى 100 ميجا بنفس طريقة المنصة: أجزاء ثم رأس)
 async function loadAt() {
   const k = DR.k, id = DR.id; if (!k) return;
-  try { const L = await loadAtts(X.db, drCol(), id, "x"); if (DR.k !== k || DR.id !== id) return; DR.at = L } catch (e) {} if (DR.k === k && DR.id === id) { DR.atOk = true; drawerPaint() }
+  try { const L = await loadAtts(X.db, drCol(), id, "x"); if (DR.k !== k || DR.id !== id) return; DR.at = L } catch (e) {}
+  // 🧾 (v501) اتفاق سُدِّد من «التحويلات البنكية»: إيصال التحويل المرفق هناك (btx/mk-{رقم الاتفاق}) يظهر هنا للقراءة فقط
+  const d = k === "d" ? M.D.get(id) : null; if (d && d.bk && d.bk.st === "paid") { try { const B = await loadAtts(X.db, "btx", "mk-" + id, "x"); if (DR.k === k && DR.id === id) DR.bx = B } catch (e) {} }
+  if (DR.k === k && DR.id === id) { DR.atOk = true; drawerPaint() }
 }
 const isImg = f => /^image\//.test(f.type || "") || (!f.type && /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || ""));
 function shrinkImg(file, maxW, cap) {
@@ -206,6 +209,7 @@ async function atDel(n) {
   try { await dropAtt(X.db, a.path, a.file ? a.src : ""); if (N(p.an) > 0) updateDoc(doc(X.db, drCol(), DR.id), {an: N(p.an) - 1, upd: Date.now()}).catch(() => {}); await loadAt() } catch (e) { toast(errTxt(e), "er") }
 }
 function atOpen(n) { const a = DR.at.find(x => x.k === +n); if (!a) return; if (a.file) { toast("جاري تنزيل الملف…"); openRef(X.db, a.src, a.nm, "save", X.toast) } }
+function bxOpen(n) { const a = DR.bx.find(x => x.k === +n); if (!a) return; if (a.file) { toast("جاري تنزيل الملف…"); openRef(X.db, a.src, a.nm, "save", X.toast) } else if (a.pdf) openPdf(a.src, a.nm || "إيصال التحويل.pdf") }
 // حذف التعليقات والمرفقات قبل حذف المهمة/الاتفاق (حتى لا تبقى يتيمة)
 async function purge(col, id) {
   try { const s = await getDocs(collection(X.db, col, id, "cm")); for (const d of s.docs) { try { await deleteDoc(doc(X.db, col, id, "cm", d.id)) } catch (e) {} } } catch (e) {}
@@ -465,33 +469,45 @@ function ibHint() { const i = g("mk-ib"), h = g("mk-ibh"); if (!i || !h) return;
 const partyList = () => Array.from(M.P.entries()).map(x => ({id: x[0], n: x[1].n, ty: x[1].ty})).sort((a, b) => String(a.n).localeCompare(String(b.n), "ar"));
 const partyByName = n => { const k = normName(n); if (!k) return null; const r = partyList().find(p => normName(p.n) === k); if (r) return r.n; const d = Array.from(M.D.values()).find(x => normName(x.n) === k); return d ? d.n : null };
 function dnHint() { const i = g("mk-dn"), h = g("mk-dnh"), sel = g("mk-dpid"); if (!i || !h || !sel || sel.value !== "+") return; const ex = partyByName(i.value); h.className = ex ? "ibh bad" : "ibh"; h.textContent = ex ? "هذا الاسم مسجّل من قبل باسم «" + ex + "». اختره من القائمة بدل إضافته من جديد." : "" }
-function partyForm(p, id) {
+// 🏦 (v501) آيبان المؤثر في مستند منفصل mkpi/{رقم الجهة} = {ib, an, bn?, ts}: يراه مدير التسويق والمالية ومن أضاف المؤثر فقط
+const loadPib = async pid => { try { const s = await withTimeout(getDoc(doc(X.db, "mkpi", pid)), 10000); return s.exists() ? s.data() : null } catch (e) { return null } };
+async function partyForm(p, id) {
+  const ib = p && id ? await loadPib(id) : null;
   modal(`<h3>${p ? "تعديل بيانات المؤثر" : "إضافة مؤثر"}</h3><p class="sub">يُسجَّل مرة واحدة ثم يُختار في أي حملة. الاسم لا يتكرر.</p>
   <div class="g2"><div><label class="lb" for="mk-pn">الاسم</label><input id="mk-pn" maxlength="60" value="${p ? E(p.n) : ""}"${p ? " readonly" : ""}><div class="ibh" id="mk-pnh" aria-live="polite"></div></div>
   <div><label class="lb" for="mk-pty">النوع</label><select id="mk-pty"><option value="p"${p && p.ty === "c" ? "" : " selected"}>مشهور (شخص)</option><option value="c"${p && p.ty === "c" ? " selected" : ""}>شركة دعاية</option></select></div>
   <div><label class="lb" for="mk-ppf">المنصة الأساسية (اختياري)</label><select id="mk-ppf"><option value="">—</option>${PF.map(x => `<option value="${x[0]}"${p && p.pf === x[0] ? " selected" : ""}>${x[1]}</option>`).join("")}</select></div>
   <div><label class="lb" for="mk-pph">الحساب (اختياري)</label><input id="mk-pph" maxlength="60" dir="ltr" value="${p ? E(p.h || "") : ""}" placeholder="@name"></div>
   <div><label class="lb" for="mk-ppn">جوال التواصل (اختياري)</label><input id="mk-ppn" maxlength="20" dir="ltr" inputmode="tel" value="${p ? E(p.ph || "") : ""}"></div></div>
-  ${foot(["psave", id || ""], p ? "حفظ" : "إضافة المؤثر")}`, "party", ""); focusL(p ? "mk-pph" : "mk-pn");
+  <h4>🏦 بيانات التحويل (اختياري)</h4><p class="sub">تُكتب مرة واحدة وتظهر وحدها في أي اتفاق جديد معه. يراها مدير التسويق والمالية ومن أضاف المؤثر فقط.</p>
+  <label class="lb" for="mk-ib">الآيبان (IBAN)</label><input id="mk-ib" maxlength="42" dir="ltr" class="ms-ib0" autocomplete="off" value="${ib ? E(ibanFmt(ib.ib)) : ""}" placeholder="SA00 0000 0000 0000 0000 0000"><div class="ibh" id="mk-ibh" aria-live="polite"></div>
+  <div class="g2"><div><label class="lb" for="mk-an">اسم صاحب الحساب كما في البنك</label><input id="mk-an" maxlength="80" value="${ib ? E(ib.an) : ""}"></div><div><label class="lb" for="mk-bn">البنك (اختياري)</label><input id="mk-bn" maxlength="40" value="${ib ? E(ib.bn || "") : ""}"></div></div>
+  ${foot(["psave", id || ""], p ? "حفظ" : "إضافة المؤثر")}`, "party", ""); g("mkm").dataset.pib = ib ? "1" : ""; ibHint(); focusL(p ? "mk-pph" : "mk-pn");
 }
 async function partySave(id) {
   if (BUSY) return; const old = id ? M.P.get(id) : null, clean = v => String(v || "").trim().replace(/[<>"'&\\]/g, "");
   const n = old ? old.n : clean(g("mk-pn").value).slice(0, 60), ty = g("mk-pty").value === "c" ? "c" : "p", pf = g("mk-ppf").value, h = clean(g("mk-pph").value).slice(0, 60), ph = clean(g("mk-ppn").value).slice(0, 20);
   if (n.length < 2) return errM("اكتب اسم المؤثر"); let pid = id;
+  const ib = ibanNorm(g("mk-ib").value), an = clean(g("mk-an").value).slice(0, 80), bn = clean(g("mk-bn").value).slice(0, 40), had = g("mkm").dataset.pib === "1";
+  if (ib && !ibanOk(ib)) return errM("الآيبان غير صحيح"); if (ib && an.length < 2) return errM("اكتب اسم صاحب الحساب كما في البنك"); if (!ib && an) return errM("اكتب الآيبان، أو امسح اسم صاحب الحساب");
   if (!old) { const ex = partyByName(n); if (ex) return errM("هذا الاسم مسجّل من قبل باسم «" + ex + "»."); pid = await partyKey(n); if (M.P.has(pid)) return errM("هذا الاسم مسجّل من قبل.") }
   const d = {n, ty, by: old ? old.by : {e: me(), n: myN()}, ts: old ? old.ts : Date.now()}; if (pf) d.pf = pf; if (h) d.h = h; if (ph) d.ph = ph; if (old) d.upd = Date.now(); BUSY = true;
-  try { await withTimeout(setDoc(doc(X.db, "mkp", pid), d)); closeM(); toast(old ? "✅ حُفظت بيانات المؤثر" : "✅ أُضيف المؤثر للقائمة") } catch (e) { BUSY = false; errM(errTxt(e)) }
+  try { const b = writeBatch(X.db); b.set(doc(X.db, "mkp", pid), d);
+    if (ib) { const pi = {ib, an, ts: Date.now()}; if (bn) pi.bn = bn; b.set(doc(X.db, "mkpi", pid), pi) } else if (had) b.delete(doc(X.db, "mkpi", pid));
+    await withTimeout(b.commit()); closeM(); toast(old ? "✅ حُفظت بيانات المؤثر" : "✅ أُضيف المؤثر للقائمة") } catch (e) { BUSY = false; errM(errTxt(e)) }
 }
 function tpSync() { const r = g("mk-tr"), w = g("mk-tpw"), sel = g("mk-tpid"), nw = g("mk-tpnw"); if (!r || !w) return; w.style.display = r.value === "inf" ? "" : "none"; if (g("mk-taw")) { g("mk-taw").style.display = r.value === "ad" ? "" : "none"; apSync() } nw.style.display = sel.value === "+" ? "" : "none"; if (sel.value === "+") g("mk-tpn").focus(); if (sel.value && r.value === "inf") { const q = g("mk-rq"); if (q) q.checked = true } }
 async function partyPick() {
   const sel = g("mk-dpid"), nw = g("mk-dnw"), tw = g("mk-dtw"), h = g("mk-dph"); if (!sel) return; const isNew = sel.value === "+";
   nw.style.display = isNew ? "" : "none"; tw.style.display = isNew ? "" : "none"; h.className = "ibh"; h.textContent = "";
+  // 🏦 (v501) آيبان اتملى تلقائياً لمؤثر سابق لا يبقى مع مؤثر آخر (ما كتبه الموظف بيده يبقى)
+  const m0 = g("mkm"); if (m0 && m0.dataset.af && g("mk-ib") && ibanNorm(g("mk-ib").value) === m0.dataset.af) { ["mk-ib", "mk-an", "mk-bn"].forEach(k => { g(k).value = "" }); m0.dataset.af = ""; ibHint() }
   if (isNew) { ["mk-dn", "mk-ib", "mk-an", "mk-bn"].forEach(k => { g(k).value = "" }); ibHint(); g("mk-dn").focus(); return }
   const p = M.P.get(sel.value); if (!p) return; const st = parties(M).get(sel.value);
   if (st && st.L.length) { h.className = "ibh ok"; h.textContent = "له " + st.L.length + (st.L.length === 1 ? " اتفاق سابق" : " اتفاقات سابقة") + " · حُوّل له " + money(st.paid) + " ريال في " + st.nPaid + " تحويل · الباقي " + money(st.wait) + " ريال" }
   if (p.pf && g("mk-dp")) g("mk-dp").value = p.pf; if (p.h && g("mk-dh") && !g("mk-dh").value) g("mk-dh").value = p.h;
   // بيانات التحويل من آخر اتفاق لنفس الجهة (لمن يحق له رؤيتها) لتوفير إعادة كتابتها
-  const last = st && st.L.slice().sort((a, b) => N(b.ts) - N(a.ts))[0]; if (last && g("mk-ib") && !g("mk-ib").value) { const ib = await loadIb(last.id); if (ib && g("mk-dpid") && g("mk-dpid").value === sel.value && !g("mk-ib").value) { g("mk-ib").value = ibanFmt(ib.ib); g("mk-an").value = ib.an || ""; g("mk-bn").value = ib.bn || ""; ibHint() } }
+  const last = st && st.L.slice().sort((a, b) => N(b.ts) - N(a.ts))[0]; if (g("mk-ib") && !g("mk-ib").value) { const ib = (await loadPib(sel.value)) || (last ? await loadIb(last.id) : null); if (ib && g("mk-dpid") && g("mk-dpid").value === sel.value && !g("mk-ib").value) { g("mk-ib").value = ibanFmt(ib.ib); g("mk-an").value = ib.an || ""; g("mk-bn").value = ib.bn || ""; g("mkm").dataset.af = ibanNorm(ib.ib); ibHint() } }
 }
 async function dealSave(did) {
   if (BUSY) return; const c = M.C.get(g("mkm").dataset.mki); if (!c) return; const old = did ? M.D.get(did) : null, clean = s => String(s || "").trim().replace(/[<>"'&\\]/g, "");
@@ -506,7 +522,7 @@ async function dealSave(did) {
   if (!ibanOk(ib)) return errM("الآيبان غير صحيح"); if (an.length < 2) return errM("اكتب اسم صاحب الحساب");
   const d = {c: c.id, n, pf, dl, amt, st: "pend", by: old ? old.by : {e: me(), n: myN()}, ts: old ? old.ts : Date.now(), ib: 1}; if (pid) d.pid = pid; if (ty) d.ty = ty; if (pnew) { if (pf) pnew.pf = pf; if (h) pnew.h = h } if (h) d.h = h; if (fl > 0) d.fl = fl; if (dt) d.dt = dt; if (old) { d.upd = Date.now(); if (old.cn) d.cn = old.cn; if (old.an) d.an = old.an }
   const ibd = {ib, an, ts: Date.now()}; if (bn) ibd.bn = bn; const tk = old ? old.tk || "" : g("mkm").dataset.tk || ""; if (tk) d.tk = tk; BUSY = true; const id = did || nid();
-  try { const b = writeBatch(X.db); if (pnew) b.set(doc(X.db, "mkp", pid), pnew); b.set(doc(X.db, "mkdi", id), ibd); b.set(doc(X.db, "mkd", id), d);
+  try { const b = writeBatch(X.db); if (pnew) { b.set(doc(X.db, "mkp", pid), pnew); b.set(doc(X.db, "mkpi", pid), ibd) } b.set(doc(X.db, "mkdi", id), ibd); b.set(doc(X.db, "mkd", id), d);
     /* المهمة المرتبطة تنتقل «بانتظار الاعتماد» مع الاتفاق */ const T = tk ? M.T.get(tk) : null; if (T && T.st !== "rev" && T.st !== "done" && (role().mgr || T.as === me())) b.update(tRef(tk), {st: "rev", sb: stampMe(), upd: Date.now()});
     await withTimeout(b.commit()); IBC.delete(id);
     closeM(); toast(old && old.st !== "no" ? "✅ حُفظ الاتفاق" : "✅ أُرسل الاتفاق لمدير التسويق للاعتماد"); pg(["d:" + id]); if (!old) setTimeout(() => openItem("d:" + id), 400) } catch (e) { BUSY = false; errM(errTxt(e)) }
@@ -619,7 +635,7 @@ function onClick(e) {
   if (a === "who") return go({who: i || ""}); if (a === "tm") return go({tm: S.tm === i ? "" : i}); if (a === "tf") return go({tf: v, tm: ""});
   if (a === "cal") { const cur = /^\d{4}-\d{2}$/.test(S.cm) ? S.cm : today().slice(0, 7); return go({cm: v === "0" ? today().slice(0, 7) : ymAdd(cur, +v)}) }
   if (a === "topen") return openDrawer("t", i); if (a === "dopen") return openDrawer("d", i); if (a === "dx") return closeDrawer(); if (a === "dtab") { DR.tab = v; return drawerPaint() }
-  if (a === "mx") return closeM(); if (a === "atopen") return atOpen(i);
+  if (a === "mx") return closeM(); if (a === "atopen") return atOpen(i); if (a === "bxopen") return bxOpen(i);
   if (a === "ibcp") { try { navigator.clipboard.writeText(v).then(() => toast("نُسخ الآيبان"), () => toast(v)) } catch (er) { toast(v) } return }
   if (a === "lkcp") return copyTxt(lkUrl(v), "نُسخ الرابط");// 🔗 (v390)
   if (a === "lkcpd") { const l = M.L.get(v), u = l ? lkDirect(l) : ""; if (u) copyTxt(u, "نُسخ الرابط المباشر. جوجل يعدّ نقراته بنفسه"); return }

@@ -526,6 +526,12 @@ function attsHtml(A, can) {
     : `<div class="im"><img src="${E(a.src)}" alt="" data-zoom data-zt="مرفق ${a.k - 1}">${can ? `<button type="button" class="ms-ib" data-mkq="atdel" data-mki="${a.k}" aria-label="حذف الصورة">×</button>` : ""}</div>`).join("")}
   ${D.up ? `<div class="add wait">⏳ جاري الرفع (${D.up})…</div>` : can && L.length < 9 ? `<label class="add" for="msd-file" tabindex="0" role="button"><b>＋</b>أرفق صوراً أو ملفات</label>` : ""}</div>${!D.atOk ? `<p class="ms-mu">جاري تحميل المرفقات…</p>` : !L.length && !can ? `<p class="ms-mu">لا مرفقات.</p>` : ""}`;
 }
+// 🧾 (v501) إيصال التحويل من «التحويلات البنكية» للاتفاق المسدَّد من هناك (قراءة فقط)
+function bxHtml(A) {
+  const L = A.DR.bx || []; if (!L.length) return "";
+  return `<h4>🧾 إيصال التحويل من «التحويلات البنكية» <small>${L.length}</small></h4><div class="ms-at">${L.map(a => a.file || a.pdf ? `<div class="afile"><span class="ext">${E(String(a.nm || "").split(".").pop().toUpperCase().slice(0, 4) || "PDF")}</span><span class="nm" data-notr><bdi>${E(a.nm || "إيصال التحويل")}</bdi></span><div class="ac"><button type="button" class="ms-b sm" data-mkq="bxopen" data-mki="${a.k}">⬇️ تنزيل</button></div></div>`
+    : `<div class="im"><img src="${E(a.src)}" alt="" data-zoom data-zt="إيصال التحويل"></div>`).join("")}</div>`;
+}
 function talkHtml(A, ref) {
   const D = A.DR, L = D.cm || [];
   return `<div class="ms-seg sm msd-tabs"><button type="button" class="${D.tab !== "log" ? "on" : ""}" data-mkq="dtab" data-mkv="cm">💬 التعليقات${L.length ? ` <i>${L.length}</i>` : ""}</button><button type="button" class="${D.tab === "log" ? "on" : ""}" data-mkq="dtab" data-mkv="log">🕒 السجل</button></div>
@@ -591,7 +597,7 @@ function dealDrawer(A, d) {
   ${d.ap && !off ? `<div><dt>اعتمده</dt><dd><span data-notr>${E(d.ap.n || "")}</span> · ${ago(d.ap.at, A.now)}</dd></div>` : ""}${d.pd ? `<div><dt>حوّله</dt><dd><span data-notr>${E(d.pd.n || "")}</span>${d.pd && d.pd.ref ? ` · المرجع <bdi dir="ltr" data-notr>${E(d.pd.ref)}</bdi>` : ""}</dd></div>` : ""}</dl>
   ${canIb ? `<h4>🏦 بيانات التحويل</h4>${ib ? `<div class="ms-ibx"><b class="ms-ib0">${E(ibanFmt(ib.ib))}</b><span data-notr>${E(ib.an)}${ib.bn ? " · " + E(ib.bn) : ""}</span><div>${btn("ibcp", "نسخ الآيبان", {c: "sm", v: ib.ib})}${btn("ibv", "إخفاء", {c: "sm", i: d.id})}</div></div>` : btn("ibv", "🔒 إظهار الآيبان", {c: "sm", i: d.id})}` : ""}
   ${r.v || r.e || r.sl ? `<h4>📊 النتائج</h4><div class="ms-tl sm"><div><small>المشاهدات</small><b>${big(r.v)}</b></div><div><small>التفاعلات</small><b>${big(r.e)}</b></div><div><small>مبيعات منسوبة</small><b>${money(r.sl)}</b></div><div><small>ريال / 1000 مشاهدة</small><b>${N(r.v) ? (N(d.amt) / N(r.v) * 1000).toFixed(1) : "—"}</b></div></div>${r.note ? `<p class="ms-mu" data-notr>${E(r.note)}</p>` : ""}` : ""}
-  <h4>📎 العقد وإيصال التحويل <small>${(A.DR.at || []).length}</small></h4>${attsHtml(A, canAt)}
+  <h4>📎 العقد وإيصال التحويل <small>${(A.DR.at || []).length}</small></h4>${attsHtml(A, canAt)}${bxHtml(A)}
   ${talkHtml(A, "d:" + d.id)}`;
   return {head, main, talk: !ro && (mg || fin || mine || A.role.team), label: d.n};
 }
