@@ -95,7 +95,14 @@ const onl=()=>D.st.findIndex(x=>x[0]==="015");
 const pOpen=p=>{const k=pkey(p);return !S.ok[k]&&!S.no[k]&&!sentMap().get(sentK(p.o.c,p.o.l,p.o.z,p.to))};
 const qOf=p=>{const k=pkey(p);return S.qx[k]!=null?S.qx[k]:p.q};
 // شريط المقاسات: خانة لكل مقاس فيها رصيد المخزن s، وتحتها ما سيصله (fill) لو وُجد
-function rail(cl,s,fill,need){const L=(I.byCL[cl]||[]).slice().sort((a,b)=>zs(a.z,b.z));need=need||{};
+// (v504) wh = جدول صغير بـ 4 صفوف في كارت النواقص (اختيار محمد «الشكل 2»): المقاس · عند الفرع · المستودع · المقترح، والمقاس الناقص عموده ملوّن
+function rail(cl,s,fill,need,wh){const L=(I.byCL[cl]||[]).slice().sort((a,b)=>zs(a.z,b.z));need=need||{};
+ if(wh){const C=L.map(c=>{const on=nz(c.on[s]),z=UP(c.z),fl=fill&&fill[z],nd=need[z];return {c,on,z,fl,w0:nz(c.on[0]),k:on===0&&(nd||fl)?"e":on<2&&(nd||fl)?"l":"",h:S.z&&UP(S.z)===z}});
+  const cc=x=>(x.k?" "+x.k:"")+(x.h?" hl":"");
+  return `<div class="wsn-tbw"><table class="wsn-tb"><thead><tr><th class="rh">المقاس</th>${C.map(x=>`<th class="${cc(x)}" data-notr>${esc(x.c.z||"—")}</th>`).join("")}</tr></thead><tbody>`+
+   `<tr><td class="rh">عند الفرع</td>${C.map(x=>`<td class="pb${cc(x)}">${fm(x.on)}</td>`).join("")}</tr>`+
+   `<tr><td class="rh">المستودع</td>${C.map(x=>`<td class="pw${x.w0>0?" y":""}">${fm(x.w0)}</td>`).join("")}</tr>`+
+   `<tr><td class="rh">المقترح</td>${C.map(x=>`<td class="ps${x.fl?" f"+x.fl.k:""}">${x.fl?(x.fl.k==="x"?"—":`<bdi dir="ltr">+${fm(x.fl.q)}</bdi>`):""}</td>`).join("")}</tr></tbody></table></div>`}
  return `<div class="wsn-rl" data-notr>${L.map(c=>{const on=nz(c.on[s]),z=UP(c.z),fl=fill&&fill[z],nd=need[z];
   return `<span class="wsn-z${on===0?(nd||fl?" e":" z"):on<2&&(nd||fl)?" l":""}${fl?" f"+fl.k:""}${S.z&&UP(S.z)===z?" hl":""}"><s>${esc(c.z||"—")}</s><b>${fm(on)}</b><u>${fl?(fl.k==="x"?"—":"+"+fm(fl.q)):""}</u></span>`}).join("")}</div>`}
 const colT=l=>`<span class="wsn-cl" data-notr>${esc(l||"—")}</span>`;
@@ -126,7 +133,7 @@ function tSh(){const X=nView(),byBr=X.byBr,T=X.T,list=X.list,mx=Math.max.apply(n
    `<div class="wsa-ch">${TIER.map(x=>`<button type="button" data-wnt="${x[0]}" class="${S.nt===x[0]?"on":""}"><span>${x[1]}</span> <b data-notr>${fm(x[0]==="a"?X.L.length:X.cnt[x[0]])}</b></button>`).join("")}</div>`+
    (ro?"":`<div class="wsn-ac">${cw?`<button type="button" class="wbt wsn-g" data-wa="okw"${w?"":" disabled"}><span>اعتمد طلب المستودع ·</span> <span data-notr>${fm(w)}</span> <span>قطعة لـ</span> <span data-notr>${fm(wn)}</span> <span>صنفاً</span></button>`:""}${ct?`<button type="button" class="wbt p" data-wa="okt"${t?"":" disabled"}><span>اعتمد التحويلات ·</span> <span data-notr>${fm(t)}</span> <span>قطعة</span></button>`:""}</div>`)+`</div>`+
    (V.slice(0,S.nl).map(g=>{const fr=Object.keys(g.from).map(s=>`<span class="ln"><span class="wpl tr"><span>من</span> <span data-notr>${esc(bn(+s))}</span></span> ${N(g.from[s])} <span>قطعة</span></span>`).join(""),ed=S.ex===g.k&&!ro&&g.ps.length;
-    return `<div class="wsn-it"><div class="who">${byBr?`<span class="wc" data-notr>${esc(g.c)}</span><span class="n" data-notr>${esc(g.nm||"")}</span>`:`<b data-notr>${esc(bn(g.s))}</b><span class="n" data-notr>${esc(D.st[g.s][0])}</span>`}${colT(g.l)}</div><div>${rail(g.cl,g.s,g.fill,g.need)}${ed?`<div class="wsn-ed">${g.ps.map(p=>`<label><span data-notr>${esc(p.o.z||"—")} ← ${esc(p.fr?bn(p.fr):bn(0))}</span><input class="wqty" type="number" min="0" max="${p.frOn}" data-wq="${esc(pkey(p))}" value="${qOf(p)}" aria-label="الكمية"></label>`).join("")}</div>`:""}</div>`+
+    return `<div class="wsn-it"><div class="who">${byBr?`<span class="wc" data-notr>${esc(g.c)}</span><span class="n" data-notr>${esc(g.nm||"")}</span>`:`<b data-notr>${esc(bn(g.s))}</b><span class="n" data-notr>${esc(D.st[g.s][0])}</span>`}${colT(g.l)}</div><div>${rail(g.cl,g.s,g.fill,g.need,1)}${ed?`<div class="wsn-ed">${g.ps.map(p=>`<label><span data-notr>${esc(p.o.z||"—")} ← ${esc(p.fr?bn(p.fr):bn(0))}</span><input class="wqty" type="number" min="0" max="${p.frOn}" data-wq="${esc(pkey(p))}" value="${qOf(p)}" aria-label="الكمية"></label>`).join("")}</div>`:""}</div>`+
      `<div class="sol">${g.w?`<span class="ln"><span class="wpl ok">من المستودع</span> ${N(g.w)} <span>قطعة</span></span>`:""}${fr}${g.x?`<span class="ln"><span class="wpl wsn-x">بلا مصدر</span> ${N(g.x)} <span>مقاساً</span></span>`:""}<span class="ln wm">${g.po?`<span>نفد من فترة</span>`:`<span>باع</span> ${N(nz(g.s56))} <span>في</span> <span data-notr>${OP.win}</span> <span>يوماً</span>`}</span>`+
      `<span class="ln">${!ro&&g.ps.length?`<button type="button" class="wsn-sb y" data-wng="${esc(g.k)}">✓ <span>اعتمد</span></button><button type="button" class="wsn-sb" data-wne="${esc(g.k)}">${ed?"تم":"عدّل الكمية"}</button>`:""}<button type="button" class="wsn-sb" data-wnk="${esc(g.k)}">تخطَّ</button></span></div></div>`}).join("")||`<div class="wsn-em"><b>لا شيء هنا</b><span>لا أصناف في هذه الفئة.</span></div>`)+
    (V.length>S.nl?`<button type="button" class="wsa-mr wsn-mr" data-wa="nmore"><span>عرض المزيد</span> (<span data-notr>${fm(V.length-S.nl)}</span>)</button>`:"")}
@@ -586,6 +593,18 @@ function css(){if(document.getElementById("wsa-css"))return;const s=document.cre
 #wsa .wsn-em{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:30px 16px;text-align:center;color:var(--mut)}#wsa .wsn-em b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}#wsa .wsn-ls .wsn-em{border:0}
 #wsa .wsn-mr{border:1px solid var(--line);border-radius:999px;width:auto;margin:0 auto;padding:6px 18px}
 #wsa .wsa-fl .wsn-fc{flex:1 1 200px}#wsa .wsa-fl .wsn-fc input.wcd{width:100%}
+/* (v504) كارت النواقص: جدول صغير بـ 4 صفوف (المقاس · عند الفرع · المستودع · المقترح) */
+#wsa .wsn-tbw{overflow-x:auto;max-width:100%}
+#wsa .wsn-tb{border-collapse:separate;border-spacing:0;font-size:13px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);font-variant-numeric:tabular-nums}
+#wsa .wsn-tb th,#wsa .wsn-tb td{padding:5px 0;min-width:48px;text-align:center;border-inline-start:1px solid var(--line2)}
+#wsa .wsn-tb .rh{position:sticky;inset-inline-start:0;z-index:1;min-width:0;padding:5px 10px;text-align:start;font-weight:800;color:var(--mut);font-size:12px;white-space:nowrap;background:var(--soft);border-inline-start:0}
+#wsa .wsn-tb thead th{background:var(--soft);font-weight:800;color:var(--ink)}
+#wsa .wsn-tb tbody td{border-top:1px solid var(--line2)}
+#wsa .wsn-tb td.pb{font-size:17px;font-weight:800}
+#wsa .wsn-tb .e{background:var(--badbg)}#wsa .wsn-tb td.pb.e{color:var(--bad)}#wsa .wsn-tb .l{background:var(--hibg)}#wsa .wsn-tb td.pb.l{color:var(--hi)}
+#wsa .wsn-tb th.hl{box-shadow:inset 0 -3px 0 var(--plum2)}
+#wsa .wsn-tb td.pw{color:var(--mut)}#wsa .wsn-tb td.pw.y{color:var(--ok);font-weight:800}
+#wsa .wsn-tb td.ps{font-weight:800}#wsa .wsn-tb td.ps.fw{color:var(--ok)}#wsa .wsn-tb td.ps.ft{color:var(--bl)}#wsa .wsn-tb td.ps.fx{color:var(--mut)}
 #wsa .wiq-hd{padding:12px 14px;display:flex;flex-direction:column;gap:10px}#wsa .wiq-hd .t{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}#wsa .wiq-hd .t b{font-size:22px}#wsa .wiq-hd .t .n{font-size:16px;font-weight:700}
 #wsa .wiq-ns{display:flex;gap:10px 28px;flex-wrap:wrap}#wsa .wiq-ns small{display:block;font-size:12px;color:var(--mut);font-weight:700}#wsa .wiq-ns b{font-size:22px;font-weight:800}#wsa .wiq-ns b.bl{color:var(--bl)}#wsa .wiq-ns .wm{font-size:12px}
 #wsa .wiq-t td.nm{font-weight:800;position:sticky;inset-inline-start:0;background:var(--card);z-index:1}#wsa .wiq-t th:first-child{position:sticky;inset-inline-start:0;z-index:2}
@@ -639,6 +658,7 @@ function css(){if(document.getElementById("wsa-css"))return;const s=document.cre
 @media (max-width:820px){
  #wsa .wsn-md{grid-template-columns:minmax(0,1fr)}#wsa .wsn-ls{position:static;max-height:none}#wsa .wsn-md.open .wsn-ls{display:none}#wsa .wsn-md:not(.open) .wsn-dt{display:none}#wsa .wsn-bk{display:inline-block}
  #wsa .wsn-it{grid-template-columns:minmax(0,1fr);gap:8px}#wsa .wsn-say{font-size:15px}#wsa .wsn-ac .wbt{flex:1 1 100%}#wsa .wsa-fl .wsn-fc{flex:1 1 100%}
+#wsa .wsn-tb th,#wsa .wsn-tb td{min-width:36px}#wsa .wsn-tb .rh{padding:5px 6px;font-size:11px}#wsa .wsn-tb td.pb{font-size:15px}
 #wsa .wsl-r{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) 54px 50px;gap:6px;padding:8px 10px}
  #wsa .wsa-sd{flex-wrap:nowrap;overflow-x:auto;padding:6px;border-radius:14px;gap:2px}
  #wsa .wsa-st,#wsa .wsa-ft{display:none}#wsa .wsa-sd button{white-space:nowrap;padding:7px 10px;font-size:13px}

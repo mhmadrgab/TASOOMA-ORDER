@@ -78,7 +78,7 @@ function plan(I) {
     var o = n.o, left = n.nd, wh = o.k in whLeft ? whLeft[o.k] : nz(o.on[0]);
     if (wh > 0) { var q = Math.min(wh, left); whLeft[o.k] = wh - q; left -= q;
       out.push({ to: n.s, fr: 0, o: o, q: q, q0: q, on: n.on, inc: n.inc, tg: n.tg, r: n.r, frOn: wh, why: "المستودع عنده " + wh }) }
-    if (left > 0) {
+    if (left > 0 && nz(o.on[0]) <= 0) {
       var best = -1, bs = 0;
       for (var d = 1; d < I.NS; d++) { if (d === n.s) continue; var sp = surplus(o, d); if (sp > bs || (sp === bs && sp > 0 && rate(I, o, d) < rate(I, o, best))) { bs = sp; best = d } }
       if (best > 0) { var q2 = Math.min(bs, left); surOf(o)[best] = bs - q2; left -= q2;
