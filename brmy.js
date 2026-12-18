@@ -1,5 +1,5 @@
 // 🧺 (v470، 13 ديسمبر 2026، طلب محمد: «مديول دايم عند الفروع وهو تحليل المخزون لكن بقدر حجم الفرع بتاعه فقط… ملخص جميل تفاعلي كل يوم
-//   بالاكواد الي اتباعت وافضلهم والبضاعه الراكده» + «يشوف مبيعات كل فرع لحاله بالريال بس» + «ذيب يكون في محرك البحث من فوق… ويفهم الاسئله»)
+//   بالاكواد الي اتباعت وافضلهم والبضاعه الراكده» + (v500، 18 ديسمبر) «نشيل من مخزون الفروع أي حاجة فيها فلوس»: القطع فقط، بلا ريال + «ذيب يكون في محرك البحث من فوق… ويفهم الاسئله»)
 // قسم «مخزوني» في صفحة الفرع (index.html، يظهر لما يصل ملف الفرع). المصدر stkpub/s{كود الفرع} وحده (القواعد لا تعطي الفرع غيره)،
 // يكتبه السيرفر من برنامج الربط كل ساعة. الحساب والأسئلة في brmycore.js. المستودع مستويات بلا أرقام. كلاسات bmy-، أزرار data-bmy.
 import {doc,getDoc} from "./fb.js";
@@ -9,7 +9,7 @@ const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
 const F=n=>Math.round(+n||0).toLocaleString("en-US"),Q=n=>M.pcs(n);
 let X=null,U=null,AT=0,P="m",TAB="sum",ANS=null,CODE="",TM=0,BUSY=false,LAST="";
 const WL=[["غير متوفر في المستودع","n"],["قليل في المستودع","l"],["متوفر في المستودع","y"]];
-const SUG=["أكثر الأكواد مبيعاً هذا الأسبوع","أقل الأكواد مبيعاً","مبيعات اليوم","الأكثر مبيعاً بالريال هذا الشهر","الراكد عندي","ما الذي نفد؟"];
+const SUG=["أكثر الأكواد مبيعاً هذا الأسبوع","أقل الأكواد مبيعاً","مبيعات اليوم","ما الذي سينفد قريباً؟","الراكد عندي","ما الذي نفد؟"];
 export function initBrMy(ctx){stopBrMy();X=ctx;css();document.addEventListener("click",onClick);document.addEventListener("keydown",onKey);pull();TM=setInterval(()=>{if(X&&!document.hidden)pull()},10*60000)}
 export function stopBrMy(){if(TM)clearInterval(TM);TM=0;document.removeEventListener("click",onClick);document.removeEventListener("keydown",onKey);const h=g("bmy");if(h)h.remove();X=null;U=null;AT=0;ANS=null;CODE="";LAST="";TAB="sum";P="m"}
 async function pull(){
@@ -38,14 +38,14 @@ function head(){
  return `<div class="bmy-top"><div class="bmy-th"><img src="./theeb/theeb-${img}.webp" alt="" width="56" height="56"></div>
  <div class="bmy-qw"><b>اسأل ذيب عن مبيعاتكم ومخزونكم</b><div class="bmy-q"><input id="bmyq" type="search" autocomplete="off" enterkeyhint="search" placeholder="مثلاً: أكثر الأكواد مبيعاً، مبيعات 41006، الراكد عندي"><button type="button" data-bmy="ask">اسأل</button></div>
  <div class="bmy-sg">${SUG.map(s=>`<button type="button" data-bmy="sg" data-q="${E(s)}">${E(s)}</button>`).join("")}</div></div></div>
- <p class="bmy-up">🔒 بيانات فرعكم فقط · آخر تحديث ${E(tm(AT))}${U&&!U.amt?" · المبالغ بالريال لم تصل بعد":""}</p>`;
+ <p class="bmy-up">🔒 بيانات فرعكم فقط · آخر تحديث ${E(tm(AT))}</p>`;
 }
 const pill=(p,on)=>`<button type="button" class="${on?"on":""}" data-bmy="per" data-p="${p[0]}">${p[1]}</button>`;
 function codeRow(x,i,extra){
  const cv=M.cover(x);
- return `<tr><td><button type="button" class="bmy-c" data-bmy="code" data-c="${E(x.c)}">${E(x.c)}</button><small data-notr>${E(x.nm)}</small></td><td>${F(x.q[i])}</td><td>${F(x.a[i])}</td><td>${F(Math.max(0,x.on))}${cv>=0&&x.on>0?`<small class="bmy-cv ${cv<7?"r":cv<21?"w":"g"}">يكفي ${cv>99?"+99":cv} يوماً</small>`:""}</td>${extra||""}</tr>`;
+ return `<tr><td><button type="button" class="bmy-c" data-bmy="code" data-c="${E(x.c)}">${E(x.c)}</button><small data-notr>${E(x.nm)}</small></td><td>${F(x.q[i])}</td><td>${F(Math.max(0,x.on))}${cv>=0&&x.on>0?`<small class="bmy-cv ${cv<7?"r":cv<21?"w":"g"}">يكفي ${cv>99?"+99":cv} يوماً</small>`:""}</td>${extra||""}</tr>`;
 }
-const thC=i=>`<thead><tr><th>الكود</th><th>قطع · ${M.PER[i][1]}</th><th>ريال</th><th>رصيدكم</th></tr></thead>`;
+const thC=i=>`<thead><tr><th>الكود</th><th>المباع بالقطع</th><th>رصيدكم</th></tr></thead>`;
 function outRows(L,n){
  return `<table class="bmy-t"><thead><tr><th>الكود</th><th>اللون والمقاس</th><th>بيع 30 يوماً</th><th>المستودع</th><th></th></tr></thead><tbody>`+
   L.slice(0,n).map(r=>`<tr><td><button type="button" class="bmy-c" data-bmy="code" data-c="${E(r.c)}">${E(r.c)}</button><small data-notr>${E(r.nm)}</small></td><td data-notr>${E(r.cl||"—")} · ${E(r.z||"—")}</td><td>${F(r.q[3])}</td><td><span class="bmy-wl ${WL[r.wl][1]}">${WL[r.wl][0]}</span></td><td>${r.wl?`<button type="button" class="bmy-add" data-bmy="add" data-c="${E(r.c)}" data-cl="${E(r.cl)}" data-z="${E(r.z)}">＋ للطلب</button>`:""}</td></tr>`).join("")+`</tbody></table>`;
@@ -59,10 +59,10 @@ function staleRows(L,n,slow){
 function ansCard(){
  if(!ANS)return "";const A=ANS,i=M.PER.findIndex(x=>x[0]===A.p);let t="";
  if(A.k==="rank"||A.k==="item"||A.k==="stock"||A.k==="soon")t=`<table class="bmy-t">${thC(i)}<tbody>${A.L.slice(0,30).map(x=>codeRow(x,i)).join("")}</tbody></table>`+(A.L.length>30?`<p class="bmy-more">وغيرها: ${M.cds(A.L.length-30)}</p>`:"");
- if(A.k==="item"&&A.L.length===1){const x=A.L[0];t=`<div class="bmy-pg">${M.PER.map((p,j)=>`<div><small>${p[1]}</small><b>${Q(x.q[j])}</b><span>${F(x.a[j])} ريال</span></div>`).join("")}</div>`+t}
+ if(A.k==="item"&&A.L.length===1){const x=A.L[0];t=`<div class="bmy-pg">${M.PER.map((p,j)=>`<div><small>${p[1]}</small><b>${Q(x.q[j])}</b></div>`).join("")}</div>`+t}
  if(A.k==="out")t=outRows(A.L,30);
  if(A.k==="stale")t=staleRows(A.L,30)+(A.B&&A.B.length?`<h4 class="bmy-h4">بطيء الحركة (رصيده يكفي أكثر من 6 أشهر)</h4>`+staleRows(A.B,15,true):"");
- if(A.k==="total")t=`<div class="bmy-pg">${M.PER.map((p,j)=>`<div class="${j===i?"on":""}"><small>${p[1]}</small><b>${F(A.tot.a[j])} ريال</b><span>${Q(A.tot.q[j])}</span></div>`).join("")}</div>`;
+ if(A.k==="total")t=`<div class="bmy-pg">${M.PER.map((p,j)=>`<div class="${j===i?"on":""}"><small>${p[1]}</small><b>${Q(A.tot.q[j])}</b></div>`).join("")}</div>`;
  if(A.k==="none")return `<section class="bmy-ans"><div class="bmy-ah"><b>لم أفهم السؤال</b><button type="button" class="bmy-x" data-bmy="clr" aria-label="إغلاق">✕</button></div><p>جرّب سؤالاً من الأسئلة الجاهزة، أو اكتب الكود أو اسم الصنف.</p></section>`;
  return `<section class="bmy-ans"><div class="bmy-ah"><b>${E(A.t)}</b><button type="button" class="bmy-x" data-bmy="clr" aria-label="إغلاق">✕</button></div><p class="bmy-s">${E(A.s)}</p>${t}</section>`;
 }
@@ -72,7 +72,7 @@ function codeCard(){
  const G=M.byCode({rows})[0],cls=[...new Set(rows.map(r=>r.cl))],zs=[...new Set(rows.map(r=>r.z))].sort((a,b)=>(parseFloat(a)||0)-(parseFloat(b)||0)||String(a).localeCompare(b));
  const cell=(cl,z)=>{const r=rows.find(x=>x.cl===cl&&x.z===z);if(!r)return "<td>·</td>";return `<td class="${r.on<=0?"z":""}"><b>${F(r.on)}</b><i class="bmy-dot ${WL[r.wl][1]}" title="${WL[r.wl][0]}"></i></td>`};
  return `<section class="bmy-ans bmy-cd"><div class="bmy-ah"><b><span data-notr>${E(G.c)} · ${E(G.nm)}</span></b><button type="button" class="bmy-x" data-bmy="cx" aria-label="إغلاق">✕</button></div>
- <div class="bmy-pg">${M.PER.map((p,j)=>`<div><small>${p[1]}</small><b>${Q(G.q[j])}</b><span>${F(G.a[j])} ريال</span></div>`).join("")}</div>
+ <div class="bmy-pg">${M.PER.map((p,j)=>`<div><small>${p[1]}</small><b>${Q(G.q[j])}</b></div>`).join("")}</div>
  <div class="bmy-mx"><table><thead><tr><th>اللون \\ المقاس</th>${zs.map(z=>`<th data-notr>${E(z||"—")}</th>`).join("")}</tr></thead><tbody>${cls.map(cl=>`<tr><th data-notr>${E(cl||"—")}</th>${zs.map(z=>cell(cl,z)).join("")}</tr>`).join("")}</tbody></table></div>
  <p class="bmy-lg">الرقم = رصيدكم · <i class="bmy-dot y"></i> متوفر في المستودع · <i class="bmy-dot l"></i> قليل · <i class="bmy-dot n"></i> غير متوفر</p></section>`;
 }
@@ -81,7 +81,7 @@ const TABS=[["sum","الملخّص"],["top","الأكثر مبيعاً"],["out",
 function body(){
  const i=pIx(),T=M.totals(U),out=M.outList(U),st=M.staleList(U),top=M.rank(U,P,"q",1,TAB==="top"?40:6);
  let h=`<div class="bmy-per">${M.PER.map(p=>pill(p,p[0]===P)).join("")}</div>
- <section class="bmy-hero"><div class="bmy-k big"><small>مبيعاتكم ${M.PER[i][1]}</small><b>${F(T.a[i])} <em>ريال</em></b><span>${Q(T.q[i])}</span></div>
+ <section class="bmy-hero"><div class="bmy-k big"><small>مبيعاتكم ${M.PER[i][1]}</small><b>${F(T.q[i])} <em>قطعة</em></b><span>القطع المباعة بعد المرتجع</span></div>
  <div class="bmy-k"><small>رصيدكم الآن</small><b>${F(T.on)}</b><span>قطعة في ${M.cds(T.codes)}</span></div>
  <div class="bmy-k r"><small>نفد ويُطلب</small><b>${F(out.length)}</b><span>مقاساً</span></div>
  <div class="bmy-k w"><small>راكد</small><b>${F(st.reduce((t,x)=>t+x.on,0))}</b><span>قطعة في ${F(st.length)} صنفاً (كود ولون)</span></div></section>
