@@ -78,7 +78,7 @@ const cpy=async t=>{try{await navigator.clipboard.writeText(t);X.toast("تم ا�
 // الصفحة مقسومة: مالك النظام، المديرين، المحاسبين. المالك بس اللي بيعدّل؛ المدير بيشوف بس (ويلاقي نفسه في قسم المديرين)
 export function view(){// 🧭 (v503) الهرم الوظيفي بدل جداول الأدوار التسعة (خانات الصلاحيات في permView وفي ملف الموظف)
  const own=X.owner,me=X.me,mo=ownerMe(),on=mo.n||OWNER_NAME,rt=X.rootEmail||me,dvs=ogDv;
- return `${own&&SV.v==="tree"?`<div class="pan"><h3 style="margin:0 0 10px">👑 الأدمن</h3><div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px">${avatar(rt,on,44)}<div><b>${E(on)}</b>${mo.k?` <span class="pill">${E(mo.k)}</span>`:""}<div class="off" dir="ltr" style="font-size:13px">${E(rt)}</div></div>${X.root?`<span class="pill go">أنت</span>`:""}<span class="off" style="font-size:14px">🔔 ${dvs(rt)}</span> <button class="bt s" data-sf="ntest" data-id="${E(rt)}" type="button" ${testing?"disabled":""}>${testing===rt?"⏳":"🔔 جرّب"}</button>${X.root?`<button class="bt s" data-pfopen type="button" style="margin-inline-start:auto">✏️ اسمي وكنيتي وصورتي</button>`:""}</div></div>
+ return `${own&&SV.v==="tree"?`<div class="pan"><h3 style="margin:0 0 10px">👑 الأدمن</h3><div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px">${avatar(rt,on,44)}<div><b>${E(on)}</b>${mo.k?` <span class="pill">${E(mo.k)}</span>`:""}<div class="off" dir="ltr" style="font-size:13px">${E(rt)}</div></div>${X.root?`<span class="pill go">أنت</span>`:""}<span class="off" style="font-size:14px">🔔 ${dvs(rt)}</span> <button class="bt s" data-sf="ntest" data-id="${E(rt)}" type="button" ${testing?"disabled":""}>${testing===rt?"⏳":"🔔 جرّب"}</button>${X.root?`<button class="bt s" data-pfopen type="button" style="margin-inline-start:auto">✏️ اسمي وكنيتي وصورتي</button>`:""}</div>${X.root?`<label style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px;font-size:14px"><b>قسمي في الهرم</b><select id="og-rtd" style="max-width:260px"><option value="">خارج الهرم</option>${dList().map(d=>`<option${ORG.some(x=>x[0]===d)?"":" data-notr"} value="${E(d)}" ${d===RTD?"selected":""}>${E(d)}</option>`).join("")}</select><span class="off" style="font-size:13px">تظهر مديراً لهذا القسم، وصلاحياتك لا تتغيّر.</span></label>`:""}</div>
  `:""}${orgView()}`;
 }
 // 🔐 جدول الصلاحيات (18 نوفمبر 2026، طلب محمد: "أي صلاحية حطها في الإعدادات في مكانها وأنا أختار أديها لمين، أنا أو مالك النظام").
@@ -143,7 +143,7 @@ const pLab=k=>PG.reduce((a,gp)=>a||((gp[1].find(x=>x[0]===k)||[])[1]),"")||k;
 // 💼 (v345، محمد: «كل منصب مربوط بصلاحياته») صلاحيات المنصب: cfg/ttl = {L:[{n: المنصب, p:[مفاتيح]}], at, by}، يكتبها الأدمن ومالك النظام.
 // المنصب قالب فقط: الصلاحية الفعلية تبقى staff.p (والقواعد كما هي)، وتُطبَّق بضغطة بعد عرض الفرق. لا يشمل التحويلات البنكية (مالك النظام يفتحها بنفسه).
 const TK=PK.filter(k=>k!=="chat"&&k!=="pm"),ACC_T="محاسب";
-let TT=new Map(),TTR=false,TD=new Map();
+let TT=new Map(),TTR=false,TD=new Map(),RTD="";// RTD (v509) قسم الأدمن في الهرم
 const tBase={"محاسب":["req","cus","fl"],"الموارد البشرية":["hr"],"مسؤول التأشيرات":["hv"],"مالية الموظفين":["hf"],"مشرف الفروع":["hs","ev","pn"]};
 const tN=x=>tClean(x).replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
 const T_KW=[[/مشرف.*فروع|فروع.*مشرف/,["hs","ev","pn"]],[/موارد|بشري/,["hr"]],[/تاشير|جوازات|معقب/,["hv"]],[/مالي/,["cus","dc","hf","mf"]],[/مخزن|مستودع|مخازن|تجهيز/,["req"]],[/سيارات|حركه|اسطول|نقل|توصيل|لوجست/,["fl"]],[/صيانه|فني/,["mt"]],[/مشتريات/,["po"]],[/استلام|حاويات/,["rcv"]],[/تسويق|مصمم|تصوير|مصور|محتوي|سوشيال|مؤثر/,["mk"]],[/هدايا/,["gift"]],[/عهد/,["cus"]],[/يوميه|مراجع/,["dc"]],[/تحليل|محلل|مخزون/,["stk"]],[/مبيعات/,["stk","sv"]],[/محاسب/,["cus","dc"]],[/خدمه العملاء|علاقات/,["cw"]]];
@@ -159,7 +159,7 @@ const tAll=()=>{const o=[ACC_T];[...TT.keys(),...Object.keys(tBase),...TL()].for
 function tDiff(s,P){const r={add:[],del:[],lk:[]};TK.forEach(k=>{const st=pmSt(s,k),w=P.indexOf(k)>=0;if(st.t!=="sw"||st.on===w)return;if(!st.can){r.lk.push(k);return}(w?r.add:r.del).push(k)});return r}
 const tPatch=(A,D)=>{const o={};A.forEach(k=>{if(k==="cw")o.cw=true;else o["p."+k]=true});D.forEach(k=>{if(k==="cw")o.cw=false;else o["p."+k]=false});return o};
 const tNames=L=>L.map(pLab).join("، ");
-async function tStore(){const L=[...TT].map(x=>({n:x[0],p:x[1].filter(k=>TK.indexOf(k)>=0)})).slice(0,60);await setDoc(doc(X.db,"cfg","ttl"),{L,at:Date.now(),by:String(X.me||"").slice(0,120)})}
+async function tStore(){const L=[...TT].map(x=>({n:x[0],p:x[1].filter(k=>TK.indexOf(k)>=0)})).slice(0,60);await setDoc(doc(X.db,"cfg","ttl"),Object.assign({L,at:Date.now(),by:String(X.me||"").slice(0,120)},RTD?{rt:{d:RTD}}:{}))}
 async function tPut(list){const old=new Map(TT);list.forEach(x=>{[...TT.keys()].forEach(k=>{if(k!==x[0]&&tSameN(k,x[0]))TT.delete(k)});TT.set(x[0],x[1].slice())});try{await tStore();list.forEach(x=>TD.delete(x[0]));return true}catch(e){TT=old;X.toast(e&&e.code==="permission-denied"?"لم تُحدَّث القواعد بعد. الصق ملف القواعد الجديد ثم أعد المحاولة":"تعذر الحفظ: "+(e&&e.code||e&&e.message));return false}}
 const tPill=(L,c,sg)=>L.map(k=>`<span class="pmx-p ${c}">${sg}${pLab(k)}</span>`).join("");
 function ttlSide(){return `<h5>المناصب</h5>${tAll().map(n=>{const H=tHold(n).filter(s=>s.enabled),bad=n!==ACC_T&&H.some(s=>{const d=tDiff(s,tTpl(n));return d.add.length||d.del.length});return `<button type="button" class="pmx-i${n===PX.t?" on":""}" data-pmx="t" data-n="${E(n)}" data-s="${E((n+" "+H.map(s=>s.name||"").join(" ")).toLowerCase())}"${n===PX.t?' aria-current="true"':""}><div><b data-notr>${E(n)}</b><small>${!tSaved(n)?"مقترح، لم يُربط بعد":bad?"يوجد من لا تطابق صلاحياته":"مربوط"}</small></div><span class="pmx-n" data-notr title="عدد من يشغل المنصب">${H.length}</span></button>`}).join("")}`}
@@ -303,7 +303,8 @@ const dKeys=d=>{const o=ORG.find(x=>x[0]===d);return o?o[2]:[]},dIc=d=>{const o=
 const dList=()=>{const o=ORG.map(x=>x[0]);S.forEach(s=>{const d=dOf(s);if(d&&o.indexOf(d)<0)o.push(d)});if(f.d&&o.indexOf(f.d)<0)o.push(f.d);Object.keys(SV.mg).forEach(k=>{const d=SV.mg[k].d;if(d&&o.indexOf(d)<0)o.push(d)});if(SV.ed&&SV.ed.d&&o.indexOf(SV.ed.d)<0)o.push(SV.ed.d);return o};
 const dMem=d=>S.filter(s=>dOf(s)===d);
 const byName=(a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ar");
-const dMgr=d=>dMem(d).filter(s=>lvOf(s)==="m"&&s.enabled).sort((a,b)=>(a.lv==="m"?0:1)-(b.lv==="m"?0:1)||byName(a,b))[0]||null;
+const rtV=()=>RTD&&X&&X.rootEmail?{id:X.rootEmail,name:ownerMe().n||OWNER_NAME,enabled:true,admin:true,d:RTD,lv:"m",p:{},_rt:1}:null;// 🧭 (v509)
+const dMgr=d=>(RTD===d&&rtV())||dMem(d).filter(s=>lvOf(s)==="m"&&s.enabled).sort((a,b)=>(a.lv==="m"?0:1)-(b.lv==="m"?0:1)||byName(a,b))[0]||null;
 const lc=x=>String(x||"").toLowerCase();
 // المدير المباشر: المكتوب له (لو في نفس القسم)، وإلا مدير القسم
 const bossOf=s=>{const d=dOf(s);if(!d)return null;const m=lc(s.mg),b=m&&m!==lc(s.id)?dMem(d).find(x=>lc(x.id)===m):null;if(b)return b;if(lvOf(s)==="m")return null;return dMgr(d)};
@@ -377,12 +378,12 @@ const ogDv=id=>{const L=DV[lc(id)]||[],m=L.filter(x=>x.dv==="m").length,pc=L.fil
 function ogRow(s){const top=isTop(s),lv=lvOf(s),gen=!top&&s.admin===true;
  return `<button type="button" class="og-r${s.enabled?"":" dis"}" data-so="open" data-id="${E(s.id)}" data-s="${ogSrc(s)}">${avatar(s.id,s.name,34)}<span class="og-n"><b><span data-notr>${E(s.name||s.id)}</span>${s.id===X.me?' <span class="pill go">أنت</span>':""}</b><small>${ttlOf(s)}${gen&&dOf(s)?" · 🛡 مدير":""}</small></span>${s.enabled?"":`<span class="pill off2">معطّل</span>`}${top?"":`<span class="og-lv ${lv}">${LVN[lv]}</span>`}<span class="og-c" data-notr title="عدد الصلاحيات">🔐 ${pmCnt(s)}</span></button>`}
 function ogDep(d,L){
- const M=L.filter(s=>dOf(s)===d).sort(byName);if(!M.length)return "";
+ const M=L.filter(s=>dOf(s)===d).sort(byName),rv=RTD===d&&(SV.f==="all"||SV.f==="m")?rtV():null;if(!M.length&&!rv)return "";
  const mg=M.filter(s=>lvOf(s)==="m"),rest=M.filter(s=>lvOf(s)!=="m"),inR=id=>rest.find(x=>lc(x.id)===lc(id));
  const bs=s=>{const b=s.mg?inR(s.mg):null;return b&&b!==s?b:null},isSub=s=>{const b=bs(s);return !!b&&!bs(b)};
  const l1=rest.filter(s=>!isSub(s));
- return `<div class="og-d" data-og><div class="og-dh"><span style="font-size:20px">${dIc(d)}</span><b${ORG.some(x=>x[0]===d)?"":" data-notr"}>${E(d)}</b><small data-notr>${M.length}</small>${X.owner||d===X.dm?`<button type="button" class="og-ch" data-so="addd" data-d="${E(d)}">＋ إضافة لهذا القسم</button>`:""}</div><div class="og-db">
- ${mg.length?mg.map(ogRow).join(""):`<div class="og-w">⚠️ هذا القسم بلا مدير بعد.</div>`}
+ return `<div class="og-d" data-og><div class="og-dh"><span style="font-size:20px">${dIc(d)}</span><b${ORG.some(x=>x[0]===d)?"":" data-notr"}>${E(d)}</b><small data-notr>${M.length+(rv?1:0)}</small>${X.owner||d===X.dm?`<button type="button" class="og-ch" data-so="addd" data-d="${E(d)}">＋ إضافة لهذا القسم</button>`:""}</div><div class="og-db">
+ ${rv?`<div class="og-r" style="cursor:default">${avatar(rv.id,rv.name,34)}<span class="og-n"><b><span data-notr>${E(rv.name)}</span>${X.root?' <span class="pill go">أنت</span>':""}</b><small>👑 الأدمن</small></span><span class="og-lv m">${LVN.m}</span></div>`:""}${mg.length?mg.map(ogRow).join(""):rv?"":`<div class="og-w">⚠️ هذا القسم بلا مدير بعد.</div>`}
  ${l1.length?`<div class="og-k">${l1.map(s=>{const K=rest.filter(x=>isSub(x)&&bs(x)===s);return ogRow(s)+(K.length?`<div class="og-k">${K.map(ogRow).join("")}</div>`:"")}).join("")}</div>`:""}</div></div>`}
 function ogTree(){
  const own=X.owner,N=S.filter(s=>!isTop(s)),flt=s=>SV.f==="off"?!s.enabled:s.enabled&&(SV.f==="all"||(!isTop(s)&&lvOf(s)===SV.f));
@@ -535,6 +536,7 @@ async function ogClick(t){
  }catch(e){busy=false;X.toast("تعذر الحفظ: "+(e&&e.code||e&&e.message))}
  X.redraw()}
 function ogChange(t){
+ if(t.id==="og-rtd"){if(!X.root)return true;RTD=tClean(t.value);tStore().then(()=>X.toast(RTD?"تم. تظهر الآن في الهرم":"تم")).catch(()=>X.toast("تعذّر الحفظ. تأكد من نشر القواعد الجديدة"));X.redraw();return true}// 🧭 (v509)
  if(t.id==="og-sp"){f.sp=t.value;f.sig="";X.redraw();return true}
  if(t.id==="og-mg"){f.mg=t.value;return true}
  if(t.dataset.oe){const s=S.find(x=>x.id===SV.id);if(!s)return true;if(!SV.ed)SV.ed={d:dOf(s),lv:lvOf(s),t:tClean(s.t),mg:s.mg||""};const k=t.dataset.oe;let v=t.value;
@@ -655,9 +657,9 @@ export function initStaff(ctx){
  }
  un.push(onSnapshot(collection(X.db,"staff"),sn=>{S=sn.docs.map(d=>({id:d.id,...d.data()}));if(!X.owner&&!X.adm)S=S.filter(s=>s.id===X.me||(!!X.dm&&dOf(s)===X.dm));// 🧭 (v508)
   SL=true;syncDir();if(X.tab()==="stf"&&!busy&&!ogTyping())X.redraw()},()=>X.toast("تعذر قراءة الموظفين. حدّث القواعد (Rules)")));
- if(X.owner)un.push(onSnapshot(doc(X.db,"cfg","ttl"),d=>{const v=d.exists()?d.data():{};TT=new Map();(Array.isArray(v.L)?v.L:[]).forEach(x=>{const n=tClean(x&&x.n);if(n&&Array.isArray(x.p))TT.set(n,x.p.filter(k=>TK.indexOf(k)>=0))});TTR=true;if(X&&X.tab()==="stf"&&!busy&&!ogTyping())X.redraw()},()=>{TTR=true}));// 💼 (v345)
+ if(X.owner)un.push(onSnapshot(doc(X.db,"cfg","ttl"),d=>{const v=d.exists()?d.data():{};TT=new Map();(Array.isArray(v.L)?v.L:[]).forEach(x=>{const n=tClean(x&&x.n);if(n&&Array.isArray(x.p))TT.set(n,x.p.filter(k=>TK.indexOf(k)>=0))});RTD=tClean(v.rt&&v.rt.d);TTR=true;if(X&&X.tab()==="stf"&&!busy&&!ogTyping())X.redraw()},()=>{TTR=true}));// 💼 (v345)
  if(X.owner)un.push(onSnapshot(collection(X.db,"whdir"),sn=>{WD={};sn.docs.forEach(d=>{WD[d.id]=d.data()});syncDir()},()=>{}));
  // أجهزة الإشعارات (جوال/حاسوب) لكل واحد في المستودع
  if(X.owner)un.push(onSnapshot(query(collection(X.db,"push"),where("role","==","staff")),sn=>{DV={};sn.docs.forEach(d=>{const x=d.data(),k=String(x.email||"").toLowerCase();(DV[k]=DV[k]||[]).push({dv:x.dv||"",ts:x.ts||0})});if(X.tab()==="stf"&&!busy&&!ogTyping())X.redraw()},()=>{}));
 }
-export function stop(){un.forEach(x=>x());un=[];TT=new Map();TTR=false;TD=new Map();S=[];SL=false;WD=null;DV={};testing="";busy=false}
+export function stop(){un.forEach(x=>x());un=[];TT=new Map();TTR=false;TD=new Map();RTD="";S=[];SL=false;WD=null;DV={};testing="";busy=false}

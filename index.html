@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>/* 🌙 المظهر (تلقائي/نهاري/ليلي) يُحدَّد قبل الرسم حتى لا تومض الصفحة: localStorage.tz_theme، والتبديل من tzTheme في ui.js */(function(){var h=document.documentElement,t="auto";try{t=localStorage.getItem("tz_theme")||"auto"}catch(e){}if(t!=="dark"&&t!=="light")t="auto";var d=t==="dark"||(t==="auto"&&!!window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);h.setAttribute("data-theme",d?"dark":"light");h.setAttribute("data-thp",t)})()</script>
-<script src="./i18n.js"></script><script src="./smode.js"></script><script src="./icons.js" defer></script>
+<script src="./i18n.js"></script><script src="./smode.js"></script><script src="./bdev.js"></script><script src="./icons.js" defer></script>
 <!-- شاشة البداية: خطوط لوجو تاسومة بترسم نفسها. ومحتوى الصفحة مخفي (aw) إلى ما نعرف مين داخل، علشان مايبانش حاجة قبل تسجيل الدخول -->
 <script>(function(){var h=document.documentElement;h.classList.add("aw");var n=navigator,c=n.connection||{},ap=/iPhone|iPad|iPod|Macintosh/.test(n.userAgent),lt=c.saveData||/(^|-)2g$/.test(c.effectiveType||"")||matchMedia("(prefers-reduced-motion: reduce)").matches||(n.deviceMemory&&n.deviceMemory<=2)||(!ap&&n.hardwareConcurrency&&n.hardwareConcurrency<=4);if(lt)h.classList.add("lite");if(navigator.standalone||matchMedia("(display-mode: standalone)").matches)h.classList.add("app");setTimeout(function(){if(!h.classList.contains("aw")||window.__tzMod)return;var g=document.getElementById("gate");if(g&&!document.body.classList.contains("lock"))g.classList.add("on");h.classList.remove("aw");var b=document.getElementById("boot");if(b)b.remove()},10000)})()</script>
 <style>
@@ -664,7 +664,7 @@ function enter(b){
  // وكل محادثة خاصة بين الفرع والشخص ده بس
  initCall({db,auth,party:"b-"+code(b),name:()=>"فرع "+b,toast});initPwSelf({auth,toast,label:"فرع "+b});
  // ⚙ الإعدادات (v172): كلمة المرور، المظهر، اللغة، الإشعارات، التثبيت، الشروط، والخروج في نافذة واحدة
- initSettings({kind:"branch",who:()=>b,tag:()=>code(b),sub:"أنت مسجّل الدخول في فرع",pw:true,bell:true,wire:wireButtons,logout:()=>signOut(auth),outLabel:"تسجيل الخروج",outHint:"للدخول بفرع آخر من هذا الجهاز",toast});
+ initSettings({kind:"branch",who:()=>b,tag:()=>code(b),sub:"أنت مسجّل الدخول في فرع",pw:true,bell:true,wire:wireButtons,logout:()=>signOut(auth),outLabel:"تسجيل الخروج",outHint:"للدخول بفرع آخر من هذا الجهاز",toast,extra:(row,GO)=>window.tzDev?window.tzDev.row(row,GO):"",act:k=>{if(k==="dev"&&window.tzDev)window.tzDev.open()}});/* 🔐 (v509) تسجيل جهاز الفرع */
  initNotes({acct:"b-"+code(b),anchor:()=>document.getElementById("mx")});// 🔔 (v179) جرس سجل الإشعارات جنب الإعدادات
  initBChat({db,app,party:"b-"+code(b),codes:BR,name:()=>String(st&&st.dr||"").trim(),myLabel:()=>b,brn:c=>BR.find(x=>code(x)===c)||(c===code(b)?b:c),toast,beep,notify,ping:c=>ping(auth,[],[c]),
   visible:()=>{const m=g("bcm");return !!(m&&m.classList.contains("on"))},onBadge:()=>{setBadge();brNavRefresh()}});
