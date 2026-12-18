@@ -166,13 +166,14 @@ function lookup(I, s, code) {
 // ── 4) المبيعات (كميات فقط) ──
 function sales(I, f) {
   var from = f.from, to = f.to, n = ageD(from, to) + 1, pf = addD(from, -n), pt = addD(from, -1);
-  var cur = { sold: 0, ret: 0 }, br = {}, brP = {}, code = {}, series = {}, codeBr = {}, k;
+  var cur = { sold: 0, ret: 0 }, br = {}, brP = {}, code = {}, series = {}, codeBr = {}, cz = {}, k;
   I.D.sales.forEach(function (r) { var d = I.D.days[r[0]], s = r[1]; if (s === 0) return;
     if (f.br && f.br !== s) return; if (f.code && r[2].indexOf(U(f.code)) !== 0) return;
     if (f.vn && I.item(r[2])[1] !== f.vn) return; if (f.cl && U(r[3]) !== U(f.cl)) return;
+    if (f.z && r[6] !== undefined && U(r[6]) !== U(f.z)) return;
     var net = r[4] - r[5];
     if (d >= from && d <= to) { cur.sold += r[4]; cur.ret += r[5]; br[s] = (br[s] || 0) + net; code[r[2]] = (code[r[2]] || 0) + net; series[d] = (series[d] || 0) + net;
-      if (f.code) { var ck = s + "|" + r[3]; codeBr[ck] = (codeBr[ck] || 0) + net } }
+      if (f.code) { var ck = s + "|" + r[3]; codeBr[ck] = (codeBr[ck] || 0) + net; var zk = U(r[3]) + "|" + U(r[6] || ""); cz[zk] = (cz[zk] || 0) + net } }
     else if (d >= pf && d <= pt) brP[s] = (brP[s] || 0) + net });
   var rank = Object.keys(br).map(function (s) { return { s: +s, q: br[s], p: brP[s] || 0 } }).sort(function (a, b) { return b.q - a.q });
   var cl = Object.keys(code).map(function (c) { return { c: c, q: code[c], nm: I.item(c)[0], vn: I.item(c)[1] } }).sort(function (a, b) { return b.q - a.q });
@@ -182,23 +183,27 @@ function sales(I, f) {
   var days = []; for (var d = from; d <= to; d = addD(d, 1)) days.push([d, series[d] || 0]);
   var cb = Object.keys(codeBr).map(function (x) { var p = x.split("|"); return { s: +p[0], l: p.slice(1).join("|"), q: codeBr[x] } }).sort(function (a, b) { return b.q - a.q });
   var pt0 = 0; rank.forEach(function (x) { pt0 += x.p });
-  return { n: n, cur: cur, net: cur.sold - cur.ret, prev: pt0, pf: pf, pt: pt, rank: rank, top: cl.slice(0, 15), low: low.slice(0, 15), days: days, codeBr: cb };
+  return { n: n, cur: cur, net: cur.sold - cur.ret, prev: pt0, pf: pf, pt: pt, rank: rank, top: cl.slice(0, 15), low: low.slice(0, 15), days: days, codeBr: cb, cz: cz, nc: cl.length };
 }
 
 // ── 5) المشتريات: المستلم من الموردين + أوامر الشراء ──
 function purch(I, f) {
-  var v = {}, it = {}, mon = {}, tot = 0, vous = {};
+  var v = {}, it = {}, mon = {}, tot = 0, vous = {}, cz = {}, lg = {};
   I.D.recv.forEach(function (r) { if (r[0] < f.from || r[0] > f.to) return; if (f.vn && r[1] !== f.vn) return; if (f.code && r[3].indexOf(U(f.code)) !== 0) return;
-    var x = v[r[1]] = v[r[1]] || { vn: r[1], q: 0, vou: {}, codes: {} }; x.q += r[6]; x.vou[r[2]] = 1; x.codes[r[3]] = 1; tot += r[6]; vous[r[2]] = 1;
+    if (f.cl && U(r[4]) !== U(f.cl)) return; if (f.z && U(r[5]) !== U(f.z)) return;
+    var vk = r[2] || r[0], x = v[r[1]] = v[r[1]] || { vn: r[1], q: 0, vou: {}, codes: {}, last: "" }; x.q += r[6]; x.vou[vk] = 1; x.codes[r[3]] = 1; tot += r[6]; vous[vk] = 1; if (r[0] > x.last) x.last = r[0];
+    var zk = U(r[4]) + "|" + U(r[5]); cz[zk] = (cz[zk] || 0) + r[6];
+    var lk = r[0] + "|" + r[1], g = lg[lk] = lg[lk] || { d: r[0], vn: r[1], q: 0, codes: {} }; g.q += r[6]; g.codes[r[3]] = 1;
     var m = r[0].slice(0, 7); (mon[r[1]] = mon[r[1]] || {})[m] = (mon[r[1]][m] || 0) + r[6];
-    var ik = r[3] + "|" + r[1]; var y = it[ik] = it[ik] || { c: r[3], vn: r[1], q: 0, last: "", vou: {} }; y.q += r[6]; if (r[0] > y.last) y.last = r[0]; y.vou[r[2]] = 1 });
-  var vl = Object.keys(v).map(function (k) { var x = v[k]; return { vn: k, q: x.q, nv: Object.keys(x.vou).length, nc: Object.keys(x.codes).length, m: mon[k] } }).sort(function (a, b) { return b.q - a.q });
+    var ik = r[3] + "|" + r[1]; var y = it[ik] = it[ik] || { c: r[3], vn: r[1], q: 0, last: "", vou: {} }; y.q += r[6]; if (r[0] > y.last) y.last = r[0]; y.vou[r[2] || r[0]] = 1 });
+  var vl = Object.keys(v).map(function (k) { var x = v[k]; return { vn: k, q: x.q, nv: Object.keys(x.vou).length, nc: Object.keys(x.codes).length, m: mon[k], last: x.last } }).sort(function (a, b) { return b.q - a.q });
   var il = Object.keys(it).map(function (k) { var y = it[k]; return { c: y.c, vn: y.vn, q: y.q, last: y.last, nv: Object.keys(y.vou).length, nm: I.item(y.c)[0] } }).sort(function (a, b) { return b.q - a.q });
   var po = {}; I.D.po.forEach(function (r) { if (f.vn && r[2] !== f.vn) return; if (f.code && r[3].indexOf(U(f.code)) !== 0) return;
     var k = r[0] + "|" + r[2], x = po[k] = po[k] || { po: r[0], day: r[1], vn: r[2], ord: 0, rcv: 0 }; x.ord += r[6]; x.rcv += r[7] });
   var pl = Object.keys(po).map(function (k) { return po[k] }).filter(function (x) { return x.ord > x.rcv }).sort(function (a, b) { return a.day < b.day ? 1 : -1 });
   var months = []; for (var m = f.from.slice(0, 7); m <= f.to.slice(0, 7); m = addD(m + "-01", 32).slice(0, 7)) months.push(m);
-  return { tot: tot, nv: Object.keys(vous).length, vl: vl, il: il, po: pl, months: months };
+  var log = Object.keys(lg).map(function (k) { var g = lg[k]; return { d: g.d, vn: g.vn, q: g.q, nc: Object.keys(g.codes).length } }).sort(function (a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : b.q - a.q });
+  return { tot: tot, nv: Object.keys(vous).length, vl: vl, il: il, po: pl, months: months, cz: cz, log: log };
 }
 
 // ── 6) اسأل: قواعد تفهم الأسئلة الشائعة وتجيب من نفس الحسابات (ليس ذكاءً اصطناعياً) ──
