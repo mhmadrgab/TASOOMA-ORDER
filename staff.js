@@ -24,7 +24,6 @@ const SECL={req:"الطلبات",cus:"العهدة",fl:"السيارات وال�
 // 🧑‍💼 (v332) «قسم الموارد البشرية» = من معه p.hr أو p.hv (غير المدير والمتابع). خيارات الإضافة الأربعة وما تمنحه:
 const HRR={hr:["hr","الموارد البشرية"],hv:["hv","مسؤول التأشيرات"],hf:["hf","مالية الموظفين"],hs:["hs","مشرف الفروع"]};
 const isHr=s=>s.v!==true&&s.admin!==true&&!!(s.p&&(s.p.hr===true||s.p.hv===true));
-const isCus=()=>f.r==="new"||f.r.indexOf("t:")===0;
 // 🔒 الأقسام الخاصة (cfg/lock): po أوامر الشراء · cus العهدة · gift الهدايا والعينات · mt الصيانة · log السجل.
 // لكل قسم: hide (مخفي عنهم بالاسم) · on + al (خاص + المستثنون) · mute (جرس الإشعارات مطفأ). نفس منطق القواعد (sec_ok) والسيرفر.
 const SECS=[["po","أوامر الشراء"],["cus","العهدة"],["gift","الهدايا والعينات"],["mt","الصيانة"],["log","السجل"]];
@@ -37,10 +36,8 @@ const secDeny=k=>{if(!X||X.co)return false;const x=lkGet()[k];return !!x&&(x.on|
 const secDenyKey=pk=>!!SEC_KEY[pk]&&secDeny(SEC_KEY[pk]);
 const poDeny=()=>secDeny("po");
 const LK_MSG="هذا القسم خاص الآن: صلاحيته يمنحها مالك النظام فقط";
-const tP=()=>{const p={};TK.forEach(k=>{if(k!=="cw"&&f.tp[k]&&!secDenyKey(k))p[k]=true});return p};
 // (v345) صلاحيات الدور الجاهز عند الإضافة: من قالب منصبه (محاسب والأربعة الخاصة بالموظفين)
 const tplP=n=>{const p={};tTpl(n).forEach(k=>{if(k!=="cw"&&!secDenyKey(k))p[k]=true});return p},tplCw=n=>tTpl(n).indexOf("cw")>=0?{cw:true}:{};
-const tOfRole=r=>r==="acc"?ACC_T:HRR[r]?HRR[r][1]:"";
 const isEng=s=>!hasT(s)&&s.v!==true&&s.admin!==true&&!!(s.p&&s.p.mt===true&&!s.p.req&&!s.p.cus&&!s.p.fl&&!s.p.gift&&!s.p.gm);
 // 🚢 مدير المشتريات (15 نوفمبر 2026): p.po بس، بيشوف أوامر الشراء والدردشة
 const isPur=s=>!hasT(s)&&s.v!==true&&s.admin!==true&&!!(s.p&&s.p.po===true&&!s.p.req&&!s.p.cus&&!s.p.fl&&!s.p.gift&&!s.p.gm&&!s.p.mt&&!s.p.rcv);
@@ -50,7 +47,7 @@ const genPw=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz234567
 const EMAIL=/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/;
 // DV = أجهزة الإشعارات لكل إيميل [{dv:"m"|"pc"|"", ts}] (المالك بس)
 let DV={},testing="";
-let X=null,S=[],SL=false,WD=null,PW=()=>({}),un=[],f={e:"",n:"",p:"",r:"acc",t:"",tp:{}},busy=false;
+let X=null,S=[],SL=false,WD=null,PW=()=>({}),un=[],f={e:"",n:"",p:"",r:"acc",t:"",tp:{},st:0,d:"",lv:"",sp:"",mg:"",sig:"",tpl:[],more:false},busy=false;
 // قايمة أسماء المستودع للشات (whdir): المالك + كل موظف مفعّل (مش المتابع)، باسمه وكنيته. الفروع بتشوف منها owner/admin/req بس.
 // المالك بس بيكتبها، وبتتظبط لوحدها كل ما الموظفين يتغيّروا (تفعيل/تعطيل/صلاحية/حذف/اسم/كنية)
 // 🗂 (v365) قسم الشخص في الدردشة: hr الموارد البشرية، mk التسويق، وإلا لا شيء (الإدارة). المدير ومالك النظام والمتابع دائماً في الإدارة.
@@ -79,51 +76,10 @@ const AERR=e=>({"auth/email-already-in-use":"هذا البريد لديه حسا
 const msg=s=>`أهلاً ${s.name||""}\nلوحة المستودع:\n${new URL("./admin.html",location.href).href}\nالبريد الإلكتروني: ${s.id}\nكلمة المرور: ${PW()[s.id]||""}`;
 const cpy=async t=>{try{await navigator.clipboard.writeText(t);X.toast("تم النسخ")}catch(e){prompt("انسخ الرسالة:",t)}};
 // الصفحة مقسومة: مالك النظام، المديرين، المحاسبين. المالك بس اللي بيعدّل؛ المدير بيشوف بس (ويلاقي نفسه في قسم المديرين)
-// صندوق المنصب تحت نموذج الإضافة: اسم المنصب (للجديد) + الأقسام التي يدخلها
-const ttlBox=()=>{const tr=tOfRole(f.r);if(tr)return `<p class="off" style="margin:10px 0 0;font-size:14px;line-height:1.8"><span>صلاحيات هذا المنصب:</span> <b>${tNames(tTpl(tr).filter(k=>!secDenyKey(k)))||"الدردشة فقط"}</b></p>`;if(!isCus())return "";const nw=f.r==="new";
- return `<div class="sft-box" style="margin-top:10px;padding:12px 14px;border:1px dashed var(--line);border-radius:12px">${nw?`<input id="sft" placeholder="اسم المنصب (مثلاً: أمين مخزن)" value="${E(f.t)}" maxlength="30" autocomplete="off" style="display:block;width:100%;max-width:340px;margin:0 0 12px">`:""}<div style="font-size:14px;margin:0 0 8px"><b>الأقسام التي يدخلها صاحب هذا المنصب</b></div><div style="display:flex;flex-wrap:wrap;gap:10px 20px">${TK.filter(k=>!secDenyKey(k)).map(k=>`<label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:14px"><input type="checkbox" data-stp="${k}" ${f.tp[k]?"checked":""} style="width:19px;height:19px;margin:0;accent-color:var(--acc)">${pLab(k)}</label>`).join("")}</div><p class="off" style="margin:10px 0 0;font-size:13px;line-height:1.8">${nw?"يُحفظ المنصب مربوطاً بهذه الصلاحيات، ومن تضيفه عليه لاحقاً يأخذها تلقائياً.":"مأخوذة من المنصب. تغييرها هنا لهذا الموظف فقط؛ وصلاحيات المنصب من «🔐 الصلاحيات» ← «حسب المنصب»."}</p></div>`};
-export function view(){// (خانات الصلاحيات انتقلت إلى permView: جدول الصلاحيات)
- // V = المتابعين (صاحب الشركة): بيشوفوا كل حاجة من غير تعديل
- const pw=PW(),own=X.owner,me=X.me,V=S.filter(s=>s.v===true),M=S.filter(s=>s.v!==true&&s.admin===true&&s.co!==true),C=S.filter(s=>s.v!==true&&s.admin===true&&s.co===true),G=S.filter(s=>isMkt(s)),T=S.filter(s=>isEng(s)),U=S.filter(s=>isPur(s)),HRL=S.filter(isHr),O=S.filter(s=>hasT(s)&&!isHr(s)),A=S.filter(s=>s.v!==true&&s.admin!==true&&!hasT(s)&&!isHr(s)&&!isMkt(s)&&!isEng(s)&&!isPur(s));
- const you=id=>id===me?' <span class="pill go">أنت</span>':"";
- const st=s=>`<span class="pill ${s.enabled?"":"off2"}">${s.enabled?"مفعّل":"معطّل"}</span>`;
- const pwc=s=>`<td>${pw[s.id]?`<span class="pin" data-spc="${E(s.id)}">••••••••</span> <button class="bt s" data-sf="show" data-id="${E(s.id)}" type="button">إظهار</button>`:'<span class="off" title="كلمة المرور لا تُحفظ: تظهر مرة واحدة بعد الإنشاء أو التغيير">لا تُحفظ</span>'}</td>`;
- const acts=(s,role)=>s.co&&!X.root?'<td></td>':`<td style="white-space:nowrap">${role}${s.co?"":`<button class="bt s ${s.p&&s.p.nc===true?"r":""}" data-sf="chat" data-id="${E(s.id)}" type="button" title="فتح أو قفل الدردشة لهذا الموظف">${s.p&&s.p.nc===true?"💬 الدردشة مقفلة":"💬 الدردشة مفتوحة"}</button> ${isWhF(s.id)?`<span class="pill" title="قسمه في الدردشة">🏭 المستودع</span> `:`<button class="bt s" data-sf="cdep" data-id="${E(s.id)}" type="button" title="قسمه في الدردشة">🗂 ${CDN[deptOf(s)||"m"]}${s.cd?"":" (تلقائي)"}</button> `}`}<button class="bt s" data-sf="tg" data-id="${E(s.id)}" type="button">${s.enabled?"تعطيل":"تفعيل"}</button> <button class="bt s" data-sf="pw" data-id="${E(s.id)}" type="button">كلمة مرور جديدة</button> <button class="bt s" data-sf="cp" data-id="${E(s.id)}" type="button">نسخ رسالة</button> <button class="bt s r" data-sf="del" data-id="${E(s.id)}" type="button">حذف</button></td>`;
- const empty=(n,t)=>`<tr><td colspan="${n}" class="off" style="text-align:center;padding:18px">${t}</td></tr>`;
- // قسم مالك النظام وخانة الإضافة بيظهروا للمالك بس؛ المديرين بيشوفوا المديرين والمحاسبين بس
- // الاسم بالصورة + الكنية (المالك بيكتبها، وبتظهر جنب الاسم في الدردشة)
- const who=s=>`<td><span style="display:inline-flex;align-items:center;gap:8px">${avatar(s.id,s.name,30)}<b>${E(s.name||"")}</b></span>${you(s.id)}</td>`;
- const kc=s=>`<td>${own&&!(s.co&&!X.root)?`<input data-sk="${E(s.id)}" value="${E(s.k||"")}" maxlength="40" placeholder="مثلاً: مسؤول الطلبات" style="min-width:150px">`:E(s.k||"—")}</td>`;
- const mo=ownerMe(),on=mo.n||OWNER_NAME,rt=X.rootEmail||me;
- // صلاحية المحاسب دي: المالك، أو مدير معاه 🔑 (مش لمدير التسويق، ومش "اعتماد الهدايا")
- const canP=(s,k)=>own||(X.pm&&PM_KEYS.includes(k)&&!(s.p&&s.p.gm)&&s.id!==me);
- // يظهر للفروع في "المستودع" بالدردشة (المالك بيختار)
- const cwc=s=>`<td><input type="checkbox" data-scw="${E(s.id)}" ${s.cw===true?"checked":""} ${own?"":"disabled"}></td>`;
- // الإشعارات: الأجهزة المتسجّلة للشخص ده + زرار تجربة (المالك بس)
- const dvs=id=>{const L=DV[String(id).toLowerCase()]||[],m=L.filter(x=>x.dv==="m").length,pc=L.filter(x=>x.dv==="pc").length,o=L.length-m-pc;
-  return L.length?[m?`📱 جوال${m>1?" ×"+m:""}`:"",pc?`💻 حاسوب${pc>1?" ×"+pc:""}`:"",o?`❔ جهاز${o>1?" ×"+o:""}`:""].filter(Boolean).join(" · "):`<span style="color:#c4362b">⚠️ لا يوجد جهاز</span>`};
- const nc=s=>own?`<td style="white-space:nowrap">${dvs(s.id)} <button class="bt s" data-sf="ntest" data-id="${E(s.id)}" type="button" ${testing?"disabled":""}>${testing===s.id?"⏳":"🔔 جرّب"}</button></td>`:"";
- return `${own?`<div class="pan"><h3 style="margin:0 0 10px">👑 الأدمن</h3><div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px">${avatar(rt,on,44)}<div><b>${E(on)}</b>${mo.k?` <span class="pill">${E(mo.k)}</span>`:""}<div class="off" dir="ltr" style="font-size:13px">${E(rt)}</div></div>${X.root?`<span class="pill go">أنت</span>`:""}<span class="off" style="font-size:14px">🔔 ${dvs(rt)}</span> <button class="bt s" data-sf="ntest" data-id="${E(rt)}" type="button" ${testing?"disabled":""}>${testing===rt?"⏳":"🔔 جرّب"}</button>${X.root?`<button class="bt s" data-pfopen type="button" style="margin-inline-start:auto">✏️ اسمي وكنيتي وصورتي</button>`:""}</div></div>
- <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 10px">➕ إضافة موظف</h3>
- <div class="fl" style="margin:0"><input id="sfe" type="email" dir="ltr" placeholder="البريد الإلكتروني" value="${E(f.e)}" autocomplete="off" style="flex:1;min-width:190px"><input id="sfn" placeholder="الاسم" value="${E(f.n)}" maxlength="40" style="flex:1;min-width:140px"><input id="sfp" dir="ltr" placeholder="كلمة المرور (اختياري)" value="${E(f.p)}" autocomplete="off" style="flex:1;min-width:150px"><select id="sfr"><option value="acc" ${f.r==="acc"?"selected":""}>محاسب</option><option value="adm" ${f.r==="adm"?"selected":""}>مدير</option>${secDeny("gift")?"":`<option value="mkt" ${f.r==="mkt"?"selected":""}>📣 مدير تسويق (الهدايا فقط)</option>`}${secDeny("mt")?"":`<option value="eng" ${f.r==="eng"?"selected":""}>🔧 مهندس صيانة (الصيانة فقط)</option>`}${poDeny()?"":`<option value="pur" ${f.r==="pur"?"selected":""}>🚢 مدير المشتريات (أوامر الشراء فقط)</option>`}<option value="hr" ${f.r==="hr"?"selected":""}>🧑‍💼 الموارد البشرية</option><option value="hv" ${f.r==="hv"?"selected":""}>🛂 مسؤول التأشيرات (خروج وعودة)</option><option value="hs" ${f.r==="hs"?"selected":""}>🧭 مشرف الفروع (طلبات الموظفين والتقييم والجزاءات)</option><option value="hf" ${f.r==="hf"?"selected":""}>💵 مالية الموظفين (تصفية وصرف)</option>${tAll().filter(x=>x!==ACC_T&&!Object.keys(HRR).some(k=>HRR[k][1]===x)).map(x=>`<option data-notr value="t:${E(x)}" ${f.r==="t:"+x?"selected":""}>💼 ${E(x)}</option>`).join("")}${X.root?`<option value="co" ${f.r==="co"?"selected":""}>👑 مالك النظام (كل الصلاحيات)</option>`:""}<option value="view" ${f.r==="view"?"selected":""}>👁 متابع (صاحب الشركة)</option><option value="new" ${f.r==="new"?"selected":""}>➕ إضافة منصب جديد…</option></select><button class="bt p" data-sf="add" type="button" ${busy?"disabled":""}>إضافة</button></div>${ttlBox()}</div>`:""}
- ${own||V.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">👁 المتابعين (${V.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">مثل صاحب الشركة: يرى لوحة الأداء والطلبات والتحويلات والعهدة والسيارات والعمال والسجل، ولا يستطيع تعديل أو حذف أي شيء. وليس له دردشة ولا كلمات مرور.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
- ${V.length?V.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,""):""}</tr>`).join(""):empty(own?7:4,"لا يوجد متابعون بعد. أضفه من الأعلى واختر \"👁 متابع\"")}</tbody></table></div></div>`:""}
- ${own||G.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">📣 مديرو التسويق (${G.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">يدخل ويرى قسم الهدايا والعينات فقط، ويعتمد هدايا الفروع والمستودع أو يرفضها. إذا أردت أن يعتمد شخص آخر، فعّل له "✅ اعتماد الهدايا" في جدول المديرين أو المحاسبين.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
- ${G.length?G.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,""):""}</tr>`).join(""):empty(own?7:4,"لا يوجد مديرو تسويق بعد. أضفه من الأعلى واختر \"📣 مدير تسويق\"")}</tbody></table></div></div>`:""}
- ${own||T.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🔧 مهندسو الصيانة (${T.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">يدخل ويرى قسم الصيانة فقط: يعتمد طلبات الفروع ويحدد الموعد والفني، ويسجّل الإصلاح، ويستطيع فتح طلب صيانة لأي فرع بنفسه.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
- ${T.length?T.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,""):""}</tr>`).join(""):empty(own?7:4,"لا يوجد مهندسو صيانة بعد. أضفه من الأعلى واختر \"🔧 مهندس صيانة\"")}</tbody></table></div></div>`:""}
-  ${own||U.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🚢 مديرو المشتريات (${U.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">يدخل ويرى أوامر الشراء فقط: يُنشئ أمر الشراء للمورد ويحدّث مراحل الحاوية حتى «متجه إلى المستودع». تأكيد الاستلام في المستودع لك ولمن تفعّل له «📦 استلام الحاويات» في جدول المديرين أو المحاسبين.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
-  ${U.length?U.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,""):""}</tr>`).join(""):empty(own?7:4,"لا يوجد مديرو مشتريات بعد. أضفه من الأعلى واختر \"🚢 مدير المشتريات\"")}</tbody></table></div></div>`:""}
-  ${own||HRL.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🧑‍💼 قسم الموارد البشرية (${HRL.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">يدققون طلبات الإجازات والسلف ويصدرون التأشيرات، ويرون «ملفات الموظفين». مشرف الفروع والمالية يُعيَّنان من «خدمات الموظفين» ← «مسار الاعتماد» أو من جدول الصلاحيات.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>المنصب</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
-  ${HRL.length?HRL.map(s=>`<tr>${who(s)}<td><span class="pill" style="white-space:nowrap">${hasT(s)?`<span data-notr>${E(s.t)}</span>`:s.p.hr===true?"الموارد البشرية":"التأشيرات"}</span></td>${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`<button class="bt s" data-sf="ttl" data-id="${E(s.id)}" type="button">✏️ تغيير المنصب</button> `):""}</tr>`).join(""):empty(own?8:5,"لا أحد بعد. أضفه من الأعلى واختر «الموارد البشرية» أو «مسؤول التأشيرات»، أو عيّن موظفاً موجوداً من «خدمات الموظفين» ← «مسار الاعتماد»")}</tbody></table></div></div>`:""}
-  ${O.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">💼 مناصب أخرى (${O.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">مناصب أُضيفت من نموذج الإضافة. ما يدخله كل موظف يُعدَّل من «🔐 الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>المنصب</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
-  ${O.map(s=>`<tr>${who(s)}<td><span class="pill" data-notr style="white-space:nowrap">${E(s.t)}</span></td>${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`<button class="bt s" data-sf="ttl" data-id="${E(s.id)}" type="button">✏️ تغيير المنصب</button> <button class="bt s g" data-sf="toadm" data-id="${E(s.id)}" type="button">ترقية لمدير</button> `):""}</tr>`).join("")}</tbody></table></div></div>`:""}
-   ${own||C.length?`<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">👑 ملّاك النظام (${C.length})</h3>${X.root?`<p class="off" style="margin:0 0 8px;font-size:13px">لهم كل الصلاحيات (الطلبات والعهدة والموظفين والإعدادات وغيرها)، لكنهم لا يستطيعون تعيين مالك نظام آخر ولا لمس حسابك ولا حسابات ملّاك النظام الآخرين. التعيين والإزالة لك وحدك.</p>`:""}<div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
-  ${C.length?C.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,X.root?`<button class="bt s r" data-sf="unco" data-id="${E(s.id)}" type="button">إزالة صلاحية المالك</button> `:""):""}</tr>`).join(""):empty(own?7:4,X.root?'لا يوجد ملّاك نظام بعد. أضف من الأعلى واختر "👑 مالك النظام"، أو رقِّ مديراً من جدول المديرين.':'لا يوجد ملّاك نظام آخرون.')}</tbody></table></div></div>`:""}
-  <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🛡 المديرين (${M.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">صلاحيات كل موظف تُعدَّل من «🔐 الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
- ${M.length?M.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`${X.root?`<button class="bt s g" data-sf="tocoo" data-id="${E(s.id)}" type="button">👑 ترقية لمالك نظام</button> `:""}<button class="bt s" data-sf="toacc" data-id="${E(s.id)}" type="button">تحويل لمحاسب</button> `):""}</tr>`).join(""):empty(own?7:4,"لا يوجد مديرون بعد")}</tbody></table></div></div>
- <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 4px">🧾 المحاسبين (${A.length})</h3><p class="off" style="margin:0 0 8px;font-size:13px">صلاحيات كل موظف تُعدَّل من «🔐 الصلاحيات» في القائمة.</p><div class="tw"><table><thead><tr><th>الاسم</th><th>الكنية</th><th>البريد الإلكتروني</th><th>الحالة</th>${own?"<th>الإشعارات</th><th>كلمة المرور</th><th></th>":""}</tr></thead><tbody>
- ${A.length?A.map(s=>`<tr>${who(s)}${kc(s)}<td class="l" dir="ltr">${E(s.id)}</td><td>${st(s)}</td>${own?nc(s)+pwc(s)+acts(s,`<button class="bt s" data-sf="ttl" data-id="${E(s.id)}" type="button">💼 تحديد منصب</button> <button class="bt s g" data-sf="toadm" data-id="${E(s.id)}" type="button">ترقية لمدير</button> `):""}</tr>`).join(""):empty(own?7:4,"لا يوجد محاسبون بعد")}</tbody></table></div></div>`;
+export function view(){// 🧭 (v503) الهرم الوظيفي بدل جداول الأدوار التسعة (خانات الصلاحيات في permView وفي ملف الموظف)
+ const own=X.owner,me=X.me,mo=ownerMe(),on=mo.n||OWNER_NAME,rt=X.rootEmail||me,dvs=ogDv;
+ return `${own&&SV.v==="tree"?`<div class="pan"><h3 style="margin:0 0 10px">👑 الأدمن</h3><div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px">${avatar(rt,on,44)}<div><b>${E(on)}</b>${mo.k?` <span class="pill">${E(mo.k)}</span>`:""}<div class="off" dir="ltr" style="font-size:13px">${E(rt)}</div></div>${X.root?`<span class="pill go">أنت</span>`:""}<span class="off" style="font-size:14px">🔔 ${dvs(rt)}</span> <button class="bt s" data-sf="ntest" data-id="${E(rt)}" type="button" ${testing?"disabled":""}>${testing===rt?"⏳":"🔔 جرّب"}</button>${X.root?`<button class="bt s" data-pfopen type="button" style="margin-inline-start:auto">✏️ اسمي وكنيتي وصورتي</button>`:""}</div></div>
+ `:""}${orgView()}`;
 }
 // 🔐 جدول الصلاحيات (18 نوفمبر 2026، طلب محمد: "أي صلاحية حطها في الإعدادات في مكانها وأنا أختار أديها لمين، أنا أو مالك النظام").
 // صف لكل موظف وعمود لكل صلاحية، والعلامة تُحفظ فوراً. قبل ذلك الخانات كانت في جدولي المديرين والمحاسبين فقط،
@@ -179,6 +135,7 @@ function pmSt(s,k){
  if(co)return au("مالك النظام");
  if(k==="pm")return adm?sw(!!s.p&&s.p.pm===true,own,at):na;
  if(adm&&(SECK.includes(k)||k==="ce"))return au("المدير يدخل كل الأقسام");// ✏️ (v363) المدير يحذف ويقفل العهدة بحكم دوره
+ if(lvOf(s)==="w"&&!adm&&W_OK.indexOf(k)<0&&!pOn(s,k))return sw(false,false,at,"غير متاحة للعامل");// 🧭 (v503)
  return sw(pOn(s,k),!lk&&(own||(X.pm&&PM_KEYS.includes(k)&&!adm&&!(s.p&&s.p.gm)&&s.id!==me)),at,lw);
 }
 const PK=PG.reduce((a,gp)=>a.concat(gp[1].map(c=>c[0])),[]);
@@ -330,16 +287,269 @@ async function lockClick(t){
   X.toast(vis?("أُخفي «"+nm+"» عن "+u.n+(secNtf(u,k)&&!x.mute.includes(id)?". الإشعارات ما زالت تصله: اضغط الجرس لإيقافها":"")):"أصبح "+u.n+" يرى «"+nm+"»");
  }catch(e){X.toast("تعذر الحفظ: "+(e&&e.code||e&&e.message));X.redraw()}
 }
-async function add(){
- const e=f.e.trim().toLowerCase(),n=f.n.trim().slice(0,40);
- if(f.r==="co"&&!X.root){X.toast("تعيين مالك النظام للأدمن فقط");return}
-  if(!EMAIL.test(e)||e.length>120||e.endsWith("@tasooma.app")){X.toast("اكتب بريداً إلكترونياً صحيحاً");return}
- if(!n){X.toast("اكتب اسم المحاسب");return}
- if(S.some(s=>s.id===e)){X.toast("هذا المحاسب مضاف بالفعل");return}
- // 💼 منصب جديد أو منصب أُضيف من قبل
- if((f.r==="pur"&&secDeny("po"))||(f.r==="mkt"&&secDeny("gift"))||(f.r==="eng"&&secDeny("mt"))){X.toast(LK_MSG);return}
- const cus=isCus();let ttl="";
- if(cus){ttl=tClean(f.r==="new"?f.t:f.r.slice(2));const te=tErr(ttl);if(te){X.toast(te);const el=g("sft");if(el)el.focus();return}ttl=f.r==="new"?(tAll().find(x=>tSameN(x,ttl))||ttl):ttl}
+// 🧭 (v503، محمد: «محتاج تعديل كامل على الصلاحيات ويكون في هرم وظيفي… ولما موظف جديد يضاف أحدد منصبه وصلاحياته») الهرم الوظيفي
+//   staff.d = القسم (اسم ≤30) · staff.lv = m مدير قسم | e موظف | w عامل · staff.mg = بريد المدير المباشر (فارغ = مدير القسم) · staff.t = المنصب.
+//   هذه الحقول تنظيم وعرض فقط: ما يدخله الشخص يحدده staff.p كما كان (والقواعد كما هي). الدور لا يُخمَّن من تركيبة الصلاحيات في هذه الصفحة.
+//   الأقسام = الثابتة (ORG) + أي اسم قسم مكتوب على موظف (بلا مجموعة جديدة في القاعدة). كلاسات og-، أزرار data-so، خانات data-oe / data-om.
+const ORG=[["المستودع والطلبات","📦",["req","fl","rcv","stk","sal"]],["المالية والعهدة","💰",["cus","ce","dc","sv","hf","mf","gift"]],["المشتريات","🚢",["po","rcv"]],["التسويق","📣",["mk","gift","ga","mf"]],["الموارد البشرية","🧑‍💼",["hr","hv","hs","ev","pn","tg","tv"]],["الصيانة","🔧",["mt"]],["خدمة العملاء","📞",["cs","cw"]]];
+const LVN={m:"مدير قسم",e:"موظف",w:"عامل"},LVD={m:"يدير فريقه في القسم",e:"يعمل في الأقسام التي تُفتح له",w:"حساب بسيط بصلاحيات محدودة"};
+// العامل: هذه الصلاحيات فقط تُفتح له (والدردشة). غيرها يظهر مقفلاً
+const W_OK=["req","rcv","fl","mt","cs"],GEN_K=["cw","chat","an"];
+const T_TOP=["مالك النظام","الأدمن","متابع"];
+const isTop=s=>s.v===true||(s.admin===true&&s.co===true);
+const dOf=s=>isTop(s)?"":tClean(s.d);
+const lvOf=s=>s.admin===true?"m":s.lv==="m"||s.lv==="w"?s.lv:"e";
+const dKeys=d=>{const o=ORG.find(x=>x[0]===d);return o?o[2]:[]},dIc=d=>{const o=ORG.find(x=>x[0]===d);return o?o[1]:"🗂"};
+const dList=()=>{const o=ORG.map(x=>x[0]);S.forEach(s=>{const d=dOf(s);if(d&&o.indexOf(d)<0)o.push(d)});if(f.d&&o.indexOf(f.d)<0)o.push(f.d);Object.keys(SV.mg).forEach(k=>{const d=SV.mg[k].d;if(d&&o.indexOf(d)<0)o.push(d)});if(SV.ed&&SV.ed.d&&o.indexOf(SV.ed.d)<0)o.push(SV.ed.d);return o};
+const dMem=d=>S.filter(s=>dOf(s)===d);
+const byName=(a,b)=>String(a.name||"").localeCompare(String(b.name||""),"ar");
+const dMgr=d=>dMem(d).filter(s=>lvOf(s)==="m"&&s.enabled).sort((a,b)=>(a.lv==="m"?0:1)-(b.lv==="m"?0:1)||byName(a,b))[0]||null;
+const lc=x=>String(x||"").toLowerCase();
+// المدير المباشر: المكتوب له (لو في نفس القسم)، وإلا مدير القسم
+const bossOf=s=>{const d=dOf(s);if(!d)return null;const m=lc(s.mg),b=m&&m!==lc(s.id)?dMem(d).find(x=>lc(x.id)===m):null;if(b)return b;if(lvOf(s)==="m")return null;return dMgr(d)};
+const teamOf=s=>S.filter(x=>x.id!==s.id&&!isTop(x)&&bossOf(x)===s);
+const ttlOf=s=>hasT(s)||(s.admin===true&&s.v!==true&&s.co!==true&&tClean(s.t))?'<span data-notr>'+E(tClean(s.t))+"</span>":roleLbl(s);
+// اقتراح القسم والمستوى والمنصب لحساب قائم (لا يغيّر شيئاً حتى يُعتمد)
+const D_KW=[[/موارد|بشري|تاشير|جوازات|معقب|مشرف.*فروع/,4],[/تسويق|مصمم|تصوير|مصور|محتوي|سوشيال|مؤثر/,3],[/مشتريات|شحن|حاويات/,2],[/صيانه|فني/,5],[/خدمه العملاء|علاقات/,6],[/مالي|محاسب|عهد|يوميه|مراجع|حسابات/,1],[/مخزن|مستودع|مخازن|تجهيز|سيارات|حركه|اسطول|نقل|توصيل|لوجست|مخزون/,0]];
+function orgSug(s){
+ const p=s.p||{},adm=s.admin===true,x=tN(String(s.t||"")+" "+String(s.k||""));let d="",lv=adm?"m":"e",t=tClean(s.t);
+ if(isMkt(s)){d=ORG[3][0];lv="m";t=t||"مدير التسويق"}
+ else if(isEng(s)){d=ORG[5][0];lv="m";t=t||"مهندس الصيانة"}
+ else if(isPur(s)){d=ORG[2][0];lv="m";t=t||"مدير المشتريات"}
+ else{const kw=D_KW.find(r=>r[0].test(x));
+  if(kw)d=ORG[kw[1]][0];
+  else if(adm)d="";
+  else if(p.hr===true||p.hv===true||p.hs===true)d=ORG[4][0];
+  else if(p.gm===true||p.mk===true)d=ORG[3][0];
+  else if(p.cs===true)d=ORG[6][0];
+  else if(p.mt===true)d=ORG[5][0];
+  else if(p.po===true)d=ORG[2][0];
+  else if((p.cus===true||p.dc===true||p.hf===true||p.mf===true)&&!p.req&&!p.fl)d=ORG[1][0];
+  else if((p.req===true||p.fl===true||p.rcv===true||p.stk===true)&&!p.cus&&!p.dc)d=ORG[0][0];
+  if(!t&&!adm)t=p.hr===true?"الموارد البشرية":p.hv===true?"مسؤول التأشيرات":p.hs===true?"مشرف الفروع":""}
+ return {d,lv,t};
+}
+// قالب صلاحيات الإضافة: قالب المنصب المحفوظ، ثم كلمات اسمه، ثم (لمدير القسم) صلاحيات قسمه. العامل: المسموح له فقط
+function orgTpl(d,lv,t){
+ let L=t&&tSaved(t)?tSaved(t).slice():t?tSug(t).slice():[];
+ if(!L.length&&lv==="m")L=dKeys(d).slice();
+ if(lv==="w")L=L.filter(k=>W_OK.indexOf(k)>=0);
+ return L.filter(k=>!secDenyKey(k));
+}
+const mktMgr=()=>f.d===ORG[3][0]&&f.lv==="m"&&!secDeny("gift");
+function wizFill(){const sig=f.d+"|"+f.lv+"|"+tClean(f.t);if(f.sig===sig)return;f.sig=sig;f.tp={chat:true};f.tpl=orgTpl(f.d,f.lv,tClean(f.t));f.tpl.forEach(k=>{f.tp[k]=true});if(mktMgr())f.tp.gm=true}
+const wizKeys=()=>TK.filter(k=>f.tp[k]&&!secDenyKey(k)&&!(f.lv==="w"&&W_OK.indexOf(k)<0));
+const F0=()=>({e:"",n:"",p:"",r:"acc",t:"",tp:{},st:0,d:"",lv:"",sp:"",mg:"",sig:"",tpl:[],more:false});
+let SV={v:"tree",id:"",q:"",f:"all",ed:null,mg:{},more:false};
+const OG_CSS=`
+.og-h{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin:14px 0 12px}.og-h>div:first-child{flex:1;min-width:220px}.og-h h3{margin:0;font-size:21px}.og-h p{margin:2px 0 0;color:var(--mut);font-size:14.5px;line-height:1.7}
+.og-kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}.og-kp>div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px}.og-kp b{display:block;font-size:24px;line-height:1.3}.og-kp span{color:var(--mut);font-size:14px;font-weight:700}
+.og-f{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin:0 0 12px}.og-f input{flex:1;min-width:170px;margin:0}
+.og-ch{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:999px;padding:5px 13px;cursor:pointer;white-space:nowrap}.og-ch.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.og-d{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:0 0 12px;overflow:hidden}
+.og-dh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:11px 16px;background:var(--soft);border-bottom:1px solid var(--line)}.og-dh b{font-size:16.5px}.og-dh small{color:var(--mut);font-size:13.5px}.og-dh .og-ch{margin-inline-start:auto}
+.og-db{padding:8px 12px 10px}
+.og-r{font:inherit;color:inherit;display:flex;gap:10px;align-items:center;width:100%;text-align:start;background:none;border:0;border-radius:12px;padding:7px 8px;cursor:pointer;min-height:52px}.og-r:hover{background:var(--soft)}.og-r.dis{opacity:.55}
+.og-n{flex:1;min-width:0}.og-n b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.og-n small{display:block;color:var(--mut);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.og-lv{flex:none;font-size:13px;font-weight:700;border-radius:999px;padding:2px 11px;white-space:nowrap;background:var(--soft);color:var(--mut)}.og-lv.m{background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc)}.og-lv.w{background:color-mix(in srgb,var(--olive,#6f7d45) 18%,transparent);color:var(--olive,#6f7d45)}
+.og-c{flex:none;color:var(--mut);font-size:13.5px;white-space:nowrap;min-width:46px;text-align:end}
+.og-k{margin-inline-start:24px;border-inline-start:2px solid var(--line);padding-inline-start:10px}
+.og-w{background:var(--soft);border:1px dashed var(--line);border-radius:12px;padding:9px 12px;font-size:14px;color:var(--mut);line-height:1.7;margin:4px 0}
+.og-b{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:color-mix(in srgb,var(--acc) 10%,var(--card));border:1px solid var(--acc);border-radius:16px;padding:12px 16px;margin:0 0 12px;font-size:15px;line-height:1.7}.og-b span{flex:1;min-width:220px}
+.og-2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:14px;align-items:start}
+.og-p{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}.og-p h4{margin:14px 0 6px;font-size:14.5px;color:var(--mut)}.og-p h4:first-child{margin-top:0}
+.og-hd{display:flex;gap:12px;align-items:center;margin:0 0 12px}.og-hd b{font-size:18px}.og-hd small{display:block;color:var(--mut);font-size:14px}
+.og-fl{margin:0 0 10px}.og-fl label{display:block;font-size:14px;font-weight:700;margin:0 0 4px}.og-fl input,.og-fl select{display:block;width:100%;margin:0}.og-fl small{display:block;color:var(--mut);font-size:13px;margin-top:3px;line-height:1.6}
+.og-ac{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 0}
+.og-wz{max-width:700px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
+.og-st{display:flex;gap:6px;margin:0 0 16px}.og-st span{flex:1;text-align:center;font-size:13.5px;font-weight:700;color:var(--mut);border-bottom:3px solid var(--line);padding-bottom:6px}.og-st .on{color:var(--acc);border-color:var(--acc)}.og-st .dn{color:var(--olive,#6f7d45);border-color:var(--olive,#6f7d45)}
+.og-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.og-os{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
+.og-o{font:inherit;color:inherit;text-align:start;border:1.5px solid var(--line);background:var(--soft);border-radius:14px;padding:9px 12px;font-weight:700;font-size:14.5px;cursor:pointer;min-height:46px}.og-o small{display:block;font-weight:400;color:var(--mut);font-size:13px;line-height:1.5}.og-o.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc)}
+.og-ft{display:flex;gap:8px;align-items:center;margin:16px 0 0}.og-ft .sp{flex:1}
+.og-tg{display:inline-block;font-size:12.5px;font-weight:700;border-radius:999px;padding:0 9px;margin-inline-start:6px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)}
+.og-sm{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px 12px;font-size:15px;margin:0}.og-sm dt{color:var(--mut);font-weight:700}.og-sm dd{margin:0;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.og-m{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1fr);gap:8px 10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.og-m select,.og-m input{margin:0;width:100%;min-width:0}.og-m small{display:block;color:var(--mut);font-size:13px}.og-m .q{border-color:var(--acc)}
+@media (max-width:820px){.og-kp{grid-template-columns:repeat(2,minmax(0,1fr))}.og-2{grid-template-columns:minmax(0,1fr)}.og-g2{grid-template-columns:minmax(0,1fr)}.og-c{display:none}.og-k{margin-inline-start:12px;padding-inline-start:8px}.og-wz{padding:14px 12px}.og-sm{grid-template-columns:100px minmax(0,1fr)}.og-m{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.og-m>div:first-child{grid-column:1/3}}`;
+const ogSrc=s=>E(lc((s.name||"")+" "+(s.t||"")+" "+(s.k||"")+" "+s.id+" "+dOf(s)));
+const ogDv=id=>{const L=DV[lc(id)]||[],m=L.filter(x=>x.dv==="m").length,pc=L.filter(x=>x.dv==="pc").length,o=L.length-m-pc;
+ return L.length?[m?`📱 جوال${m>1?" ×"+m:""}`:"",pc?`💻 حاسوب${pc>1?" ×"+pc:""}`:"",o?`❔ جهاز${o>1?" ×"+o:""}`:""].filter(Boolean).join(" · "):`<span style="color:#c4362b">⚠️ لا يوجد جهاز</span>`};
+function ogRow(s){const top=isTop(s),lv=lvOf(s),gen=!top&&s.admin===true;
+ return `<button type="button" class="og-r${s.enabled?"":" dis"}" data-so="open" data-id="${E(s.id)}" data-s="${ogSrc(s)}">${avatar(s.id,s.name,34)}<span class="og-n"><b><span data-notr>${E(s.name||s.id)}</span>${s.id===X.me?' <span class="pill go">أنت</span>':""}</b><small>${ttlOf(s)}${gen&&dOf(s)?" · 🛡 مدير":""}</small></span>${s.enabled?"":`<span class="pill off2">معطّل</span>`}${top?"":`<span class="og-lv ${lv}">${LVN[lv]}</span>`}<span class="og-c" data-notr title="عدد الصلاحيات">🔐 ${pmCnt(s)}</span></button>`}
+function ogDep(d,L){
+ const M=L.filter(s=>dOf(s)===d).sort(byName);if(!M.length)return "";
+ const mg=M.filter(s=>lvOf(s)==="m"),rest=M.filter(s=>lvOf(s)!=="m"),inR=id=>rest.find(x=>lc(x.id)===lc(id));
+ const bs=s=>{const b=s.mg?inR(s.mg):null;return b&&b!==s?b:null},isSub=s=>{const b=bs(s);return !!b&&!bs(b)};
+ const l1=rest.filter(s=>!isSub(s));
+ return `<div class="og-d" data-og><div class="og-dh"><span style="font-size:20px">${dIc(d)}</span><b${ORG.some(x=>x[0]===d)?"":" data-notr"}>${E(d)}</b><small data-notr>${M.length}</small>${X.owner?`<button type="button" class="og-ch" data-so="addd" data-d="${E(d)}">＋ إضافة لهذا القسم</button>`:""}</div><div class="og-db">
+ ${mg.length?mg.map(ogRow).join(""):`<div class="og-w">⚠️ هذا القسم بلا مدير بعد.</div>`}
+ ${l1.length?`<div class="og-k">${l1.map(s=>{const K=rest.filter(x=>isSub(x)&&bs(x)===s);return ogRow(s)+(K.length?`<div class="og-k">${K.map(ogRow).join("")}</div>`:"")}).join("")}</div>`:""}</div></div>`}
+function ogTree(){
+ const own=X.owner,N=S.filter(s=>!isTop(s)),flt=s=>SV.f==="off"?!s.enabled:s.enabled&&(SV.f==="all"||(!isTop(s)&&lvOf(s)===SV.f));
+ const L=S.filter(flt),top=L.filter(s=>isTop(s)||(s.admin===true&&!dOf(s))).sort((a,b)=>{const r=s=>s.co&&s.admin&&!s.v?0:s.v?2:1;return r(a)-r(b)||byName(a,b)});
+ const un=L.filter(s=>!isTop(s)&&s.admin!==true&&!dOf(s)).sort(byName),unAll=S.filter(s=>!isTop(s)&&!dOf(s)&&s.enabled);
+ const cnt=k=>N.filter(s=>s.enabled&&dOf(s)&&lvOf(s)===k).length,nd=dList().filter(d=>dMem(d).length).length;
+ const chip=(k,t)=>`<button type="button" class="og-ch${SV.f===k?" on":""}" data-so="flt" data-k="${k}">${t}</button>`;
+ const deps=dList().map(d=>ogDep(d,L)).join("");
+ return `<div class="og-h"><div><h3>🧭 الهرم الوظيفي</h3><p>كل شخص له قسم ومستوى ومدير مباشر. اضغط على أي اسم لترى ملفه وصلاحياته.</p></div>${own?`<button type="button" class="bt p" data-so="add">＋ إضافة موظف</button>`:""}</div>
+ <div class="og-kp"><div><b data-notr>${nd}</b><span>أقسام</span></div><div><b data-notr>${cnt("m")}</b><span>مديرو أقسام</span></div><div><b data-notr>${cnt("e")}</b><span>موظفون</span></div><div><b data-notr>${cnt("w")}</b><span>عمال</span></div></div>
+ ${own&&unAll.length?`<div class="og-b"><span>🗂 <b data-notr>${unAll.length}</b> <span>حساباً لم يُحدَّد قسمه بعد. رتّبهم مرة واحدة، ولن تتغيّر صلاحيات أحد.</span></span><button type="button" class="bt p" data-so="mig">ترتيب الموظفين الحاليين</button></div>`:""}
+ <div class="og-f"><input type="search" id="og-q" value="${E(SV.q)}" placeholder="ابحث بالاسم أو المنصب أو القسم" aria-label="بحث" autocomplete="off">${chip("all","الكل")}${chip("m","مديرو الأقسام")}${chip("e","الموظفون")}${chip("w","العمال")}${S.some(s=>!s.enabled)?chip("off","المعطّلون"):""}</div>
+ ${top.length?`<div class="og-d" data-og><div class="og-dh"><span style="font-size:20px">👑</span><b>الإدارة العليا</b><small data-notr>${top.length}</small></div><div class="og-db">${top.map(ogRow).join("")}</div></div>`:""}
+ ${deps}
+ ${un.length?`<div class="og-d" data-og><div class="og-dh"><span style="font-size:20px">🗂</span><b>بلا قسم بعد</b><small data-notr>${un.length}</small></div><div class="og-db">${un.map(ogRow).join("")}</div></div>`:""}
+ ${top.length||deps||un.length?"":`<div class="og-w" style="text-align:center;padding:22px">لا يوجد أحد هنا.</div>`}
+ <div class="og-w" id="og-no" hidden style="text-align:center;padding:22px">لا نتيجة لهذا البحث.</div>`}
+function ogSearch(){const q=lc(SV.q).trim();let n=0;document.querySelectorAll(".og-r[data-s]").forEach(b=>{const h=!!q&&b.dataset.s.indexOf(q)<0;b.style.display=h?"none":"";if(!h)n++});
+ document.querySelectorAll("[data-og]").forEach(d=>{let v=false;d.querySelectorAll(".og-r[data-s]").forEach(b=>{if(b.style.display!=="none")v=true});d.style.display=v?"":"none"});const e=g("og-no");if(e)e.hidden=!q||n>0}
+const dOpts=(cur,emp)=>(emp?`<option value="">${emp}</option>`:"")+dList().map(d=>`<option${ORG.some(x=>x[0]===d)?"":" data-notr"} value="${E(d)}" ${d===cur?"selected":""}>${E(d)}</option>`).join("")+`<option value="+">＋ قسم جديد…</option>`;
+const lvOpts=cur=>["m","e","w"].map(k=>`<option value="${k}" ${k===cur?"selected":""}>${LVN[k]}</option>`).join("");
+const mgOpts=(d,cur,self)=>`<option value="">تلقائياً: مدير القسم</option>`+dMem(d).filter(s=>s.enabled&&lc(s.id)!==lc(self)&&lvOf(s)!=="w").sort(byName).map(s=>`<option data-notr value="${E(s.id)}" ${lc(s.id)===lc(cur)?"selected":""}>${E(s.name||s.id)}${s.t?" · "+E(tClean(s.t)):""}</option>`).join("");
+const tList=d=>{const o=[];dMem(d).forEach(s=>{const v=tClean(s.t);if(v&&o.indexOf(v)<0)o.push(v)});tAll().forEach(v=>{if(o.indexOf(v)<0)o.push(v)});return `<datalist id="og-tl">${o.map(v=>`<option value="${E(v)}">`).join("")}</datalist>`};
+// صفوف الصلاحيات في ملف الموظف: قسمه أولاً، ثم العامة، ثم باقي الأقسام (مطوية)
+function ogPerms(s){
+ const top=isTop(s)||(s.admin===true&&!dOf(s)),d=dOf(s),tp=hasT(s)?tTpl(s.t):[],row=k=>pmRow(pmSt(s,k),pLab(k)+(tp.indexOf(k)>=0?`<span class="og-tg">من المنصب</span>`:""),PD[k]||"","",pLab(k));
+ if(top)return PG.map(gp=>`<h4>${gp[0]}</h4>${gp[1].map(c=>row(c[0])).join("")}`).join("");
+ const A=dKeys(d).filter(k=>PK.indexOf(k)>=0),B=GEN_K,C=PK.filter(k=>A.indexOf(k)<0&&B.indexOf(k)<0),on=C.filter(k=>pmSt(s,k).on);
+ return `${A.length?`<h4>${dIc(d)} <span>صلاحيات قسمه</span></h4>${A.map(row).join("")}`:""}<h4>الدردشة والتعميمات</h4>${B.map(row).join("")}
+ <h4>صلاحيات من أقسام أخرى <span data-notr>(${on.length})</span></h4>${(SV.more?C:on).map(row).join("")}<p style="margin:8px 0 0"><button type="button" class="og-ch" data-so="more">${SV.more?"إخفاء غير الممنوحة":"عرض كل الصلاحيات"}</button></p>`}
+function ogEmp(){
+ const s=S.find(x=>x.id===SV.id);if(!s){SV.v="tree";return ogTree()}
+ const own=X.owner,top=isTop(s),can=own&&!(s.co&&!X.root),ed=SV.ed||{d:dOf(s),lv:lvOf(s),t:tClean(s.t),mg:s.mg||""},adm=s.admin===true,pw=PW(),T=teamOf(s),b=bossOf(s);
+ const diff=hasT(s)&&tSaved(s.t)?tDiff(s,tTpl(s.t)):null;
+ return `<div class="og-h"><div><h3>🧭 الهرم الوظيفي</h3></div><button type="button" class="bt s" data-so="back">→ رجوع للهرم</button></div>
+ <div class="og-2"><div class="og-p"><div class="og-hd">${avatar(s.id,s.name,48)}<div style="min-width:0"><b data-notr>${E(s.name||s.id)}</b><small>${ttlOf(s)}${s.enabled?"":" · معطّل"}</small><small dir="ltr" data-notr style="overflow-wrap:anywhere">${E(s.id)}</small></div></div>
+ ${top?`<div class="og-w">${s.v===true?"متابع: يرى كل شيء، ويعمل فقط في ما يُفتح له من الصلاحيات.":"مالك النظام: له كل الصلاحيات."}</div>`:can?`
+ <div class="og-fl"><label for="og-ed-d">القسم</label><select id="og-ed-d" data-oe="d">${dOpts(ed.d,adm?"الإدارة العليا (بلا قسم)":"اختر القسم")}</select></div>
+ <div class="og-fl"><label for="og-ed-l">المستوى</label><select id="og-ed-l" data-oe="lv" ${adm?"disabled":""}>${lvOpts(ed.lv)}</select>${adm?`<small>مدير: يدخل الأقسام الأساسية بحكم دوره.</small>`:""}</div>
+ <div class="og-fl"><label for="og-ed-t">المنصب</label><input id="og-ed-t" data-oe="t" list="og-tl" value="${E(ed.t)}" maxlength="30" placeholder="مثلاً: أمين مخزن" autocomplete="off">${tList(ed.d)}</div>
+ ${ed.d&&ed.lv!=="m"?`<div class="og-fl"><label for="og-ed-m">المدير المباشر</label><select id="og-ed-m" data-oe="mg">${mgOpts(ed.d,ed.mg,s.id)}</select></div>`:""}
+ <div class="og-fl"><label>الكنية (تظهر بجوار اسمه في الدردشة)</label><input data-sk="${E(s.id)}" value="${E(s.k||"")}" maxlength="40" placeholder="مثلاً: مسؤول الطلبات"></div>
+ <div class="og-ac"><button type="button" class="bt p" data-so="save">حفظ القسم والمنصب</button></div>`:`<dl class="og-sm"><dt>القسم</dt><dd${ORG.some(x=>x[0]===dOf(s))?"":" data-notr"}>${E(dOf(s))||"—"}</dd><dt>المستوى</dt><dd>${LVN[lvOf(s)]}</dd><dt>المدير المباشر</dt><dd data-notr>${b?E(b.name||b.id):"—"}</dd></dl>`}
+ ${!top&&can&&b?`<p class="off" style="margin:10px 0 0;font-size:14px"><span>مديره المباشر الآن:</span> <b data-notr>${E(b.name||b.id)}</b></p>`:""}
+ ${T.length?`<h4>فريقه <span data-notr>(${T.length})</span></h4>${T.sort(byName).map(ogRow).join("")}`:""}
+ ${can?`<h4>الحساب</h4><p class="off" style="margin:0 0 6px;font-size:14px">🔔 ${ogDv(s.id)}</p>
+ <p style="margin:0 0 6px;font-size:14px">${pw[s.id]?`<span>كلمة المرور:</span> <span class="pin" data-spc="${E(s.id)}">••••••••</span> <button class="bt s" data-sf="show" data-id="${E(s.id)}" type="button">إظهار</button>`:`<span class="off">كلمة المرور لا تُحفظ: تظهر مرة واحدة بعد الإنشاء أو التغيير.</span>`}</p>
+ <div class="og-ac"><button class="bt s" data-sf="pw" data-id="${E(s.id)}" type="button">كلمة مرور جديدة</button><button class="bt s" data-sf="cp" data-id="${E(s.id)}" type="button">نسخ رسالة</button><button class="bt s" data-sf="ntest" data-id="${E(s.id)}" type="button" ${testing?"disabled":""}>${testing===s.id?"⏳":"🔔 جرّب"}</button><button class="bt s" data-sf="tg" data-id="${E(s.id)}" type="button">${s.enabled?"تعطيل":"تفعيل"}</button>
+ ${s.co?"":isWhF(s.id)?"":`<button class="bt s" data-sf="cdep" data-id="${E(s.id)}" type="button" title="قسمه في الدردشة">🗂 ${CDN[deptOf(s)||"m"]}${s.cd?"":" (تلقائي)"}</button>`}
+ ${top?(s.co&&X.root?`<button class="bt s r" data-sf="unco" data-id="${E(s.id)}" type="button">إزالة صلاحية المالك</button>`:""):adm?`${X.root?`<button class="bt s g" data-sf="tocoo" data-id="${E(s.id)}" type="button">👑 ترقية لمالك نظام</button>`:""}<button class="bt s" data-sf="toacc" data-id="${E(s.id)}" type="button">إلغاء صفة المدير</button>`:`<button class="bt s g" data-sf="toadm" data-id="${E(s.id)}" type="button">ترقية لمدير</button>`}
+ <button class="bt s r" data-sf="del" data-id="${E(s.id)}" type="button">حذف</button></div>`:""}</div>
+ <div class="og-p"><div class="og-hd" style="margin-bottom:4px"><div style="flex:1"><b>🔐 الصلاحيات <span data-notr>(${pmCnt(s)})</span></b><small>${own?"شغّل المفتاح لمنح الصلاحية وأوقفه لسحبها. يُحفظ فوراً.":"للعرض. التعديل للأدمن ومالك النظام."}</small></div>${can&&diff&&(diff.add.length||diff.del.length)?`<button type="button" class="og-ch" data-so="tpl">تطبيق قالب المنصب</button>`:""}</div>${ogPerms(s)}</div></div>`}
+const wizSteps=i=>`<div class="og-st">${["1 · البيانات","2 · القسم والمنصب","3 · الصلاحيات","4 · المراجعة"].map((x,j)=>`<span class="${j<i?"dn":j===i?"on":""}">${x}</span>`).join("")}</div>`;
+function wizRow(k,lab,sub){const lkW=f.lv==="w"&&W_OK.indexOf(k)<0&&k!=="chat",inT=f.tpl.indexOf(k)>=0;
+ return `<label class="pmx-r"><span class="pmx-c"><input type="checkbox" role="switch" class="pmx-sw" data-stp="${k}" ${f.tp[k]&&!lkW?"checked":""} ${lkW?"disabled":""} aria-label="${lab}"></span><div><b>${lab}${inT?`<span class="og-tg">من المنصب</span>`:""}</b><small>${sub||""}${lkW?(sub?" · ":"")+"غير متاحة للعامل":""}</small></div></label>`}
+function ogWiz(){
+ const i=f.st,sp=f.sp,noOrg=sp==="view"||sp==="co";let b="";
+ if(i===0)b=`<div class="og-fl"><label for="sfn">الاسم</label><input id="sfn" value="${E(f.n)}" maxlength="40" placeholder="الاسم" autocomplete="off"></div>
+ <div class="og-g2"><div class="og-fl"><label for="sfe">البريد الإلكتروني</label><input id="sfe" type="email" dir="ltr" value="${E(f.e)}" placeholder="name@example.com" autocomplete="off"></div>
+ <div class="og-fl"><label for="sfp">كلمة المرور (اختياري)</label><input id="sfp" dir="ltr" value="${E(f.p)}" autocomplete="off"><small>اتركها فارغة لتُنشأ تلقائياً. تظهر لك مرة واحدة بعد الإضافة لتسلّمها له.</small></div></div>`;
+ else if(i===1)b=`<div class="og-fl"><label for="og-sp">نوع الحساب</label><select id="og-sp"><option value="" ${sp?"":"selected"}>موظف في قسم (مدير قسم، موظف، عامل)</option><option value="adm" ${sp==="adm"?"selected":""}>🛡 مدير: يدخل الأقسام الأساسية كلها</option><option value="view" ${sp==="view"?"selected":""}>👁 متابع (صاحب الشركة): يرى ولا يعدّل</option>${X.root?`<option value="co" ${sp==="co"?"selected":""}>👑 مالك النظام (كل الصلاحيات)</option>`:""}</select></div>
+ ${noOrg?"":`<div class="og-fl"><label>القسم${sp==="adm"?" (اختياري)":""}</label><div class="og-os">${dList().map(d=>`<button type="button" class="og-o${f.d===d?" on":""}" data-so="wd" data-d="${E(d)}">${dIc(d)} <span${ORG.some(x=>x[0]===d)?"":" data-notr"}>${E(d)}</span></button>`).join("")}<button type="button" class="og-o" data-so="wdn">＋ قسم جديد…</button></div></div>
+ ${sp==="adm"?"":`<div class="og-fl"><label>المستوى</label><div class="og-os">${["m","e","w"].map(k=>`<button type="button" class="og-o${f.lv===k?" on":""}" data-so="wl" data-l="${k}">${LVN[k]}<small>${LVD[k]}</small></button>`).join("")}</div></div>`}
+ <div class="og-g2"><div class="og-fl"><label for="sft">المنصب${sp==="adm"?" (اختياري)":""}</label><input id="sft" list="og-tl" value="${E(f.t)}" maxlength="30" placeholder="مثلاً: أمين مخزن" autocomplete="off">${tList(f.d)}<small>اختر منصباً موجوداً أو اكتب منصباً جديداً.</small></div>
+ ${sp==="adm"||f.lv==="m"||!f.d?"":`<div class="og-fl"><label for="og-mg">المدير المباشر</label><select id="og-mg">${mgOpts(f.d,f.mg,"")}</select></div>`}</div>`}`;
+ else if(i===2){const A=dKeys(f.d).filter(k=>TK.indexOf(k)>=0&&!secDenyKey(k)),C=TK.filter(k=>A.indexOf(k)<0&&GEN_K.indexOf(k)<0&&!secDenyKey(k)),on=C.filter(k=>f.tp[k]);
+  b=`<div class="og-w" style="margin:0 0 10px">${f.tpl.length?"صلاحيات هذا المنصب مُعلَّمة تلقائياً. غيّر ما تريد قبل الحفظ.":"لا قالب لهذا المنصب بعد: اختر صلاحياته، وسيُحفظ المنصب مربوطاً بها."}</div>
+  ${A.length||mktMgr()?`<h4 style="margin:10px 0 4px;color:var(--mut);font-size:14.5px">${dIc(f.d)} <span>صلاحيات قسمه</span></h4>${mktMgr()?wizRow("gm","إدارة التسويق","يدير الحملات ويعتمد هدايا الفروع والمستودع"):""}${A.map(k=>wizRow(k,pLab(k),PD[k])).join("")}`:""}
+  <h4 style="margin:10px 0 4px;color:var(--mut);font-size:14.5px">الدردشة والتعميمات</h4>${wizRow("cw",pLab("cw"),PD.cw)}${wizRow("chat",pLab("chat"),PD.chat)}${wizRow("an",pLab("an"),PD.an)}
+  <h4 style="margin:10px 0 4px;color:var(--mut);font-size:14.5px">صلاحيات من أقسام أخرى <span data-notr>(${on.length})</span></h4>${(f.more?C:on).map(k=>wizRow(k,pLab(k),PD[k])).join("")}<p style="margin:8px 0 0"><button type="button" class="og-ch" data-so="wmore">${f.more?"إخفاء غير المختارة":"عرض كل الصلاحيات"}</button></p>`}
+ else{const K=wizKeys(),bm=f.mg?S.find(x=>lc(x.id)===lc(f.mg)):f.lv==="m"?null:dMgr(f.d);
+  b=`<dl class="og-sm"><dt>الاسم</dt><dd data-notr>${E(f.n.trim())}</dd><dt>البريد الإلكتروني</dt><dd data-notr dir="ltr" style="text-align:start">${E(lc(f.e).trim())}</dd>
+  ${sp==="co"?`<dt>نوع الحساب</dt><dd>👑 مالك النظام (كل الصلاحيات)</dd>`:sp==="view"?`<dt>نوع الحساب</dt><dd>👁 متابع (صاحب الشركة): يرى ولا يعدّل</dd>`:`${sp==="adm"?`<dt>نوع الحساب</dt><dd>🛡 مدير: يدخل الأقسام الأساسية كلها</dd>`:""}
+  <dt>القسم</dt><dd>${f.d?dIc(f.d)+" <span"+(ORG.some(x=>x[0]===f.d)?"":" data-notr")+">"+E(f.d)+"</span>":"—"}</dd>${sp==="adm"?"":`<dt>المستوى</dt><dd><span class="og-lv ${f.lv}">${LVN[f.lv]}</span></dd>`}
+  <dt>المنصب</dt><dd data-notr>${E(tClean(f.t))||"—"}</dd>${sp==="adm"?"":`<dt>المدير المباشر</dt><dd data-notr>${bm?E(bm.name||bm.id):"—"}</dd>
+  <dt>الصلاحيات <span data-notr>(${K.length+(f.tp.gm&&mktMgr()?1:0)})</span></dt><dd>${(f.tp.gm&&mktMgr()?`<span class="pmx-p ad">إدارة التسويق</span>`:"")+K.map(k=>`<span class="pmx-p ad">${pLab(k)}</span>`).join("")||`<span class="off">بلا صلاحيات أقسام</span>`}</dd>
+  <dt>الدردشة</dt><dd>${f.tp.chat?"مفتوحة":"مقفلة"}</dd>`}`}</dl>`}
+ return `<div class="og-h"><div><h3>＋ إضافة موظف جديد</h3></div><button type="button" class="bt s" data-so="back">إلغاء</button></div>
+ <div class="og-wz" id="og-wz">${wizSteps(i)}${b}<div class="og-ft">${i?`<button type="button" class="bt s" data-so="wprev">→ السابق</button>`:""}<span class="sp"></span>${i<3?`<button type="button" class="bt p" data-so="wnext">التالي ←</button>`:`<button type="button" class="bt p" data-sf="add" ${busy?"disabled":""}>${busy?"⏳":"✓ إضافة الموظف"}</button>`}</div></div>`}
+function wizNext(){
+ const sp=f.sp;
+ if(f.st===0){const e=lc(f.e).trim();if(!f.n.trim()){X.toast("اكتب اسم الموظف");return}if(!EMAIL.test(e)||e.length>120||e.endsWith("@tasooma.app")){X.toast("اكتب بريداً إلكترونياً صحيحاً");return}if(S.some(s=>s.id===e)){X.toast("هذا الموظف مضاف بالفعل");return}if(f.p.trim()&&f.p.trim().length<6){X.toast("كلمة المرور ضعيفة (6 أحرف على الأقل)");return}f.st=1}
+ else if(f.st===1){
+  if(sp==="co"&&!X.root){X.toast("تعيين مالك النظام للأدمن فقط");return}
+  if(sp==="view"||sp==="co"){f.st=3;return}
+  const t=tClean(f.t);
+  if(sp==="adm"){if(t&&T_TOP.indexOf(t)>=0){X.toast("اكتب منصباً آخر");return}f.st=3;return}
+  if(!f.d){X.toast("اختر القسم");return}if(!f.lv){X.toast("اختر المستوى");return}
+  if(!t){X.toast("اكتب اسم المنصب");const el=g("sft");if(el)el.focus();return}if(T_TOP.indexOf(t)>=0||t==="مدير"){X.toast("اكتب منصباً آخر");return}
+  f.t=tAll().find(x=>tSameN(x,t))||t;wizFill();f.st=2}
+ else if(f.st===2)f.st=3}
+function wizPrev(){const sp=f.sp;f.st=f.st===3&&(sp==="view"||sp==="co"||sp==="adm")?1:Math.max(0,f.st-1)}
+function ogMig(){
+ const L=S.filter(s=>!isTop(s)&&!dOf(s)&&s.enabled).sort(byName);
+ L.forEach(s=>{if(!SV.mg[s.id])SV.mg[s.id]=orgSug(s)});
+ const ok=L.filter(s=>SV.mg[s.id].d).length;
+ return `<div class="og-h"><div><h3>🗂 ترتيب الموظفين الحاليين</h3><p>اقترحنا لكل شخص قسمه ومستواه من وضعه الحالي. راجع وعدّل ثم اعتمد. لن تتغيّر صلاحيات أي شخص.</p></div><button type="button" class="bt s" data-so="back">→ رجوع للهرم</button></div>
+ <div class="og-kp"><div><b data-notr>${L.length}</b><span>بلا قسم بعد</span></div><div><b data-notr>${ok}</b><span>لها قسم مقترح</span></div><div><b data-notr>${L.length-ok}</b><span>تحتاج اختيارك</span></div><div><b data-notr>0</b><span>صلاحيات ستتغيّر</span></div></div>
+ <div class="og-p">${L.length?L.map(s=>{const m=SV.mg[s.id],adm=s.admin===true;return `<div class="og-m"><div style="display:flex;gap:8px;align-items:center;min-width:0">${avatar(s.id,s.name,30)}<div style="min-width:0"><b data-notr>${E(s.name||s.id)}</b><small><span>الآن:</span> ${roleLbl(s)}</small></div></div>
+ <select data-om="d" data-id="${E(s.id)}" class="${m.d?"":"q"}" aria-label="القسم">${dOpts(m.d,adm?"الإدارة العليا (بلا قسم)":"اختر القسم")}</select>
+ <select data-om="lv" data-id="${E(s.id)}" ${adm?"disabled":""} aria-label="المستوى">${lvOpts(m.lv)}</select>
+ <input data-om="t" data-id="${E(s.id)}" value="${E(m.t)}" maxlength="30" placeholder="المنصب" aria-label="المنصب" autocomplete="off"></div>`}).join(""):`<div class="og-w" style="text-align:center;padding:22px">كل الحسابات لها قسم.</div>`}
+ ${L.length?`<div class="og-ft"><span class="off" style="font-size:14px">من يبقى بلا قسم لا يتغيّر فيه شيء.</span><span class="sp"></span><button type="button" class="bt p" data-so="migok" ${busy?"disabled":""}>✓ اعتماد الترتيب</button></div>`:""}</div>`}
+function orgView(){
+ if(!g("og-css")){const st=document.createElement("style");st.id="og-css";st.textContent=OG_CSS;document.head.appendChild(st)}
+ if(!g("pmx-css")){const st=document.createElement("style");st.id="pmx-css";st.textContent=PMX_CSS;document.head.appendChild(st)}
+ if(!X.owner&&(SV.v==="add"||SV.v==="mig"))SV.v="tree";
+ requestAnimationFrame(ogSearch);
+ return SV.v==="emp"?ogEmp():SV.v==="add"?ogWiz():SV.v==="mig"?ogMig():ogTree()}
+const newDept=()=>{const q=prompt("اسم القسم الجديد:","");if(q===null)return "";const v=tClean(q);if(!v||/[<>]/.test(v)){X.toast("اكتب اسم القسم");return ""}return dList().find(x=>tSameN(x,v))||v};
+const ogTop=()=>{try{const e=document.querySelector(".og-h");if(e){const y=e.getBoundingClientRect().top;if(y<0)window.scrollTo(0,Math.max(0,scrollY+y-70))}}catch(x){}};
+async function ogClick(t){
+ const a=t.dataset.so,own=X.owner===true;
+ if(a==="open"){SV.id=t.dataset.id;SV.v="emp";SV.ed=null;SV.more=false;X.redraw();requestAnimationFrame(ogTop);return}
+ if(a==="back"){SV.v="tree";SV.ed=null;X.redraw();return}
+ if(a==="flt"){SV.f=t.dataset.k;X.redraw();return}
+ if(a==="more"){SV.more=!SV.more;X.redraw();return}
+ if(!own){X.toast("التعديل لمالك النظام فقط");return}
+ if(a==="add"||a==="addd"){f=F0();if(a==="addd")f.d=t.dataset.d;SV.v="add";X.redraw();requestAnimationFrame(ogTop);return}
+ if(a==="mig"){SV.mg={};SV.v="mig";X.redraw();requestAnimationFrame(ogTop);return}
+ if(a==="wd"){f.d=t.dataset.d;f.mg="";X.redraw();return}
+ if(a==="wdn"){const v=newDept();if(v){f.d=v;f.mg="";X.redraw()}return}
+ if(a==="wl"){f.lv=t.dataset.l;X.redraw();return}
+ if(a==="wmore"){f.more=!f.more;X.redraw();return}
+ if(a==="wnext"){wizNext();X.redraw();return}
+ if(a==="wprev"){wizPrev();X.redraw();return}
+ const s=S.find(x=>x.id===SV.id);
+ try{
+  if(a==="save"&&s){
+   if(s.co&&!X.root){X.toast("حسابات ملّاك النظام للأدمن فقط");return}
+   const ed=SV.ed||{d:dOf(s),lv:lvOf(s),t:tClean(s.t),mg:s.mg||""},adm=s.admin===true,t2=tClean(ed.t),nt=t2?(tAll().find(x=>tSameN(x,t2))||t2):"";
+   if(!ed.d&&!adm){X.toast("اختر القسم");return}
+   if(nt&&(T_TOP.indexOf(nt)>=0||nt==="مدير")){X.toast("اكتب منصباً آخر");return}
+   const lv=adm?"m":ed.lv,up={d:ed.d||null,lv:ed.d?lv:null,t:nt,mg:ed.d&&lv!=="m"&&ed.mg&&dMem(ed.d).some(x=>lc(x.id)===lc(ed.mg))?lc(ed.mg):null};
+   // العامل: ما معه خارج المسموح له يُسحب بموافقة
+   if(lv==="w"&&!adm){const bad=TK.filter(k=>W_OK.indexOf(k)<0&&k!=="cw"&&pmSt(s,k).t==="sw"&&pmSt(s,k).on);
+    if(bad.length){if(!confirm("هذه الصلاحيات غير متاحة للعامل وستُسحب منه:\n\n"+tNames(bad)+"\n\nمتابعة؟"))return;Object.assign(up,tPatch([],bad))}}
+   await updateDoc(doc(X.db,"staff",s.id),up);SV.ed=null;X.toast("حُفظ القسم والمنصب");
+   if(nt&&!tSameN(nt,s.t||"")&&tSaved(nt)&&!adm){const s2=Object.assign({},s,{t:nt,lv}),d=tDiff(s2,tTpl(nt));if((d.add.length||d.del.length)&&confirm("تطبيق صلاحيات «"+nt+"»؟\n\n"+tMsg(s2,d))){await updateDoc(doc(X.db,"staff",s.id),tPatch(d.add,d.del));X.toast("✅ طُبّقت صلاحيات المنصب")}}
+  }
+  else if(a==="tpl"&&s&&hasT(s)){const d=tDiff(s,tTpl(s.t));if(confirm("تطبيق صلاحيات «"+tClean(s.t)+"»؟\n\n"+tMsg(s,d))){await updateDoc(doc(X.db,"staff",s.id),tPatch(d.add,d.del));X.toast("✅ طُبّقت صلاحيات المنصب")}}
+  else if(a==="migok"){
+   const L=S.filter(x=>!isTop(x)&&!dOf(x)&&x.enabled&&SV.mg[x.id]&&SV.mg[x.id].d);
+   if(!L.length){X.toast("اختر القسم");return}
+   if(!confirm("اعتماد القسم والمستوى لـ "+L.length+"؟\n\nلن تتغيّر صلاحيات أي شخص."))return;
+   busy=true;X.redraw();let k=0;
+   for(const x of L){const m=SV.mg[x.id],up={d:m.d,lv:x.admin===true?"m":m.lv},t2=tClean(m.t);if(t2&&T_TOP.indexOf(t2)<0&&t2!=="مدير"&&!tSameN(t2,x.t||""))up.t=tAll().find(v=>tSameN(v,t2))||t2;try{await updateDoc(doc(X.db,"staff",x.id),up);k++}catch(e){}}
+   busy=false;SV.mg={};X.toast(k===L.length?"✅ اعتُمد الترتيب":"اعتُمد "+k+" من "+L.length);if(k===L.length)SV.v="tree"}
+ }catch(e){busy=false;X.toast("تعذر الحفظ: "+(e&&e.code||e&&e.message))}
+ X.redraw()}
+function ogChange(t){
+ if(t.id==="og-sp"){f.sp=t.value;f.sig="";X.redraw();return true}
+ if(t.id==="og-mg"){f.mg=t.value;return true}
+ if(t.dataset.oe){const s=S.find(x=>x.id===SV.id);if(!s)return true;if(!SV.ed)SV.ed={d:dOf(s),lv:lvOf(s),t:tClean(s.t),mg:s.mg||""};const k=t.dataset.oe;let v=t.value;
+  if(k==="d"&&v==="+"){v=newDept();if(!v)v=SV.ed.d}
+  SV.ed[k]=v;if(k==="d")SV.ed.mg="";if(k!=="t")X.redraw();return true}
+ if(t.dataset.om){const m=SV.mg[t.dataset.id];if(!m)return true;const k=t.dataset.om;let v=t.value;if(k==="d"&&v==="+"){v=newDept();if(!v)v=m.d}m[k]=v;if(k!=="t")X.redraw();return true}
+ return false}
+// لا نعيد الرسم والمستخدم يكتب في نموذج (تحديث لحظي من القاعدة كان يُفقده التركيز)
+const ogTyping=()=>{try{const a=document.activeElement;return !!a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)&&!!a.closest(".og-wz,.og-p,.og-f")}catch(e){return false}};
+async function add(){// 🧭 (v503) من نافذة الخطوات الأربع
+ const e=lc(f.e).trim(),n=f.n.trim().slice(0,40),sp=f.sp,norm=!sp,ttl=tClean(f.t);
+ if(sp==="co"&&!X.root){X.toast("تعيين مالك النظام للأدمن فقط");return}
+ if(!EMAIL.test(e)||e.length>120||e.endsWith("@tasooma.app")){X.toast("اكتب بريداً إلكترونياً صحيحاً");return}
+ if(!n){X.toast("اكتب اسم الموظف");return}
+ if(S.some(s=>s.id===e)){X.toast("هذا الموظف مضاف بالفعل");return}
+ if(norm&&(!f.d||!f.lv||!ttl)){X.toast("اختر القسم");return}
  busy=true;X.redraw();
  try{
   const a=makeFb("sec").auth;let pw=f.p.trim();
@@ -349,19 +559,24 @@ async function add(){
    catch(x){if(x&&x.code==="auth/email-already-in-use"){try{await signInWithEmailAndPassword(a,e,pw)}catch(y){if(y&&(y.code==="auth/invalid-credential"||y.code==="auth/wrong-password"))throw {code:"x/exists-wrong-pw"};throw y}}else throw x}
    finally{try{await signOut(a)}catch(x){}}
   }
-  // 🛟 (v239) محاولة سابقة عملت الحساب وفشلت قبل ملف الموظف: البريد «موجود» وكلمة المرور الجديدة غلط فكانت الإضافة بتقف للأبد.
-  // دلوقتي (البريد مش موظف عندنا أصلاً) بنظبط كلمة المرور من السيرفر ونكمّل
+  // 🛟 (v239) محاولة سابقة عملت الحساب وفشلت قبل ملف الموظف: نظبط كلمة المرور من السيرفر ونكمّل
   else{pw=genPw();try{await createUserWithEmailAndPassword(a,e,pw)}catch(x){if(x&&x.code==="auth/email-already-in-use"&&X.setPw)await X.setPw(e,pw);else throw x}finally{try{await signOut(a)}catch(x){}}}
   X.tmpPw[e]=pw;// 🔑 لا تُحفظ في القاعدة: تظهر في فتحة الصفحة هذه فقط
-  const adm=f.r==="adm",vw=f.r==="view",mk=f.r==="mkt",eg=f.r==="eng",pu=f.r==="pur",co=f.r==="co"&&X.root===true,hx=HRR[f.r];
-  // المتابع: من غير أي صلاحية تعديل (v = يشوف بس)
-  await setDoc(doc(X.db,"staff",e),co?{name:n,enabled:true,admin:true,co:true,p:{}}:vw?{name:n,enabled:true,admin:false,v:true,p:{}}:mk?{name:n,enabled:true,admin:false,p:{gm:true}}:eg?{name:n,enabled:true,admin:false,cw:true,p:{mt:true}}:pu?{name:n,enabled:true,admin:false,p:{po:true}}:cus?Object.assign({name:n,enabled:true,admin:false,t:ttl,p:tP()},f.tp.cw?{cw:true}:{}):hx?Object.assign({name:n,enabled:true,admin:false,t:hx[1],p:tplP(hx[1])},tplCw(hx[1])):f.r==="acc"?Object.assign({name:n,enabled:true,admin:false,p:tplP(ACC_T)},tplCw(ACC_T)):{name:n,enabled:true,admin:adm,p:secDeny("cus")?{req:true,fl:true}:{req:true,cus:true,fl:true}});
-  if(cus&&!tSaved(ttl))await tPut([[ttl,f.r==="new"?TK.filter(k=>f.tp[k]):tTpl(ttl)]]);// (v345) المنصب الجديد يُربط بما اخترته
-  f={e:"",n:"",p:"",r:"acc",t:"",tp:{}};X.toast("تمت إضافة "+n+(co?" كمالك نظام (كل الصلاحيات)":vw?" كمتابع (للمشاهدة فقط)":mk?" كمدير تسويق (الهدايا فقط)":eg?" كمهندس صيانة (الصيانة فقط)":pu?" كمدير مشتريات (أوامر الشراء فقط)":cus?" بمنصب «"+ttl+"» — راجع الصلاحيات":hx?" بمنصب «"+hx[1]+"»":adm?" كمدير":" — راجع الصلاحيات"));
+  let dv;const K=norm?wizKeys():[];
+  if(sp==="co")dv={name:n,enabled:true,admin:true,co:true,p:{}};
+  else if(sp==="view")dv={name:n,enabled:true,admin:false,v:true,p:{}};// المتابع: بلا أي صلاحية تعديل
+  else if(sp==="adm"){dv={name:n,enabled:true,admin:true,p:secDeny("cus")?{req:true,fl:true}:{req:true,cus:true,fl:true}};if(f.d){dv.d=f.d;dv.lv="m"}if(ttl)dv.t=ttl}
+  else{const p={};K.forEach(k=>{if(k!=="cw")p[k]=true});if(p.ce&&!secDenyKey("cus"))p.cus=true;if(f.tp.gm&&mktMgr())p.gm=true;if(!f.tp.chat)p.nc=true;
+   dv={name:n,enabled:true,admin:false,d:f.d,lv:f.lv,t:ttl,p};if(K.indexOf("cw")>=0)dv.cw=true;
+   if(f.lv!=="m"&&f.mg&&dMem(f.d).some(x=>lc(x.id)===lc(f.mg)))dv.mg=lc(f.mg)}
+  await setDoc(doc(X.db,"staff",e),dv);
+  if(norm&&!tSaved(ttl))await tPut([[ttl,K]]);// (v345) المنصب الجديد يُربط بما اخترته
+  f=F0();SV.v="emp";SV.id=e;SV.ed=null;X.toast("تمت إضافة "+n+". انسخ كلمة المرور الآن: لن تظهر بعد إغلاق الصفحة");
  }catch(x){if(!(window.uiAuthErr&&uiAuthErr(x,"الموظف")))X.toast(AERR(x))}
  busy=false;X.redraw();
 }
 async function click(e){
+ const so=e.target.closest("[data-so]");if(so&&X){ogClick(so);return}// 🧭 (v503)
  const px=e.target.closest("[data-pmx]");if(px&&X){pmClick(px);return}
  const lk=e.target.closest("[data-lkc],[data-lkb],[data-lkon],[data-lkr]");if(lk&&X){lockClick(lk);return}
  const t=e.target.closest("[data-sf]");if(!t||!X)return;
@@ -414,12 +629,9 @@ export function initStaff(ctx){
  if(!window.__stc){window.__stc=1;
   document.addEventListener("click",click);
   document.addEventListener("scroll",e=>{if(e.target&&e.target.id==="pmx-l")PX.st=e.target.scrollTop},true);
-  document.addEventListener("input",e=>{if(e.target.id==="pmx-q"){PX.q=e.target.value;pmSearch();return}const k={sfe:"e",sfn:"n",sfp:"p",sft:"t"}[e.target.id];if(k)f[k]=e.target.value});
+  document.addEventListener("input",e=>{if(e.target.id==="og-q"){SV.q=e.target.value;ogSearch();return}if(e.target.dataset&&(e.target.dataset.oe==="t"||e.target.dataset.om==="t")){ogChange(e.target);return}if(e.target.id==="pmx-q"){PX.q=e.target.value;pmSearch();return}const k={sfe:"e",sfn:"n",sfp:"p",sft:"t"}[e.target.id];if(k)f[k]=e.target.value});
   document.addEventListener("change",async e=>{const t=e.target;if(!X||!t.dataset)return;
-   if(t.id==="sfr"){const was=isCus();f.r=t.value;f.tp={};
-    // منصب أُضيف من قبل: نبدأ بنفس أقسام من يشغله الآن (تظهر في الخانات قبل الإضافة)
-    if(f.r.indexOf("t:")===0)tTpl(f.r.slice(2)).forEach(k=>{f.tp[k]=true});// (v345) من قالب المنصب
-    {X.redraw();if(f.r==="new")setTimeout(()=>{const el=g("sft");if(el)el.focus()},260)}return}
+   if(ogChange(t))return;// 🧭 (v503)
    if(t.dataset.ttk){if(X.owner){const n=PX.t,L=tCur(n).slice(),k=t.dataset.ttk,i=L.indexOf(k);if(t.checked&&i<0)L.push(k);if(!t.checked&&i>=0)L.splice(i,1);if(t.checked&&k==="hs")["ev","pn"].forEach(x=>{if(L.indexOf(x)<0)L.push(x)});TD.set(n,L);X.redraw()}return}
    if(t.dataset.pmoff!==undefined){PX.off=t.checked;X.redraw();return}
    if(t.dataset.stp){if(X.owner)f.tp[t.dataset.stp]=t.checked;return}
@@ -433,10 +645,10 @@ export function initStaff(ctx){
    if(!t.dataset.sp2||!(X.owner||(X.pm&&PM_KEYS.includes(t.dataset.sp2))))return;
    try{const k2=t.dataset.sp2,up={["p."+k2]:t.checked};/* ✏️ (v363) «تعديل العهدة» لا تعمل بلا «العهدة»: تُفتح معها، وإغلاق «العهدة» يغلقها */if(k2==="ce"&&t.checked)up["p.cus"]=true;if(k2==="cus"&&!t.checked&&X.owner&&S.some(x=>String(x.id)===t.dataset.id&&x.p&&x.p.ce===true))up["p.ce"]=false;await updateDoc(doc(X.db,"staff",t.dataset.id),up);X.toast("تم حفظ الصلاحية")}catch(x){X.toast("تعذر الحفظ: "+(x&&x.code||x&&x.message));X.redraw()}});
  }
- un.push(onSnapshot(collection(X.db,"staff"),sn=>{S=sn.docs.map(d=>({id:d.id,...d.data()}));SL=true;syncDir();if(X.tab()==="stf"&&!busy)X.redraw()},()=>X.toast("تعذر قراءة الموظفين. حدّث القواعد (Rules)")));
- if(X.owner)un.push(onSnapshot(doc(X.db,"cfg","ttl"),d=>{const v=d.exists()?d.data():{};TT=new Map();(Array.isArray(v.L)?v.L:[]).forEach(x=>{const n=tClean(x&&x.n);if(n&&Array.isArray(x.p))TT.set(n,x.p.filter(k=>TK.indexOf(k)>=0))});TTR=true;if(X&&X.tab()==="stf"&&!busy)X.redraw()},()=>{TTR=true}));// 💼 (v345)
+ un.push(onSnapshot(collection(X.db,"staff"),sn=>{S=sn.docs.map(d=>({id:d.id,...d.data()}));SL=true;syncDir();if(X.tab()==="stf"&&!busy&&!ogTyping())X.redraw()},()=>X.toast("تعذر قراءة الموظفين. حدّث القواعد (Rules)")));
+ if(X.owner)un.push(onSnapshot(doc(X.db,"cfg","ttl"),d=>{const v=d.exists()?d.data():{};TT=new Map();(Array.isArray(v.L)?v.L:[]).forEach(x=>{const n=tClean(x&&x.n);if(n&&Array.isArray(x.p))TT.set(n,x.p.filter(k=>TK.indexOf(k)>=0))});TTR=true;if(X&&X.tab()==="stf"&&!busy&&!ogTyping())X.redraw()},()=>{TTR=true}));// 💼 (v345)
  if(X.owner)un.push(onSnapshot(collection(X.db,"whdir"),sn=>{WD={};sn.docs.forEach(d=>{WD[d.id]=d.data()});syncDir()},()=>{}));
  // أجهزة الإشعارات (جوال/حاسوب) لكل واحد في المستودع
- if(X.owner)un.push(onSnapshot(query(collection(X.db,"push"),where("role","==","staff")),sn=>{DV={};sn.docs.forEach(d=>{const x=d.data(),k=String(x.email||"").toLowerCase();(DV[k]=DV[k]||[]).push({dv:x.dv||"",ts:x.ts||0})});if(X.tab()==="stf"&&!busy)X.redraw()},()=>{}));
+ if(X.owner)un.push(onSnapshot(query(collection(X.db,"push"),where("role","==","staff")),sn=>{DV={};sn.docs.forEach(d=>{const x=d.data(),k=String(x.email||"").toLowerCase();(DV[k]=DV[k]||[]).push({dv:x.dv||"",ts:x.ts||0})});if(X.tab()==="stf"&&!busy&&!ogTyping())X.redraw()},()=>{}));
 }
 export function stop(){un.forEach(x=>x());un=[];TT=new Map();TTR=false;TD=new Map();S=[];SL=false;WD=null;DV={};testing="";busy=false}
