@@ -337,6 +337,33 @@ function fromStock(A, o) {
 }
 // الشهور التي يحتاجها المحرك من سطور الأيام (آخر 56 يوماً حتى أمس)
 function needYm(A) { var td = A.today(), end = A.addDays(td, -1), a = A.addDays(end, -(WIN - 1)), out = []; for (var m = a.slice(0, 7); m <= end.slice(0, 7); m = addD(m + "-01", 32).slice(0, 7)) out.push(m); return out }
-var API = { setOpt: setOpt, opt: opt, okF: okF, pastOut: pastOut, nameHit: nameHit, nameQ: nameQ, dist: dist, fromStock: fromStock, needYm: needYm, build: build, plan: plan, shortages: shortages, spread: spread, lookup: lookup, sales: sales, purch: purch, ask: ask, where: where, surplusOf: surplusOf, gap: gap, rate: rate, norm: norm, addD: addD, ageD: ageD, U: U, K: { KEEP_MIN: KEEP_MIN, KEEP_DAYS: KEEP_DAYS, WIN: WIN, STALE: STALE, OVER_DAYS: OVER_DAYS, OVER_MIN: OVER_MIN } };
+// (v497) تشكيلة مكسورة: الفرع عنده رصيد من اللون لكن المقاسات التي يطلبها العملاء نفدت منه.
+// نصيب المقاس = بيع الشركة لهذا المقاس ÷ بيع اللون هذه السنة. «المطلوبة» = الأعلى نصيباً حتى CV.core.
+var CV = { minT: 30, minOn: 4, minSold: 3, core: 0.6, bad: 0.5, miss: 2 };
+function curve(I, f) {
+  f = f || {}; var P = plan(I), byP = {}, whUse = {}, out = [], i, s, cl;
+  P.rows.forEach(function (p) { byP[p.o.k + "#" + p.to] = p; if (p.fr === 0) whUse[p.o.k] = (whUse[p.o.k] || 0) + p.q });
+  var left = {};
+  for (cl in I.byCL) { var L = I.byCL[cl]; if (L.length < 3 || !active(I, L[0].c) || !okF(I, L[0], { code: f.code, vn: f.vn, cl: f.cl })) continue;
+    var co = [], T = 0; for (i = 0; i < L.length; i++) { var v = 0; for (s = 1; s < I.NS; s++) if (I.br.indexOf(s) >= 0) v += nz(L[i].ytd[s]); co.push(v); T += v }
+    if (T < CV.minT) continue;
+    var ord = co.map(function (x, ix) { return ix }).sort(function (a, b) { return co[b] - co[a] }), core = {}, cum = 0;
+    for (i = 0; i < ord.length && cum < CV.core; i++) { core[ord[i]] = 1; cum += co[ord[i]] / T }
+    for (var bi = 0; bi < I.br.length; bi++) { s = I.br[bi]; if (f.br && f.br !== s) continue;
+      var tot = 0, sold = 0, cov = 0, dead = 0, live = 0, miss = [], cells = [];
+      for (i = 0; i < L.length; i++) { var o = L[i], on = nz(o.on[s]), inc = I.inc[s][o.k] || 0; tot += on; sold += nz(o.ytd[s]); if (on || inc) cov += co[i] / T;
+        if (core[i]) { live += on; if (!on && !inc) miss.push(i) } else dead += on;
+        cells.push({ o: o, sh: co[i] / T, core: core[i] ? 1 : 0, on: on, inc: inc }) }
+      if (tot < CV.minOn || sold < CV.minSold || cov >= CV.bad || miss.length < CV.miss) continue;
+      if (f.z && !miss.some(function (ix) { return U(L[ix].z) === U(f.z) })) continue;
+      var fix = miss.map(function (ix) { var o2 = L[ix], p = byP[o2.k + "#" + s]; if (p) return { o: o2, k: p.fr ? "t" : "w", p: p, fr: p.fr };
+        if (left[o2.k] === undefined) left[o2.k] = nz(o2.on[0]) - (whUse[o2.k] || 0);
+        if (left[o2.k] >= 1) { var q = left[o2.k]; left[o2.k]--; return { o: o2, k: "w", fr: 0, p: { o: o2, to: s, fr: 0, q: 1, on: 0, inc: 0, frOn: q, tg: 1, r: 0, why: "تكملة التشكيلة", cv: 1 } } }
+        var b = 0, bq = 0; I.br.forEach(function (x) { var v2 = nz(o2.on[x]); if (x !== s && v2 >= 3 && v2 > bq) { b = x; bq = v2 } });
+        return b ? { o: o2, k: "i", fr: b, q: bq } : { o: o2, k: "x" } });
+      out.push({ k: s + "#" + cl, s: s, cl: cl, c: L[0].c, l: L[0].l, cells: cells, tot: tot, cov: cov, dead: dead, live: live, fix: fix, sold: sold }) } }
+  return out;
+}
+var API = { curve: curve, CV: CV, setOpt: setOpt, opt: opt, okF: okF, pastOut: pastOut, nameHit: nameHit, nameQ: nameQ, dist: dist, fromStock: fromStock, needYm: needYm, build: build, plan: plan, shortages: shortages, spread: spread, lookup: lookup, sales: sales, purch: purch, ask: ask, where: where, surplusOf: surplusOf, gap: gap, rate: rate, norm: norm, addD: addD, ageD: ageD, U: U, K: { KEEP_MIN: KEEP_MIN, KEEP_DAYS: KEEP_DAYS, WIN: WIN, STALE: STALE, OVER_DAYS: OVER_DAYS, OVER_MIN: OVER_MIN } };
 export default API;
-export { setOpt, opt, okF, nameHit, nameQ, dist, fromStock, needYm, build, plan, shortages, spread, lookup, sales, purch, ask, where, surplusOf, gap, rate, norm, addD, ageD, U };
+export { curve, setOpt, opt, okF, nameHit, nameQ, dist, fromStock, needYm, build, plan, shortages, spread, lookup, sales, purch, ask, where, surplusOf, gap, rate, norm, addD, ageD, U };
