@@ -16,6 +16,15 @@ export const ymd = t => { const d = new Date(t); return d.getFullYear() + "-" + 
 export const okDay = s => /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(s || ""));
 export const okHm = s => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s || ""));
 export const spanDays = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+// 🏷 (v516) أكواد المسابقة: «41007، 41009» ← "41007,41009" (حتى 10، أرقام وحروف إنجليزية). فارغ = "". خطأ = نص عربي
+export function codesOf(v) {
+  const s = String(v == null ? "" : v).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).toUpperCase();
+  const L = [...new Set(s.split(/[\s,،;]+/).filter(Boolean))];
+  if (!L.length) return "";
+  if (L.length > 10) return "الحد 10 أكواد";
+  if (!L.every(c => /^[0-9A-Z]{1,20}$/.test(c))) return "الكود أرقام أو حروف إنجليزية فقط";
+  return L.join(",");
+}
 // الطلب كما يُكتب في ivl/{id} (بلا by/at/st). خطأ = نص عربي
 export function reqOf(o) {
   const brs = [...new Set((o.brs || []).map(String).filter(b => /^\d{3}$/.test(b)))].sort();
@@ -27,7 +36,9 @@ export function reqOf(o) {
   const h1 = o.h1 || "", h2 = o.h2 || "";
   if ((h1 || h2) && !(okHm(h1) && okHm(h2))) return "اكتب الساعتين معاً أو اتركهما فارغتين";
   if (h1 && h1 === h2) return "ساعة البداية هي ساعة النهاية";
-  return { br: o.all ? "*" : brs.join(","), d1: o.d1, d2: o.d2, h1, h2 };
+  const cd = codesOf(o.cd); if (/[^0-9A-Z,]/.test(cd)) return cd;
+  const q = { br: o.all ? "*" : brs.join(","), d1: o.d1, d2: o.d2, h1, h2 }; if (cd) q.cd = cd;
+  return q;
 }
 export const rowOf = r => ({ no: String(r[0]), dt: String(r[1]), br: String(r[2]), t: r[3], sq: N(r[4]), rq: N(r[5]), tot: r[6] == null ? null : N(r[6]), sp: r[7], g: N(r[8]) });
 // الفلترة على القائمة (لا تحتاج طلباً جديداً): النوع (a كل | s بيع | r مرتجع | x استبدال | g مجزّأة) + بحث برقم الفاتورة أو البائع + فرع
@@ -68,7 +79,9 @@ export function compOf(o) {
   if (g.some(G => G.b.length > 40)) return "الحد 40 فرعاً في المجموعة";
   const seen = new Set(); for (const G of g) for (const x of G.b) { if (seen.has(x)) return "الفرع " + x + " في أكثر من مجموعة"; seen.add(x) }
   if (g.some(G => G.pr != null && !(G.pr >= 0 && G.pr <= 1e6))) return "الجائزة رقم من 0 إلى مليون";
-  return { nm, d: o.d, h1: o.h1, h2: o.h2, g: g.map(G => G.pr == null ? { n: G.n, b: G.b } : G) };
+  const cd = codesOf(o.cd); if (/[^0-9A-Z,]/.test(cd)) return cd;
+  const r = { nm, d: o.d, h1: o.h1, h2: o.h2, g: g.map(G => G.pr == null ? { n: G.n, b: G.b } : G) }; if (cd) r.cd = cd;
+  return r;
 }
 // حالة المسابقة الآن: "pre" لم تبدأ · "on" جارية · "end" انتهت (بتوقيت الجهاز)
 export function compState(c, now) {
