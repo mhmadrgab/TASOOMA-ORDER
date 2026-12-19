@@ -531,7 +531,8 @@ import {initTg,stopTg} from "./tg.js";// 🎯 (v349) تارجت الفرع (نس
 import {initRce,stopRce} from "./rce.js";
 import {initBrMy,stopBrMy} from "./brmy.js";// 🧺 (v470) «مخزوني»: تحليل المخزون بقدر الفرع وحده + ذيب// 🏁 (v467) سباق الفروع (ريالات الفرع نفسه، والباقي نسب)
 import {initEv,stopEv,evOpen} from "./ev.js";import {initCs,stopCs,csOpen} from "./cs.js";/* 📞 (v483) شكاوى العملاء */// ⭐ (v335) التقييمات وقرارات الجزاء
-import {initDay,stopDay} from "./bday.js";// 🧾 (v241) يومية الفرع
+import {initDay,stopDay} from "./bday.js";
+import {chain as bohChain,fam as bohFam,css as bohCss} from "./boh.js";// 📦 (v517) الباك أوردر على طريقة أودو// 🧾 (v241) يومية الفرع
 const {app,db,auth}=makeFb("branch");
 earlyCall({db,auth,toast:(m,t)=>{try{toast(m,t)}catch(e){}}});// 📞 الصفحة اتفتحت على مكالمة: نبدأ المكالمات قبل باقي التحميل
 const LBL={new:"وصل المستودع",prep:"قيد التجهيز",done:"تم التسليم",recv:"تم الاستلام",go:"في الطريق إليك 🚚"};
@@ -636,7 +637,7 @@ function listen(){
  }
  // بنرسم القائمة لوحدها أيضاً لما المحادثة تتقفل (علشان رقم الرسائل الجديدة يتحدّث)
  paint=()=>{const rs=Object.values(REQS).sort((a,b)=>b.ts-a.ts);
-  g("ml").innerHTML=rs.length?rs.map(r=>`<div class="mr" data-id="${E(r.id)}" data-st="${ST(r.st)}" data-tzi="mr:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${Number(r.ts)||0}"><div><b><bdi dir="ltr">${E(r.no)}</bdi></b>${r.tr?`<span class="ed-tag wh-tag">🔄 تحويل من <bdi dir="ltr">${E(r.tr.frn)}</bdi></span>`:r.by==="wh"?`<span class="ed-tag wh-tag">📋 أنشأ المستودع هذا الطلب</span>`:""}${r.bo&&typeof r.bo==="object"?`<span class="ed-tag wh-tag">📦 باك أوردر من طلب <bdi dir="ltr">${E(r.bo.frn||r.bo.no)}</bdi></span>`:""}${r.bk&&typeof r.bk==="object"?`<span class="ed-tag">📦 الباقي ${+r.bk.pcs||0} قطعة في باك أوردر <bdi dir="ltr">${E(r.bk.no)}</bdi></span>`:""}${r.edited?`<span class="ed-tag">عدّله المستودع${r.edn?" ("+E(r.edn)+")":""}${+r.eat?" · "+ago(+r.eat):""}</span>`:""}<small>${+r.codes||0} صنف · ${+r.pcs||0} قطعة · ${ago(+r.ts)}</small></div><span class="chp ${ST(r.st)}">${lbl(r)}</span>${rqBtn(r)}${r.st==="go"?(isShip(r)?`<span class="gon">🚚 السائق خرج بطلبك متجهاً إلى شركة الشحن (${E(SHIP)})${+r.dep?" · خرج "+ago(+r.dep):""}<br>سيصلك من الشركة بعد تسليمه لها</span>`:`<span class="gon">🚚 خرجت السيارة${r.asg&&r.asg.drvn?" مع "+E(r.asg.drvn):""}${+r.dep?" · خرجت "+ago(+r.dep):""}</span>${etaHtml(r)}${trackBtn(r)}`):""}${r.st==="done"&&isShip(r)?`<span class="gon">📦 سُلِّم لشركة الشحن (${E(r.pod&&r.pod.co||SHIP)})${r.pod&&r.pod.wb?` · بوليصة <bdi dir="ltr">${E(r.pod.wb)}</bdi>`:""}<br>عند وصول الشحنة إليك اضغط "استلمت" وراجع الكميات</span>`:""}${r.st==="done"?`<button class="rcvb" data-rcv="${E(r.id)}" type="button">✅ استلمت</button>`:""}${r.st==="recv"&&r.rcv&&r.rcv.ok===false?`<span class="rcn">استلام بملاحظات</span>`:""}<button class="oshb" data-osh="${E(r.id)}" type="button">📄 عرض الطلب</button></div>`).join(""):'<small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small>';
+  g("ml").innerHTML=rs.length?rs.map(r=>`<div class="mr" data-id="${E(r.id)}" data-st="${ST(r.st)}" data-tzi="mr:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${Number(r.ts)||0}"><div><b><bdi dir="ltr">${E(r.no)}</bdi></b>${r.tr?`<span class="ed-tag wh-tag">🔄 تحويل من <bdi dir="ltr">${E(r.tr.frn)}</bdi></span>`:r.by==="wh"?`<span class="ed-tag wh-tag">📋 أنشأ المستودع هذا الطلب</span>`:""}${(()=>{const F=bohFam(rs,r);if(!F)return "";bohCss();return bohChain(F,r.id)})()}${r.edited?`<span class="ed-tag">عدّله المستودع${r.edn?" ("+E(r.edn)+")":""}${+r.eat?" · "+ago(+r.eat):""}</span>`:""}<small>${+r.codes||0} صنف · ${+r.pcs||0} قطعة · ${ago(+r.ts)}</small></div><span class="chp ${ST(r.st)}">${lbl(r)}</span>${rqBtn(r)}${r.st==="go"?(isShip(r)?`<span class="gon">🚚 السائق خرج بطلبك متجهاً إلى شركة الشحن (${E(SHIP)})${+r.dep?" · خرج "+ago(+r.dep):""}<br>سيصلك من الشركة بعد تسليمه لها</span>`:`<span class="gon">🚚 خرجت السيارة${r.asg&&r.asg.drvn?" مع "+E(r.asg.drvn):""}${+r.dep?" · خرجت "+ago(+r.dep):""}</span>${etaHtml(r)}${trackBtn(r)}`):""}${r.st==="done"&&isShip(r)?`<span class="gon">📦 سُلِّم لشركة الشحن (${E(r.pod&&r.pod.co||SHIP)})${r.pod&&r.pod.wb?` · بوليصة <bdi dir="ltr">${E(r.pod.wb)}</bdi>`:""}<br>عند وصول الشحنة إليك اضغط "استلمت" وراجع الكميات</span>`:""}${r.st==="done"?`<button class="rcvb" data-rcv="${E(r.id)}" type="button">✅ استلمت</button>`:""}${r.st==="recv"&&r.rcv&&r.rcv.ok===false&&(r.rcv.note||(Array.isArray(r.rcv.lines)?r.rcv.lines:[]).some(y=>y&&!y.b))?`<span class="rcn">استلام بملاحظات</span>`:""}<button class="oshb" data-osh="${E(r.id)}" type="button">📄 عرض الطلب</button></div>`).join(""):'<small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small>';
  }
 }
 function enter(b){
@@ -650,7 +651,7 @@ function enter(b){
  initPimg({db,fb:{doc,getDoc},zoom:zoomOpen,toast}).catch(()=>{});// 🖼 (v221) صورة الصنف مكان رقم السطر
  initBrStock({db,code:code(b),toast}).catch(()=>{});// 📦 (v179) «متوفر/قليل/غير متوفر» في الورقة و«✨ الطلب المقترح»
   // 📄 ورقة الطلب (15 نوفمبر 2026): الضغط على كارت الطلب بيفتحه في شكل ورقة، ومعاه صور التسليم/إيصال الشحن
-  initSheet({db,toast,get:id=>REQS[id],lbl,isShip,ship:()=>SHIP,brn:()=>B});
+  initSheet({db,toast,get:id=>REQS[id],all:()=>Object.values(REQS),lbl,isShip,ship:()=>SHIP,brn:()=>B});
  // 🎁 الهدايا والعينات: زرار فوق جنب "تغيير الفرع"، والفرع يسجّل الهدية بالسند والمستودع بيعتمدها
  // 📢 التعميمات من الإدارة (الفرع بيقرا بس). الزرار في شريط الفرع
  initTrack({db,code:code(b),getReq:id=>REQS[id]});// 📍 "تابع السائق على الخريطة" في الطلب اللي في الطريق

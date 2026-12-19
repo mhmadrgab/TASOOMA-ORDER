@@ -1,3 +1,4 @@
+import {block as bohBlock,css as bohCss,extraLines as bohExtra} from "./boh.js";// 📦 (v517) سجل الاستلام والسلسلة في ورقة الطلب
 // 📄 ورقة الطلب عند الفرع (15 نوفمبر 2026، طلب محمد: "كارت لكل طلب، والضغط يفتحه في شكل ورقة حلوة بدل تفاصيل الطلب،
 // ولو شركة الشحن استلمت الفرع يشوف المرفقات بنفسه"). كل طلب في "طلباتي" بقى كارت، والضغط عليه بيفتح ورقة فيها:
 // بيانات الطلب، مراحله بالوقت، الأصناف في جدول (غير المتوفر مشطوب، والمضاف ➕، والكمية اللي اتغيّرت)، التسليم/الشحن
@@ -141,7 +142,8 @@ export function openSheet(id,live){
   ${pod&&pod.name?`<div><small>${ship?"استلمه من شركة الشحن":"المستلم"}</small><b data-notr>${E(pod.name)}</b></div>`:""}
   ${N(r.dlv)||N(pod&&pod.at)?`<div><small>${ship?"وقت التسليم للشركة":"وقت التسليم"}</small><b><bdi dir="ltr">${E(dt(N(r.dlv)||N(pod.at)))}</bdi></b></div>`:""}</div>
   ${hasPics||hasSig?`<div class="os-at">${hasPics?`<button type="button" data-osh-a="img">${ship?"🧾 إيصال الشحن والصور":"📷 صور التسليم"}</button>`:""}${hasSig?`<button type="button" data-osh-a="sig">✍ التوقيع</button>`:""}</div>`:""}`:"";
- const rc=v?`<h4>✅ استلامكم</h4><div class="os-rc ${v.ok===false?"bad":""}">${v.ok?"استلمتم الطلب كاملاً":"ملاحظات الاستلام:"}${(Array.isArray(v.lines)?v.lines:[]).filter(x=>x&&typeof x==="object").map(x=>`<div><bdi dir="ltr">${E(x.k)} ${E(x.c||"")} ${E(x.z||"")}</bdi>: مطلوب ${N(x.q)} · استلمتم ${N(x.r)}${x.b?` · 📦 الباقي ${N(x.q)-N(x.r)} في باك أوردر`:""}</div>`).join("")}${r.bk&&typeof r.bk==="object"?`<div>📦 الباقي في طلب باك أوردر <bdi dir="ltr">${E(r.bk.no)}</bdi> (${N(r.bk.pcs)} قطعة)</div>`:""}${v.note?`<div data-notr>${E(v.note)}</div>`:""}${N(v.at)?`<div style="font-size:12px;color:#74687a;margin-top:4px"><bdi dir="ltr">${E(dt(v.at))}</bdi></div>`:""}</div>`:"";
+ const xl=v?bohExtra(v):[],pb=v&&!v.ok&&!xl.length&&!v.note;
+ const rc=v?`<h4>✅ استلامكم</h4><div class="os-rc ${v.ok===false&&!pb?"bad":""}">${v.ok?"استلمتم الطلب كاملاً":pb?"استلمتم جزءاً من الطلب، والكميات في «سجل الاستلام» أعلاه":"ملاحظات الاستلام:"}${xl.map(x=>`<div><bdi dir="ltr">${E(x.k)} ${E(x.c||"")} ${E(x.z||"")}</bdi>: مطلوب ${N(x.q)} · استلمتم ${N(x.r)}</div>`).join("")}${v.note?`<div data-notr>${E(v.note)}</div>`:""}${N(v.at)?`<div style="font-size:12px;color:#74687a;margin-top:4px"><bdi dir="ltr">${E(dt(v.at))}</bdi></div>`:""}</div>`:"";
  const by=r.tr?`تحويل من <bdi dir="ltr" data-notr>${E(r.tr.frn||"")}</bdi>`:r.by==="wh"?"أنشأه المستودع":"طلب الفرع";
  let m=g("osh");if(!m){m=document.createElement("div");m.id="osh";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.addEventListener("click",e=>{if(e.target===m)closeSheet()});document.body.appendChild(m)}
  m.innerHTML=`<div class="os-pp"><button class="os-x" type="button" data-osh-a="close" aria-label="إغلاق">✕</button>
@@ -149,6 +151,7 @@ export function openSheet(id,live){
  <div class="os-mt"><div><small>الفرع</small><b><bdi dir="ltr">${E(r.brn||(X.brn&&X.brn())||"")}</bdi></b></div><div><small>تاريخ الطلب</small><b><bdi dir="ltr">${E(dt(r.ts))}</bdi></b></div><div><small>النوع</small><b>${by}</b></div>
  <div><small>عدد الأصناف</small><b>${N(r.codes)}</b></div><div><small>إجمالي القطع</small><b>${N(r.pcs)}</b></div>${r.bp&&r.bp.n?`<div><small>اسم من طلب</small><b data-notr>${E(r.bp.n)}</b></div>`:r.dr?`<div><small>اسم من طلب</small><b data-notr>${E(r.dr)}</b></div>`:r.edn?`<div><small>آخر من عدّل</small><b data-notr>${E(r.edn)}</b></div>`:""}</div>
  ${steps(r,ship)}
+ ${(()=>{if(!r.bo&&!r.bk)return "";bohCss();return bohBlock(X.all?X.all():[r],r,true)})()}
  <h4>📦 الأصناف</h4>${table(r.rows)}
  ${r.gn?`<h4>🗒 ملاحظات</h4><div class="os-nt" data-notr>${E(r.gn)}</div>`:""}
  ${dv}${rc}
@@ -180,6 +183,8 @@ document.addEventListener("click",e=>{
   if(w==="rcv"){const id=CUR;closeSheet();const b=document.querySelector(`#ml [data-rcv="${CSS.escape(id||"")}"]`);if(b)b.click();return}
   if(w==="img"||w==="sig")return void pics(w,a);
   return}
+ // 📦 (v517) رقم من سلسلة الباك أوردر يفتح ورقة طلبه
+ const bh=e.target.closest&&e.target.closest("[data-boh]");if(bh){e.preventDefault();if(bh.closest(".boh-c.on,th.on"))return;const id=bh.dataset.boh;if(X.get(id)){openSheet(id);const m=g("osh");if(m)m.scrollTop=0}else X.toast("هذا الطلب غير ظاهر في قائمتك الآن (أقدم من الفترة المعروضة)");return}
  // زرار "عرض الطلب" أو الضغط على الكارت نفسه (مش على زرار جوّاه)
  const ob=e.target.closest&&e.target.closest("[data-osh]");if(ob){e.preventDefault();return void openSheet(ob.dataset.osh)}
  const card=e.target.closest&&e.target.closest("#ml .mr[data-id]");
