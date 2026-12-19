@@ -1346,7 +1346,7 @@ const aiBox=()=>`<div class="stk-ai-box${UI.think?" go":UI.rev?(UI.a&&askFailK(U
 const aiSug=L=>L.length?`<div class="stk-ai-lbl">جرّب أن تسأل</div><div class="stk-ai-sug">${L.slice(0,4).map((x,i)=>`<button type="button" data-sk="ex" data-x="${E(x)}" data-notr><i>${i+1}</i><span>${E(x)}</span></button>`).join("")}</div>`:"";
 const aiLast=H=>H.length?`<div class="stk-chips"><i>آخر أسئلتك</i>${H.slice(0,5).map(chip).join("")}</div>`:"";
 const aiMore=H=>`<details class="sqa-mo"${UI.mo||lexLoad().qo||(UI.a&&!UI.think&&askFailK(UI.a)==="q")?" open":""}><summary>أسئلة محفوظة وتعليم ذيب</summary><div>${H.length?`<div class="stk-chips"><i>آخر أسئلتك</i>${H.map(chip).join("")}</div>`:""}${lexBox()}</div></details>`;
-const FR=h=>ASKH&&ASKH.frame?ASKH.frame(UI.aq,h):h;
+const FR=h=>ASKH&&ASKH.frame&&h.indexOf("wrp-nofr")<0?ASKH.frame(UI.aq,h):h;// (تقرير الصنف) له رأسه، بلا إطار ذيب
 const aiQ=()=>`<div class="stk-ai-q"><small>سؤالك</small><b data-notr>${E(UI.aq)}</b></div>${aiNt()}`,aiNt=()=>UI.a&&UI.a.nt?`<div class="stk-ai-nt">${UI.a.nt}</div>`:"";
 const aiThink=()=>`<div class="stk-ai-th" role="status"><div class="r">${aiAv("sm","","search")}<span>ذيب يقرأ سؤالك ويحسب من ملفاتك</span><span class="stk-ai-dots"><i></i><i></i><i></i></span></div><div class="stk-ai-sk a"></div><div class="stk-ai-sk b"></div><div class="stk-ai-sk c"></div></div>`;
 const aiHead=(ok,no,rp)=>`<div class="stk-ai-ah">${aiAv("sm",no?`<i class="qm">؟</i>`:"",no?"confused":ok?"found":"think")}<b>ذيب</b><small>${no?"لم أفهم سؤالك، جرّب صياغة أخرى":ok?"هذا ما وجدته في ملفاتك":"أحتاج توضيحاً منك"}</small><span class="sp"></span>${ok?`${rp?"":`<button class="rp" type="button" data-sk="rprn">📄 تقرير للطباعة</button>`}<span class="ok">محسوب من ملفاتك</span>`:""}</div>`;
@@ -1444,7 +1444,7 @@ function vAsk(){
  else if(K==="v")ans=ansVendor(a,P);
  else if(a.store)ans=ansStore(a,P);
  else{LASTX=null;ans=em("لم أجد في سؤالك كوداً ولا فرعاً ولا مورداً.<br>اكتب كود الصنف (مثل الأمثلة في الأعلى) أو اسم الفرع أو رقمه أو اسم المورد، أو اخترها من القوائم.")}
- let RM=null;const sq=!perBad&&sqK(a,K);if(!perBad&&!ZC&&!(a.near&&!a.code)&&(sq?UI.full:RPK[K])){try{RM=rpModel(a,P,sq&&a.code?"c":K)}catch(e){RM=null}if(RM){ans=(a.code&&sq?codeExtra(a,P).h:"")+rpShort(RM,a)}else if(K==="g")ans=em("لا بيانات كافية لهذا التقرير.")}
+ let RM=null,RH="";const sq=!perBad&&sqK(a,K);if(!perBad&&!ZC&&!(a.near&&!a.code)&&(sq?UI.full:RPK[K])){try{RM=rpModel(a,P,sq&&a.code?"c":K)}catch(e){RM=null}if(RM){ans=(a.code&&sq&&UI.full&&ASKH&&ASKH.rep&&(RH=ASKH.rep(a.code)))?`<div class="sqa-f top"><button class="bt s" type="button" data-sk="sqrep">‹ العرض المختصر</button></div>`+RH:(a.code&&sq?codeExtra(a,P).h:"")+rpShort(RM,a)}else if(K==="g")ans=em("لا بيانات كافية لهذا التقرير.")}
  const vnote=a.vendor&&(K==="c"||K==="w")?`<div class="stk-rep">الجواب عن الكود كله؛ المورد لا يغيّر أرقام كود بعينه.</div>`:"";
  const noA=askFailK(a)==="q",okA=!!(ans&&K&&!perBad&&!noA&&!(a.near&&!a.code)),rev=UI.rev;UI.rev=false;
  const BD=`<div class="stk-ai-ans${rev?" rev":""}${noA?" nope":""}${rev&&noA?" nq":""}">${okA?"":aiHead(okA,noA,!!RM)}${okA&&a.report&&!RM&&!sq?aiRep(a):""}${nt.join("")}${okA?"":und}${K==="p"||K==="sp"?"":gapNote(P)}${K==="x"&&B&&!cs?gapNote(B):""}${vnote}${ans}${ans&&K&&K!=="m"&&!perBad&&!RM&&!ZC?src:""}${okA&&!sq?aiFU(a,K,X0):""}${okA&&!ZC?`<details class="srp-ed"${UI.dto?" open":""}><summary>تعديل السؤال: الفرع والكود والمورد والفترة</summary><div>${und}</div></details>`:""}</div>`;

@@ -361,7 +361,78 @@ const ASKH={pre:q=>{try{ensure();if(!I)return null;const r=W.nameQ(I,q);if(!r)re
   return r.q?{q:r.q,nt:`<span>فهمتُ أنك تقصد</span> ${Cd(r.h.one)} <b data-notr>${esc(I.item(r.h.one)[0])}</b>`}:{q:"",nt:`<span>هل تقصد:</span> ${r.opt.map(o=>`<button type="button" class="wbt" data-sk="ex" data-x="${esc(o.q)}" data-notr>${esc(o.c)} · ${esc(o.nm)}</button>`).join(" ")}`}}catch(e){console.error(e);return null}},
  ans:q=>{try{return I?newAns(q):""}catch(e){console.error(e);return ""}},
  frame:(q,h)=>{try{return `<article class="aqr">${aqHd(q)}<div class="aqr-b aqr-old">${h}</div></article>`}catch(e){console.error(e);return h}},
+ rep:c=>{try{ensure();return I?repView(c):""}catch(e){console.error(e);return ""}},
  card:(c,st)=>{try{if(!I)return "";const X=W.dist(I,c);if(!X)return "";const br=st?I.br.find(i=>D.st[i][1]===st||D.st[i][0]===String(st).slice(0,3))||0:0;if(st&&!br)return "";const d=dstCard(X,br);return `<div class="wsa-dc"><div class="wsa-an"><div>${d.say}</div><div class="wgo">${d.go}</div></div><details><summary>توزيعه على الفروع</summary>${d.body}${note(DNT())}</details></div>`}catch(e){console.error(e);return ""}}};
+/* ===== 📄 (19 ديسمبر) «تقرير الصنف» البسيط مكان «التقرير الكامل» في ذيب (اختيار محمد بعد المعاينة) =====
+   4 أجزاء بنفس محرك القسم (W.plan و I): خلاصة + 4 أرقام · الألوان والمقاسات · المطلوب عمله (اعتماد بنفس send()) · أداء الفروع.
+   يُستدعى من stock.js عبر ASKH.rep(code). الأزرار data-wrc (لون) data-wra (اعتماد) data-wrp (طباعة) data-wrx (إكسل). */
+const WRP_LO=14,WRP_HI=60;
+function repData(c){c=UP(c);const L=I&&I.byCode[c];if(!L)return null;
+ const cols=[],sizes=[];L.forEach(o=>{if(cols.indexOf(o.l)<0)cols.push(o.l);if(sizes.indexOf(o.z)<0)sizes.push(o.z)});sizes.sort(zs);
+ const sm=a=>a.reduce((t,v)=>t+(+v||0),0),s56=s=>cols.reduce((t,l)=>t+(+((I.cl56[s]||{})[c+"|"+l])||0),0),inc=s=>L.reduce((t,o)=>t+(+((I.inc[s]||{})[o.k])||0),0);
+ const K={wh:sm(L.map(o=>o.on[0])),br:0,nb:0,ytd:sm(L.map(o=>sm(o.ytd))),w:0,tr:0},perf=[];
+ for(let s=1;s<I.NS;s++){const on=sm(L.map(o=>o.on[s])),y=sm(L.map(o=>o.ytd[s])),w=s56(s),t=inc(s);K.br+=nz(on);if(on>0)K.nb++;K.w+=w;K.tr+=t;
+  if(!on&&!y&&!t)continue;const miss=L.filter(o=>!((+o.on[s]||0)>0)&&L.some(x=>x.l===o.l&&(+x.ytd[s]||0)>0)).length;
+  perf.push({s,on,y,w,t,miss,cov:w>0?Math.round(nz(on)/(w/56)):(on>0?999:0)})}
+ perf.sort((a,b)=>b.y-a.y||b.on-a.on);
+ const mx={};cols.forEach(l=>{const R=[];for(let s=0;s<I.NS;s++){const cells=sizes.map(z=>{const o=L.find(x=>x.l===l&&x.z===z);return o?(+o.on[s]||0):null}),y=sm(L.filter(o=>o.l===l).map(o=>o.ytd[s])),tot=sm(cells);
+  if(s>0&&!tot&&!y)continue;R.push({s,cells,tot,y})}const wh=R.find(r=>r.s===0)||{s:0,cells:sizes.map(()=>0),tot:0,y:0};mx[l]=[wh].concat(R.filter(r=>r.s>0).sort((a,b)=>b.tot-a.tot))});
+ const P=W.plan(I),act=P.rows.filter(p=>p.o.c===c&&pOpen(p)),none=(P.none||[]).filter(p=>p.o.c===c);
+ const ycol=cols.map(l=>({l,y:sm(L.filter(o=>o.l===l).map(o=>sm(o.ytd)))})).sort((a,b)=>b.y-a.y);
+ const oz=sizes.length===1&&cols.length>1;let cm=null;if(oz){cm=[];for(let s=0;s<I.NS;s++){const cells=ycol.map(cc=>{const o=L.find(x=>x.l===cc.l);return o?(+o.on[s]||0):null}),y=sm(L.map(o=>o.ytd[s])),tot=sm(cells);if(s>0&&!tot&&!y)continue;cm.push({s,cells,tot,y,ys:ycol.map(cc=>sm(L.filter(o=>o.l===cc.l).map(o=>o.ytd[s])))})}cm=[cm.find(r=>r.s===0)||{s:0,cells:ycol.map(()=>0),tot:0,y:0,ys:[]}].concat(cm.filter(r=>r.s>0).sort((a,b)=>b.tot-a.tot))}
+ return {c,nm:(I.item(c)||[""])[0]||"",vn:(I.item(c)||["",""])[1]||"",K,cols:ycol,sizes,mx,cm,act,none,perf,one:sizes.length===1&&cols.length===1,oz}}
+function repView(c){const x=repData(c);if(!x)return "";const K=x.K,one=x.one;
+ const whA=x.act.filter(p=>!p.fr),trA=x.act.filter(p=>p.fr),whQ=whA.reduce((t,p)=>t+qOf(p),0),trQ=trA.reduce((t,p)=>t+qOf(p),0),nTo=new Set(whA.map(p=>p.to)).size;
+ const cov=K.w>0?Math.round((K.wh+K.br)/(K.w/56)):0,u=one?"فرعاً":x.oz?"لوناً":"مقاساً";
+ let say=`<span>باع</span> <b>${fm(K.ytd)}</b> <span>قطعة من أول السنة، منها</span> <b>${fm(K.w)}</b> <span>آخر 56 يوماً.</span> <span>الرصيد</span> <b>${fm(K.wh+K.br)}</b> <span>قطعة</span> ${K.w>0?(cov>999?"<span>يكفي أكثر من سنة بمعدل البيع الحالي.</span>":`<span>يكفي</span> <b>${fm(cov)}</b> <span>يوماً بمعدل البيع الحالي.</span>`):"<span>ولم يُبع آخر 56 يوماً.</span>"}<br>`;
+ const parts=[];if(whA.length)parts.push(`<b>${fm(whQ)}</b> <span>قطعة من المستودع لـ</span> <b>${fm(nTo)}</b> <span>فرعاً</span>`);if(trA.length)parts.push(`<b>${fm(trQ)}</b> <span>قطعة تحويل بين الفروع</span>`);if(x.none.length)parts.push(`<b>${fm(x.none.length)}</b> <span>${u} بلا مصدر</span>`);
+ say+=parts.length?`<span>المطلوب الآن:</span> ${parts.join("، ")}.`:"<span>لا يوجد إجراء مطلوب الآن.</span>";
+ const kp=(t,v,k)=>`<div class="wrp-k${k?" "+k:""}"><em>${t}</em><b data-notr>${fm(v)}</b></div>`;
+ // 1) الألوان والمقاسات: جدول لكل لون، الظاهر الأكثر بيعاً
+ const tb=l=>{const M=x.mx[l],mx=Math.max(1,...M.filter(r=>r.s>0).map(r=>Math.max(0,...r.cells.map(v=>v||0)))),ht=v=>v>=mx*.6?" wrp-h3":v>=mx*.3?" wrp-h2":"";
+  return `<div class="wrp-tw" data-wrl="${esc(l)}"${l===x.cols[0].l?"":" hidden"}><table class="wrp-t"><thead><tr><th>المخزن</th>${x.sizes.map(z=>`<th data-notr dir="ltr">${esc(z)}</th>`).join("")}<th>الإجمالي</th><th>بيع السنة</th></tr></thead><tbody>${M.map(r=>`<tr class="${r.s===0?"wrp-wh":""}"><td>${r.s===0?"📦 ":""}${B(r.s)}</td>${r.cells.map(v=>v==null?`<td class="wrp-mu">·</td>`:r.s>0&&v<=0&&r.y>0?`<td class="wrp-z" data-notr>0</td>`:`<td class="${r.s>0?ht(v):""}" data-notr>${fm(v)}</td>`).join("")}<td class="wrp-tt" data-notr>${fm(r.tot)}</td><td class="wrp-mu" data-notr>${r.s===0?"—":fm(r.y)}</td></tr>`).join("")}</tbody></table></div>`};
+ const tc=()=>{const M=x.cm,mx=Math.max(1,...M.filter(r=>r.s>0).map(r=>Math.max(0,...r.cells.map(v=>v||0)))),ht=v=>v>=mx*.6?" wrp-h3":v>=mx*.3?" wrp-h2":"";
+  return `<div class="wrp-tw"><table class="wrp-t"><thead><tr><th>المخزن</th>${x.cols.map(cc=>`<th data-notr dir="ltr">${esc(cc.l||"—")}</th>`).join("")}<th>الإجمالي</th><th>بيع السنة</th></tr></thead><tbody>${M.map(r=>`<tr class="${r.s===0?"wrp-wh":""}"><td>${r.s===0?"📦 ":""}${B(r.s)}</td>${r.cells.map((v,i)=>v==null?`<td class="wrp-mu">·</td>`:r.s>0&&v<=0&&(r.ys[i]||0)>0?`<td class="wrp-z" data-notr>0</td>`:`<td class="${r.s>0?ht(v):""}" data-notr>${fm(v)}</td>`).join("")}<td class="wrp-tt" data-notr>${fm(r.tot)}</td><td class="wrp-mu" data-notr>${r.s===0?"—":fm(r.y)}</td></tr>`).join("")}</tbody></table></div>`};
+ const sec1=one?"":x.oz?`<section class="wrp-s"><h4><u>1</u> الألوان</h4><p class="wrp-sub">مقاس واحد؛ الأعمدة ألوان من الأكثر بيعاً. المستودع أول صف، ثم الفروع من الأكثر رصيداً. الأحمر = صفر في فرع باع هذا اللون.</p>${tc()}</section>`:`<section class="wrp-s"><h4><u>1</u> الألوان والمقاسات</h4><p class="wrp-sub">المستودع أول صف، ثم الفروع من الأكثر رصيداً. الأحمر = صفر في فرع باع هذا اللون، والأغمق = رصيد أكبر.</p>
+  ${x.cols.length>1?`<div class="wrp-ch">${x.cols.map((c2,i)=>`<button type="button" data-wrc="${esc(c2.l)}" class="${i?"":"on"}"><span data-notr dir="ltr">${esc(c2.l||"—")}</span><small><span>باع</span> <span data-notr>${fm(c2.y)}</span></small></button>`).join("")}</div>`:""}${x.cols.map(c2=>tb(c2.l)).join("")}</section>`;
+ // 2) المطلوب عمله
+ const grp=(A,f)=>{const G=new Map();A.forEach(p=>{const k=f(p);if(!G.has(k))G.set(k,[]);G.get(k).push(p)});return [...G.entries()].sort((a,b)=>b[1].length-a[1].length)};
+ const pc=(o,q)=>`<span data-notr dir="ltr">${[x.cols.length>1?esc(o.l||"—"):"",x.sizes.length>1?esc(o.z||"—"):""].filter(Boolean).join(" · ")||esc(o.z||"—")}${q?` <i>×${fm(q)}</i>`:""}</span>`;
+ const blk=(cls,ic,ttl,A,isNone)=>{if(!A.length)return "";const G=grp(A,p=>isNone?p.s:p.to),tot=isNone?0:A.reduce((t,p)=>t+qOf(p),0);
+  return `<section class="wrp-g ${cls}"><header>${ic} <span>${ttl}</span><b>${tot?`<span data-notr>${fm(tot)}</span> <span>قطعة</span>`:`<span data-notr>${fm(A.length)}</span> <span>${one?"فرع":x.oz?"لون":"مقاس"}</span>`}</b></header><div class="wrp-gb">${G.map(([s,L])=>{const fr=isNone?[]:[...new Set(L.filter(p=>p.fr).map(p=>p.fr))];
+   return `<div class="wrp-r">${B(s)}<div class="wrp-ps">${L.slice(0,10).map(p=>pc(p.o,isNone?0:qOf(p))).join("")}${L.length>10?`<span data-notr dir="ltr">+${fm(L.length-10)}</span>`:""}</div>${fr.length?`<small><span>من</span> ${fr.slice(0,3).map(B).join("، ")}${fr.length>3?` <span>و</span><span data-notr>${fm(fr.length-3)}</span> <span>غيرها</span>`:""}</small>`:""}</div>`}).join("")}</div></section>`};
+ const ok=can(),go=ok&&(whA.length||trA.length)?`<div class="wrp-go">${whA.length&&A.X.dispatch?`<button type="button" class="wbt p" data-wra="wh" data-wc="${esc(x.c)}"><span>✓ اعتمد من المستودع</span> (<span data-notr>${fm(whQ)}</span>)</button>`:""}${trA.length&&A.X.transfer?`<button type="button" class="wbt" data-wra="tr" data-wc="${esc(x.c)}"><span>🔄 اعتمد التحويلات</span> (<span data-notr>${fm(trQ)}</span>)</button>`:""}</div>`:"";
+ const acts=blk("wrp-gw","📦","من المستودع",whA)+blk("wrp-gt","🔄","تحويل بين الفروع",trA)+blk("wrp-gn","⛔","بلا مصدر (ليس في المستودع ولا يفيض عند فرع)",x.none,1);
+ const sec2=`<section class="wrp-s"><h4><u>${one?1:2}</u> المطلوب عمله</h4><p class="wrp-sub">نفس اقتراحات «نواقص الفروع» و«التحويلات المقترحة»: المستودع أولاً، ثم فرع عنده فائض.</p>${acts?`<div class="wrp-gs">${acts}</div>${go}`:`<p class="wrp-sub">لا يوجد إجراء مطلوب الآن.</p>`}</section>`;
+ // 3) أداء الفروع
+ const ymx=Math.max(1,...x.perf.map(p=>p.y));
+ const pill=p=>p.on<=0?`<span class="wrp-p wrp-lo">نفد</span>`:p.w===0?`<span class="wrp-p wrp-nn">لا يُباع</span>`:p.cov<WRP_LO?`<span class="wrp-p wrp-lo"><span>ناقص</span> · <span data-notr>${fm(p.cov)}</span> <span>يوماً</span></span>`:p.cov>WRP_HI?(p.cov>365?`<span class="wrp-p wrp-hi"><span>متكدّس · أكثر من سنة</span></span>`:`<span class="wrp-p wrp-hi"><span>متكدّس</span> · <span data-notr>${fm(p.cov)}</span> <span>يوماً</span></span>`):`<span class="wrp-p wrp-ok"><span>مضبوط</span> · <span data-notr>${fm(p.cov)}</span> <span>يوماً</span></span>`;
+ const sec3=`<section class="wrp-s"><h4><u>${one?2:3}</u> ${one?"رصيد الفروع وأداؤها":"أداء الفروع"}</h4><p class="wrp-sub">من الأكثر بيعاً. «يكفي» = الرصيد ÷ بيع آخر 56 يوماً: ناقص أقل من 14 يوماً، ومتكدّس أكثر من 60.</p>
+  <div class="wrp-tw"><table class="wrp-t"><thead><tr><th>الفرع</th><th>بيع السنة</th><th>آخر 56 يوماً</th><th>عنده</th><th>يكفي</th>${one?"":`<th>${x.oz?"ألوان ناقصة":"مقاسات ناقصة"}</th>`}</tr></thead><tbody>${x.perf.map(p=>`<tr><td>${B(p.s)}</td><td class="wrp-y"><span data-notr>${fm(p.y)}</span><i style="width:${Math.round(p.y/ymx*64)}px"></i></td><td data-notr>${fm(p.w)}</td><td class="wrp-tt" data-notr>${fm(p.on)}</td><td>${pill(p)}</td>${one?"":`<td class="${p.miss?"wrp-zt":"wrp-mu"}" data-notr>${p.miss?fm(p.miss):"—"}</td>`}</tr>`).join("")}</tbody></table></div></section>`;
+ return `<article class="wrp wrp-nofr" data-wrcode="${esc(x.c)}"><header class="wrp-h"><div class="wrp-ht"><small>تقرير الصنف</small><h3><b data-notr dir="ltr">${esc(x.c)}</b><span data-notr>${esc(x.nm)}</span></h3></div>
+  <div class="wrp-m"><span>المورد:</span> <span data-notr>${esc(x.vn||"—")}</span><br><span>البيانات من Prism حتى</span> <span data-notr>${esc(D.td||"")}</span></div>
+  <button type="button" class="wrp-hb" data-wrp="1">🖨 طباعة</button><button type="button" class="wrp-hb" data-wrx="1">⬇️ إكسل</button></header>
+ <div class="wrp-b"><div class="wrp-say"><div class="wrp-sy"><i>🐺</i><p>${say}</p></div><div class="wrp-kp">${kp("في المستودع",K.wh,"wrp-kw")}${kp(`<span>في الفروع ·</span> <span data-notr>${fm(K.nb)}</span> <span>فرعاً</span>`,K.br)}${kp(`<span>بيع السنة · آخر 56 يوماً</span> <span data-notr>${fm(K.w)}</span>`,K.ytd)}${kp("في الطريق للفروع",K.tr)}</div></div>
+ ${sec1}${sec2}${sec3}</div></article>`}
+// الضغط: لون / اعتماد / طباعة / إكسل
+function repClick(b){const g=k=>b.getAttribute(k),art=b.closest(".wrp");if(!art)return false;
+ if(g("data-wrc")!=null){const l=g("data-wrc");art.querySelectorAll("[data-wrc]").forEach(x=>x.classList.toggle("on",x===b));art.querySelectorAll("[data-wrl]").forEach(x=>{x.hidden=x.getAttribute("data-wrl")!==l});return true}
+ if(g("data-wra")){const m=g("data-wra"),x=repData(g("data-wc"));if(!x||!can())return true;const L=x.act.filter(p=>m==="wh"?!p.fr:p.fr);if(!L.length)return true;
+  const keep=S.ok;S.ok={};L.forEach(p=>{if(p.fr?A.X.transfer:A.X.dispatch)S.ok[pkey(p)]=p});
+  send().then(()=>{S.ok=Object.assign({},keep,S.ok)},()=>{S.ok=Object.assign({},keep,S.ok)});return true}
+ if(g("data-wrp")){repPrint(art);return true}
+ if(g("data-wrx")){repXl(art.getAttribute("data-wrcode"));return true}
+ return false}
+function repPrint(art){const pa=document.getElementById("pa");if(!pa){toast("الطباعة غير متاحة هنا");return}
+ const cl=art.cloneNode(true);cl.querySelectorAll("button,.wrp-ch").forEach(e=>e.remove());cl.querySelectorAll("[data-wrl]").forEach(e=>{e.hidden=false;const l=e.getAttribute("data-wrl"),h=document.createElement("h5");h.className="wrp-pl";h.textContent=l;e.parentNode.insertBefore(h,e)});
+ pa.className="srpa wrpa";pa.innerHTML="";pa.appendChild(cl);const off=()=>{pa.className="";pa.innerHTML="";window.removeEventListener("afterprint",off)};window.addEventListener("afterprint",off);setTimeout(()=>window.print(),80)}
+function repXl(c){const x=repData(c);if(!x){toast("لا صفوف للتنزيل");return}
+ const s1=x.oz?[["المخزن"].concat(x.cols.map(cc=>cc.l),["الإجمالي","بيع السنة"])].concat(x.cm.map(r=>[bn(r.s)].concat(r.cells.map(v=>v==null?"":v),[r.tot,r.s===0?"":r.y]))):[["المخزن","اللون"].concat(x.sizes,["الإجمالي","بيع السنة"])];if(!x.oz)x.cols.forEach(cc=>x.mx[cc.l].forEach(r=>s1.push([bn(r.s),cc.l].concat(r.cells.map(v=>v==null?"":v),[r.tot,r.s===0?"":r.y]))));
+ const s2=[["النوع","إلى الفرع","من","اللون","المقاس","الكمية"]];x.act.forEach(p=>s2.push([p.fr?"تحويل بين الفروع":"من المستودع",bn(p.to),p.fr?bn(p.fr):"المستودع",p.o.l,p.o.z,qOf(p)]));x.none.forEach(p=>s2.push(["بلا مصدر",bn(p.s),"",p.o.l,p.o.z,""]));
+ const s3=[["الفرع","بيع السنة","آخر 56 يوماً","عنده","يكفي (يوماً)","مقاسات ناقصة"]];x.perf.forEach(p=>s3.push([bn(p.s),p.y,p.w,p.on,p.w>0?(p.cov>365?"أكثر من سنة":p.cov):"",p.miss]));
+ const sh=(n,r)=>({name:n,rows:r,rtl:true,w:r[0].map(()=>14)});
+ const b=xlsxBlob([sh(x.oz?"الألوان":"الألوان والمقاسات",s1),sh("المطلوب عمله",s2),sh("أداء الفروع",s3)]),a=document.createElement("a");
+ a.href=URL.createObjectURL(b);a.download="تقرير-الصنف-"+x.c+"-"+D.td+".xlsx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 function vAsk(){return head("اسأل","اكتب سؤالك بالعربي: كود، فرع، مورد، أو فترة")+'<div class="wsa-emb wsa-emq"></div>'}
 // زر داخل إجابة «اسأل» كان يفتح صفحة قديمة ← مكانها الجديد
 function goOld(t,c){const code=String(c.code||"").trim().toUpperCase(),st=String(c.st||""),br=st&&I?I.br.find(i=>D.st[i][1]===st||D.st[i][0]===st.slice(0,3))||0:0;let pg="dist";
@@ -433,8 +504,8 @@ function wire(){
    "wsa-sf":()=>{S.sf=v},"wsa-sbr":()=>{S.sbr=+v},"wsa-svn":()=>{S.svn=v},"wsa-scl":()=>{S.scl=v;S.sz=""},"wsa-sz":()=>{S.sz=v},"wsa-scode":()=>{sCode(v)},"wsa-pvn":()=>{S.pvn=v},"wsa-pcl":()=>{S.pcl=v;S.pz=""},"wsa-pz":()=>{S.pz=v},"wsa-pcode":()=>{pCode(v)},
    "wsa-lkw":()=>{S.lkW=t.checked?1:0},"wsa-lkb":()=>{S.lkB=+v},"wsa-lkz":()=>{S.lkZ=v},"wsa-lkc":()=>{const c=codeOf(v);if(c!==S.lkC){S.lkL="";S.lkZ=""}S.lkC=c},"wsa-rbr":()=>{S.rbr=+v;S.lim=200},"wsa-rp":()=>{S.rp=v},"wsa-rcode":()=>{S.rcode=v.trim()}};
   if(!map[id])return;map[id]();if(id==="wsa-sf"){LAST="";tick()}draw()});
- ROOT.addEventListener("click",e=>{const b=e.target.closest("[data-wpg],[data-wtab],[data-wchip],[data-wsp],[data-wtf],[data-wok],[data-wno],[data-wa],[data-wgo],[data-wlk],[data-wsc],[data-wpv],[data-wrt],[data-wset],[data-wsb],[data-wsf],[data-wpf],[data-wpc],[data-wzl],[data-wcs],[data-wcg],[data-wck],[data-wlkl],[data-wns],[data-wnt],[data-wnm],[data-wts],[data-wng],[data-wne],[data-wnk],[data-wtk]");if(!b||!ROOT.contains(b))return;
-  const g=k=>b.getAttribute(k);e.preventDefault();
+ ROOT.addEventListener("click",e=>{const b=e.target.closest("[data-wpg],[data-wtab],[data-wchip],[data-wsp],[data-wtf],[data-wok],[data-wno],[data-wa],[data-wgo],[data-wrc],[data-wra],[data-wrp],[data-wrx],[data-wlk],[data-wsc],[data-wpv],[data-wrt],[data-wset],[data-wsb],[data-wsf],[data-wpf],[data-wpc],[data-wzl],[data-wcs],[data-wcg],[data-wck],[data-wlkl],[data-wns],[data-wnt],[data-wnm],[data-wts],[data-wng],[data-wne],[data-wnk],[data-wtk]");if(!b||!ROOT.contains(b))return;
+  const g=k=>b.getAttribute(k);e.preventDefault();if(repClick(b))return;
   if(g("data-wpg")){go(g("data-wpg"));return}
   if(g("data-wset")){S.set=g("data-wset");draw();return}
   if(!I)return;const P=W.plan(I),byK=k=>P.rows.find(p=>pkey(p)===k);
@@ -669,4 +740,72 @@ function css(){if(document.getElementById("wsa-css"))return;const s=document.cre
  #wsa .wsa-fl:not(.op) .wx{display:none}#wsa .wsa-fo{display:inline-block}
  #wsa .wsa-lk label{flex:1 1 100%}#wsa .wsa-lk select,#wsa .wsa-lk #wsa-lkc{width:100%}#wsa .wsa-lk .wck{margin:0}
  #wsa .wsa-k{grid-template-columns:repeat(2,minmax(0,1fr))}
-}`;document.head.appendChild(s)}
+}
+/* 📄 (19 ديسمبر) تقرير الصنف البسيط: كلاسات wrp- ، ألوان متغيرات #wsa (وللطباعة على #pa.wrpa) */
+#pa.wrpa{--ink:#2a1d2c;--plum:#5f3a59;--plum2:#8a5a83;--mv:#f2e5ee;--card:#fffaf3;--soft:#f6eee3;--line:#e3d5c3;--line2:#ebe0d1;--mut:#74687a;--ok:#6f7d45;--okbg:#e9ecd9;--bad:#c4362b;--badbg:#fdecea;--hi:#b8720f;--hibg:#fff1d6;--bl:#3d7cc9;--blbg:#e3f0fb;color:#2a1d2c}
+.wrp{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;text-align:start;color:var(--ink)}
+.wrp-h{background:#3d2b40;color:#fffaf3;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.wrp-ht{flex:1;min-width:200px}
+.wrp-ht small{display:block;font-size:12px;color:#cfb1c8;font-weight:600}
+.wrp-ht h3{margin:2px 0 0;font-size:21px;font-weight:800;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;color:#fffaf3}
+.wrp-ht h3 b{font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.wrp-ht h3 span{font-weight:600;color:#e3c8dd;font-size:16px}
+.wrp-m{font-size:12px;color:#cfb1c8;font-weight:600;line-height:1.7}
+.wrp-hb{font:inherit;font-size:13px;font-weight:700;border-radius:10px;padding:7px 13px;background:rgba(255,250,243,.1);border:1px solid rgba(255,250,243,.22);color:#fffaf3;cursor:pointer}
+.wrp-hb:hover{background:rgba(255,250,243,.18)}
+.wrp-b{padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.wrp-say{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.wrp-sy{background:var(--mv);border-radius:14px;padding:12px 16px;display:flex;gap:10px}
+.wrp-sy i{font-style:normal;font-size:21px;line-height:1.7}
+.wrp-sy p{margin:0;font-size:15px;line-height:2;font-weight:600}
+.wrp-sy p b{font-weight:800;font-variant-numeric:tabular-nums}
+.wrp-kp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wrp-k{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.wrp-k em{display:block;font-style:normal;font-size:12px;color:var(--mut);font-weight:600}
+.wrp-k b{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25}
+.wrp-k.wrp-kw b{color:var(--ok)}
+.wrp-s h4{margin:0 0 2px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px}
+.wrp-s h4 u{text-decoration:none;background:var(--plum);color:var(--card);border-radius:50%;width:23px;height:23px;display:inline-grid;place-items:center;font-size:12.5px}
+.wrp-sub{margin:0 0 10px;font-size:12.5px;color:var(--mut);font-weight:600}
+.wrp-ch{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.wrp-ch button{font:inherit;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.wrp-ch button small{color:var(--mut);font-weight:600;margin-inline-start:6px}
+.wrp-ch button.on{background:var(--plum);border-color:var(--plum);color:var(--card)}
+.wrp-ch button.on small{color:var(--card);opacity:.8}
+.wrp-tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);max-height:480px}
+.wrp-tw[hidden]{display:none}
+.wrp-t{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.wrp-t th{position:sticky;top:0;background:var(--soft);font-size:12px;color:var(--mut);font-weight:700;padding:8px 10px;text-align:center;white-space:nowrap;z-index:1}
+.wrp-t td{padding:7px 10px;border-top:1px solid var(--line2);text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--card)}
+.wrp-t th:first-child,.wrp-t td:first-child{text-align:start;position:sticky;inset-inline-start:0;font-weight:700;z-index:2}
+.wrp-t th:first-child{z-index:3}
+.wrp-t tr.wrp-wh td{background:var(--mv);font-weight:800;border-bottom:2px solid var(--plum2)}
+.wrp-t td.wrp-z{color:var(--bad);font-weight:800;background:var(--badbg)}
+.wrp-t td.wrp-h2{background:var(--mv)}
+.wrp-t td.wrp-h3{background:var(--plum2);color:#fffaf3}
+.wrp-t td.wrp-tt{font-weight:800}
+.wrp-t td.wrp-mu{color:var(--mut)}
+.wrp-t td.wrp-zt{color:var(--bad);font-weight:800}
+.wrp-y{text-align:start!important}
+.wrp-y i{display:inline-block;height:6px;border-radius:3px;background:var(--plum2);vertical-align:middle;margin-inline-start:6px}
+.wrp-gs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px;align-items:start}
+.wrp-g{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+.wrp-g>header{display:flex;align-items:center;gap:6px;padding:9px 12px;font-weight:800;font-size:13.5px}
+.wrp-g>header>b{margin-inline-start:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wrp-gw>header{background:var(--okbg);color:var(--ok)}
+.wrp-gt>header{background:var(--blbg);color:var(--bl)}
+.wrp-gn>header{background:var(--badbg);color:var(--bad)}
+.wrp-gb{max-height:340px;overflow:auto}
+.wrp-r{display:grid;grid-template-columns:minmax(0,104px) minmax(0,1fr);gap:4px 8px;padding:7px 12px;border-top:1px solid var(--line2);align-items:start;font-size:12.5px}
+.wrp-ps{display:flex;flex-wrap:wrap;gap:4px}
+.wrp-ps>span{border-radius:7px;padding:1px 7px;background:var(--soft);font-size:12px;font-weight:700}
+.wrp-ps>span i{font-style:normal;color:var(--mut);font-weight:600}
+.wrp-r small{grid-column:2;color:var(--mut);font-size:12px;font-weight:600}
+.wrp-go{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wrp-p{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;white-space:nowrap}
+.wrp-p.wrp-lo{background:var(--badbg);color:var(--bad)}.wrp-p.wrp-ok{background:var(--okbg);color:var(--ok)}.wrp-p.wrp-hi{background:var(--hibg);color:var(--hi)}.wrp-p.wrp-nn{background:var(--soft);color:var(--mut)}
+.wrp-pl{margin:10px 0 4px;font-size:13px;direction:ltr;text-align:end}
+#pa.wrpa .wrp-tw{max-height:none;overflow:visible}#pa.wrpa .wrp-gb{max-height:none;overflow:visible}#pa.wrpa .wrp{border:0}
+@media (max-width:1000px){.wrp-say{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.wrp-h{padding:12px}.wrp-b{padding:12px;gap:16px}.wrp-ht h3{font-size:18px}.wrp-sy p{font-size:14px}.wrp-k b{font-size:20px}.wrp-r{grid-template-columns:minmax(0,1fr)}.wrp-r small{grid-column:1}}
+`;document.head.appendChild(s)}
