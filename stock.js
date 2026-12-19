@@ -741,23 +741,69 @@ function alForm(){const f=UI.alf,sch=schOf(),P=alPlaces(),pick=f.bm!=="*",sel=ne
   <label class="sal-r sal-w"><span>اسم للتنبيه <small>(اختياري، يظهر في الإشعار)</small></span><input type="text" id="sal-nm" data-alf="nm" maxlength="60" value="${E(f.nm)}" placeholder="مثلاً: شماغ الملقا"></label>
   <div class="sal-bt sal-w"><button class="bt p" type="button" data-sk="alsave">💾 احفظ التنبيه</button><button class="bt" type="button" data-sk="alcan">إلغاء</button><small>يُفحص كل دقيقة من ${hh(sch.from)} إلى ${hh(sch.to)}</small></div></div>
   <datalist id="stk-codes">${[...DATA.code.keys()].sort().slice(0,3000).map(c=>`<option value="${E(c)}">`).join("")}</datalist>`}
+// 🚨 (v512، 19 ديسمبر، طلب محمد: «كروت التنبيهات العاجلة… يعرفني الحد كان كام وبقي كام ومستودعي فيه كام ويقترح كمان من فرع تاني… جدول شيك»
+// + «ظبط توزيع الصفحة بدل ما نصها مليان ونصها فاضي»). الكارت المنطبق بعرض الصفحة: جانب (الأرقام + ذيب + الاعتماد) وجدول؛ والهادئة شبكة تملا العرض.
+// التفاصيل من السيرفر stkals/{بريده}.f[رقم].r = [مفتاح، الآن، المستودع، {f كان، wq من المستودع، b/o/q من فرع}] (البرنامج يحسبها من Prism في نفس الدقيقة).
+const ALSENT={};// ما اعتُمد من كارت التنبيه في هذه الجلسة
+function alRows(x){const s=AL.f[x.id],R=s&&Array.isArray(s.r)&&s.r.length?s.r:(s&&Array.isArray(s.k)?s.k.map(k=>[k]):[]);
+ return R.map(h=>{const a=String(h[0]).split("|");if(x.k==="sold")a.shift();const d=h[3]&&typeof h[3]==="object"?h[3]:{};
+  return {key:h[0],br:a[0]||"",c:a[1]||"",cl:a[2],z:a[3],v:typeof h[1]==="number"?h[1]:null,w:typeof h[2]==="number"?h[2]:null,isWh:a[0]===CFG.wh||cd(a[0])==="001",f:typeof d.f==="number"?d.f:null,wq:+d.wq||0,b:d.b?String(d.b):"",o:typeof d.o==="number"?d.o:null,q:+d.q||0}})}
+const alKi=r=>{if(r.cl===undefined||!DATA||!DATA.code)return -1;for(const ki of DATA.code.get(r.c)||[]){const k=DATA.k[ki];if(k[1]===r.cl&&k[2]===r.z)return ki}return -1};
+// مجموعات الإرسال بنفس ndSend: من المستودع لكل فرع، وتحويل لكل (من فرع ← إلى فرع). الكود كله (بلا لون ومقاس) لا يُعتمد من هنا
+function alGroups(x,m){const G=new Map();for(const r of alRows(x)){const ki=alKi(r);if(ki<0)continue;
+  if(m==="wh"&&r.wq>0){const g=G.get(r.br)||{t:"wh",to:r.br,L:[]};g.L.push({ki,q:r.wq});G.set(r.br,g)}
+  else if(m==="tr"&&r.b&&r.q>0&&!r.wq){const k=r.b+">"+r.br,g=G.get(k)||{t:"tr",fr:r.b,to:r.br,L:[]};g.L.push({ki,q:r.q});G.set(k,g)}}
+ return [...G.values()]}
+const alWhat=r=>`<b>${E(r.c)}</b>${r.cl!==undefined?` · ${E(r.cl||"—")} · ${E(r.z||"—")}`:""}`;
+function alSug(r){if(r.isWh)return `<span class="salx-sg salx-sx">المستودع نفسه</span>`;
+ if(r.wq>0)return `<span class="salx-sg salx-sw">📦 من المستودع <b data-notr>${fmt(r.wq)}</b></span>`;
+ if(r.b&&r.q>0)return `<span class="salx-sg salx-st">🔄 من <span data-notr>${E(brNm(r.b))}</span> <b data-notr>${fmt(r.q)}</b> <small>(عنده <span data-notr>${fmt(r.o)}</span>)</small></span>`;
+ return r.w===null?`<span class="salx-sg salx-sx">—</span>`:`<span class="salx-sg salx-sx">لا يوجد مصدر</span>`}
+const alNowC=r=>r.v===null?"":r.v<=0?" salx-vz":" salx-vl";
+function alHot(x){const s=AL.f[x.id],R=alRows(x),sold=x.k==="sold",go=window.__tzAlGo===x.id,open=!!(UI.alx&&UI.alx[x.id]),MAX=8,V=open?R:R.slice(0,MAX);
+ const nz=R.filter(r=>r.v!==null&&r.v<=0).length,nl=R.length-nz,nW=R.filter(r=>r.wq>0).length,nT=R.filter(r=>!r.wq&&r.b&&r.q>0).length,nN=R.filter(r=>!r.isWh&&!r.wq&&!(r.b&&r.q>0)&&r.w!==null).length,br=R.filter(r=>!r.isWh&&r.w!==null).length;
+ const top=R.reduce((a,r)=>!a||(r.v||0)>(a.v||0)?r:a,null);
+ const K=sold?[["حد المبيعات",fmt(x.n),""],["أماكن وصلت الحد",fmt(R.length),"salx-kr"],["أعلى مبيعات اليوم",top&&top.v!==null?fmt(top.v):"—",""],["في",top?brNm(top.br):"—","salx-kt"]]
+  :[["حد التنبيه",x.k==="z"?"0":fmt(x.n),""],["نفد الآن",fmt(nz),nz?"salx-kr":""],["تحت الحد",fmt(nl),nl?"salx-ky":""],["المستودع يغطي",br?fmt(nW)+" / "+fmt(br):"—",nW?"salx-kg":""]];
+ const say=sold?`<b>${fmt(R.length)}</b> ${R.length===1?"مكان باع الحد أو أكثر اليوم":"أماكن باعت الحد أو أكثر اليوم"}${top&&top.v!==null?`، أعلاها <b data-notr>${fmt(top.v)}</b> قطعة في <span data-notr>${E(brNm(top.br))}</span>`:""}.`
+  :[nW?`المستودع يغطي <b data-notr>${fmt(nW)}</b> ← اعتمدها من المستودع`:"",nT?`<b data-notr>${fmt(nT)}</b> ليست في المستودع ← حوّلها من فرع عنده`:"",nN?`<b data-notr>${fmt(nN)}</b> بلا مصدر في المستودع ولا في الفروع`:""].filter(Boolean).join(" · ")||"لا يوجد اقتراح لهذه الأماكن.";
+ const can=!X.ro,gW=can&&X.dispatch?alGroups(x,"wh"):[],gT=can&&X.transfer?alGroups(x,"tr"):[],sW=ALSENT[x.id+"|wh"],sT=ALSENT[x.id+"|tr"];
+ const pcs=G=>G.reduce((t,g)=>t+g.L.reduce((a,l)=>a+l.q,0),0);
+ const act=(gW.length?`<button class="bt salx-ok" type="button" data-sk="alok" data-m="wh" data-i="${E(x.id)}"${sW?" disabled":""}>${sW?"✓ أُرسل من المستودع":`✓ اعتمد من المستودع <span data-notr>(${fmt(pcs(gW))})</span>`}</button>`:"")
+  +(gT.length?`<button class="bt p" type="button" data-sk="alok" data-m="tr" data-i="${E(x.id)}"${sT?" disabled":""}>${sT?"✓ أُرسلت التحويلات":`🔄 اعتمد التحويلات <span data-notr>(${fmt(pcs(gT))})</span>`}</button>`:"");
+ const head=`<div class="salx-h"><div class="salx-i">🚨</div><div class="salx-t"><b>${x.nm?`<span data-notr>${E(x.nm)}</span>`:{lo:"الرصيد نزل إلى حد",z:"نفد الرصيد",sold:"مبيعات اليوم"}[x.k]}</b><p>${alDesc(x)}</p></div><span class="stl-p late">ينطبق الآن على <span data-notr>${fmt(R.length)}</span></span></div>`;
+ const kp=`<div class="salx-k">${K.map(k=>`<div class="${k[2]}"><span>${k[0]}</span><b data-notr>${E(k[1])}</b></div>`).join("")}</div>`;
+ const tbl=sold?`<table class="salx-tb"><thead><tr><th>الفرع</th><th>الكود · اللون · المقاس</th><th class="salx-tdn">مبيعات اليوم</th></tr></thead><tbody>${V.map(r=>`<tr><td class="salx-tdb" data-notr>${E(brNm(r.br))}</td><td class="salx-tdi" data-notr>${alWhat(r)}</td><td class="salx-tdn"><b data-notr>${r.v===null?"—":fmt(r.v)}</b></td></tr>`).join("")}</tbody></table>`
+  :`<table class="salx-tb"><thead><tr><th>الفرع</th><th>الكود · اللون · المقاس</th><th class="salx-tdn">الرصيد السابق</th><th class="salx-tdn">الآن</th><th class="salx-tdn">المستودع</th><th>المقترح</th></tr></thead><tbody>${V.map(r=>`<tr><td class="salx-tdb" data-notr>${E(brNm(r.br))}</td><td class="salx-tdi" data-notr>${alWhat(r)}<small>${E(nmOf(r.c)||"")}</small></td><td class="salx-tdn salx-tdw" data-notr>${r.f===null?"—":fmt(r.f)}</td><td class="salx-tdn"><b class="salx-v${alNowC(r)}" data-notr>${r.v===null?"—":fmt(r.v)}</b></td><td class="salx-tdn"><span class="salx-w${r.w>0?" salx-wy":""}" data-notr>${r.isWh||r.w===null?"—":fmt(r.w)}</span></td><td>${alSug(r)}</td></tr>`).join("")}</tbody></table>`;
+ // الموبايل: سطر لكل مكان بدل الجدول
+ const mob=`<div class="salx-m">${V.map(r=>`<div class="salx-mr"><div class="salx-mh"><b data-notr>${E(brNm(r.br))}</b><span data-notr>${alWhat(r)}</span></div>${sold?`<div class="salx-mn"><span>مبيعات اليوم</span><b data-notr>${r.v===null?"—":fmt(r.v)}</b></div>`:`<div class="salx-mn"><span>الرصيد السابق</span><b data-notr>${r.f===null?"—":fmt(r.f)}</b><span>الآن</span><b class="salx-v${alNowC(r)}" data-notr>${r.v===null?"—":fmt(r.v)}</b><span>المستودع</span><b class="salx-w${r.w>0?" salx-wy":""}" data-notr>${r.isWh||r.w===null?"—":fmt(r.w)}</b></div><div>${alSug(r)}</div>`}</div>`).join("")}</div>`;
+ const more=R.length>MAX?`<button class="bt s salx-more" type="button" data-sk="alxall" data-i="${E(x.id)}">${open?"عرض أقل":`عرض كل الأماكن <span data-notr>(${fmt(R.length)})</span>`}</button>`:"";
+ const foot=`<div class="salx-f">${s&&s.at?`<span class="salx-ago">آخر إشعار ${E(lnAgo(s.at))}</span>`:""}${s&&s.u?`<span class="salx-ago">· آخر فحص ${E(lnAgo(s.u))}</span>`:""}<span class="sp"></span><button class="bt s" type="button" data-sk="aled" data-i="${E(x.id)}">✏️ تعديل</button><button class="bt s" type="button" data-sk="alon" data-i="${E(x.id)}">⏸ أوقفه</button><button class="bt s" type="button" data-sk="aldel" data-i="${E(x.id)}">🗑 حذف</button></div>`;
+ if(go)setTimeout(()=>{const el=document.getElementById("salx-"+x.id);if(el&&el.scrollIntoView)try{el.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}window.__tzAlGo=""},60);
+ return `<div class="stk-card salx-c${go?" salx-go":""}" id="salx-${E(x.id)}"><div class="salx-side">${head}${kp}<div class="salx-say">🐺 <span>${say}</span></div>${act?`<div class="salx-act">${act}</div>`:""}</div><div class="salx-main"><div class="salx-tw">${tbl}</div>${mob}${more}${foot}</div></div>`}
+function alCalm(x){const s=AL.f[x.id],nw=alNow(x),off=x.on===0;
+ return `<div class="stk-card salx-qc${off?" sal-off":""}" id="salx-${E(x.id)}"><div class="salx-qh"><b>🔔 ${x.nm?`<span data-notr>${E(x.nm)}</span>`:{lo:"الرصيد نزل إلى حد",z:"نفد الرصيد",sold:"مبيعات اليوم"}[x.k]}</b>${off?`<span class="stl-p no">موقوف</span>`:`<span class="stl-p ok">✓ لا شيء الآن</span>`}</div>
+  <p class="sal-d">${alDesc(x)}</p><div class="sal-cs" data-notr dir="ltr">${x.c.slice(0,12).map(c=>`<span>${E(c)}${alCsTxt(x,c)}</span>`).join("")}${x.c.length>12?`<span>+${x.c.length-12}</span>`:""}</div>
+  ${s&&s.at?`<p class="sal-last">آخر إشعار ${E(lnAgo(s.at))}: <span data-notr>${E(s.t||"")}</span></p>`:""}${nw!==null&&!off&&!s?`<p class="sal-last">حسب آخر بيانات في المنصة: ${nw?`ينطبق على <b data-notr>${fmt(nw)}</b>`:"لا ينطبق على شيء"}</p>`:""}
+  <div class="sal-bt"><button class="bt s" type="button" data-sk="aled" data-i="${E(x.id)}">✏️ تعديل</button><button class="bt s" type="button" data-sk="alon" data-i="${E(x.id)}">${off?"▶ شغّله":"⏸ أوقفه"}</button><button class="bt s" type="button" data-sk="aldel" data-i="${E(x.id)}">🗑 حذف</button></div></div>`}
 function vAl(){LASTX=null;
  if(!AL)return `<div class="stk-busy">جاري تحميل تنبيهاتك…</div>`;
  if(AL.err)return `<div class="stk-rep r">${AL.err===2?"التنبيهات العاجلة تحتاج لصق القواعد الجديدة في Supabase أولاً.":"تعذّر تحميل تنبيهاتك. تأكد من الإنترنت، وستُعاد المحاولة بعد دقيقة."}</div>`;
- const sch=schOf(),L=AL.l,on=L.filter(x=>x.on!==0).length;
- const card=x=>{const s=AL.f[x.id],hits=s&&Array.isArray(s.k)?s.k.length:0,nw=alNow(x),off=x.on===0;
-  return `<div class="stk-card sal-c${off?" sal-off":""}"><div class="sal-h"><b>🚨 ${x.nm?`<span data-notr>${E(x.nm)}</span>`:{lo:"الرصيد نزل إلى حد",z:"نفد الرصيد",sold:"مبيعات اليوم"}[x.k]}</b>${off?`<span class="stl-p no">موقوف</span>`:hits?`<span class="stl-p late">ينطبق الآن على ${fmt(hits)}</span>`:`<span class="stl-p ok">✓ لا شيء الآن</span>`}</div>
-   <p class="sal-d">${alDesc(x)}</p><div class="sal-cs" data-notr dir="ltr">${x.c.slice(0,12).map(c=>`<span>${E(c)}${alCsTxt(x,c)}</span>`).join("")}${x.c.length>12?`<span>+${x.c.length-12}</span>`:""}</div>
-   ${s&&s.at?`<p class="sal-last">آخر إشعار ${E(lnAgo(s.at))}: <span data-notr>${E(s.t||"")}</span></p>`:""}${nw!==null&&!off&&!s?`<p class="sal-last">حسب آخر بيانات في المنصة: ${nw?`ينطبق على <b data-notr>${fmt(nw)}</b>`:"لا ينطبق على شيء"}</p>`:""}
-   <div class="sal-bt"><button class="bt s" type="button" data-sk="aled" data-i="${E(x.id)}">✏️ تعديل</button><button class="bt s" type="button" data-sk="alon" data-i="${E(x.id)}">${off?"▶ شغّله":"⏸ أوقفه"}</button><button class="bt s" type="button" data-sk="aldel" data-i="${E(x.id)}">🗑 حذف</button></div></div>`};
- return `<div class="stk-card tdy-impf"><h3>🚨 التنبيهات العاجلة</h3><p>اختر فرعاً وأكواداً وحداً، ويصلك إشعار عاجل على جوالك لحظة الوصول إليه، حتى لو كانت المنصة مقفولة.</p><ul>
-  <li><b>متى يُفحص:</b> كل دقيقة من ${hh(sch.from)} إلى ${hh(sch.to)} (ساعات عمل برنامج الربط)، مباشرة من نظام الشركة.</li>
-  <li><b>مرة واحدة:</b> ينبّهك مرة لكل مكان، وإذا عاد الرصيد فوق الحد ثم نزل مرة أخرى ينبّهك من جديد. تنبيه المبيعات مرة في اليوم.</li>
-  <li><b>أول حفظ:</b> إذا كان الرصيد تحت الحد فعلاً يصلك الإشعار خلال دقيقة أو اثنتين.</li>
-  <li><b>خاصة بك:</b> لا يراها غيرك ولا تصل لغيرك. تأكد أن إشعارات المنصة مفعّلة على جوالك.</li></ul>
-  ${UI.alf?"":`<div class="sal-bt"><button class="bt p" type="button" data-sk="alnew">➕ تنبيه جديد</button><small>${fmt(on)} يعمل من ${fmt(L.length)} · الحد ${AL_MAX}</small></div>`}</div>
+ const sch=schOf(),L=AL.l,on=L.filter(x=>x.on!==0).length,hot=[],calm=[];
+ L.forEach(x=>{const s=AL.f[x.id];(x.on!==0&&s&&Array.isArray(s.k)&&s.k.length?hot:calm).push(x)});
+ hot.sort((a,b)=>AL.f[b.id].k.length-AL.f[a.id].k.length);const nh=hot.reduce((t,x)=>t+AL.f[x.id].k.length,0);
+ return `<div class="stk-card salx-top"><div class="salx-tt"><h3>🚨 التنبيهات العاجلة</h3><p>اختر فرعاً وأكواداً وحداً، ويصلك إشعار عاجل على جوالك لحظة الوصول إليه، حتى لو كانت المنصة مقفولة.</p></div>
+  ${UI.alf?"":`<button class="bt p salx-new" type="button" data-sk="alnew">➕ تنبيه جديد</button>`}
+  <div class="salx-ts"><span><b data-notr>${fmt(on)}</b> يعمل من <b data-notr>${fmt(L.length)}</b></span><span class="${nh?"salx-tr":"salx-tg"}">${nh?`ينطبق الآن على <b data-notr>${fmt(nh)}</b>`:"✓ لا شيء الآن"}</span><span>يُفحص كل دقيقة من <b data-notr>${hh(sch.from)}</b> إلى <b data-notr>${hh(sch.to)}</b></span></div>
+  <details class="salx-how"><summary>كيف تعمل التنبيهات؟</summary><ul>
+   <li><b>متى يُفحص:</b> كل دقيقة من ${hh(sch.from)} إلى ${hh(sch.to)} (ساعات عمل برنامج الربط)، مباشرة من نظام الشركة.</li>
+   <li><b>مرة واحدة:</b> ينبّهك مرة لكل مكان، وإذا عاد الرصيد فوق الحد ثم نزل مرة أخرى ينبّهك من جديد. تنبيه المبيعات مرة في اليوم.</li>
+   <li><b>أول حفظ:</b> إذا كان الرصيد تحت الحد فعلاً يصلك الإشعار خلال دقيقة أو اثنتين.</li>
+   <li><b>من أين المقترح:</b> إذا كان في المستودع يُقترح منه، وإلا من الفرع الذي عنده أكثر ويبقى فوق الحد. «الرصيد السابق» آخر رصيد قبل أن يعبر الحد.</li>
+   <li><b>خاصة بك:</b> لا يراها غيرك ولا تصل لغيرك. تأكد أن إشعارات المنصة مفعّلة على جوالك.</li></ul></details></div>
  ${UI.alf?alForm():""}
- ${L.length?`<div class="sal-l">${L.map(card).join("")}</div>`:UI.alf?"":`<div class="stk-rep o">لا تنبيهات بعد. اضغط «تنبيه جديد» لتبدأ.</div>`}`}
+ ${hot.length?`<div class="salx-l">${hot.map(alHot).join("")}</div>`:""}
+ ${calm.length?`${hot.length?`<h4 class="salx-sub">تنبيهات لا شيء عليها الآن</h4>`:""}<div class="salx-q">${calm.map(alCalm).join("")}</div>`:UI.alf||L.length?"":`<div class="stk-rep o">لا تنبيهات بعد. اضغط «تنبيه جديد» لتبدأ.</div>`}`}
 function vImp(){const L=impList(CFG),H=dashCalc(),TD=tdCalc(H),wh=DATA.sti.get(CFG.wh),can=!X.ro;LASTX=L.length?{name:"الأصناف-المهمة",head:["الكود","في المستودع","في الفروع","باع","الحالة"],rows:()=>L.map(c=>{const r=impRow(c,wh,TD);return [c,r.wh,r.br,r.sold,r.txt]})}:null;
  return `<div class="stk-card tdy-impf"><h3>⭐ الأصناف المهمة</h3><p>أكواد تراها مهمة حتى لو كانت جديدة. المنصة تعاملها هكذا:</p><ul><li><b>الأولوية:</b> تظهر أولاً في «النواقص» وفي طلب كل فرع.</li><li><b>تنبيه أبكر:</b> تُعدّ «سينفد قريباً» حين يبقى منها ما يكفي <b data-notr>${fmt(H.T.soonImp)}</b> أيام (غيرها ${fmt(H.T.soon)} أيام)، وذيب ينبّهك.</li><li><b>تحويل أذكى:</b> لو ليست في مستودعك، يُقترح تحويلها حتى من فرع يبيعها ما دام عنده أكثر من ثلاثة أضعاف حاجته (ويبقى له ضعفها).</li></ul>${can?`<div class="tdy-add"><input type="text" id="stk-imp-in" dir="ltr" autocomplete="off" maxlength="4000" list="stk-codes" placeholder="اكتب كوداً أو الصق عدة أكواد من إكسل" aria-label="أكواد تُضاف للأصناف المهمة"><button class="bt p" type="button" data-sk="impadd">⭐ أضف</button></div><small>الفواصل: مسافة أو فاصلة أو سطر جديد. الحد ${fmt(IMP_MAX)} كوداً. القائمة مشتركة لكل من يفتح تحليل المخزون.</small>`:`<small>لك صلاحية المشاهدة فقط: القائمة يعدّلها الأدمن أو مالك النظام.</small>`}</div>
  <div class="stk-card">${L.length?`<div class="stk-act" style="margin:0 0 8px"><b>${fmt(L.length)} كوداً</b><span class="sp" style="flex:1"></span><button class="bt s" type="button" data-sk="xls">⬇️ إكسل</button>${can?`<button class="bt s" type="button" data-sk="impclr">حذف الكل</button>`:""}</div><div class="tw"><table class="stk-t"><thead><tr><th>الكود</th><th class="n">في المستودع</th><th class="n">في الفروع</th><th class="n">باع</th><th>الحالة الآن</th><th></th></tr></thead><tbody>${L.map(c=>{const r=impRow(c,wh,TD);return `<tr><td class="c" data-notr>${star()}${r.has?`<a href="#" data-sk="code" data-c="${E(c)}" style="color:inherit">${E(c)}</a>`:E(c)}${nmS(c)}</td><td class="n${r.has&&r.wh<=0?" z":""}">${r.has?fmt(r.wh):"—"}</td><td class="n">${r.has?fmt(r.br):"—"}</td><td class="n">${r.has?fmt(r.sold):"—"}</td><td><span class="tdy-p ${r.cls}">${r.txt}</span></td><td>${can?`<button class="bt s" type="button" data-sk="impx" data-c="${E(c)}" aria-label="حذف ${E(c)}">✕</button>`:""}</td></tr>`}).join("")}</tbody></table></div>`:`<p class="stk-em">لم تُضف أصنافاً مهمة بعد.</p>`}</div>`}
@@ -2201,7 +2247,7 @@ function body(){
  return top+busy+(t!=="cfg"?stl:"")+fail+v;
 }
 const AL_ACT=["albAll","albNone","alcsx","alnew","aled","alsave","aldel","alon"];// (v440) أزرار التنبيهات العاجلة: لصاحب صلاحية sal
-const RO_ACT=["albAll","albNone","alcsx","alnew","aled","alsave","aldel","alon","cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","mkc","pgo","pdst","impadd","impx","impclr","hidadd","hidx","hidclr","hid1"];// ما لا يفعله صاحب صلاحية المشاهدة (والقواعد ترفضه أصلاً)
+const RO_ACT=["alok","albAll","albNone","alcsx","alnew","aled","alsave","aldel","alon","cfgsave","cfgdef","pub","tabs","mk","mkgo","dgo","nmk","nmkgo","mkc","pgo","pdst","impadd","impx","impclr","hidadd","hidx","hidclr","hid1"];// ما لا يفعله صاحب صلاحية المشاهدة (والقواعد ترفضه أصلاً)
 let PT=0,GONEW=null,TABV="up",ASKH=null;
 function paint(keepFocus){
  if(!ROOT)return;const a=document.activeElement,id=a&&ROOT.contains(a)?a.id:"",s0=a&&id?[a.selectionStart,a.selectionEnd]:null;
@@ -2312,6 +2358,8 @@ function wire(){
   else if(a==="alcsx"&&UI.alf){alGrab();delete UI.alf.cs[t.dataset.c];paint(false)}
   else if(a==="alsave")alSubmit();
   else if(a==="alon"){const L=(AL?AL.l:[]).map(y=>y.id===t.dataset.i?Object.assign({},y,{on:y.on===0?1:0}):y);alSave(L,L.find(y=>y.id===t.dataset.i).on===0?"أُوقف التنبيه":"عاد التنبيه للعمل ✅")}
+  else if(a==="alok"){const x=AL&&AL.l.find(y=>y.id===t.dataset.i),m=t.dataset.m;if(x&&!ALSENT[x.id+"|"+m]){const P=alGroups(x,m);if(P.length)ndSend(P).then(d=>{if(d&&d.length===P.length){ALSENT[x.id+"|"+m]=1;paint(false)}})}}// (v512) اعتماد من كارت التنبيه
+  else if(a==="alxall"){UI.alx=UI.alx||{};UI.alx[t.dataset.i]=!UI.alx[t.dataset.i];paint(false)}
   else if(a==="aldel"){const x=AL&&AL.l.find(y=>y.id===t.dataset.i);if(x&&window.confirm("حذف هذا التنبيه؟ لن يصلك عنه أي إشعار بعد الآن."))alSave(AL.l.filter(y=>y.id!==x.id),"حُذف التنبيه")}
   else if(a==="schundo"){UI.sch=null;paint(false)}
   else if(a==="lman"){UI.man=!LMO;paint(false)}

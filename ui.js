@@ -877,3 +877,5 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  // نحمّل المكتبة بعد ما الصفحة تهدى (علشان الطباعة تبقى فورية)
  setTimeout(lib,4000);
 })();
+// 🚨 (v512) إشعار التنبيه العاجل يفتح admin.html?tab=stk&al={رقم}: اللوحة تمسح الرابط قبل ما «تحليل المخزون» يتحمّل، فنحفظ الرقم هنا أولاً (wsa.js يقرؤه)
+try{(function(){var q=new URLSearchParams(location.search).get("al");if(q&&/^[a-z0-9]{1,12}$/.test(q))window.__tzAlQ0=q})()}catch(e){}

@@ -474,6 +474,7 @@ function go(id){if(!PG.some(x=>x[0]===id))return;if(S.pg!==id){S.pg=id;S.lim=200
 export function initWsa(ctx){C=ctx}
 export function stopWsa(){if(TM){clearInterval(TM);TM=0}unembed();if(ROOT){ROOT.remove();ROOT=null}C=null;M=null;A=null;D=null;I=null;KEY="";LAST="";MSG="";SM=null;S.ok={};S.no={};S.qx={};S.sk={}}
 export function wsaMount(host){if(!C||!host)return;if(!ROOT){ROOT=document.createElement("div");ROOT.id="wsa";wire();css()}
+ if(!window.__tzAlQ){window.__tzAlQ=1;try{const q=window.__tzAlQ0||new URLSearchParams(location.search).get("al");if(q&&/^[a-z0-9]{1,12}$/.test(q)){S.pg="al";window.__tzAlGo=q;LAST=""}}catch(e){}}// (v512) من إشعار التنبيه العاجل
  if(C.q0){const q=C.q0();if(q!=null){ASKQ=String(q).trim().slice(0,200);S.pg="ask";LAST=""}}if(ROOT.parentNode!==host){host.appendChild(ROOT);LAST=""}tick();if(LAST==="")draw();if(!TM)TM=setInterval(tick,1500)}
 export const wsaTabs=()=>C?PG.filter(x=>x[0]!=="al"||(A&&A.alCan)).map(x=>[x[0],x[1],x[2]]):[];
 export const wsaTab=()=>S.pg;
