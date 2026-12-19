@@ -12124,6 +12124,8 @@ export default {
 /* 👤 (v511) حسابات موظفي الفروع */
 /* 👤 (v511) حسابات موظفي الفروع */
 "المسار: مشرف الفروع، ثم الموارد البشرية، ثم التأشيرات عند السفر، ثم المالية للتصفية والصرف. لا يعتمد أحد طلبه بنفسه.":"The path: branches supervisor, then Human Resources, then visas when travelling, then finance for settlement and payment. No one approves their own request.",
+/* 🚨 (v514) التنبيه الجديد بالكارت الجديد فوراً */
+"من آخر بيانات في المنصة · الإشعار يصلك خلال دقيقة في ساعات العمل":"From the latest platform data · the notification reaches you within a minute during work hours",
 /* 📄 (19 ديسمبر) تقرير الصنف البسيط في ذيب */
 "لوناً":"colors",
 "قطعة من أول السنة، منها":"pieces since the start of the year, of which",

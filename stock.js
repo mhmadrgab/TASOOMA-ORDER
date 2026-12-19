@@ -745,7 +745,22 @@ function alForm(){const f=UI.alf,sch=schOf(),P=alPlaces(),pick=f.bm!=="*",sel=ne
 // + «ظبط توزيع الصفحة بدل ما نصها مليان ونصها فاضي»). الكارت المنطبق بعرض الصفحة: جانب (الأرقام + ذيب + الاعتماد) وجدول؛ والهادئة شبكة تملا العرض.
 // التفاصيل من السيرفر stkals/{بريده}.f[رقم].r = [مفتاح، الآن، المستودع، {f كان، wq من المستودع، b/o/q من فرع}] (البرنامج يحسبها من Prism في نفس الدقيقة).
 const ALSENT={};// ما اعتُمد من كارت التنبيه في هذه الجلسة
-function alRows(x){const s=AL.f[x.id],R=s&&Array.isArray(s.r)&&s.r.length?s.r:(s&&Array.isArray(s.k)?s.k.map(k=>[k]):[]);
+// (v514) أماكن التنبيه من آخر بيانات المنصة، بنفس حساب البرنامج، لحد ما توصل أول نتيجة منه
+function alLocal(x){if(x.k==="sold"||x.on===0||!DATA||!DATA.has)return null;const wh=DATA.sti.get(CFG.wh),ex=exSet(CFG,DATA),any=x.br==="*",B=new Set(),F=x.cs||{},g=new Map(),W=new Map(),VS=new Map();
+ if(!any)(Array.isArray(x.br)?x.br:[x.br]).forEach(b=>{const i=DATA.sti.get(b);if(i!==undefined)B.add(i)});
+ const okV=(c,k)=>{const f=F[c];return !f||((!f.cl||!f.cl.length||f.cl.indexOf(k[1])>=0)&&(!f.z||!f.z.length||f.z.indexOf(k[2])>=0))};
+ const wk=k=>x.lv==="s"?k[0]+"|"+k[1]+"|"+k[2]:k[0],key=(s,k)=>x.lv==="s"?DATA.st[s]+"|"+k[0]+"|"+k[1]+"|"+k[2]:DATA.st[s]+"|"+k[0];
+ for(const c of x.c)for(const ki of DATA.code.get(c)||[]){const k=DATA.k[ki];if(!okV(c,k))continue;const a=DATA.q[ki]||[],w=wk(k),seen=new Set();
+  for(let j=0;j<a.length;j+=4){const st=a[j],q=+a[j+1]||0;if(st===wh){W.set(w,(W.get(w)||0)+q)}else if(!ex.has(st)){const m=VS.get(w)||new Map();m.set(st,(m.get(st)||0)+q);VS.set(w,m)}
+   if(any?(st===wh||ex.has(st)):!B.has(st))continue;seen.add(st);const kk=key(st,k),o=g.get(kk)||{oh:0,w,st};o.oh+=q;g.set(kk,o)}
+  if(!any&&(x.lv!=="s"||F[c]))B.forEach(b=>{if(seen.has(b))return;const kk=key(b,k);if(!g.has(kk))g.set(kk,{oh:0,w,st:b})})}
+ const lim=x.k==="z"?0:x.n,keep=x.k==="lo"?x.n+1:1,H=[];
+ g.forEach((o,k)=>{if(o.oh>lim)return;const X={},w=W.get(o.w)||0,need=Math.max(1,keep-o.oh);
+  if(w>0)X.wq=Math.min(need,w);else{let best=null;(VS.get(o.w)||new Map()).forEach((q2,s2)=>{if(s2===o.st||q2-keep<1)return;if(!best||q2>best[1])best=[s2,q2]});if(best){X.b=DATA.st[best[0]];X.o=best[1];X.q=Math.min(need,best[1]-keep)}}
+  H.push([k,o.oh,w,X])});
+ H.sort((a,b)=>a[0]<b[0]?-1:1);return H.slice(0,50)}
+const alSrv=x=>{const s=AL.f[x.id];return !!(s&&(s.u||s.at||Array.isArray(s.k)))};// وصلت نتيجة من البرنامج لهذا التنبيه
+function alRows(x){const s=AL.f[x.id],R=!alSrv(x)?(alLocal(x)||[]):s&&Array.isArray(s.r)&&s.r.length?s.r:(s&&Array.isArray(s.k)?s.k.map(k=>[k]):[]);
  return R.map(h=>{const a=String(h[0]).split("|");if(x.k==="sold")a.shift();const d=h[3]&&typeof h[3]==="object"?h[3]:{};
   return {key:h[0],br:a[0]||"",c:a[1]||"",cl:a[2],z:a[3],v:typeof h[1]==="number"?h[1]:null,w:typeof h[2]==="number"?h[2]:null,isWh:a[0]===CFG.wh||cd(a[0])==="001",f:typeof d.f==="number"?d.f:null,wq:+d.wq||0,b:d.b?String(d.b):"",o:typeof d.o==="number"?d.o:null,q:+d.q||0}})}
 const alKi=r=>{if(r.cl===undefined||!DATA||!DATA.code)return -1;for(const ki of DATA.code.get(r.c)||[]){const k=DATA.k[ki];if(k[1]===r.cl&&k[2]===r.z)return ki}return -1};
@@ -778,7 +793,7 @@ function alHot(x){const s=AL.f[x.id],R=alRows(x),sold=x.k==="sold",go=window.__t
  // الموبايل: سطر لكل مكان بدل الجدول
  const mob=`<div class="salx-m">${V.map(r=>`<div class="salx-mr"><div class="salx-mh"><b data-notr>${E(brNm(r.br))}</b><span data-notr>${alWhat(r)}</span></div>${sold?`<div class="salx-mn"><span>مبيعات اليوم</span><b data-notr>${r.v===null?"—":fmt(r.v)}</b></div>`:`<div class="salx-mn"><span>الرصيد السابق</span><b data-notr>${r.f===null?"—":fmt(r.f)}</b><span>الآن</span><b class="salx-v${alNowC(r)}" data-notr>${r.v===null?"—":fmt(r.v)}</b><span>المستودع</span><b class="salx-w${r.w>0?" salx-wy":""}" data-notr>${r.isWh||r.w===null?"—":fmt(r.w)}</b></div><div>${alSug(r)}</div>`}</div>`).join("")}</div>`;
  const more=R.length>MAX?`<button class="bt s salx-more" type="button" data-sk="alxall" data-i="${E(x.id)}">${open?"عرض أقل":`عرض كل الأماكن <span data-notr>(${fmt(R.length)})</span>`}</button>`:"";
- const foot=`<div class="salx-f">${s&&s.at?`<span class="salx-ago">آخر إشعار ${E(lnAgo(s.at))}</span>`:""}${s&&s.u?`<span class="salx-ago">· آخر فحص ${E(lnAgo(s.u))}</span>`:""}<span class="sp"></span><button class="bt s" type="button" data-sk="aled" data-i="${E(x.id)}">✏️ تعديل</button><button class="bt s" type="button" data-sk="alon" data-i="${E(x.id)}">⏸ أوقفه</button><button class="bt s" type="button" data-sk="aldel" data-i="${E(x.id)}">🗑 حذف</button></div>`;
+ const foot=`<div class="salx-f">${!alSrv(x)?`<span class="salx-ago">من آخر بيانات في المنصة · الإشعار يصلك خلال دقيقة في ساعات العمل</span>`:""}${s&&s.at?`<span class="salx-ago">آخر إشعار ${E(lnAgo(s.at))}</span>`:""}${s&&s.u?`<span class="salx-ago">· آخر فحص ${E(lnAgo(s.u))}</span>`:""}<span class="sp"></span><button class="bt s" type="button" data-sk="aled" data-i="${E(x.id)}">✏️ تعديل</button><button class="bt s" type="button" data-sk="alon" data-i="${E(x.id)}">⏸ أوقفه</button><button class="bt s" type="button" data-sk="aldel" data-i="${E(x.id)}">🗑 حذف</button></div>`;
  if(go)setTimeout(()=>{const el=document.getElementById("salx-"+x.id);if(el&&el.scrollIntoView)try{el.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}window.__tzAlGo=""},60);
  return `<div class="stk-card salx-c${go?" salx-go":""}" id="salx-${E(x.id)}"><div class="salx-side">${head}${kp}<div class="salx-say">🐺 <span>${say}</span></div>${act?`<div class="salx-act">${act}</div>`:""}</div><div class="salx-main"><div class="salx-tw">${tbl}</div>${mob}${more}${foot}</div></div>`}
 function alCalm(x){const s=AL.f[x.id],nw=alNow(x),off=x.on===0;
@@ -790,8 +805,8 @@ function vAl(){LASTX=null;
  if(!AL)return `<div class="stk-busy">جاري تحميل تنبيهاتك…</div>`;
  if(AL.err)return `<div class="stk-rep r">${AL.err===2?"التنبيهات العاجلة تحتاج لصق القواعد الجديدة في Supabase أولاً.":"تعذّر تحميل تنبيهاتك. تأكد من الإنترنت، وستُعاد المحاولة بعد دقيقة."}</div>`;
  const sch=schOf(),L=AL.l,on=L.filter(x=>x.on!==0).length,hot=[],calm=[];
- L.forEach(x=>{const s=AL.f[x.id];(x.on!==0&&s&&Array.isArray(s.k)&&s.k.length?hot:calm).push(x)});
- hot.sort((a,b)=>AL.f[b.id].k.length-AL.f[a.id].k.length);const nh=hot.reduce((t,x)=>t+AL.f[x.id].k.length,0);
+ const NR={};L.forEach(x=>{NR[x.id]=x.on!==0?alRows(x).length:0;(NR[x.id]?hot:calm).push(x)});
+ hot.sort((a,b)=>NR[b.id]-NR[a.id]);const nh=hot.reduce((t,x)=>t+NR[x.id],0);
  return `<div class="stk-card salx-top"><div class="salx-tt"><h3>🚨 التنبيهات العاجلة</h3><p>اختر فرعاً وأكواداً وحداً، ويصلك إشعار عاجل على جوالك لحظة الوصول إليه، حتى لو كانت المنصة مقفولة.</p></div>
   ${UI.alf?"":`<button class="bt p salx-new" type="button" data-sk="alnew">➕ تنبيه جديد</button>`}
   <div class="salx-ts"><span><b data-notr>${fmt(on)}</b> يعمل من <b data-notr>${fmt(L.length)}</b></span><span class="${nh?"salx-tr":"salx-tg"}">${nh?`ينطبق الآن على <b data-notr>${fmt(nh)}</b>`:"✓ لا شيء الآن"}</span><span>يُفحص كل دقيقة من <b data-notr>${hh(sch.from)}</b> إلى <b data-notr>${hh(sch.to)}</b></span></div>
