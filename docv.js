@@ -52,7 +52,7 @@ html[data-theme=dark] .dcv-st .ok{background:#262a1b;color:#b9c68a}
 .dcv-sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}.dcv-sg div{border-top:1px solid var(--mut);padding-top:6px;text-align:center;color:var(--mut);font-size:12.5px}.dcv-sg b{display:block;color:var(--ink);min-height:22px;overflow-wrap:anywhere}
 .dcv-ft{margin-top:18px;color:var(--mut);font-size:12px;text-align:center}
 .dcv-lg{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;position:sticky;top:66px;max-height:calc(100vh - 150px);overflow:auto;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-#dcv.in{border-start-start-radius:22px;box-shadow:0 0 0 1px var(--line)}#dcv.in .dcv-top{border-start-start-radius:22px}
+html.dcv-open #tzn,html.dcv-open #tzt{visibility:hidden!important;pointer-events:none!important}html.dcv-open,html.dcv-open body{overflow:hidden!important}
 .dcl-w{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:auto;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 26px -20px rgba(58,42,8,.45)}
 .dcl{width:100%;border-collapse:collapse}.dcl th{text-align:start;font-size:12.5px;color:var(--mut);font-weight:700;padding:11px 14px;background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0}
 .dcl td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:middle}.dcl tbody tr{cursor:pointer;transition:background .15s}.dcl tbody tr:hover{background:var(--soft)}
@@ -82,7 +82,7 @@ html[data-theme=dark] .dcl-p.new{background:#3d2b40;color:#e3c8dd}html[data-them
 .dcv-f>span{color:#5f3a59}.dcv-f{border-bottom-style:solid}.dcv-sh,.dcv-lg,.dcl-w{border-color:#b48aab}
 .dcv-t th,.dcl th{background:#f2e5ee;color:#5f3a59;border-bottom:2px solid var(--acc)}.dcv-t tfoot td,.dcl tfoot td{background:#f2e5ee;color:#5f3a59}.dcv-tw{border-color:#b48aab}
 .dcl .dcl-no{color:#5f3a59}.dcl tbody tr:hover{background:#f2e5ee}
-.dcv-lg{border-top:4px solid var(--acc);min-height:calc(100vh - var(--dt,0px) - 152px);max-height:calc(100vh - var(--dt,0px) - 86px)}.dcv-lg h3{color:#5f3a59;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}
+.dcv-lg{border-top:4px solid var(--acc);min-height:calc(100vh - 222px);max-height:calc(100vh - 86px)}.dcv-lg h3{color:#5f3a59;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:8px}
 .dcv-sg div{border-top-color:#5f3a59}
 html[data-theme=dark] .dcv-f>span,html[data-theme=dark] .dcv-lg h3,html[data-theme=dark] .dcl .dcl-no{color:#e3c8dd}html[data-theme=dark] .dcv-t th,html[data-theme=dark] .dcl th,html[data-theme=dark] .dcv-t tfoot td,html[data-theme=dark] .dcl tfoot td,html[data-theme=dark] .dcl tbody tr:hover{background:#3d2b40;color:#e3c8dd}
 html[data-theme=dark] .dcv-sh,html[data-theme=dark] .dcv-lg,html[data-theme=dark] .dcl-w,html[data-theme=dark] .dcv-tw{border-color:#5f3a59}html[data-theme=dark] .dcv-sg div{border-top-color:#e3c8dd}
@@ -270,12 +270,11 @@ export function listHtml(L,h){h=h||{};L=Array.isArray(L)?L:[];
 <td class="dcl-h">${drv?`<span data-notr>${E(drv)}</span>`:"—"}</td><td class="dcl-h">${src?`<bdi dir="ltr" data-notr>${E(src)}</bdi>`:"—"}</td><td class="dcl-st"><span class="dcl-p ${st}">${E(STN[st])}</span></td></tr>`};
   return `<div class="dcl-w"><table class="dcl"><thead><tr><th>رقم السند</th><th>الفرع</th><th class="dcl-h">تاريخ السند</th><th class="dcl-n dcl-h">الأصناف</th><th class="dcl-n">القطع</th><th class="dcl-h">السائق</th><th class="dcl-h">المستند المصدر</th><th class="dcl-st">الحالة</th></tr></thead><tbody>${L.map(row).join("")}</tbody>
 <tfoot><tr><td colspan="2">عدد السندات: ${L.length}</td><td class="dcl-h"></td><td class="dcl-n dcl-h"></td><td class="dcl-n">${L.reduce((s,r)=>s+(r.st==="cx"?0:N(r.pcs)),0)}</td><td class="dcl-h" colspan="2"></td><td></td></tr></tfoot></table></div>`}
-// مكان الشاشة: داخل منطقة المحتوى (تحت الشريط العلوي وبجوار القائمة الجانبية) على الشاشات الواسعة، وملء الشاشة على الجوال
-function fit(){const el=document.getElementById("dcv");if(!el)return;const t=document.getElementById("tzt"),m=document.getElementById("tzm");let top=0,l=0,r=0;
-  if(t&&m&&window.innerWidth>980){const a=t.getBoundingClientRect(),b=m.getBoundingClientRect(),cw=document.documentElement.clientWidth;if(a.height>0&&b.width>400){top=Math.max(0,Math.round(a.bottom));l=Math.max(0,Math.round(b.left));r=Math.max(0,Math.round(cw-b.right))}}
-  el.style.top=top+"px";el.style.setProperty("--dt",top+"px");el.style.left=l+"px";el.style.right=r+"px";el.classList.toggle("in",top>0);el.classList.toggle("nar",document.documentElement.clientWidth-l-r<1090)}
+// 🧾 (v524) السند صفحة مستقلة: ملء الشاشة، والقائمة الجانبية والشريط العلوي يختفيان ما دام مفتوحاً (html.dcv-open)، وأي انتقال لقسم آخر يقفله
+function fit(){const el=document.getElementById("dcv");if(!el)return;el.classList.toggle("nar",document.documentElement.clientWidth<1090)}
+function page(on){try{document.documentElement.classList.toggle("dcv-open",!!on)}catch(e){}}
 let FITON=false;function fitOn(){if(FITON||typeof window==="undefined")return;FITON=true;window.addEventListener("resize",()=>{if(CUR)fit()});
-  try{const m=document.getElementById("tzm");if(m&&window.ResizeObserver)new ResizeObserver(()=>{if(CUR)fit()}).observe(m)}catch(e){}}
+  document.addEventListener("click",e=>{if(!CUR)return;const t=e.target&&e.target.closest?e.target.closest("[data-t],[data-bcrq]"):null;if(!t)return;if(t.dataset.bcrq)setTimeout(()=>close(true),0);else if(!t.closest("#dcv"))close(true)},true)}
 
 // ===== العرض =====
 const fld=(l,v)=>v?`<div class="dcv-f"><span>${l}</span><b>${v}</b></div>`:"";
@@ -317,15 +316,15 @@ function render(){const el=document.getElementById("dcv");if(!el||!C)return;fit(
   const M=C.model?C.model(r):null,S=sameKind(r),i=S.findIndex(x=>x.id===r.id),acts=C.acts?C.acts(r)||[]:[],sc=el.scrollTop;
   el.innerHTML=`<div class="dcv-top"><button type="button" class="dcv-b" data-dcv="close" data-close>→ رجوع</button><div class="dcv-cr"><small>${M?E(M.crumb||""):r.tr?"تحويلات الفروع":"طلبات الفروع"}</small><b data-notr>${E(r.no||"")}</b></div>
 <div class="dcv-pg"><span>${i+1} / ${S.length}</span><button type="button" class="dcv-b" data-dcv="go" data-id="${i>0?E(S[i-1].id):""}" ${i>0?"":"disabled"} aria-label="السند الأحدث">‹</button><button type="button" class="dcv-b" data-dcv="go" data-id="${i>=0&&i<S.length-1?E(S[i+1].id):""}" ${i>=0&&i<S.length-1?"":"disabled"} aria-label="السند الأقدم">›</button></div></div>
-<div class="dcv-bar">${M&&M.bar?M.bar:""}${acts.map(a=>`<button type="button" class="dcv-b ${a[2]||""}" data-dcv="act" data-x="${E(a[1])}">${E(a[0])}</button>`).join("")}<button type="button" class="dcv-b" data-dcv="print">🖨 طباعة السند</button>
+<div class="dcv-bar">${M&&M.bar?M.bar:""}${!M&&C.bar?C.bar(r)||"":""}${acts.map(a=>`<button type="button" class="dcv-b ${a[2]||""}" data-dcv="act" data-x="${E(a[1])}">${E(a[0])}</button>`).join("")}<button type="button" class="dcv-b" data-dcv="print">🖨 طباعة السند</button>
 <div class="dcv-st">${(M?M.steps:stepsOf(r)).map(s=>`<span class="${s[1]}">${s[1]==="ok"?"✓ ":""}${s[0]}</span>`).join("")}</div></div>
-<div class="dcv-w">${M?sheetM(M):sheet(r)}${side(r,M)}</div>`;el.scrollTop=sc;if(C.after){try{C.after(r)}catch(e){}}}
+<div class="dcv-w">${M?sheetM(M):sheet(r)}${side(r,M)}</div>`;if(!M&&C.extra){const xh=C.extra(r),xc=el.querySelector(".dcv-c");if(xh&&xc){const xd=document.createElement("div");xd.className="dcv-x";xd.innerHTML=xh;xc.appendChild(xd)}}el.scrollTop=sc;if(C.after){try{C.after(r)}catch(e){}}}
 const held=()=>{try{return !!(C&&C.hold&&C.hold())}catch(e){return false}};
 const sigOf=r=>r&&C&&C.sig?String(C.sig(r)):r?String(r.st)+"|"+N(r.upd)+"|"+N(r.eat)+"|"+(isObj(r.asg)?N(r.asg.at):0):"";
 async function loadLog(id){if(!C||!C.log)return;const X=C,K=LK(id),cur=LOGS[K],sig=sigOf(C.list().find(x=>x.id===id));if(cur&&cur.sig===sig&&Date.now()-cur.at<60000)return;if(cur&&cur.busy===sig)return;LOGS[K]={at:cur?cur.at:0,rows:cur?cur.rows:undefined,sig:cur?cur.sig:"",busy:sig};const tk=++TOK;let rows=null;
   try{rows=await X.log(id)}catch(e){rows=null}
   LOGS[K]={at:Date.now(),rows:Array.isArray(rows)?rows:null,sig};if(CUR===id&&C===X&&!held())render()}
-function close(quiet){const el=document.getElementById("dcv"),X=C,was=CUR;if(el){el.classList.remove("on");el.innerHTML=""}CUR="";if(was&&quiet!==true&&X&&X.onClose){try{X.onClose()}catch(e){}}}
+function close(quiet){const el=document.getElementById("dcv"),X=C,was=CUR;if(el){el.classList.remove("on");el.innerHTML=""}CUR="";page(false);if(was&&quiet!==true&&X&&X.onClose){try{X.onClose()}catch(e){}}}
 // 🎁 (v520) إغلاق من الخارج بلا onClose: shut(type) يغلق فقط لو المفتوح من هذا النوع
 export function shut(type){if(CUR&&(!type||(C&&C.type===type)))close(true)}
 function doPrint(){document.body.classList.add("dcv-pr");const off=()=>{document.body.classList.remove("dcv-pr");window.removeEventListener("afterprint",off)};window.addEventListener("afterprint",off);
@@ -338,6 +337,6 @@ function onClick(e){const t=e.target.closest&&e.target.closest("[data-dcv]");if(
 export function init(ctx){C0=ctx;if(!CUR)C=ctx;css()}
 export function open(id,ctx){const nx=ctx||C0;if(!nx||!id)return;if(C!==nx)CUR="";C=nx;css();let el=document.getElementById("dcv");
   if(!el){el=document.createElement("div");el.id="dcv";el.setAttribute("role","dialog");el.setAttribute("aria-label","السند");el.addEventListener("click",onClick);document.body.appendChild(el)}
-  const same=CUR===id;CUR=id;el.classList.add("on");render();if(!same)el.scrollTop=0;loadLog(id)}
+  const same=CUR===id;CUR=id;el.classList.add("on");page(true);render();if(!same)el.scrollTop=0;loadLog(id)}
 export function refresh(){if(!CUR)return;const el=document.getElementById("dcv");if(!el||!el.classList.contains("on")||held())return;render();loadLog(CUR)}
 export function isOpen(type){return !!CUR&&(!type||!!(C&&C.type===type))}
