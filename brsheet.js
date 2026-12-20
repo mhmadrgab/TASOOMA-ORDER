@@ -103,6 +103,7 @@ function table(rows){
  return ed+`<table><thead><tr><th>الكود</th><th>اللون</th><th>المقاسات والكميات</th><th>الإجمالي</th></tr></thead><tbody>${h||`<tr><td colspan="4" style="text-align:center;color:#74687a">لا توجد أصناف</td></tr>`}</tbody><tfoot><tr><td colspan="3">الإجمالي: ${codes} صنف</td><td class="q">${tot}</td></tr></tfoot></table>`;
 }
 function steps(r,ship){
+ if(r.st==="cx")return `<div class="os-nx" style="background:#fdecea;color:#8a2218">🚫 أُلغي هذا السند${r.cx&&r.cx.why?" · السبب: "+E(String(r.cx.why).slice(0,200)):""}${r.cx&&r.cx.n?" · ألغاه "+E(String(r.cx.n).slice(0,60)):""}</div>`;/* 🧾 (v518) */
  // 🔄 (v258) التحويل بين الفروع (محمد: «الفرع اللي بيحوّل مابيعملش غير جاهز للسواق، وباقي المراحل؟»): «جاهز» عند الفرع المُرسِل = rdy (مش pdn)،
  // ومرحلة «استلمه السائق من الفرع» (pk)، وسطر «الخطوة التالية» يقول مين عليه الدور
  if(r.tr&&r.tr.fr){const fr=String(r.tr.frn||r.tr.fr).slice(0,40),go=["go","done","recv"].indexOf(r.st)>=0,dn=["done","recv"].indexOf(r.st)>=0,wh=r.br==="001";

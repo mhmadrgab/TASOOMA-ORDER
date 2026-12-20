@@ -32,21 +32,21 @@ export function got(o){
 export function sum(F){
  if(!F)return null;const base=F.root||F.L[0];
  const want=rowsOf(base).reduce((s,x)=>s+N(x.q),0);
- let rec=0,open=0,dn=0;F.L.forEach(o=>{const g=got(o);if(g){dn++;g.forEach(v=>rec+=v)}else open+=rowsOf(o).reduce((s,x)=>s+N(x.q),0)});
+ let rec=0,open=0,dn=0,cx=0;F.L.forEach(o=>{const g=got(o);if(g){dn++;g.forEach(v=>rec+=v)}else if(o.st==="cx")cx+=rowsOf(o).reduce((s,x)=>s+N(x.q),0);/* 🧾 (v518) الملغي لا يُحذف: كميته «أُلغي» لا «قادم» */else open+=rowsOf(o).reduce((s,x)=>s+N(x.q),0)});
  const ids=new Set(F.L.map(o=>o.id));
  // باك أوردر اتعمل واتمسح (اتلغى): آخر طلب مستلم عليه bk لطلب مش موجود
- const cut=F.L.filter(o=>o.st==="recv"&&isObj(o.bk)&&o.bk.i&&!ids.has(o.bk.i)).reduce((s,o)=>s+N(o.bk.pcs),0);
+ const cut=F.L.filter(o=>o.st==="recv"&&isObj(o.bk)&&o.bk.i&&!ids.has(o.bk.i)).reduce((s,o)=>s+N(o.bk.pcs),0)+cx;
  return {want,rec,open,dn,cut,left:Math.max(0,want-rec-open)};
 }
 const lblOf=(o,F)=>o.id===F.rid?"الطلب الأصلي":"B"+(isObj(o.bo)?N(o.bo.n):"");
-const stOf=o=>o.st==="recv"?"تم الاستلام":o.st==="done"?"تم التسليم":o.st==="go"?"في الطريق":o.st==="prep"?"قيد التجهيز":"جديد";
+const stOf=o=>o.st==="cx"?"ملغي":o.st==="recv"?"تم الاستلام":o.st==="done"?"تم التسليم":o.st==="go"?"في الطريق":o.st==="prep"?"قيد التجهيز":"جديد";
 // سطر السلسلة: كل رقم زر (data-boh) والطلب الحالي مميّز
 export function chain(F,cur){
  if(!F)return "";
  const it=[];
  if(!F.root)it.push(`<button type="button" class="boh-c" data-boh="${E(F.rid)}" title="افتح الطلب الأصلي"><small>الطلب الأصلي</small><bdi dir="ltr">${E(F.rno)}</bdi></button>`);
  F.L.forEach(o=>{const on=o.id===cur,dn=o.st==="recv";
-  it.push(`<button type="button" class="boh-c${on?" on":""}${dn?" dn":" op"}" data-boh="${E(o.id)}"${on?' aria-current="true"':""} title="${on?"هذا الطلب":"افتح هذا الطلب"}">${o.id===F.rid?`<small>الطلب الأصلي</small><bdi dir="ltr">${E(o.no)}</bdi>`:`<bdi dir="ltr">B${isObj(o.bo)?N(o.bo.n):""}</bdi>`}<i>${dn?"✓ ":""}${stOf(o)}</i></button>`)});
+  it.push(`<button type="button" class="boh-c${on?" on":""}${dn?" dn":" op"}" data-boh="${E(o.id)}"${on?' aria-current="true"':""} title="${on?"هذا الطلب":"افتح هذا الطلب"}">${o.id===F.rid?`<small>الطلب الأصلي</small><bdi dir="ltr">${E(o.no)}</bdi>`:`<bdi dir="ltr">${/-B\d+$/.test(String(o.no||""))?"B"+(isObj(o.bo)?N(o.bo.n):""):E(o.no)}</bdi>`}<i>${dn?"✓ ":""}${stOf(o)}</i></button>`)});
  return `<div class="boh-ch"><span class="boh-t">📦 باك أوردر</span>${it.join('<span class="boh-a" aria-hidden="true">‹</span>')}</div>`;
 }
 // جملة الحالة تحت السلسلة

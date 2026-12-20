@@ -15,7 +15,7 @@ import {imp} from "./lazy.js";
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[٬,]/g,"");
 const WHY=["هدية لعميل","تعويض عميل","عينة","تسويق / مؤثر","مناسبة / حدث","أخرى"];
-const STL={pend:"⏳ بانتظار الاعتماد",ok:"✅ معتمدة",set:"🧾 تمت التسوية",no:"❌ مرفوضة"};
+const STL={pend:"⏳ بانتظار الاعتماد",ok:"✅ معتمدة",set:"🧾 تمت التسوية",no:"❌ مرفوضة",cx:"🚫 ملغاة"};
 const isAp=r=>r.st==="ok"||r.st==="set";// المعتمدة (اتسوّت أو لسه)
 // العينات اللي بترجع (نوفمبر 2026): مدير التسويق وهو بيعتمد عينة بيحدد هترجع ولا لأ (rt).
 // اللي طلّعها يسجّل رجوعها: الفرع لهداياه، والمستودع لهدايا المستودع ← rb = {e,n,at,q:اللي رجع, lines:[لكل صنف], note?}
@@ -343,7 +343,7 @@ const nmK=n=>String(n||"").replace(/\s+/g," ").trim().toLowerCase();
 function repOf(r){
  if(!r||!r.to)return null;const k=phK(r.to.ph),nk=nmK(r.to.n),t=N(r.ts),W=30*864e5;
  if(!k&&!nk)return null;
- const L=A().filter(x=>x.id!==r.id&&x.st!=="no"&&Math.abs(N(x.ts)-t)<=W&&x.to&&(k?phK(x.to.ph)===k:(x.br===r.br&&!phK(x.to.ph)&&nmK(x.to.n)===nk)));
+ const L=A().filter(x=>x.id!==r.id&&x.st!=="no"&&x.st!=="cx"&&Math.abs(N(x.ts)-t)<=W&&x.to&&(k?phK(x.to.ph)===k:(x.br===r.br&&!phK(x.to.ph)&&nmK(x.to.n)===nk)));
  return L.length?{n:L.length,p:L.reduce((a,x)=>a+net(x),0),by:k?"ph":"nm",brs:[...new Set(L.map(x=>x.brn||brName(x.br)))]}:null;
 }
 const repTag=r=>{const x=repOf(r);return x?`<span class="g5-tag r g5-rp" title="${E((x.by==="ph"?"الجوال نفسه":"الاسم نفسه")+" استلم "+(x.n===1?"هدية أخرى":x.n===2?"هديتين أخريين":x.n+" هدايا أخرى")+" خلال 30 يوماً"+(x.p?" ("+x.p+" قطعة)":"")+" · "+x.brs.join("، "))}">🔁 ${x.by==="ph"?"الجوال":"الاسم"} مكرّر ×${x.n+1} في 30 يوماً</span>`:""};
@@ -393,7 +393,7 @@ function qRow(r,s,i,hide){
  return `<div class="g5-row q" data-gf="view" data-id="${id}" data-s="${E(sText(r))}" ${hide&&!sOk(r)?"hidden":""} style="--i:${Math.min(i,10)}">${av(r)}<div class="g5-mid"><b data-notr>${E(r.to&&r.to.n||"")}</b><small><bdi dir="ltr">${E(r.brn||brName(r.br))}</bdi>${isSample(r)?"":` · <span class="g5-why">${E(r.why||"")}</span>`} · ${r.rb?net(r):N(r.pcs)} قطعة · <bdi dir="ltr">${hm(r.ts)}</bdi></small>${tags?`<div class="g5-tags">${tags}</div>`:""}</div>${act}</div>`;
 }
 // سطر في السجل (فيه الحالة)
-const ST5={pend:["⏳","بانتظار الاعتماد","w"],ok:["✅","معتمدة","ok"],set:["🧾","تمت التسوية","b"],no:["❌","مرفوضة","r"]};
+const ST5={pend:["⏳","بانتظار الاعتماد","w"],ok:["✅","معتمدة","ok"],set:["🧾","تمت التسوية","b"],no:["❌","مرفوضة","r"],cx:["🚫","ملغاة","r"]};
 const stTag=r=>{const s=accOnly()&&r.st==="ok"?["⏳","بانتظار التسوية","w"]:(ST5[r.st]||ST5.pend);
  return `<span class="g5-tag ${s[2]}">${s[0]} ${s[1]}</span>${r.rt===true&&!r.rb&&isAp(r)?'<span class="g5-tag w">↩️ لم ترجع</span>':""}${r.rb?`<span class="g5-tag ok">↩️ صافي ${net(r)}</span>`:""}${r.st==="pend"&&!X.view?repTag(r):""}${meTag(r)}`};
 const logRow=(r,i)=>`<div class="g5-row" data-gf="view" data-id="${E(r.id)}" data-s="${E(sText(r))}" ${sOk(r)?"":"hidden"} style="--i:${Math.min(i,10)}">
@@ -559,6 +559,7 @@ async function save(){
   if(note)d.note=note;if(img||PDFS.length)d.img=1;
   const b=writeBatch(X.db);b.set(ref,d);if(img)b.set(doc(X.db,"giftimg",ref.id),{img});
   await withTimeout(b.commit(),20000);
+  try{const s=await withTimeout(getDoc(ref),6000);if(s.exists()&&s.data().no)d.no=s.data().no}catch(e){}/* 🧾 (v518) الرقم الحقيقي من القاعدة (GFT/…) */
   if(EXTRA.length){if(btn)btn.textContent=`⏳ جاري رفع المرفقات (${IMS.length+PDFS.length})...`;const bad=await saveExtras(X.db,"giftimg",ref.id,EXTRA);if(bad)X.toast(`سُجّلت الهدية، لكن تعذّر رفع ${bad} من المرفقات. افتحها وأضفها لاحقاً أو أبلغ المستودع`,"er")}
   if(X.ping)X.ping([ref.id]);GDRAFT=null;
   X.toast(IMS.length+PDFS.length>1?`سُجّلت ✅ مع ${IMS.length+PDFS.length} مرفقات، وبانتظار اعتماد مدير التسويق`:"سُجّلت ✅ وبانتظار اعتماد مدير التسويق");
@@ -615,7 +616,7 @@ function viewGift(id){
  const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r)return;VID=id;VSIG=vsig(r);
  const st=r.st||"pend",wh=X.mode!=="branch";
  openM(`<div class="gs"><div class="gs-hd"><img src="./icon-192.png" alt=""><div><b>${isSample(r)?"سند عينة":"سند هدية"}</b><small>${E(r.no)}</small></div><span class="gf-st ${st}">${STL[st]||st}</span></div>
- <div class="gs-bd">${(()=>{const x=wh?repOf(r):null;if(!x)return "";const L=all().filter(y=>y.id!==r.id&&y.st!=="no"&&Math.abs(N(y.ts)-N(r.ts))<=30*864e5&&y.to&&(x.by==="ph"?phK(y.to.ph)===phK(r.to.ph):(y.br===r.br&&nmK(y.to.n)===nmK(r.to.n)))).sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,5);
+ <div class="gs-bd">${(()=>{const x=wh?repOf(r):null;if(!x)return "";const L=all().filter(y=>y.id!==r.id&&y.st!=="no"&&y.st!=="cx"&&Math.abs(N(y.ts)-N(r.ts))<=30*864e5&&y.to&&(x.by==="ph"?phK(y.to.ph)===phK(r.to.ph):(y.br===r.br&&nmK(y.to.n)===nmK(r.to.n)))).sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,5);
   return `<div class="gs-rep">🔁 <b>${x.by==="ph"?"رقم الجوال نفسه":"اسم المستلم نفسه"} استلم ${x.n===1?"هدية أخرى":x.n===2?"هديتين أخريين":x.n+" هدايا أخرى"} خلال 30 يوماً</b>${L.map(y=>`<div>${E(y.dt||"")} · <bdi dir="ltr">${E(y.brn||brName(y.br))}</bdi> · ${E(y.why||"")} · ${net(y)} قطعة · ${E((STL[y.st]||"").replace(/^\S+\s/,""))}</div>`).join("")}</div>`})()}${sheetHtml(r)}
  ${wh&&isAp(r)?`<div class="gs-acc" id="gfacc" data-id="${E(r.id)}"></div>`:""}
  <div class="gs-ac">${wh&&canApprove()&&st==="pend"?`<button class="bt g" data-gf="ok" data-id="${E(r.id)}" type="button">✅ اعتماد</button><button class="bt r" data-gf="no" data-id="${E(r.id)}" type="button">❌ رفض</button>`:""}
@@ -623,7 +624,7 @@ function viewGift(id){
  ${wh&&canSettle()&&st==="ok"?`<div class="gs-set">${waitRet(r)?'<span class="g5-tag w">↩️ العينة لم ترجع بعد: الأفضل الانتظار</span>':""}<input data-gfref="${E(r.id)}" maxlength="60" dir="ltr" placeholder="مرجع السند في النظام"><button class="bt g" data-gf="set" data-id="${E(r.id)}" type="button">✔ تسوية ${net(r)} قطعة</button></div>`:""}
  ${r.img?`<button class="bt" data-gf="img" data-id="${E(r.id)}" type="button">📎 صورة السند</button>`:""}
  <button class="bt" data-gf="gprint" data-id="${E(r.id)}" type="button">🖨 طباعة</button>
- ${(wh&&isOwner())||canEditMine(r)?`<button class="bt" data-gf="edit" data-id="${E(r.id)}" type="button">✏️ تعديل</button>`:""}${wh&&isOwner()?`<button class="bt r" data-gf="del" data-id="${E(r.id)}" type="button">🗑 حذف</button>`:""}
+ ${(wh&&isOwner())||canEditMine(r)?`<button class="bt" data-gf="edit" data-id="${E(r.id)}" type="button">✏️ تعديل</button>`:""}${wh&&isOwner()&&r.st!=="set"&&r.st!=="cx"?`<button class="bt r" data-gf="del" data-id="${E(r.id)}" type="button">✕ إلغاء السند</button>`:""}
  <button class="bt" data-gf="${wh?"close":"bopen"}" type="button">رجوع</button></div></div></div>`,"view");
  if(wh&&isAp(r))loadAcc(r.id,false);
 }
@@ -659,7 +660,7 @@ async function accSave(id){
 // المرفقات القديمة (قبل v264) من غير e = المالك بس. نفس الشرط في القواعد (giftimg/{id}/a)
 const ACC_DAY=864e5;
 function accCanDel(x,id){if(!x)return false;if(X.owner)return true;if(!canAcc()||!x.e||String(x.e).toLowerCase()!==meE())return false;
- const r=all().find(y=>y.id===id)||BL.find(y=>y.id===id);return !!r&&(r.st!=="set"||Date.now()-(+x.at||0)<=ACC_DAY)}
+ const r=all().find(y=>y.id===id)||BL.find(y=>y.id===id);return !!r&&r.st!=="cx"&&(r.st!=="set"||Date.now()-(+x.at||0)<=ACC_DAY)}
 async function accDel(id,i){const x=ACCL[i];if(!x||!accCanDel(x,id))return;
  if(!confirm(`حذف هذا المرفق${x.nm?" ("+x.nm+")":""} نهائياً؟`))return;
  try{await withTimeout(dropAtt(X.db,x.path,x.file?x.src:""),60000);X.toast("🗑 حُذف المرفق")}
@@ -741,7 +742,7 @@ async function xlsx(){
  try{await catLoad(X.db,true)}catch(e){}
  const has=!!catNow(),tm=t=>t?new Date(N(t)).toLocaleString("en-GB"):"",st=r=>(STL[r.st]||"").replace(/^\S+\s/,"");let miss=0,lines=0,pcs=0;
  const it=[["UPC","DESCRIPTION2","ATTRIBUTE","ITEM_SIZE","QTY","Description1","GIFT_NO","DATE","BRANCH","RECIPIENT","REASON","TYPE","STATUS","SYSTEM_REF","ISSUED_QTY","RETURNED_QTY"]];
- rs.filter(r=>r.st!=="no").forEach(r=>{const rows=Array.isArray(r.rows)?r.rows:[],rl=r.rb&&Array.isArray(r.rb.lines)?r.rb.lines:null;
+ rs.filter(r=>r.st!=="no"&&r.st!=="cx").forEach(r=>{const rows=Array.isArray(r.rows)?r.rows:[],rl=r.rb&&Array.isArray(r.rb.lines)?r.rb.lines:null;
   rows.forEach((x,i)=>{const u=has?catUpcOf(x.k,x.c,x.z):"",back=rl?N(rl[i]):0,q=Math.max(0,N(x.q)-back);if(!u)miss++;lines++;pcs+=q;
    it.push([u,String(x.k||""),String(x.c||""),String(x.z||""),q,(has&&catName(x.k))||"",String(r.no||""),String(r.dt||""),String(r.brn||brName(r.br)||""),String(r.to&&r.to.n||""),String(r.why||""),isSample(r)?"عينة":"هدية",st(r),r.sa?String(r.sa.ref||""):"",N(x.q),back])})});
  const gs=[["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","يوجد سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"]].concat(rs.map(r=>[String(r.dt||""),new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),String(r.brn||brName(r.br)||""),String(r.no||""),String(r.to&&r.to.n||""),String(r.to&&r.to.ph||""),String(r.why||""),String(r.note||""),itemsTxt(r),N(r.pcs),st(r),String(r.by&&r.by.n||""),String(r.ap&&r.ap.n||""),r.ap?tm(r.ap.at):"",r.st==="no"&&r.ap?String(r.ap.note||""):"",r.img?"نعم":"لا",r.sa?String(r.sa.ref||""):"",r.sa?String(r.sa.n||""):"",r.sa?tm(r.sa.at):"",r.rt===true?"نعم":r.rt===false?"لا":"",r.rb?retQ(r):"",isAp(r)?net(r):"",isSample(r)?"عينة":"هدية"]));
@@ -790,9 +791,11 @@ async function click(e){
  if(a==="print")return void printReport();
  if(a==="csv")return void xlsx();
  if(a==="edit"){const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(r&&(isOwner()||canEditMine(r)))form(r);return}
- if(a==="del"){if(!isOwner())return;const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r||!confirm(`حذف هدية ${r.no} نهائياً مع السند الخاص بها؟`))return;
-  try{const b=writeBatch(X.db);b.delete(doc(X.db,"gifts",id));b.delete(doc(X.db,"giftimg",id));await withTimeout(b.commit(),15000);dropExtras(X.db,"giftimg",id);dropAcc(id);L.delete(id);OLD.delete(id);PEND.delete(id);X.toast("حُذفت");closeM();if(X.redraw)X.redraw()}
-  catch(e){X.toast("تعذر الحذف")}}
+ if(a==="del"){if(!isOwner())return;const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r||r.st==="set"||r.st==="cx")return;
+  /* 🧾 (v518) لا حذف: الإلغاء بسبب مكتوب، والسند ومرفقاته باقية برقمها */
+  const why=String(prompt(`إلغاء سند ${r.no}\n\nالسند لا يُحذف: يبقى محفوظاً برقمه بحالة «ملغاة» ولا يمكن التراجع.\nاكتب سبب الإلغاء:`)||"").trim().slice(0,200);if(why.length<3){if(why)X.toast("اكتب سبب الإلغاء (3 أحرف على الأقل)");return}
+  try{const cx={e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60),at:Date.now(),why,fr:r.st};await withTimeout(updateDoc(doc(X.db,"gifts",id),{st:"cx",cx}),15000);[L,OLD,PEND,MINE].forEach(m=>{const o=m.get(id);if(o)m.set(id,{...o,st:"cx",cx})});PEND.delete(id);X.toast("🚫 أُلغي السند وبقي محفوظاً برقمه");closeM();if(X.redraw)X.redraw()}
+  catch(e){X.toast(e&&e.code==="permission-denied"?"غير مسموح: تأكد من نشر القواعد (Rules) الجديدة":"تعذر الإلغاء")}}
 }
 function change(e){
  {const t=e.target,row=t&&t.closest&&t.closest(".gf-row");if(X&&row&&t.dataset&&t.dataset.r){if(t.dataset.r!=="q")rowSync(row,t.dataset.r);return}}

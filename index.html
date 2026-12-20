@@ -274,7 +274,7 @@ body[data-ty="tr"] .rc:not(.to) small{color:#8bd3e0}
 .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.mr:last-child{border:0}
 .mr small{display:block;color:var(--mut);font-size:13px}
 .chp{border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;white-space:nowrap}
-.chp.new{background:#f2e5ee;color:#5f3a59}.chp.prep{background:#d9ecf0;color:#0f5357}.chp.done{background:#e9ecd9;color:#3f4a22}
+.chp.new{background:#f2e5ee;color:#5f3a59}.chp.prep{background:#d9ecf0;color:#0f5357}.chp.cx{background:#fdecea;color:#8a2218}.chp.done{background:#e9ecd9;color:#3f4a22}
 :where([data-theme=dark]) .chp.new{background:#3d2b40;color:#e3c8dd}:where([data-theme=dark]) .chp.prep{background:#12383f;color:#8bd3e0}:where([data-theme=dark]) .chp.done{background:#262a1b;color:#b9c68a}
 #toast{position:fixed;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) translateY(-120px);z-index:80;background:#2a1d2c;color:#fff;padding:12px 20px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.3);transition:.35s;max-width:92vw;text-align:center;border:1px solid var(--acc)}
 #toast.on{transform:translateX(-50%) translateY(0)}#toast.er{border-color:#c4362b;background:#40191a}
@@ -535,7 +535,7 @@ import {initDay,stopDay} from "./bday.js";
 import {chain as bohChain,fam as bohFam,css as bohCss} from "./boh.js";// 📦 (v517) الباك أوردر على طريقة أودو// 🧾 (v241) يومية الفرع
 const {app,db,auth}=makeFb("branch");
 earlyCall({db,auth,toast:(m,t)=>{try{toast(m,t)}catch(e){}}});// 📞 الصفحة اتفتحت على مكالمة: نبدأ المكالمات قبل باقي التحميل
-const LBL={new:"وصل المستودع",prep:"قيد التجهيز",done:"تم التسليم",recv:"تم الاستلام",go:"في الطريق إليك 🚚"};
+const LBL={new:"وصل المستودع",prep:"قيد التجهيز",done:"تم التسليم",recv:"تم الاستلام",go:"في الطريق إليك 🚚",cx:"ملغي 🚫"};
 const ST=x=>LBL[x]?x:"new";
 const g=id=>document.getElementById(id);
 let B=null,unsub=null,prev=null,tt,REQS={},paint=()=>{};const opn=new Set();
@@ -559,7 +559,7 @@ const lbl=r=>isShip(r)&&r.st==="go"?"السائق متجه به إلى شركة 
 // التحويلات المطلوبة من الفرع ده: بيجهّزها ويقول "جاهزة"، والمستودع بيبعت سائق ياخدها ويوديها للفرع المجدداً
 function paintXf(){
  let box=g("xf");
- const L=(XF||[]).filter(r=>r.st==="new"||r.st==="prep"||r.st==="go"||Date.now()-(+r.upd||+r.ts||0)<3*864e5).sort((a,b)=>(+b.ts||0)-(+a.ts||0)).slice(0,12);
+ const L=(XF||[]).filter(r=>r.st!=="cx").filter(r=>r.st==="new"||r.st==="prep"||r.st==="go"||Date.now()-(+r.upd||+r.ts||0)<3*864e5).sort((a,b)=>(+b.ts||0)-(+a.ts||0)).slice(0,12);
  if(!L.length){if(box)box.remove();return}
  if(!box){const my=g("my");if(!my)return;box=document.createElement("div");box.id="xf";my.parentNode.insertBefore(box,my)}
  box.innerHTML=`<h3>🔄 تحويلات مطلوبة منك</h3><p class="xfh">يطلب المستودع منك تجهيز هذه الأصناف وإرسالها إلى فرع آخر. جهّزها واضغط "جاهزة للسائق"، وسيرسل المستودع سائقاً لاستلامها.</p>`+L.map(r=>{
@@ -626,7 +626,7 @@ function listen(){
   if(prev)rs.forEach(r=>{if(prev[r.id]||r.by!=="wh"||r.st!=="new"||Date.now()-(+r.ts||0)>36e5)return;
    const m=r.tr?`هناك تحويل متجه إليك من ${r.tr.frn}: ${+r.codes||0} صنف · ${+r.pcs||0} قطعة`:`أنشأ المستودع طلباً لك ${r.no}: ${+r.codes||0} صنف · ${+r.pcs||0} قطعة`;
    toast((r.tr?"🔄 ":"📋 ")+m);notify(r.tr?"🔄 تحويل متجه إليك":"📋 طلب من المستودع",m,"w"+r.id);beep()});
-  if(prev)rs.forEach(r=>{const o=prev[r.id];if(!o)return;if(o.st!==r.st){const m=isShip(r)&&r.st==="done"?`طلب ${r.no}: سُلِّم لشركة الشحن${r.pod&&r.pod.wb?" (بوليصة "+r.pod.wb+")":""} — اضغط "استلمت" عند وصوله إليك`:r.st==="done"?`طلب ${r.no}: تم التسليم — اضغط "استلمت" بعد وصوله إليك`:`طلب ${r.no}: ${lbl(r)}`;toast(m);notify("تاسومة — حالة الطلب",m,"r"+r.id);if(document.hidden)beep()}else if((+r.eat||0)>o.eat){toast(`عدّل المستودع طلب ${r.no}`);notify("تاسومة","عدّل المستودع طلب "+r.no,"e"+r.id)}});
+  if(prev)rs.forEach(r=>{const o=prev[r.id];if(!o)return;if(o.st!==r.st){const m=isShip(r)&&r.st==="done"?`طلب ${r.no}: سُلِّم لشركة الشحن${r.pod&&r.pod.wb?" (بوليصة "+r.pod.wb+")":""} — اضغط "استلمت" عند وصوله إليك`:r.st==="done"?`طلب ${r.no}: تم التسليم — اضغط "استلمت" بعد وصوله إليك`:r.st==="cx"?`ألغى المستودع الطلب ${r.no}${r.cx&&r.cx.why?"، السبب: "+String(r.cx.why).slice(0,200):""}`:`طلب ${r.no}: ${lbl(r)}`;toast(m);notify("تاسومة — حالة الطلب",m,"r"+r.id);if(document.hidden)beep()}else if((+r.eat||0)>o.eat){toast(`عدّل المستودع طلب ${r.no}`);notify("تاسومة","عدّل المستودع طلب "+r.no,"e"+r.id)}});
   // السائق قرب (الإشعار على الجوال بيجي من السيرفر، وهنا لو الصفحة مفتوحة)
   if(prev)rs.forEach(r=>{const o=prev[r.id];if(o&&r.st==="go"&&!isShip(r)&&(+r.near||0)>o.near&&(+r.near||0)>(+r.dep||0)){toast(`🔔 اقترب السائق من الوصول إليك بالطلب ${r.no}`);beep()}});
   REQS={};rs.forEach(r=>REQS[r.id]=r);
@@ -734,6 +734,7 @@ onAuthStateChanged(auth,async u=>{
 });
 async function sentOk(ref,no){
  ping(auth,[ref.id]);// إشعار للمستودع في نفس الثانية
+ try{const s=await withTimeout(getDoc(ref),6000);if(s.exists()&&s.data().no)no=s.data().no}catch(e){}/* 🧾 (v518) الرقم الحقيقي من القاعدة */
  await ask({i:"✅",t:"وصل طلبك للمستودع",p:`رقم الطلب ${no} — يمكنك متابعة حالته بالأسفل في "طلباتي وحالتها"`,ok:"حسناً",one:true});
  st.sent=no;delete st.rid;delete st.rno;
  st=mk({br:st.br,dr:st.dr,ty:"load"});lib.cur=st.id;save();loadUI();window.scrollTo(0,0);
@@ -756,7 +757,7 @@ g("sd").onclick=async()=>{
   await sentOk(ref,no);
  }catch(x){
   // 🛟 (v237) الحفظ ممكن يكون وصل والرد اتأخر: لو الطلب موجود فعلاً بنفس الرقم نعتبره اتبعت (كان الضغط تاني بيقول «غير مسموح» والورقة تفضل مليانة)
-  let there=false;try{const s=await withTimeout(getDoc(ref),8000);there=s.exists()&&s.data().no===no}catch(e){}
+  let there=false;try{const s=await withTimeout(getDoc(ref),8000);there=s.exists()/* 🧾 (v518) الرقم تعطيه القاعدة، والمعرّف عشوائي خاص بهذه الورقة */}catch(e){}
   if(there){await sentOk(ref,no);g("sd").disabled=false;return}
   // نعرف السبب الحقيقي بدل ما نقول "النت ضعيف" على كل حاجة
   const why=await failReason(x);

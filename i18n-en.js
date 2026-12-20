@@ -12206,4 +12206,17 @@ export default {
 "جارٍ تحميل الطلبات الأقدم…":"Loading older orders…",
 "هذا الطلب غير ظاهر في قائمتك الآن (أقدم من الفترة المعروضة)":"This order is not in your list now (older than the shown period)",
 "استلمتم جزءاً من الطلب، والكميات في «سجل الاستلام» أعلاه":"You received part of the order; the quantities are in “Receipt history” above",
+/* 🧾 (v518) السيريال والإلغاء بسبب */
+"🚫 ملغي":"🚫 Cancelled",
+"ملغي 🚫":"Cancelled 🚫",
+"🚫 ملغاة":"🚫 Cancelled",
+"✕ إلغاء السند":"✕ Cancel document",
+"سبب الإلغاء:":"Cancellation reason:",
+"السند محفوظ برقمه ولا يُحذف":"The document is kept under its number and is never deleted",
+"🚫 أُلغي هذا السند":"🚫 This document was cancelled",
+"اكتب سبب الإلغاء (3 أحرف على الأقل)":"Write the cancellation reason (at least 3 characters)",
+"أكّد الفرع استلام هذا الطلب ولا يمكن إلغاؤه":"The branch confirmed receipt of this order; it cannot be cancelled",
+"تعذر الإلغاء. تأكد من الإنترنت وحاول مجدداً":"Could not cancel. Check the internet and try again",
+"تعذر الإلغاء":"Could not cancel",
+"🚫 أُلغي السند وبقي محفوظاً برقمه":"🚫 The document was cancelled and is kept under its number",
 };

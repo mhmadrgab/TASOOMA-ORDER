@@ -11,7 +11,7 @@ import {fltNew,fltHit,fltBar,fltD} from "./tzflt.js";
 const FL=fltNew();
 const PAGE=150;
 const CN={requests:"طلب",ledger:"حركة عهدة",settlements:"إقفال عهدة",staff:"موظف",secrets:"كلمة مرور",branches:"فرع",drivers:"سائق",cars:"سيارة",trips:"رحلة",fuel:"تعبئة بنزين",workers:"عامل",wrate:"تقييم العمال",hrq:"طلب موظف",hrx:"تصفية موظف",hremp:"موظف فرع",hrfile:"ملف موظف",brv:"تقييم فرع",pnl:"قرار جزاء",tgt:"تارجت الفروع",kzc:"إعداد كنز الذيب",blc:"إعداد البلياردو",unf:"طلب يوني فورم"/* 👔 (v458) */,cst:"تذكرة شكوى",bdev:"جهاز فرع"/* 📞 (v483) */};
-const STN={new:"جديد",prep:"قيد التجهيز",go:"في الطريق",done:"تم التسليم",recv:"تم الاستلام"};
+const STN={new:"جديد",prep:"قيد التجهيز",go:"في الطريق",done:"تم التسليم",recv:"تم الاستلام",cx:"ملغي"};
 const STYLE=`.lgw .fl{margin-bottom:12px}.lgr{display:flex;gap:12px;align-items:flex-start;padding:11px 4px;border-bottom:1px solid var(--line)}
 .lgr:last-child{border-bottom:0}.lgr .tx{flex:1;min-width:0;font-size:15px;line-height:1.7}.lgr .tx b{font-weight:800}
 .lgr .tx small{display:block;color:var(--mut);font-size:13px}.lgr .ic{font-size:17px;flex:none;width:24px;text-align:center;margin-top:5px}
