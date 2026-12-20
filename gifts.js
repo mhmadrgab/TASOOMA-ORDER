@@ -12,6 +12,7 @@ import {initZoom,zoomOpen,zoomGallery} from "./zoom.js";
 import {multiPick,saveExtras,loadExtras,dropExtras,loadAtts,putAtt,dropAtt,attMs} from "./att.js";
 import {catLoad,catNow,catCode,catName,catColors,catSizes,catColorKey,catUpc,catUpcOf} from "./cat.js";
 import {imp} from "./lazy.js";
+import {open as dcvOpen,refresh as dcvRefresh,shut as dcvShut,isOpen as dcvIsOpen,giftModel} from "./docv.js";/* 🧾 (v520) شاشة السند */
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[٬,]/g,"");
 const WHY=["هدية لعميل","تعويض عميل","عينة","تسويق / مؤثر","مناسبة / حدث","أخرى"];
@@ -203,6 +204,16 @@ const CSS=`
 .g5-cnt{color:var(--mut);font-size:13px;font-weight:700;margin:10px 4px 0}
 .g5-day{font-size:13px;font-weight:800;color:var(--mut);margin:14px 4px 2px;display:flex;align-items:center;gap:10px}.g5-day::after{content:"";flex:1;height:1px;background:var(--line)}
 .g5-day+.g5-row{border-top:0}
+.g5-th,.g5-row.t{display:grid;grid-template-columns:108px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr) 50px 96px minmax(0,1.5fr);gap:10px;align-items:center}
+.g5-list.q .g5-th,.g5-list.q .g5-row.t{grid-template-columns:108px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,.9fr) 50px 96px minmax(0,2.3fr)}
+.g5-th{padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--mut);background:var(--soft,#f6eee3);border-radius:10px}.g5-th .c{text-align:center}.g5-th .e{text-align:end}.g5-th+.g5-row{border-top:0}
+.g5-row.t{padding:9px 10px;font-size:14px}.g5-row.t>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g5-no{font-weight:800;text-align:right}.g5-nm{font-size:14.5px}.g5-br,.g5-wy,.g5-dt{color:var(--mut);font-size:13px;text-align:right}.g5-wy{text-align:start}
+.g5-pc{text-align:center;font-variant-numeric:tabular-nums}.g5-pc small{display:none}
+.g5-row.t .g5-ed{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;overflow:visible;white-space:normal}.g5-row.t .g5-tags{margin:0;justify-content:flex-end}.g5-row.t .g5-act input{width:140px}
+@media (max-width:760px){.g5-th{display:none}.g5-row.t,.g5-list.q .g5-row.t{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm pc" "no dt" "ed br";gap:2px 10px;padding:11px 6px}
+ .g5-nm{grid-area:nm;font-size:15.5px}.g5-pc{grid-area:pc;text-align:end}.g5-pc small{display:inline;font-size:12px;color:var(--mut);font-weight:400}.g5-no{grid-area:no;font-size:13px;color:var(--acc)}.g5-dt{grid-area:dt;text-align:left}.g5-br{grid-area:br}.g5-wy{display:none}
+ .g5-br{align-self:end;text-align:left}.g5-row.t .g5-ed{grid-area:ed;justify-content:flex-start;margin-top:5px}.g5-row.t .g5-tags{justify-content:flex-start}.g5-row.t .g5-act{padding-inline-start:0}.g5-row.t .g5-at{margin-inline-start:0}}
 .g5-more{display:block;width:100%;margin-top:10px;font:inherit;font-weight:700;border:1.5px dashed var(--line);background:none;color:var(--ink);border-radius:14px;padding:11px;cursor:pointer}
 .g5-empty{text-align:center;color:var(--mut);padding:30px 10px 22px;font-size:15px}.g5-empty span{display:block;font-size:36px;margin-bottom:6px}
 .g5.anim .g5-row{animation:g5-in var(--duration-medium,350ms) var(--ease-smooth-out,ease-out) both;animation-delay:calc(var(--i,0)*30ms)}
@@ -267,7 +278,7 @@ export function initGifts(ctx){
  }
  if(!window.__gfc){window.__gfc=1;document.addEventListener("click",click);document.addEventListener("change",change);document.addEventListener("input",input)}
 }
-export function stopGifts(){un.forEach(f=>f());un=[];KIND="";KINDu=false;SEC="";SECu=false;ANIM=true;SHOWN=30;SUMOPEN=false;if(bun){bun();bun=null}BL=[];{const b=g("gfbtn");if(b)b.remove()}L=new Map();LS=new Map();PEND=new Map();OLD=new Map();MINE=new Map();MON=new Set();F.mine=false;closeM()}
+export function stopGifts(){try{dcvShut("g")}catch(e){}DVX=null;DVA=null;un.forEach(f=>f());un=[];KIND="";KINDu=false;SEC="";SECu=false;ANIM=true;SHOWN=30;SUMOPEN=false;if(bun){bun();bun=null}BL=[];{const b=g("gfbtn");if(b)b.remove()}L=new Map();LS=new Map();PEND=new Map();OLD=new Map();MINE=new Map();MON=new Set();F.mine=false;closeM()}
 export const pendingCount=()=>[...PEND.values()].filter(noS).length;
 // للتقرير الأسبوعي (short.js): الهدايا من تاريخ معيّن، والصافي
 export const giftsSince=t=>all().filter(r=>N(r.ts)>=t);
@@ -298,7 +309,7 @@ function card(r){// (16 نوفمبر 2026، طلب محمد) كارت هادي �
  const lab={pend:["⏳","بانتظار الاعتماد"],ok:["✅","معتمدة"],set:["🧾","تمت التسوية"],no:["❌","مرفوضة"]}[st]||["",st];
  return `<div class="gfc ${st}" data-gf="view" data-id="${E(r.id)}" role="button" tabindex="0">
  <span class="gfc-ic" data-noico>${KIC[kindOf(r)]}</span>
- <div class="gfc-m"><b>${E(r.to&&r.to.n||"")}</b><small>🏷 ${E(r.why||"")} · <bdi dir="ltr">${E(r.dt||"")}</bdi></small>${st==="no"&&ap.note?`<small class="gfc-rj">سبب الرفض: ${E(ap.note)}</small>`:""}</div>
+ <div class="gfc-m"><b>${E(r.to&&r.to.n||"")}</b><small><bdi dir="ltr" data-notr>${E(r.no||"")}</bdi> · 🏷 ${E(r.why||"")} · <bdi dir="ltr">${E(r.dt||"")}</bdi></small>${st==="no"&&ap.note?`<small class="gfc-rj">سبب الرفض: ${E(ap.note)}</small>`:""}</div>
  <div class="gfc-e"><b>${r.rb?net(r):N(r.pcs)}<small> قطعة</small></b><span class="gfc-st">${lab[0]} ${lab[1]}</span></div>
  ${canRet(r)?`<button class="gfc-ret" data-gf="ret" data-id="${E(r.id)}" type="button">↩️ رجعت العينة</button>`:""}</div>`;
 }
@@ -381,6 +392,9 @@ function pick(){
 }
 const ageOf=t=>Math.max(0,Math.floor((Date.now()-N(t))/864e5));
 const meTag=r=>byMe(r)&&X.mode!=="branch"?`<span class="g5-tag me">👤 ${F.mine&&canEditMine(r)?"سجّلتَها · يمكنك تعديلها":"سجّلتَها"}</span>`:"";
+// 🧾 (v520) القائمة جدول: سطر واحد لكل سند برقمه (بدل سطرين وصورة وأقراص) ورأس أعمدة واحد؛ على الجوال بطاقة صغيرة من 3 أسطر
+const tHead=act=>`<div class="g5-th"><span>رقم السند</span><span>المستلم</span><span>الجهة الصارفة</span><span>${KIND==="s"?"الأصناف":"البند"}</span><span class="c">القطع</span><span>التاريخ</span><span class="e">${act?"الإجراء":"الحالة"}</span></div>`;
+const tCells=r=>`<bdi dir="ltr" class="g5-no" data-notr>${E(r.no||"")}</bdi><b class="g5-nm" data-notr>${E(r.to&&r.to.n||"")}</b><bdi dir="ltr" class="g5-br">${E(r.brn||brName(r.br))}</bdi>${isSample(r)?`<span class="g5-wy" data-notr><bdi dir="ltr">${E(itemsTxt(r))}</bdi></span>`:`<span class="g5-wy">${E(r.why||"")}</span>`}<b class="g5-pc">${r.rb?net(r):N(r.pcs)}<small> قطعة</small></b><bdi dir="ltr" class="g5-dt">${hm(r.ts)}</bdi>`;
 // سطر في مرحلة (فيه الإجراء)
 function qRow(r,s,i,hide){
  const d=SD[s],mine=d.mine(r),id=E(r.id);
@@ -390,21 +404,19 @@ function qRow(r,s,i,hide){
   :`<button class="bt s g" data-gf="ret" data-id="${id}" type="button">↩️ رجعت العينة</button>`}</div>`;
  const age=ageOf(d.t0(r)||r.ts);
  const tags=(s==="ap"&&!X.view?repTag(r):"")+(age>=3?`<span class="g5-tag r">⏰ منذ ${age} يوم</span>`:"")+(s==="set"&&r.rb?`<span class="g5-tag ok">↩️ رجع ${retQ(r)} · الصافي ${net(r)}</span>`:"")+(s==="set"&&isSample(r)&&r.rt===false?'<span class="g5-tag">لا ترجع</span>':"")+meTag(r);
- return `<div class="g5-row q" data-gf="view" data-id="${id}" data-s="${E(sText(r))}" ${hide&&!sOk(r)?"hidden":""} style="--i:${Math.min(i,10)}">${av(r)}<div class="g5-mid"><b data-notr>${E(r.to&&r.to.n||"")}</b><small><bdi dir="ltr">${E(r.brn||brName(r.br))}</bdi>${isSample(r)?"":` · <span class="g5-why">${E(r.why||"")}</span>`} · ${r.rb?net(r):N(r.pcs)} قطعة · <bdi dir="ltr">${hm(r.ts)}</bdi></small>${tags?`<div class="g5-tags">${tags}</div>`:""}</div>${act}</div>`;
+ return `<div class="g5-row t q" data-gf="view" data-id="${id}" data-s="${E(sText(r))}" ${hide&&!sOk(r)?"hidden":""} style="--i:${Math.min(i,10)}">${tCells(r)}<div class="g5-ed">${tags?`<div class="g5-tags">${tags}</div>`:""}${act}</div></div>`;
 }
 // سطر في السجل (فيه الحالة)
 const ST5={pend:["⏳","بانتظار الاعتماد","w"],ok:["✅","معتمدة","ok"],set:["🧾","تمت التسوية","b"],no:["❌","مرفوضة","r"],cx:["🚫","ملغاة","r"]};
 const stTag=r=>{const s=accOnly()&&r.st==="ok"?["⏳","بانتظار التسوية","w"]:(ST5[r.st]||ST5.pend);
  return `<span class="g5-tag ${s[2]}">${s[0]} ${s[1]}</span>${r.rt===true&&!r.rb&&isAp(r)?'<span class="g5-tag w">↩️ لم ترجع</span>':""}${r.rb?`<span class="g5-tag ok">↩️ صافي ${net(r)}</span>`:""}${r.st==="pend"&&!X.view?repTag(r):""}${meTag(r)}`};
-const logRow=(r,i)=>`<div class="g5-row" data-gf="view" data-id="${E(r.id)}" data-s="${E(sText(r))}" ${sOk(r)?"":"hidden"} style="--i:${Math.min(i,10)}">
- ${av(r)}<div class="g5-mid"><b data-notr>${E(r.to&&r.to.n||"")}</b><small><bdi dir="ltr">${E(r.brn||brName(r.br))}</bdi>${isSample(r)?"":` · <span class="g5-why">${E(r.why||"")}</span>`} · ${tShort(r.ts)}</small></div>
- <div class="g5-end"><b>${r.rb?net(r):N(r.pcs)}<small> قطعة</small></b><div class="g5-tags">${stTag(r)}</div></div></div>`;
+const logRow=(r,i)=>`<div class="g5-row t" data-gf="view" data-id="${E(r.id)}" data-s="${E(sText(r))}" ${sOk(r)?"":"hidden"} style="--i:${Math.min(i,10)}">${tCells(r)}<div class="g5-ed"><div class="g5-tags">${stTag(r)}</div></div></div>`;
 const searchBox=()=>`<div class="g5-search"><span>🔍</span><input type="search" id="gx-q" value="${E(F.q||"")}" placeholder="${KIND==="s"?"ابحث برقم العينة أو المستلم أو الجوال أو الكود...":"ابحث برقم الهدية أو المستلم أو الجوال أو الكود..."}" aria-label="بحث"></div>`;
 function queueHtml(){
  const d=SD[SEC],L=qList(KIND,SEC),dn=doneToday(SEC),find=L.length>8||!!F.q;
  return `<div class="g5-hint"><span>${d.hint()}</span>${dn?`<b>أنجزت اليوم ${dn}</b>`:""}</div>
  ${find?`<div class="g5-find">${searchBox()}</div>`:""}
- ${L.length?`<div class="g5-list">${L.map((r,i)=>qRow(r,SEC,i,find)).join("")}</div>`:`<div class="g5-empty"><span>👌</span>${dn?"أنهيت كل شيء هنا":"لا يوجد شيء هنا الآن"}</div>`}`;
+ ${L.length?`<div class="g5-list q">${tHead(true)}${L.map((r,i)=>qRow(r,SEC,i,find)).join("")}</div>`:`<div class="g5-empty"><span>👌</span>${dn?"أنهيت كل شيء هنا":"لا يوجد شيء هنا الآن"}</div>`}`;
 }
 const bars=(o,lbl)=>{const e=Object.entries(o).sort((a,b)=>b[1].p-a[1].p),mx=e.length?Math.max(1,e[0][1].p):1;
  return e.map(([k,v])=>`<div class="g5-bar"><span><bdi dir="ltr">${E(lbl(k))}</bdi></span><i><u style="width:${Math.max(3,v.p/mx*100)}%"></u></i><em>${fmt(v.p)}</em></div>`).join("")};
@@ -421,7 +433,7 @@ function logHtml(){
  const brOpts=`<option value="">كل الفروع والمستودع</option><option value="WH" ${F.br==="WH"?"selected":""}>المستودع</option>${(X.branches||[]).map(b=>{const c=String(b).split("-")[0];return `<option value="${E(c)}" ${F.br===c?"selected":""}>${E(b)}</option>`}).join("")}${brs.filter(c=>c!=="WH"&&!(X.branches||[]).some(b=>String(b).split("-")[0]===c)).map(c=>`<option value="${E(c)}" ${F.br===c?"selected":""}>${E(c)}</option>`).join("")}`;
  const nF=(F.st?1:0)+(F.br?1:0)+(KIND==="g"&&F.why?1:0)+(PER==="c"?1:0);
  const myP=!X.noNew&&!X.view?A().filter(r=>kOk(r)&&byMe(r)&&r.st==="pend").length:0;
- let lastD="",i=0;const list=vis.slice(0,SHOWN).map(r=>{const k=dayKey(r.ts),h=k!==lastD?`<div class="g5-day">${E(dayLbl(r.ts))}</div>`:"";lastD=k;return h+logRow(r,i++)}).join("");
+ const list=tHead(false)+vis.slice(0,SHOWN).map((r,i)=>logRow(r,i)).join("");
  return `<div class="g5-tools"><div class="g5-per">${pers.map(([p,l])=>`<button type="button" class="${PER===p&&!F.mine?"on":""}" data-gf="per" data-id="${p}">${l}</button>`).join("")}</div>
  <div class="g5-exp"><button class="bt s" data-gf="print" type="button" title="${KIND==="s"?"تقرير العينات PDF":"تقرير الهدايا PDF"}">🖨<span class="tx">PDF</span></button><button class="bt s" data-gf="csv" type="button" title="ملف إكسل بالـ UPC: سطر لكل صنف">⬇️<span class="tx">إكسل</span></button></div></div>
  ${F.mine?"":`<div class="g5-sum">${KIND==="s"?`<span><b>${ok.length}</b>عينة معتمدة</span><span><b>${fmt(out)}</b>قطعة خرجت</span><span><b>${fmt(back)}</b>رجعت</span><span><b>${fmt(pcs)}</b>الصافي</span>`:`<span><b>${ok.length}</b>هدية معتمدة</span><span><b>${fmt(pcs)}</b>قطعة</span>`}${ok.length?`<button type="button" class="g5-lnk" data-gf="sum" aria-expanded="${SUMOPEN}">${SUMOPEN?"إخفاء التفاصيل":"التفاصيل حسب الفرع"}</button>`:""}</div>
@@ -442,7 +454,7 @@ const segBtn=(k,t,off)=>{const m=kMine(k),o=kOpen(k),on=!off&&KIND===k;return `<
 export function giftsCss(){if(!g("gf-css")){const s=document.createElement("style");s.id="gf-css";s.textContent=CSS;document.head.appendChild(s)}}
 export function giftSegs(){if(!X||X.mode==="branch")return "";_A=all();try{pick();return segBtn("g","الهدايا",true)+(X.noSample?"":segBtn("s","العينات",true))}finally{_A=null}}
 export const giftsOn=()=>!!X;
-export function giftsRefresh(){if(!X||X.mode!=="branch")return;paintBtn();const m=g("gfm");if(m&&m.dataset.v==="list")paintBranch()}
+export function giftsRefresh(){if(!X||X.mode!=="branch")return;paintBtn();const m=g("gfm");if(m&&m.dataset.v==="list")paintBranch();liveView()}
 export function giftsView(){
  if(!X)return "";
  if(!F.from)setPer("m0");
@@ -606,33 +618,39 @@ function sheetHtml(r,print){
 // مابنرسمش لو حد بيكتب جوّاه (مرجع التسوية) أو صندوق مرفقات المحاسب مفتوح، ونحافظ على مكان التمرير.
 let VID=null,VSIG="";
 const vsig=r=>{try{return JSON.stringify(r)}catch(e){return ""}};
-function liveView(){
- const m=g("gfm");if(!X||!VID||!m||m.dataset.v!=="view")return;
- const r=all().find(x=>x.id===VID)||BL.find(x=>x.id===VID);if(!r)return;const s=vsig(r);if(s===VSIG)return;
- const a=document.activeElement;if(ACC||(a&&m.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...m.querySelectorAll("input,textarea")].some(i=>i.value))return;
- const k=m.querySelector(".gfk"),top=k?k.scrollTop:0,mt=m.scrollTop;viewGift(VID);const k2=m.querySelector(".gfk");if(k2)k2.scrollTop=top;m.scrollTop=mt;
-}
+function liveView(){if(!X||!VID)return;if(!dcvIsOpen("g")){VID=null;return}dcvRefresh()}
+// 🧾 (v520، 20 ديسمبر 2026، المرحلة 3 من «السند والسيريال») السند يُفتح في شاشة السند الموحّدة (docv.js): رقم كبير، شريط المراحل، البيانات،
+//   جدول الأصناف، التوقيعات، ختم الملغي/المرفوض، و«سجل السند» على الجنب (rpc doc_log للإدارة). الأزرار نفسها (data-gf) فتعمل بنفس الكود والقواعد.
+let DVX=null,DVA=null;
+function dvBar(r){const st=r.st||"pend",wh=X.mode!=="branch",id=E(r.id),b=(a,t,c)=>`<button type="button" class="dcv-b ${c||""}" data-gf="${a}" data-id="${id}">${t}</button>`;
+ return (wh&&canApprove()&&st==="pend"?b("ok","✅ اعتماد","p")+b("no","❌ رفض","d"):"")+(canRet(r)?b("ret","↩️ رجعت العينة","p"):"")
+ +(wh&&canSettle()&&st==="ok"?`<span class="dcv-set"><input data-gfref="${id}" maxlength="60" dir="ltr" placeholder="مرجع السند في النظام" aria-label="مرجع السند في النظام">${b("set",`✔ تسوية ${net(r)} قطعة`,"p")}</span>`:"")
+ +(r.img?b("img","📎 صورة السند"):"")+(st!=="cx"&&((wh&&isOwner())||canEditMine(r))?b("edit","✏️ تعديل"):"")+(wh&&isOwner()&&st!=="set"&&st!=="cx"?b("del","✕ إلغاء السند","d"):"")}
+function dvExtra(r){const wh=X.mode!=="branch",x=wh?repOf(r):null;let h="";
+ if(x){const L=all().filter(y=>y.id!==r.id&&y.st!=="no"&&y.st!=="cx"&&Math.abs(N(y.ts)-N(r.ts))<=30*864e5&&y.to&&(x.by==="ph"?phK(y.to.ph)===phK(r.to.ph):(y.br===r.br&&nmK(y.to.n)===nmK(r.to.n)))).sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,5);
+  h+=`<div class="dcv-rep">🔁 <b>${x.by==="ph"?"رقم الجوال نفسه":"اسم المستلم نفسه"} استلم ${x.n===1?"هدية أخرى":x.n===2?"هديتين أخريين":x.n+" هدايا أخرى"} خلال 30 يوماً</b>${L.map(y=>`<div>${E(y.dt||"")} · <bdi dir="ltr">${E(y.brn||brName(y.br))}</bdi> · ${E(y.why||"")} · ${net(y)} قطعة · ${E((STL[y.st]||"").replace(/^\S+\s/,""))}</div>`).join("")}</div>`}
+ if(wh&&waitRet(r)&&canSettle()&&r.st==="ok")h+=`<div class="dcv-rep">↩️ العينة لم ترجع بعد: الأفضل الانتظار حتى ترجع وتسوية الصافي فقط.</div>`;
+ if(wh&&isAp(r))h+=`<div class="gs-acc" id="gfacc" data-id="${E(r.id)}"></div>`;
+ return h}
+function dvCtx(){if(DVX&&DVX.x===X)return DVX;const br=X.mode==="branch";
+ return DVX={x:X,type:"g",role:br?"br":"wh",logo:"./icon-192.png",
+  list:()=>{const m=new Map();BL.forEach(r=>m.set(r.id,r));all().forEach(r=>m.set(r.id,r));return [...m.values()]},
+  same:r=>DVX.list().filter(y=>isSample(y)===isSample(r)).sort((a,b)=>N(b.ts)-N(a.ts)),
+  model:r=>{const M=giftModel(r,{brName});M.bar=dvBar(r);M.extra=dvExtra(r);return M},sig:r=>giftModel(r,{}).sig,
+  log:br?null:async id=>{const c=X.db&&X.db.c;if(!c||!c.rpc)return null;const q=await withTimeout(c.rpc("doc_log",{p_c:"gifts",p_id:id}),15000);return q&&!q.error&&Array.isArray(q.data)?q.data:null},
+  hold:()=>{const el=g("dcv"),a=document.activeElement;return !!ACC||!!(el&&a&&el.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!(el&&[...el.querySelectorAll("input,textarea")].some(i=>i.value))},
+  after:r=>{const el=g("gfacc");if(!el)return;if(DVA&&DVA.id===r.id&&Date.now()-DVA.at<30000){el.innerHTML=DVA.html;return}
+   loadAcc(r.id,false).then(()=>{const e2=g("gfacc");if(e2&&e2.dataset.id===r.id&&!ACC)DVA={id:r.id,at:Date.now(),html:e2.innerHTML}},()=>{})},
+  onClose:()=>{VID=null;ACC=null;ACCL=[];if(X&&X.mode==="branch")openBranch()}}}
 function viewGift(id){
- const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r)return;VID=id;VSIG=vsig(r);
- const st=r.st||"pend",wh=X.mode!=="branch";
- openM(`<div class="gs"><div class="gs-hd"><img src="./icon-192.png" alt=""><div><b>${isSample(r)?"سند عينة":"سند هدية"}</b><small>${E(r.no)}</small></div><span class="gf-st ${st}">${STL[st]||st}</span></div>
- <div class="gs-bd">${(()=>{const x=wh?repOf(r):null;if(!x)return "";const L=all().filter(y=>y.id!==r.id&&y.st!=="no"&&y.st!=="cx"&&Math.abs(N(y.ts)-N(r.ts))<=30*864e5&&y.to&&(x.by==="ph"?phK(y.to.ph)===phK(r.to.ph):(y.br===r.br&&nmK(y.to.n)===nmK(r.to.n)))).sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,5);
-  return `<div class="gs-rep">🔁 <b>${x.by==="ph"?"رقم الجوال نفسه":"اسم المستلم نفسه"} استلم ${x.n===1?"هدية أخرى":x.n===2?"هديتين أخريين":x.n+" هدايا أخرى"} خلال 30 يوماً</b>${L.map(y=>`<div>${E(y.dt||"")} · <bdi dir="ltr">${E(y.brn||brName(y.br))}</bdi> · ${E(y.why||"")} · ${net(y)} قطعة · ${E((STL[y.st]||"").replace(/^\S+\s/,""))}</div>`).join("")}</div>`})()}${sheetHtml(r)}
- ${wh&&isAp(r)?`<div class="gs-acc" id="gfacc" data-id="${E(r.id)}"></div>`:""}
- <div class="gs-ac">${wh&&canApprove()&&st==="pend"?`<button class="bt g" data-gf="ok" data-id="${E(r.id)}" type="button">✅ اعتماد</button><button class="bt r" data-gf="no" data-id="${E(r.id)}" type="button">❌ رفض</button>`:""}
- ${canRet(r)?`<button class="bt g" data-gf="ret" data-id="${E(r.id)}" type="button">↩️ رجعت العينة</button>`:""}
- ${wh&&canSettle()&&st==="ok"?`<div class="gs-set">${waitRet(r)?'<span class="g5-tag w">↩️ العينة لم ترجع بعد: الأفضل الانتظار</span>':""}<input data-gfref="${E(r.id)}" maxlength="60" dir="ltr" placeholder="مرجع السند في النظام"><button class="bt g" data-gf="set" data-id="${E(r.id)}" type="button">✔ تسوية ${net(r)} قطعة</button></div>`:""}
- ${r.img?`<button class="bt" data-gf="img" data-id="${E(r.id)}" type="button">📎 صورة السند</button>`:""}
- <button class="bt" data-gf="gprint" data-id="${E(r.id)}" type="button">🖨 طباعة</button>
- ${(wh&&isOwner())||canEditMine(r)?`<button class="bt" data-gf="edit" data-id="${E(r.id)}" type="button">✏️ تعديل</button>`:""}${wh&&isOwner()&&r.st!=="set"&&r.st!=="cx"?`<button class="bt r" data-gf="del" data-id="${E(r.id)}" type="button">✕ إلغاء السند</button>`:""}
- <button class="bt" data-gf="${wh?"close":"bopen"}" type="button">رجوع</button></div></div></div>`,"view");
- if(wh&&isAp(r))loadAcc(r.id,false);
+ const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r)return;
+ closeM();VID=id;DVA=null;dcvOpen(id,dvCtx());
 }
 // ---------- 📎 مرفقات المحاسب ----------
 const JPEG=/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const canAcc=()=>canSettle()&&!X.view;
 async function loadAcc(id,open){
- const here=()=>{const el=g("gfacc");return el&&el.dataset.id===id?el:null};if(!here())return;
+ DVA=null;const here=()=>{const el=g("gfacc");return el&&el.dataset.id===id?el:null};if(!here())return;
  let L=[],bad=false;
  try{L=await withTimeout(loadAtts(X.db,"giftimg",id,"a"),15000)}// (v175) صور أو ملفات: {k, src, pdf?, file?, nm, n, at}، ومحتوى الملف يُنزَّل عند فتحه فقط
  catch(e){bad=true}
@@ -695,7 +713,7 @@ async function retSave(id){
  if(!confirm(`تسجيل رجوع ${q} من ${N(r.pcs)} قطعة؟ الصافي للتسوية سيكون ${N(r.pcs)-q} قطعة.`))return;
  const rb={e:X.me.e,n:by,at:Date.now(),q,lines};if(note)rb.note=note;
  try{await withTimeout(updateDoc(doc(X.db,"gifts",id),{rb}),15000);
-  if(X.ping)X.ping([id]);X.toast("↩️ سُجّل رجوع العينة، وأُبلغ المحاسب");if(X.mode==="branch")openBranch();else{closeM();if(X.redraw)X.redraw()}}
+  if(X.ping)X.ping([id]);X.toast("↩️ سُجّل رجوع العينة، وأُبلغ المحاسب");if(X.mode==="branch"&&!dcvIsOpen("g"))openBranch();else{closeM();if(X.redraw)X.redraw();liveView()}}
  catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w])}
 }
 // ---------- التسوية (المحاسب) ----------
@@ -709,7 +727,7 @@ async function settle(id,el){
  if(waitRet(r)&&!confirm(`العينة ${r.no} لم ترجع بعد. تسويتها الآن كاملة (${N(r.pcs)} قطعة)؟\n\nالأفضل الانتظار حتى ترجع وتسوية الصافي فقط.`))return;
  if(!confirm(`تسوية ${r.no} (${r.brn||brName(r.br)} · الصافي ${net(r)} قطعة${r.rb?` بعد رجوع ${retQ(r)}`:""}) بمرجع ${ref}؟\nسيصل إلى الفرع إشعار بأنها خُصمت من مخزونه.`))return;
  const sa={e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60),at:Date.now(),ref,net:net(r)};
- try{await withTimeout(updateDoc(doc(X.db,"gifts",id),{st:"set",sa,sm:ymOf(r.ts)}),15000);L.delete(id);OLD.set(id,{...r,st:"set",sa,sm:ymOf(r.ts)});if(X.ping)X.ping([id]);X.toast("🧾 تمت التسوية، وأُبلغ الفرع");{const m=g("gfm");if(m&&m.dataset.v==="view")closeM()}if(X.redraw)X.redraw()}
+ try{await withTimeout(updateDoc(doc(X.db,"gifts",id),{st:"set",sa,sm:ymOf(r.ts)}),15000);L.delete(id);OLD.set(id,{...r,st:"set",sa,sm:ymOf(r.ts)});if(X.ping)X.ping([id]);X.toast("🧾 تمت التسوية، وأُبلغ الفرع");{const dv=g("dcv");if(dv)dv.querySelectorAll("[data-gfref]").forEach(i=>{i.value=""});if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}if(X.redraw)X.redraw();liveView()}
  catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد":FAIL_MSG[w])}
 }
 // ---------- السند ----------
@@ -768,7 +786,7 @@ async function click(e){
  if(a==="mine"){F.mine=!F.mine;SHOWN=30;X.redraw();return}
  if(a==="more"){SHOWN+=50;X.redraw();return}
  if(a==="sum"){SUMOPEN=!SUMOPEN;X.redraw();return}
- if(a==="bopen")return void openBranch();
+ if(a==="bopen"){dcvShut("g");VID=null;return void openBranch()}
  if(a==="close")return void closeM();
  if(a==="new")return void form(null);
  if(a==="addrow"){const w=g("gfrows");if(w&&w.children.length<100)w.insertAdjacentHTML("beforeend",rowHtml());return}
@@ -794,7 +812,7 @@ async function click(e){
  if(a==="del"){if(!isOwner())return;const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r||r.st==="set"||r.st==="cx")return;
   /* 🧾 (v518) لا حذف: الإلغاء بسبب مكتوب، والسند ومرفقاته باقية برقمها */
   const why=String(prompt(`إلغاء سند ${r.no}\n\nالسند لا يُحذف: يبقى محفوظاً برقمه بحالة «ملغاة» ولا يمكن التراجع.\nاكتب سبب الإلغاء:`)||"").trim().slice(0,200);if(why.length<3){if(why)X.toast("اكتب سبب الإلغاء (3 أحرف على الأقل)");return}
-  try{const cx={e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60),at:Date.now(),why,fr:r.st};await withTimeout(updateDoc(doc(X.db,"gifts",id),{st:"cx",cx}),15000);[L,OLD,PEND,MINE].forEach(m=>{const o=m.get(id);if(o)m.set(id,{...o,st:"cx",cx})});PEND.delete(id);X.toast("🚫 أُلغي السند وبقي محفوظاً برقمه");closeM();if(X.redraw)X.redraw()}
+  try{const cx={e:X.me.e,n:String(X.me.n||X.me.e).slice(0,60),at:Date.now(),why,fr:r.st};await withTimeout(updateDoc(doc(X.db,"gifts",id),{st:"cx",cx}),15000);[L,OLD,PEND,MINE].forEach(m=>{const o=m.get(id);if(o)m.set(id,{...o,st:"cx",cx})});PEND.delete(id);X.toast("🚫 أُلغي السند وبقي محفوظاً برقمه");closeM();if(X.redraw)X.redraw();liveView()}
   catch(e){X.toast(e&&e.code==="permission-denied"?"غير مسموح: تأكد من نشر القواعد (Rules) الجديدة":"تعذر الإلغاء")}}
 }
 function change(e){
