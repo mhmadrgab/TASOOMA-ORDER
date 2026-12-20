@@ -279,7 +279,10 @@ export function listHtml(L,h){h=h||{};L=Array.isArray(L)?L:[];
   return `<div class="dcl-w"><table class="dcl"><thead><tr><th>رقم السند</th><th>الفرع</th><th class="dcl-h">تاريخ السند</th><th class="dcl-n dcl-h">الأصناف</th><th class="dcl-n">القطع</th><th class="dcl-h">السائق</th><th class="dcl-h">المستند المصدر</th><th class="dcl-st">الحالة</th></tr></thead><tbody>${L.map(row).join("")}</tbody>
 <tfoot><tr><td colspan="2">عدد السندات: ${L.length}</td><td class="dcl-h"></td><td class="dcl-n dcl-h"></td><td class="dcl-n">${L.reduce((s,r)=>s+(r.st==="cx"?0:N(r.pcs)),0)}</td><td class="dcl-h" colspan="2"></td><td></td></tr></tfoot></table></div>`}
 // 🧾 (v524) السند صفحة مستقلة: ملء الشاشة، والقائمة الجانبية والشريط العلوي يختفيان ما دام مفتوحاً (html.dcv-open)، وأي انتقال لقسم آخر يقفله
-function fit(){const el=document.getElementById("dcv");if(!el)return;el.classList.toggle("nar",document.documentElement.clientWidth<1090)}
+function fit(){const el=document.getElementById("dcv");if(!el)return;el.classList.toggle("nar",document.documentElement.clientWidth<1090);
+ /* رأس السجل بنفس ارتفاع رأس السند بالضبط (شريط واحد) مهما كان الخط أو التكبير */
+ const sy=()=>{const h=el.querySelector(".dcv-hd"),t=el.querySelector(".dcv-lg h3");if(h&&t)t.style.minHeight=el.classList.contains("nar")?"":Math.max(0,h.getBoundingClientRect().bottom-t.getBoundingClientRect().top)+"px"};
+ if(typeof requestAnimationFrame==="function")requestAnimationFrame(sy);setTimeout(sy,350);setTimeout(sy,1500)}
 function page(on){try{document.documentElement.classList.toggle("dcv-open",!!on)}catch(e){}}
 let FITON=false;function fitOn(){if(FITON||typeof window==="undefined")return;FITON=true;window.addEventListener("resize",()=>{if(CUR)fit()});
   document.addEventListener("click",e=>{if(!CUR)return;const t=e.target&&e.target.closest?e.target.closest("[data-t],[data-bcrq]"):null;if(!t)return;if(t.dataset.bcrq)setTimeout(()=>close(true),0);else if(!t.closest("#dcv"))close(true)},true)}

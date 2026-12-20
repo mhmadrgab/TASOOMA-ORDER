@@ -12364,6 +12364,8 @@ export default {
 "طريقة العرض":"View mode",
 "📎 مرفقات السند":"📎 Voucher attachments",
 "حركات السند":"Voucher activity",
+"📎 مرفقات الطلب":"📎 Request attachments",
+"حركات الطلب":"Request activity",
 "📷 عرض صور الطلب":"📷 View request photos",
 "(كان «":"(was «",
 };
