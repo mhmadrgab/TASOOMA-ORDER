@@ -76,7 +76,7 @@ html[data-theme=dark] .dcl-p.new{background:#3d2b40;color:#e3c8dd}html[data-them
 .dcv-set{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}.dcv-set input{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:9px;padding:7px 11px;width:190px;max-width:100%}
 .dcv-rep{background:var(--soft);border-radius:10px;padding:9px 13px;margin-bottom:12px;font-size:13.5px}.dcv-rep div{color:var(--mut);font-size:12.5px;margin-top:3px}
 .dcv-top{border-bottom:2px solid var(--acc)}.dcv-cr small{color:var(--acc)}
-.dcv-hd{margin:-28px -34px 20px;padding:22px 34px;background:linear-gradient(135deg,#2a1d2c,#5f3a59);border-bottom:0;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.dcv-hd{margin:-28px -34px 20px;padding:22px 34px;background:#5f3a59;border-bottom:0;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .dcv-hd .dcv-co b,.dcv-hd .dcv-kd h2{color:#fff}.dcv-hd .dcv-co small,.dcv-hd .dcv-kd small{color:#e3c8dd}.dcv-hd .dcv-co img{background:#fff1;border:1px solid #e3c8dd}
 .dcv-stamp{top:118px;background:var(--card)}
 .dcv-f>span{color:#5f3a59}.dcv-f{border-bottom-style:solid}.dcv-sh,.dcv-lg,.dcl-w{border-color:#b48aab}
@@ -86,7 +86,15 @@ html[data-theme=dark] .dcl-p.new{background:#3d2b40;color:#e3c8dd}html[data-them
 .dcv-sg div{border-top-color:#5f3a59}
 html[data-theme=dark] .dcv-f>span,html[data-theme=dark] .dcv-lg h3,html[data-theme=dark] .dcl .dcl-no{color:#e3c8dd}html[data-theme=dark] .dcv-t th,html[data-theme=dark] .dcl th,html[data-theme=dark] .dcv-t tfoot td,html[data-theme=dark] .dcl tfoot td,html[data-theme=dark] .dcl tbody tr:hover{background:#3d2b40;color:#e3c8dd}
 html[data-theme=dark] .dcv-sh,html[data-theme=dark] .dcv-lg,html[data-theme=dark] .dcl-w,html[data-theme=dark] .dcv-tw{border-color:#5f3a59}html[data-theme=dark] .dcv-sg div{border-top-color:#e3c8dd}
-#dcv.nar .dcv-w{grid-template-columns:minmax(0,1fr)}#dcv.nar .dcv-lg{position:static;max-height:none;min-height:0}
+.dcv-w{gap:0;align-items:stretch}.dcv-c{display:flex}.dcv-c>.dcv-sh{flex:1;border-start-end-radius:0;border-end-end-radius:0;box-shadow:none}
+.dcv-lg{position:static;max-height:none;border-top:1px solid #b48aab;border-inline-start:1px solid var(--line);border-start-start-radius:0;border-end-start-radius:0;box-shadow:none;padding:0 18px 18px;background:var(--card)}
+.dcv-c>.dcv-sh{border-inline-end:0}
+.dcv-w{filter:drop-shadow(0 14px 22px rgba(58,42,8,.13))}
+.dcv-lg h3{margin:0 -18px 12px;padding:22px 18px;min-height:98px;box-sizing:border-box;align-items:center;background:#5f3a59;color:#fff;border:0;border-start-end-radius:15px}.dcv-lg h3 small{color:#e3c8dd}
+html[data-theme=dark] .dcv-lg h3{color:#fff}
+.dcv-at{background:var(--soft);border:1px solid #b48aab;border-radius:12px;padding:10px 12px;margin-bottom:12px}.dcv-at h4,.dcv-ah{margin:0 0 8px;font-size:13px;color:#5f3a59;font-weight:800;border:0;padding:0}.dcv-at .dcv-rep:last-child{margin-bottom:0}.dcv-at .dcv-b{width:100%}
+html[data-theme=dark] .dcv-at h4,html[data-theme=dark] .dcv-ah{color:#e3c8dd}html[data-theme=dark] .dcv-at{border-color:#5f3a59}
+#dcv.nar .dcv-w{grid-template-columns:minmax(0,1fr)}#dcv.nar .dcv-lg{min-height:0;border-inline-start:1px solid #b48aab;border-top:0;border-radius:0 0 16px 16px}#dcv.nar .dcv-lg h3{border-radius:0;min-height:0;padding:14px 18px}#dcv.nar .dcv-c>.dcv-sh{border-radius:16px 16px 0 0;border-inline-end:1px solid #b48aab}
 @media(max-width:980px){#dcv{--dp:10px}.dcv-w{grid-template-columns:minmax(0,1fr);padding:10px 10px 40px}.dcv-st span{padding:7px 18px;--a:9px}.dcv-fs{grid-template-columns:minmax(0,1fr)}.dcv-sh{padding:16px 14px}.dcv-kd h2{font-size:22px}.dcv-f{grid-template-columns:100px minmax(0,1fr)}
  .dcv-top{padding:8px 10px;gap:8px}.dcv-bar{padding:10px 10px 0}.dcv-st{margin:0;width:100%}.dcv-sh{box-shadow:none}.dcv-hd{margin:-16px -14px 16px;padding:16px 14px}.dcv-stamp{top:150px}.dcv-lg{min-height:0;max-height:none}.dcv-sg{gap:8px;margin-top:24px}.dcv-stamp{font-size:26px;top:12px;inset-inline-start:auto;inset-inline-end:14px}.dcv-pg span{display:none}.dcv-hd{flex-direction:column-reverse;align-items:stretch}.dcv-kd{text-align:start}.dcv-t{min-width:0}.dcv-t th,.dcv-t td{padding:8px 5px}.dcv-t th{white-space:normal}}
 @media print{body.dcv-pr>*:not(#dcv){display:none!important}body.dcv-pr{background:#fff!important}
@@ -303,13 +311,13 @@ function sheetM(M){return `<div class="dcv-c"><section class="dcv-sh">${M.stamp?
 ${M.why||""}<div class="dcv-fs">${(M.fields||[]).map(f=>fld(f[0],f[1])).join("")}</div>
 <div class="dcv-tw">${M.table||""}</div>${(M.notes||[]).map(n=>`<div class="dcv-nt">${n}</div>`).join("")}
 <div class="dcv-sg">${(M.signs||[]).map(x=>`<div><b data-notr>${E(x[0])}</b>${E(x[1])}</div>`).join("")}</div>
-<div class="dcv-ft">© شركة تاسومة للتجارة · سند رقم <bdi dir="ltr" data-notr>${E(M.no)}</bdi> · طُبع ${dmy(Date.now())} ${hm(Date.now())}</div></section>${M.extra?`<div class="dcv-x">${M.extra}</div>`:""}</div>`}
+<div class="dcv-ft">© شركة تاسومة للتجارة · سند رقم <bdi dir="ltr" data-notr>${E(M.no)}</bdi> · طُبع ${dmy(Date.now())} ${hm(Date.now())}</div></section></div>`}
 const LK=id=>((C&&C.type)||"o")+":"+id;
 function side(r,M){const lg=LOGS[LK(r.id)],T=M?merge(M.events,lg&&lg.rows,M.say):timeline(r,lg&&lg.rows,C&&C.ship?C.ship(r.br):"");let day="",h="";
   T.forEach(e=>{const d=dayOf(e.t);if(d!==day){day=d;h+=`<div class="dcv-day">${d}</div>`}
     const nm=String(e.who||"—");h+=`<div class="dcv-m"><div class="dcv-av ${e.kd==="br"?"br":e.kd==="dr"?"dr":e.kd==="sy"?"sy":e.kd==="cx"?"cx":""}">${E(nm.replace(/^[\d\s\-–]+/,"").replace(/^ال(?=.)/,"").charAt(0)||nm.charAt(0))}</div><div><b data-notr>${E(nm)}</b> <time>${hm(e.t)}</time><p>${e.tx}</p></div></div>`});
   const note=C&&C.role==="wh"?(lg&&lg.rows?"الأسماء من سجل المنصة: كل حركة باسم من نفّذها.":lg&&lg.rows===null?"تعذر تحميل سجل الإدارة، والمعروض من بيانات السند نفسه.":""):"";
-  return `<aside class="dcv-lg"><h3>سجل السند <small>عدد الحركات: ${T.length}</small></h3>${h||`<div class="dcv-lgn">لا حركات مسجّلة بعد</div>`}${note?`<div class="dcv-lgn">${note}</div>`:""}</aside>`}
+  const xh=M?M.extra:(C&&C.extra?C.extra(r):"");return `<aside class="dcv-lg"><h3>سجل السند <small>عدد الحركات: ${T.length}</small></h3>${xh?`<div class="dcv-at"><h4>📎 مرفقات السند</h4>${xh}</div><h4 class="dcv-ah">حركات السند</h4>`:""}${h||`<div class="dcv-lgn">لا حركات مسجّلة بعد</div>`}${note?`<div class="dcv-lgn">${note}</div>`:""}</aside>`}
 function sameKind(r){if(C&&C.same)return C.same(r)||[];return (C?C.list():[]).filter(x=>!!x.tr===!!r.tr).sort((a,b)=>N(b.ts)-N(a.ts))}
 function render(){const el=document.getElementById("dcv");if(!el||!C)return;fit();fitOn();const r=C.list().find(x=>x.id===CUR);
   if(!r){el.innerHTML=`<div class="dcv-top"><button type="button" class="dcv-b" data-dcv="close" data-close>→ رجوع</button></div><div class="dcv-w"><div class="dcv-lg">هذا السند غير ظاهر في قائمتك الآن.</div></div>`;return}
@@ -318,7 +326,7 @@ function render(){const el=document.getElementById("dcv");if(!el||!C)return;fit(
 <div class="dcv-pg"><span>${i+1} / ${S.length}</span><button type="button" class="dcv-b" data-dcv="go" data-id="${i>0?E(S[i-1].id):""}" ${i>0?"":"disabled"} aria-label="السند الأحدث">‹</button><button type="button" class="dcv-b" data-dcv="go" data-id="${i>=0&&i<S.length-1?E(S[i+1].id):""}" ${i>=0&&i<S.length-1?"":"disabled"} aria-label="السند الأقدم">›</button></div></div>
 <div class="dcv-bar">${M&&M.bar?M.bar:""}${!M&&C.bar?C.bar(r)||"":""}${acts.map(a=>`<button type="button" class="dcv-b ${a[2]||""}" data-dcv="act" data-x="${E(a[1])}">${E(a[0])}</button>`).join("")}<button type="button" class="dcv-b" data-dcv="print">🖨 طباعة السند</button>
 <div class="dcv-st">${(M?M.steps:stepsOf(r)).map(s=>`<span class="${s[1]}">${s[1]==="ok"?"✓ ":""}${s[0]}</span>`).join("")}</div></div>
-<div class="dcv-w">${M?sheetM(M):sheet(r)}${side(r,M)}</div>`;if(!M&&C.extra){const xh=C.extra(r),xc=el.querySelector(".dcv-c");if(xh&&xc){const xd=document.createElement("div");xd.className="dcv-x";xd.innerHTML=xh;xc.appendChild(xd)}}el.scrollTop=sc;if(C.after){try{C.after(r)}catch(e){}}}
+<div class="dcv-w">${M?sheetM(M):sheet(r)}${side(r,M)}</div>`;el.scrollTop=sc;if(C.after){try{C.after(r)}catch(e){}}}
 const held=()=>{try{return !!(C&&C.hold&&C.hold())}catch(e){return false}};
 const sigOf=r=>r&&C&&C.sig?String(C.sig(r)):r?String(r.st)+"|"+N(r.upd)+"|"+N(r.eat)+"|"+(isObj(r.asg)?N(r.asg.at):0):"";
 async function loadLog(id){if(!C||!C.log)return;const X=C,K=LK(id),cur=LOGS[K],sig=sigOf(C.list().find(x=>x.id===id));if(cur&&cur.sig===sig&&Date.now()-cur.at<60000)return;if(cur&&cur.busy===sig)return;LOGS[K]={at:cur?cur.at:0,rows:cur?cur.rows:undefined,sig:cur?cur.sig:"",busy:sig};const tk=++TOK;let rows=null;

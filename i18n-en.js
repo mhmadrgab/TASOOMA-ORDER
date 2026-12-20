@@ -12362,5 +12362,8 @@ export default {
 "له باك أوردر":"Has back order",
 "تم تعديله":"Edited",
 "طريقة العرض":"View mode",
+"📎 مرفقات السند":"📎 Voucher attachments",
+"حركات السند":"Voucher activity",
+"📷 عرض صور الطلب":"📷 View request photos",
 "(كان «":"(was «",
 };

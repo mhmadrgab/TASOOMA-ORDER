@@ -195,10 +195,10 @@ function lgBox(r){const L=lgOf(r);if(!L.length)return "";const last=L[L.length-1
 // ---------- 🧾 (v523) سند طلب الصيانة: شاشة السند الموحّدة (docv.js) برقمه من القاعدة MNT/… وسجل السند على الجنب ----------
 //   أزرار السند = أزرار الكارت نفسها (data-mt) فتعمل بنفس الكود والقواعد. لا حذف لأي طلب (القواعد).
 let DVX=null;
-function dvBar(r){return acOf(r).replace(/<button(?: class="([a-z])")? data-mt=/g,(m,c)=>`<button class="dcv-b ${c==="p"?"p":c==="r"?"d":""}" data-mt=`)+(r.img?`<button class="dcv-b" data-mt="img" data-id="${E(r.id)}" type="button">📷 الصور</button>`:"")}
+function dvBar(r){return acOf(r).replace(/<button(?: class="([a-z])")? data-mt=/g,(m,c)=>`<button class="dcv-b ${c==="p"?"p":c==="r"?"d":""}" data-mt=`)}
 function dvCtx(){if(DVX&&DVX.x===X)return DVX;const br=X.mode==="branch";
  return DVX={x:X,type:"m",role:br?"br":"wh",logo:"./icon-192.png",list:()=>all(),same:()=>all(),
-  model:r=>{const M=mntModel(r,{wh:isWh()});M.bar=dvBar(r);return M},sig:r=>mntModel(r,{wh:isWh()}).sig,
+  model:r=>{const M=mntModel(r,{wh:isWh()});M.bar=dvBar(r);M.extra=r.img?`<button class="dcv-b" data-mt="img" data-id="${E(r.id)}" type="button">📷 عرض صور الطلب</button>`:"";return M},sig:r=>mntModel(r,{wh:isWh()}).sig,
   log:br?null:async id=>{const c=X.db&&X.db.c;if(!c||!c.rpc)return null;const q=await withTimeout(c.rpc("doc_log",{p_c:"mnt",p_id:id}),15000);return q&&!q.error&&Array.isArray(q.data)?q.data:null},
   onClose:()=>{if(X&&X.mode==="branch")openBranch()}}}
 function docView(id){if(!A.get(id))return;closeM();dcvOpen(id,dvCtx())}
