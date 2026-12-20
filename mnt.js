@@ -13,6 +13,7 @@ import {collection,doc,getDoc,getDocs,setDoc,updateDoc,onSnapshot,query,where,wr
 import {multiPick,saveExtras,loadExtras} from "./att.js";
 import {zoomGallery} from "./zoom.js";
 import {fltNew,fltHit,fltBar} from "./tzflt.js";
+import {open as dcvOpen,refresh as dcvRefresh,shut as dcvShut,isOpen as dcvIsOpen,mntModel} from "./docv.js";/* 🧾 (v523) شاشة السند: الرقم no من القاعدة (MNT/00001)، ولا حذف لأي طلب */
 // (v441) الفلتر الموحّد FM: بحث + فترة (تاريخ الطلب) + فرع + القسم
 const FM=fltNew();
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -122,10 +123,11 @@ export function initMnt(ctx){
  un=onSnapshot(q,sn=>{A=new Map(sn.docs.map(d=>[d.id,{id:d.id,...d.data()}]));
   if(X.mode==="branch")paintBtn();else{if(X.badge)X.badge();if(X.redraw&&X.active&&X.active())X.redraw()}
   if(g("mtm")&&g("mtm").dataset.v==="list")openBranch();
+  if(dcvIsOpen("m"))dcvRefresh();
  },()=>{if(X&&X.toast)X.toast("تعذر قراءة طلبات الصيانة")});
  if(X.mode==="branch"&&X.mount){const b=document.createElement("button");b.id="mtbtn";b.type="button";b.dataset.mt="bopen";X.mount(b);paintBtn()}
 }
-export function stopMnt(){if(un){un();un=null}A=new Map();const b=g("mtbtn");if(b)b.remove();closeM();X=null}
+export function stopMnt(){if(un){un();un=null}A=new Map();const b=g("mtbtn");if(b)b.remove();closeM();dcvShut("m");X=null}
 export const mntCount=()=>X?[...A.values()].filter(r=>(canAct()&&r.st==="new")||(r.st==="apr"&&(toMe(r)||(canApr()&&!(r.ap&&r.ap.to))))||(!canAct()&&!canApr()&&X.mode==="branch"&&r.st==="done")).length:0;
 // 👤 (v478) عدد الطلبات المحوّلة لي (أي حالة): القسم يظهر لصاحبها حتى لو مالوش صلاحية الصيانة
 export const mntMine=()=>X&&X.mode!=="branch"?[...A.values()].filter(toMe).length:0;
@@ -149,8 +151,7 @@ export function mntView(){
  ${fltBar("mnt",FM,{ph:"ابحث برقم الطلب أو الفرع أو الصنف أو الوصف",d:"تاريخ الطلب",sel:[{k:"br",l:"كل الفروع",v:brs.map(b=>[b,b])},{k:"cat",l:"كل الأقسام",v:cats.map(c=>[c,c,1])}],n:V.length},X.redraw)}
  <div id="mt-list">${V.length?V.map(card).join(""):`<div class="mt-e">🔧<br>${L.length?"لا توجد طلبات بهذا الفلتر. جرّب «الكل» أو غيّر الفترة.":"لا توجد طلبات صيانة بعد"}</div>`}</div>`;
 }
-function card(r){
- const s=ST[r.st]||ST.new,p=PRI[r.pri]||PRI.n,pl=r.plan||{},fn=r.fin||{},cf=r.conf||{},rj=r.rj||{},wh=isWh();
+function acOf(r){const wh=isWh();
  let ac="";
  if(wh&&canAct()){
   if(r.st==="new")ac=`<button class="b" data-mt="ap" data-id="${E(r.id)}" type="button">🗓 اعتماد وتحديد موعد</button><button class="r" data-mt="rj" data-id="${E(r.id)}" type="button">❌ رفض</button>`;
@@ -161,6 +162,10 @@ function card(r){
  if(canDec(r))ac=`<button class="p" data-mt="apd" data-v="1" data-id="${E(r.id)}" type="button">✅ تعميد</button><button class="r" data-mt="apd" data-v="0" data-id="${E(r.id)}" type="button">❌ عدم التعميد</button>`;
  if(wh&&canAct()&&["new","ok","go","apr"].includes(r.st))ac+=`<button class="u" data-mt="lg" data-id="${E(r.id)}" type="button">📝 تحديث المرحلة</button>`;
  if((!wh||(r.br==="WH"&&canAct()))&&r.st==="done")ac=`<button class="p" data-mt="cok" data-id="${E(r.id)}" type="button">✅ نعم، تم الإصلاح</button><button class="r" data-mt="cno" data-id="${E(r.id)}" type="button">↩️ لم يُصلح</button>`;
+ return ac}
+function card(r){
+ const s=ST[r.st]||ST.new,p=PRI[r.pri]||PRI.n,pl=r.plan||{},fn=r.fin||{},cf=r.conf||{},rj=r.rj||{},wh=isWh();
+ const ac=acOf(r);
  const pic=r.img?`<button data-mt="img" data-id="${E(r.id)}" type="button">📷 الصور</button>`:"";
  return `<div class="mt-c" style="--c:${s[1]}"><div class="m-hd"><div><b>${r.br==="WH"?"🏭 ":""}<bdi dir="ltr">${E(r.brn||r.br)}</bdi></b><small><bdi dir="ltr">${E(r.no||"")}</bdi> · ${ago(r.ts)}${r.src==="eng"?` · 🧑‍💼 فتحه <bdi data-notr>${E((r.by&&r.by.n)||"المستودع")}</bdi>`:""}</small></div><span class="m-st">${s[2]} ${r.br==="WH"&&r.st==="conf"?"أُكِّد":s[0]}</span></div>
  <div class="m-bd"><div class="m-it">${CI(r.cat)} ${E(r.item||"")}</div>${r.desc?`<div class="m-ds" data-notr>${E(r.desc)}</div>`:""}
@@ -169,7 +174,7 @@ function card(r){
  ${fn.at?`<div class="m-nt ok"><b>✅ تم الإصلاح ${dts(fn.at)}</b>${fn.note?`<div data-notr>${E(fn.note)}</div>`:""}</div>`:""}
  ${cf.at&&cf.ok===false?`<div class="m-nt bad"><b>↩️ الفرع أفاد بأن المشكلة لم تُحل</b>${cf.note?`<div data-notr>${E(cf.note)}</div>`:""}</div>`:""}
  ${r.st==="conf"?`<div class="m-nt ok">✔ ${r.br==="WH"?"أُكِّد":"أكّد الفرع"} الإصلاح ${dts(cf.at)}</div>`:""}</div>
- ${ac||pic?`<div class="m-ac">${ac}${pic}</div>`:""}</div>`;
+ <div class="m-ac">${ac}${pic}<button data-mt="doc" data-id="${E(r.id)}" type="button">🧾 السند</button></div></div>`;
 }
 
 // 📤 (v473) صندوق التعميد: المطلوب والتكلفة ومن حوّله، ثم قرار المعمِّد (يظهر في المستودع فقط، لا للفرع)
@@ -186,6 +191,17 @@ function lgBox(r){const L=lgOf(r);if(!L.length)return "";const last=L[L.length-1
  return `<div class="m-lg"><b>📋 مراحل المتابعة <small>· آخر تحديث: <span>${E((LGS[last.s]||LGS.oth)[0])}</span> · <span>${dAgo(last.d)}</span></small></b><ol>${V.map(x=>{const g2=LGS[x.s]||LGS.oth;
   return `<li class="${x===last?"last":""}"><bdi dir="ltr">${E(x.d)}</bdi><span>${g2[1]} ${E(g2[0])}${x.co?` · <bdi data-notr>${E(x.co)}</bdi>`:""}</span><small>${x.note?`<span data-notr>${E(x.note)}</span> · `:""}<bdi data-notr>${E(x.n||"")}</bdi></small></li>`}).join("")}</ol>
  ${L.length>3?`<button type="button" data-mt="lgall" data-id="${E(r.id)}">${all?"إخفاء المراحل القديمة":`عرض كل المراحل (${L.length})`}</button>`:""}</div>`}
+
+// ---------- 🧾 (v523) سند طلب الصيانة: شاشة السند الموحّدة (docv.js) برقمه من القاعدة MNT/… وسجل السند على الجنب ----------
+//   أزرار السند = أزرار الكارت نفسها (data-mt) فتعمل بنفس الكود والقواعد. لا حذف لأي طلب (القواعد).
+let DVX=null;
+function dvBar(r){return acOf(r).replace(/<button(?: class="([a-z])")? data-mt=/g,(m,c)=>`<button class="dcv-b ${c==="p"?"p":c==="r"?"d":""}" data-mt=`)+(r.img?`<button class="dcv-b" data-mt="img" data-id="${E(r.id)}" type="button">📷 الصور</button>`:"")}
+function dvCtx(){if(DVX&&DVX.x===X)return DVX;const br=X.mode==="branch";
+ return DVX={x:X,type:"m",role:br?"br":"wh",logo:"./icon-192.png",list:()=>all(),same:()=>all(),
+  model:r=>{const M=mntModel(r,{wh:isWh()});M.bar=dvBar(r);return M},sig:r=>mntModel(r,{wh:isWh()}).sig,
+  log:br?null:async id=>{const c=X.db&&X.db.c;if(!c||!c.rpc)return null;const q=await withTimeout(c.rpc("doc_log",{p_c:"mnt",p_id:id}),15000);return q&&!q.error&&Array.isArray(q.data)?q.data:null},
+  onClose:()=>{if(X&&X.mode==="branch")openBranch()}}}
+function docView(id){if(!A.get(id))return;closeM();dcvOpen(id,dvCtx())}
 
 // ---------- النوافذ ----------
 function box(){let m=g("mtm");if(!m){m=document.createElement("div");m.id="mtm";m.addEventListener("click",e=>{if(e.target===m)closeM()});document.body.appendChild(m)}return m}
@@ -336,7 +352,7 @@ function cnoForm(id){const r=A.get(id);if(!r)return;
  <div class="act"><button class="r" data-mt="cnosave" data-id="${E(id)}" type="button">إرجاع للمهندس</button><button data-mt="${isWh()?"close":"bopen"}" type="button">رجوع</button></div>`,"cno");g("mt-cn").focus()}
 async function conf(id,ok,note){
  const c={at:Date.now(),ok,n:String(X.me.n||X.brn||X.code||"").slice(0,60)};if(note)c.note=note;
- if(await upd(id,{st:ok?"conf":"ok",conf:c},ok?"✔ شكراً، تم تأكيد الإصلاح":"↩️ أُرجع الطلب للمهندس")){if(isWh())closeM();else openBranch()}}
+ if(await upd(id,{st:ok?"conf":"ok",conf:c},ok?"✔ شكراً، تم تأكيد الإصلاح":"↩️ أُرجع الطلب للمهندس")){if(isWh()||dcvIsOpen("m"))closeM();else openBranch()}}
 async function showImgs(id){
  try{const [s,ex]=await Promise.all([getDoc(doc(X.db,"mntimg",id)),loadExtras(X.db,"mntimg",id)]);const L=[];const im=s.exists()?s.data().img:"";
   if(im)L.push({src:im,del:`mntimg/${id}/img`});ex.forEach(x=>L.push({src:x.src,nm:x.nm,del:"doc:"+x.path}));
@@ -348,8 +364,9 @@ async function showImgs(id){
 document.addEventListener("click",e=>{
  if(!X)return;const t=e.target.closest&&e.target.closest("[data-mt]");if(!t)return;
  const a=t.dataset.mt,id=t.dataset.id;
- if(X.view&&!["fst","img","close","bopen","lgall"].includes(a)&&!["apd","apdsave"].includes(a))return;
- if(a==="bopen")return void openBranch();
+ if(X.view&&!["fst","img","close","bopen","lgall","doc"].includes(a)&&!["apd","apdsave"].includes(a))return;
+ if(a==="bopen"){if(dcvIsOpen("m")&&g("mtm")&&g("mtm").className==="on")return void closeM();dcvShut("m");return void openBranch()}
+ if(a==="doc")return void docView(id);
  if(a==="close")return void closeM();
  if(a==="new")return void form();
  if(a==="save")return void save();

@@ -3,17 +3,19 @@
 // ويحدد المخزن الذي خُصم منه الزي (المستودع، فرع، أو جهة أخرى بالاسم).
 // unf/{id} = {br:"003"|"WH", brn, no, ts, dt, rows:[{k,nm?,c?,z?,q}], pcs, note?, by:{e,n}, st:"pend"|"ok"|"no"|"rcv"|"set",
 //             ap?:{e,n,at,note?}, rc?:{e,n,at}, sa?:{e,n,at,ref,src:{t:"wh"|"br"|"ot",c?,n}}, sm?:"YYYY-MM"}
+// 🧾 (v523) الرقم no من القاعدة (UNF/00001) عند الإنشاء ولا يتغيّر. لا حذف: الإلغاء st:"cx" + cx:{e,n,at,why,fr} والطلب يبقى برقمه.
 // الشكل من تصميم الهدايا نفسه (g5-/gs-/gf-)؛ كلاسات هذا الملف تبدأ بـ uf-. القواعد: unf_read / unf_write.
-import {collection,doc,getDoc,setDoc,deleteDoc,updateDoc,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
+import {collection,doc,getDoc,setDoc,updateDoc,onSnapshot,query,where,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {E,N,fmt,today} from "./cust.js";
 import {giftsCss,giftSegs,giftsRefresh} from "./gifts.js";
 import {catLoad,catNow,catCode,catName,catColors,catSizes,catColorKey} from "./cat.js";
 import {fltNew,fltBar,fltHit,fltOn} from "./tzflt.js";
+import {open as dcvOpen,refresh as dcvRefresh,shut as dcvShut,isOpen as dcvIsOpen,unfModel} from "./docv.js";/* 🧾 (v523) شاشة السند */
 const g=id=>document.getElementById(id);
 const lc=s=>String(s||"").toLowerCase();
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٫/g,".").replace(/[٬,]/g,"");
 const D=864e5,LIVE=400;// الطلبات قليلة: نسمع آخر 400 يوم كلها
-let X=null,un=[],ALL=new Map(),SEL=false,SEC="",SECu=false,SWAP=false,SHOWN=40,VID=null,VSIG="",DRAFT=null,DEEP=false,RN=0;
+let X=null,un=[],ALL=new Map(),SEL=false,SEC="",SECu=false,SWAP=false,SHOWN=40,DRAFT=null,DEEP=false,RN=0;
 const F=fltNew();
 const UIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 3.5 4 6 2.5 10l3 1.2V20a.5.5 0 0 0 .5.5h12a.5.5 0 0 0 .5-.5v-8.8l3-1.2L20 6l-4.5-2.5a3.5 3.5 0 0 1-7 0z"/></svg>';
 const CSS=`
@@ -55,9 +57,9 @@ const rowsAll=()=>[...ALL.values()];
 const mineReq=r=>!!X&&!!r&&(X.mode==="branch"?r.br===X.code:(r.br==="WH"&&lc(r.by&&r.by.e)===meE()));
 const canNew=()=>!!X&&(X.mode==="branch"||X.canNew===true);
 const isOwner=()=>!!(X&&X.owner&&X.owner());
-const canDel=r=>!!r&&(isOwner()||(r.st==="pend"&&mineReq(r)&&lc(r.by&&r.by.e)===meE()&&canNew()));
+const canCx=r=>!!r&&r.st!=="cx"&&r.st!=="set"&&(isOwner()||(r.st==="pend"&&mineReq(r)&&lc(r.by&&r.by.e)===meE()&&canNew()));/* 🧾 (v523) الإلغاء بدل الحذف */
 // الحالة: [الأيقونة، النص، لون الشارة في القوائم، كلاس الكارت والسند]
-const STL={pend:["⏳","بانتظار الاعتماد","w","pend"],ok:["📦","معتمد · بانتظار الاستلام","ok","ok"],rcv:["🧾","استُلم · بانتظار التسوية","b","set"],set:["✔","تمت التسوية","b","set"],no:["❌","مرفوض","r","no"]};
+const STL={pend:["⏳","بانتظار الاعتماد","w","pend"],ok:["📦","معتمد · بانتظار الاستلام","ok","ok"],rcv:["🧾","استُلم · بانتظار التسوية","b","set"],set:["✔","تمت التسوية","b","set"],no:["❌","مرفوض","r","no"],cx:["🚫","ملغي","r","no"]};
 const stOf=r=>STL[r&&r.st]||STL.pend;
 // المراحل: من فيها، منذ متى (الأقدم أولاً)، وهل الإجراء عندي
 const SD={
@@ -82,7 +84,7 @@ export function initUnf(ctx){
  un.push(onSnapshot(qq,sn=>{ALL=new Map(sn.docs.map(d=>[d.id,Object.assign({id:d.id},d.data())]));changed()},()=>{}));
  if(!window.__ufc){window.__ufc=1;document.addEventListener("click",capture,true);document.addEventListener("click",click);document.addEventListener("change",change);document.addEventListener("input",input)}
 }
-export function stopUnf(){un.forEach(f=>{try{f()}catch(e){}});un=[];ALL=new Map();SEL=false;SEC="";SECu=false;SHOWN=40;DEEP=false;closeM();X=null}
+export function stopUnf(){un.forEach(f=>{try{f()}catch(e){}});un=[];ALL=new Map();SEL=false;SEC="";SECu=false;SHOWN=40;DEEP=false;closeM();dcvShut("u");{const m=g("gfm");if(m)m.style.display=""}X=null}
 function changed(){
  if(!X)return;
  if(X.mode==="branch"){giftsRefresh();const m=g("ufm");if(m&&m.dataset.v==="list")paintList();if(DEEP){DEEP=false;paintList()}}
@@ -119,7 +121,7 @@ function card(r){
  const s=stOf(r),ap=r.ap||{};
  return `<div class="gfc ${s[3]}" data-uf="view" data-id="${E(r.id)}" role="button" tabindex="0">
  <span class="gfc-ic" data-noico>${UIC}</span>
- <div class="gfc-m"><b data-notr>${E(cut(itemsTxt(r),70))}</b><small><bdi dir="ltr">${E(r.no||"")}</bdi> · <bdi dir="ltr">${E(r.dt||"")}</bdi></small>${r.st==="no"&&ap.note?`<small class="gfc-rj">سبب الرفض: <span data-notr>${E(ap.note)}</span></small>`:""}</div>
+ <div class="gfc-m"><b data-notr>${E(cut(itemsTxt(r),70))}</b><small><bdi dir="ltr">${E(r.no||"")}</bdi> · <bdi dir="ltr">${E(r.dt||"")}</bdi></small>${r.st==="no"&&ap.note?`<small class="gfc-rj">سبب الرفض: <span data-notr>${E(ap.note)}</span></small>`:""}${r.st==="cx"&&r.cx&&r.cx.why?`<small class="gfc-rj">سبب الإلغاء: <span data-notr>${E(r.cx.why)}</span></small>`:""}</div>
  <div class="gfc-e"><b>${N(r.pcs)}<small> قطعة</small></b><span class="gfc-st">${s[0]} ${s[1]}</span></div>
  ${r.st==="ok"&&mineReq(r)?`<button class="gfc-ret" data-uf="rcv" data-id="${E(r.id)}" type="button">📦 تم الاستلام</button>`:""}</div>`;
 }
@@ -137,7 +139,7 @@ function qRow(r,s,i){
   :`<button class="bt s g" data-uf="setf" data-id="${id}" type="button">🧾 تسوية</button>`}</div>`;
  const age=ageOf(d.t0(r)||r.ts);
  const tags=(age>=3?`<span class="g5-tag r">⏰ منذ ${age} يوم</span>`:"")+(mineReq(r)&&X.mode!=="branch"?'<span class="g5-tag me">👤 طلبك</span>':"");
- return `<div class="g5-row q" data-uf="view" data-id="${id}" style="--i:${Math.min(i,10)}">${av(r)}<div class="g5-mid"><b><bdi data-notr>${E(who(r))}</bdi></b><small><span data-notr>${E(cut(itemsTxt(r),80))}</span> · ${N(r.pcs)} قطعة · <bdi dir="ltr">${hm(r.ts)}</bdi></small>${tags?`<div class="g5-tags">${tags}</div>`:""}</div>${act}</div>`;
+ return `<div class="g5-row q" data-uf="view" data-id="${id}" style="--i:${Math.min(i,10)}">${av(r)}<div class="g5-mid"><b><bdi data-notr>${E(who(r))}</bdi></b><small><bdi dir="ltr" data-notr>${E(r.no||"")}</bdi> · <span data-notr>${E(cut(itemsTxt(r),80))}</span> · ${N(r.pcs)} قطعة · <bdi dir="ltr">${hm(r.ts)}</bdi></small>${tags?`<div class="g5-tags">${tags}</div>`:""}</div>${act}</div>`;
 }
 function queueHtml(){
  const d=SD[SEC],L=qList(SEC);
@@ -153,7 +155,7 @@ const fltOpt=A=>{
   {k:"br",l:"كل الجهات الطالبة",v:[...brs].map(x=>[x[0],x[1],x[0]==="WH"?1:0])},
   {k:"src",l:"كل المخازن المسحوب منها",v:[...srcs].map(x=>[x[0],x[1],x[0]==="wh"?1:0])}]};
 };
-const logRow=(r,i)=>{const s=stOf(r);return `<div class="g5-row" data-uf="view" data-id="${E(r.id)}" style="--i:${Math.min(i,10)}">${av(r)}<div class="g5-mid"><b><bdi data-notr>${E(who(r))}</bdi></b><small><span data-notr>${E(cut(itemsTxt(r),80))}</span> · <bdi dir="ltr">${hm(r.ts)}</bdi></small></div>
+const logRow=(r,i)=>{const s=stOf(r);return `<div class="g5-row" data-uf="view" data-id="${E(r.id)}" style="--i:${Math.min(i,10)}">${av(r)}<div class="g5-mid"><b><bdi data-notr>${E(who(r))}</bdi></b><small><bdi dir="ltr" data-notr>${E(r.no||"")}</bdi> · <span data-notr>${E(cut(itemsTxt(r),80))}</span> · <bdi dir="ltr">${hm(r.ts)}</bdi></small></div>
  <div class="g5-end"><b>${N(r.pcs)}<small> قطعة</small></b><div class="g5-tags"><span class="g5-tag ${s[2]}">${s[0]} ${s[1]}</span>${r.st==="set"&&r.sa&&r.sa.src?`<span class="g5-tag">من: <bdi data-notr>${E(srcTxt(r.sa.src))}</bdi></span>`:""}</div></div></div>`};
 function logHtml(){
  const A=rowsAll().sort((a,b)=>N(b.ts)-N(a.ts)),vis=A.filter(hitOf),opt=fltOpt(A);opt.n=vis.length;opt.tot=A.length;
@@ -178,7 +180,7 @@ export function unfView(){
 // ---------- النافذة ----------
 function box(){let m=g("ufm");if(!m){m=document.createElement("div");m.id="ufm";m.className="gfm";m.addEventListener("click",e=>{if(e.target===m&&m.dataset.v!=="form"&&m.dataset.v!=="set")closeM()})}if(m!==document.body.lastElementChild)document.body.appendChild(m);/* فوق نافذة الهدايا دائماً */return m}
 function openM(h,v){const m=box();m.innerHTML=`<div class="gfk">${h}</div>`;m.className="gfm on";m.dataset.v=v||""}
-function closeM(){const m=g("ufm");if(m){m.className="gfm";m.innerHTML="";m.dataset.v=""}VID=null;VSIG="";DRAFT=null}
+function closeM(){const m=g("ufm");if(m){m.className="gfm";m.innerHTML="";m.dataset.v=""}DRAFT=null}
 const back=()=>{if(X&&X.mode==="branch")paintList();else closeM()};
 // ---------- نموذج الطلب (الألوان والمقاسات من الكتالوج إن وُجد الكود فيه) ----------
 const rowHtml=()=>{const n=++RN;return `<div class="uf-row" data-n="${n}"><input data-r="k" placeholder="الكود" dir="ltr" maxlength="40" autocomplete="off" aria-label="الكود"><input data-r="nm" placeholder="الصنف" maxlength="80" autocomplete="off" aria-label="الصنف"><input data-r="c" placeholder="اللون" maxlength="40" list="ufc${n}" autocomplete="off" aria-label="اللون"><input data-r="z" placeholder="المقاس" maxlength="20" list="ufz${n}" autocomplete="off" aria-label="المقاس"><input data-r="q" placeholder="العدد" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="العدد"><button type="button" data-uf="rmrow" title="حذف السطر" aria-label="حذف السطر">✕</button><datalist id="ufc${n}"></datalist><datalist id="ufz${n}"></datalist><small class="uf-w" hidden></small></div>`};
@@ -248,7 +250,7 @@ async function receive(id){
  if(!confirm(`تأكيد استلام يوني فورم ${r.no} (${N(r.pcs)} قطعة)؟\nسيصل إشعار إلى المحاسبين لتسويته.`))return;
  if(await put(id,{st:"rcv",rc:stamp()},"تم تأكيد الاستلام ✅ وأُبلغ المحاسبون"))after(id);
 }
-function after(id){const m=g("ufm");if(X.mode==="branch"){giftsRefresh();if(m&&m.dataset.v==="view")view(id);else if(m&&m.dataset.v==="list")paintList()}else{if(m&&m.dataset.v==="view")view(id);if(X.redraw)X.redraw()}}
+function after(id){const m=g("ufm");if(X.mode==="branch"){giftsRefresh();if(m&&m.dataset.v==="list")paintList()}else if(X.redraw)X.redraw();liveView()}
 // ---------- التسوية: المخزن الذي خُصم منه الزي + مرجع السند ----------
 function setForm(id){
  const r=ALL.get(id);if(!r||r.st!=="rcv"||!X.settler)return;
@@ -271,43 +273,28 @@ async function setSave(id){
  if(dup&&!confirm(`⚠️ المرجع ${ref} مستخدم من قبل في طلب ${dup.no}.\n\nهل أنت متأكد أنه المرجع نفسه؟`))return;
  const btn=document.querySelector('[data-uf="setsave"]');if(btn)btn.disabled=true;
  const sa=Object.assign(stamp(),{ref,src});
- if(await put(id,{st:"set",sa,sm:ymOf(r.ts)},"🧾 تمت التسوية")){closeM();if(X.redraw)X.redraw()}else if(btn)btn.disabled=false;
+ if(await put(id,{st:"set",sa,sm:ymOf(r.ts)},"🧾 تمت التسوية")){closeM();if(X.redraw)X.redraw();liveView()}else if(btn)btn.disabled=false;
 }
-// ---------- ورقة الطلب ----------
-function sheetHtml(r){
- const st=r.st||"pend",ap=r.ap||{},rows=Array.isArray(r.rows)?r.rows:[];
- const step=(on,cls,t,s)=>`<div class="${on?cls||"on":""}"><b>${t}</b>${s||""}</div>`;
- return `<div class="gs-mt"><div><small>الجهة الطالبة</small><b><bdi dir="ltr" data-notr>${E(r.brn||brName(r.br))}</bdi></b></div><div><small>صاحب الطلب</small><b><bdi data-notr>${E(r.by&&r.by.n||"")}</bdi></b></div><div><small>التاريخ</small><b><bdi dir="ltr">${E(r.dt||"")}</bdi> · ${new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</b></div><div><small>عدد القطع</small><b>${N(r.pcs)}</b></div></div>
- <table class="gs-tb"><thead><tr><th>#</th><th>الكود</th><th>الصنف</th><th>اللون</th><th>المقاس</th><th>العدد</th></tr></thead><tbody>
- ${rows.map((x,i)=>`<tr><td>${i+1}</td><td class="k" data-notr>${E(x.k||"")}</td><td class="uf-nm" data-notr>${E(x.nm||"—")}</td><td><bdi dir="ltr" data-notr>${E(x.c||"—")}</bdi></td><td><bdi dir="ltr" data-notr>${E(x.z||"—")}</bdi></td><td class="q">${N(x.q)}</td></tr>`).join("")}</tbody>
- <tfoot><tr><td colspan="5" style="text-align:start">الإجمالي: ${rows.length} صنف</td><td class="q">${N(r.pcs)}</td></tr></tfoot></table>
- ${r.note?`<div class="gs-nt">📝 <span data-notr>${E(r.note)}</span></div>`:""}
- ${st==="no"&&ap.note?`<div class="gs-nt" style="background:#f2e9dd;border-color:#c4362b">❌ سبب الرفض: <span data-notr>${E(ap.note)}</span></div>`:""}
- ${r.sa&&r.sa.src?`<div class="uf-src">🧾 خُصم من: <b><bdi data-notr>${E(srcTxt(r.sa.src))}</bdi></b> · مرجع السند: <bdi dir="ltr" data-notr>${E(r.sa.ref||"")}</bdi></div>`:""}
- <div class="gs-tl uf-tl">${step(true,"on","1. الطلب",`<bdi data-notr>${E(r.by&&r.by.n||"")}</bdi><br>${hm(r.ts)}`)}${step(st!=="pend",st==="no"?"no":"on",st==="no"?"2. مرفوض":"2. الاعتماد",ap.n?`<bdi data-notr>${E(ap.n)}</bdi><br>${hm(ap.at)}`:"بانتظار مشرف الفروع")}${st==="no"?"":step(!!r.rc,"on","3. الاستلام",r.rc?`<bdi data-notr>${E(r.rc.n||"")}</bdi><br>${hm(r.rc.at)}`:"بانتظار صاحب الطلب")+step(st==="set","on","4. التسوية",r.sa?`<bdi data-notr>${E(r.sa.n||"")}</bdi><br>${hm(r.sa.at)}`:"بانتظار المحاسب")}</div>`;
-}
-const vsig=r=>{try{return JSON.stringify(r)}catch(e){return ""}};
-function view(id){
- const r=ALL.get(id);if(!r)return;VID=id;VSIG=vsig(r);const s=stOf(r),st=r.st||"pend",i=E(r.id);
- openM(`<div class="gs"><div class="gs-hd"><img src="./icon-192.png" alt=""><div><b>طلب يوني فورم</b><small>${E(r.no)}</small></div><span class="gf-st ${s[3]}">${s[0]} ${s[1]}</span></div>
- <div class="gs-bd">${sheetHtml(r)}
- <div class="gs-ac">${X.approver&&st==="pend"?`<button class="bt g" data-uf="ok" data-id="${i}" type="button">✅ اعتماد</button><button class="bt r" data-uf="no" data-id="${i}" type="button">❌ رفض</button>`:""}
- ${st==="ok"&&mineReq(r)?`<button class="bt g" data-uf="rcv" data-id="${i}" type="button">📦 تم الاستلام</button>`:""}
- ${X.settler&&st==="rcv"?`<button class="bt g" data-uf="setf" data-id="${i}" type="button">🧾 تسوية</button>`:""}
- ${canDel(r)?`<button class="bt r" data-uf="del" data-id="${i}" type="button">🗑 حذف الطلب</button>`:""}
- <button class="bt" data-uf="${X.mode==="branch"?"bopen":"close"}" type="button">رجوع</button></div></div></div>`,"view");
-}
-// الطلب المفتوح يتحدّث لايف (اعتماد، استلام، تسوية) بلا قفله وفتحه
-function liveView(){
- const m=g("ufm");if(!X||!VID||!m||m.dataset.v!=="view")return;
- const r=ALL.get(VID);if(!r){back();return}
- const s=vsig(r);if(s===VSIG)return;const top=m.scrollTop;view(VID);m.scrollTop=top;
-}
+// ---------- 🧾 (v523) سند الطلب: شاشة السند الموحّدة (docv.js) برقمه من القاعدة UNF/… وسجل السند على الجنب ----------
+//   الأزرار نفسها (data-uf) فتعمل بنفس الكود والقواعد. لا حذف: «إلغاء الطلب» بسبب مكتوب، والطلب يبقى محفوظاً برقمه.
+let DVX=null;
+// عند الفرع نافذة الهدايا (#gfm) تحت قائمة اليوني فورم وفوق السند: تُخفى والسند مفتوح وترجع عند إغلاقه
+const gfHide=on=>{const m=g("gfm");if(m)m.style.display=on?"none":""};
+function dvBar(r){const st=r.st||"pend",i=E(r.id),b=(a,t,c)=>`<button type="button" class="dcv-b ${c||""}" data-uf="${a}" data-id="${i}">${t}</button>`;
+ return (X.approver&&st==="pend"?b("ok","✅ اعتماد","p")+b("no","❌ رفض","d"):"")+(st==="ok"&&mineReq(r)?b("rcv","📦 تم الاستلام","p"):"")+(X.settler&&st==="rcv"?b("setf","🧾 تسوية","p"):"")+(canCx(r)?b("del","✕ إلغاء الطلب","d"):"")}
+function dvCtx(){if(DVX&&DVX.x===X)return DVX;const br=X.mode==="branch";
+ return DVX={x:X,type:"u",role:br?"br":"wh",logo:"./icon-192.png",list:()=>rowsAll(),same:()=>rowsAll().sort((a,b)=>N(b.ts)-N(a.ts)),
+  model:r=>{const M=unfModel(r,{brName});M.bar=dvBar(r);return M},sig:r=>unfModel(r,{}).sig,
+  log:br?null:async id=>{const c=X.db&&X.db.c;if(!c||!c.rpc)return null;const q=await withTimeout(c.rpc("doc_log",{p_c:"unf",p_id:id}),15000);return q&&!q.error&&Array.isArray(q.data)?q.data:null},
+  onClose:()=>{gfHide(false);if(X&&X.mode==="branch")paintList()}}}
+function view(id){const r=ALL.get(id);if(!r)return;closeM();if(X.mode==="branch")gfHide(true);dcvOpen(id,dvCtx())}
+// السند المفتوح يتحدّث لايف (اعتماد، استلام، تسوية، إلغاء) بلا قفله وفتحه
+function liveView(){if(X&&dcvIsOpen("u"))dcvRefresh()}
 async function del(id){
- const r=ALL.get(id);if(!r||!canDel(r))return;
- if(!confirm(`حذف طلب يوني فورم ${r.no} نهائياً؟`))return;
- try{await withTimeout(deleteDoc(doc(X.db,"unf",id)),15000);ALL.delete(id);X.toast("حُذف الطلب");back();if(X.mode==="branch")giftsRefresh();else if(X.redraw)X.redraw()}
- catch(e){const w=await failReason(e);X.toast(w==="denied"?"غير مسموح (ربما اعتُمد الطلب قبل الحذف)":FAIL_MSG[w],"er")}
+ const r=ALL.get(id);if(!r||!canCx(r))return;
+ const why=String(prompt(`إلغاء طلب يوني فورم ${r.no}\n\nالطلب لا يُحذف: يبقى محفوظاً برقمه بحالة «ملغي» ولا يمكن التراجع.\nاكتب سبب الإلغاء:`)||"").trim().slice(0,200);
+ if(why.length<3){if(why)X.toast("اكتب سبب الإلغاء (3 أحرف على الأقل)");return}
+ if(await put(id,{st:"cx",cx:{e:X.me.e,n:meN()||X.me.e,at:Date.now(),why,fr:r.st}},"🚫 أُلغي الطلب وبقي محفوظاً برقمه"))after(id);
 }
 // ---------- إكسل: سطر لكل صنف، ومعه المخزن المسحوب منه ----------
 function csv(){
@@ -328,7 +315,7 @@ function click(e){
  if(a==="seg"){if(!SEL){SEL=true;SWAP=true}if(X.redraw)X.redraw();return}
  if(a==="sec"){if(!SD[id])return;if(SEC!==id){SEC=id;SHOWN=40;SWAP=true}SECu=true;if(X.redraw)X.redraw();return}
  if(a==="more"){SHOWN+=60;if(X.redraw)X.redraw();return}
- if(a==="bopen")return void paintList();
+ if(a==="bopen"){dcvShut("u");gfHide(false);return void paintList()}
  if(a==="close")return void closeM();
  if(a==="new"){if(canNew())form();return}
  if(a==="addrow"){const w=g("ufrows");if(w&&w.children.length<60)w.insertAdjacentHTML("beforeend",rowHtml());return}
