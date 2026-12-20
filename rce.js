@@ -28,13 +28,14 @@ export function initRce(ctx){
 }
 export function stopRce(){pClose();UN.forEach(f=>{try{f()}catch(e){}});UN=[];RAW={};L=[];R="";PB=0;AGAIN=0;LASTJ="";META=null;BUSY=false;TRY={};YC={};SEL="";DAY="";SRT="p";SET=false;IMP=null;WB=false;LBR="";LBM="";GONE=false;
  if(X){document.removeEventListener("click",onClick);document.removeEventListener("change",onChange)}
- ["brce","brcem"].forEach(id=>{const e=g(id);if(e)e.remove()});X=null}
+ ["brce","brcem"].forEach(id=>{const e=g(id);if(e)e.remove()});RCL=null;X=null}
 async function pull(c){
  if(!c||X!==c)return;if(PB){AGAIN=1;return}PB=1;AGAIN=0;
  try{const cl=c.db&&c.db.c;if(!cl||!cl.rpc)throw new Error("no client");
+  await rclPull(c);if(X!==c)return;// 🏆 (v520)
   const r=await withTimeout(cl.rpc("rce_data"),20000);if(X!==c)return;
   if(r&&r.error){const m=String(r.error.code||"")+" "+String(r.error.message||"");if(/PGRST202|Could not find the function/i.test(m)){R="old";paint();return}throw r.error}
-  const j=(r&&r.data)||{},k=JSON.stringify(j);if(k===LASTJ&&R===true)return;LASTJ=k;
+  const j=(r&&r.data)||{},k=JSON.stringify(j)+"|"+JSON.stringify(RCL);if(k===LASTJ&&R===true)return;LASTJ=k;
   RAW={};L=[];(Array.isArray(j.l)?j.l:[]).forEach(x=>{if(!x||!x.id||!x.ev)return;RAW[x.id]=x;L.push(C.model(x))});
   R=true;paint();sync();
   // 🏁 (v468) كارت التحديث في ui.js يظهر لمن يرى سباقاً مشغّلاً فقط
@@ -57,6 +58,26 @@ async function sync(){
    if(old&&C.sameSales(old,nw))continue;const k=M.id+":"+src+":"+to;if(TRY[k])continue;TRY[k]=1;
    await withTimeout(setDoc(doc(c.db,"rcs",M.id),nw),30000);if(X!==c)return;refresh(c)}
  }catch(e){}finally{if(X===c)BUSY=false}}
+/* ---- 🏆 (v520، 20 ديسمبر 2026) «تحدي أكواد اليوم»: rcl/main يكتبه السيرفر من فواتير Prism كل 5 دقائق (push-server/src/rcl.js) ----
+   b:{"003":[القطع المباعة − المرتجعة من الأكواد، العدد المطلوب]}. الفرع يراه يوم التحدي فقط (بعدها يختفي)، والترتيب بنسبة الإنجاز. */
+let RCL=null;
+async function rclPull(c){try{const br=isBr(),s=await withTimeout(getDoc(doc(c.db,"rcl",br?"b"+X.code:"main")),15000);if(X!==c)return;const v=s.exists()?s.data():null;
+ RCL=v&&br?{nm:v.nm,d:v.d,cd:v.cd,at:v.at,b:{[X.code]:[v.q,v.t]}}:v}catch(e){}}// الفرع يقرأ ملفه وحده rcl/b{كود}
+function rclRows(){const b=RCL&&RCL.b&&typeof RCL.b==="object"?RCL.b:{},M=L[0];
+ const a=Object.keys(b).filter(c=>/^\d{3}$/.test(c)&&Array.isArray(b[c])).map(c=>{const q=N(b[c][0]),t=N(b[c][1]),o=M?C.one(M,c):null;return {c,n:o&&o.n?o.n:"فرع "+c,q,t,p:t>0?Math.max(0,Math.round(q*1000/t)/10):null}});
+ a.sort((x,y)=>(N(y.p)-N(x.p))||(y.q-x.q)||(x.c<y.c?-1:1));let k=0;a.forEach((x,i)=>{if(!i||x.p!==a[i-1].p)k=i+1;x.k=k});return a}
+const rclShow=()=>!!RCL&&!!RCL.d&&(!isBr()||RCL.d===C.today());
+function rclCard(){if(!rclShow())return "";const A=rclRows();if(!A.length)return "";const br=isBr(),over=RCL.d<C.today(),at=new Date(N(RCL.at)),p2=v=>String(v).padStart(2,"0");
+ const cds=String(RCL.cd||"").split(",").filter(Boolean),me=br?A.find(x=>x.c===X.code):null;
+ let h=`<div class="rce-c rcl"><div class="rcl-hd"><span class="rcl-ic" aria-hidden="true">🏆</span><div><b data-notr>${E(RCL.nm)}</b><small>${dyT(RCL.d)} · ${over?"انتهى التحدي":"اليوم كله حتى آخر فاتورة"} · آخر تحديث ${NB(p2(at.getHours())+":"+p2(at.getMinutes()))}</small></div></div>`+
+  `<p class="rcl-cd">الأكواد: ${cds.map(x=>NB(x)).join(" · ")} <span class="rce-mut">(كل الألوان والمقاسات)</span></p>`;
+ if(me)h+=`<div class="rcl-me"><div><div class="rce-kv">${NB(me.q)} <em class="rcl-of">/ ${NB(me.t)}</em></div><div class="rce-mut">قطعة مباعة من العدد المطلوب</div></div><div class="rcl-pk"><span class="rce-ch rce-${cls(me.p)}">${pc(me.p)}</span></div></div>${track(me.p)}`;
+ if(!br)h+=`<div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th>${br?"":"<th>القطع المباعة</th><th>العدد المطلوب</th>"}<th>الإنجاز</th><th></th></tr></thead><tbody>`+
+  A.map(x=>`<tr${br&&x.c===X.code?' class="rce-tr1"':""}><td>${NB(x.k)}</td><td class="rce-tn">${BN(x.n)}</td>${br?"":`<td>${NB(x.q)}</td><td>${NB(x.t)}</td>`}<td><span class="rce-ch rce-${cls(x.p)}">${pc(x.p)}</span></td><td class="rce-tk2">${track(x.p)}</td></tr>`).join("")+`</tbody></table></div>`;
+ if(!br)h+=`<p class="rce-mut">العدد = قطع هذه الأكواد المباعة − المرتجعة منها في اليوم كله، من فواتير Prism كل 5 دقائق تقريباً. الترتيب بنسبة الإنجاز، ولا يظهر للفروع بعد انتهاء اليوم.</p>`;
+ return h+`</div>`}
+function rclMini(){if(!rclShow()||!isBr())return "";const A=rclRows(),me=A.find(x=>x.c===X.code);if(!me)return "";
+ return `<button type="button" class="rce-mini rcl-mini" data-rce="open"><span class="rce-mf" aria-hidden="true">🏆</span><span class="rce-mt"><b data-notr>${E(RCL.nm)}</b><small>المباع <b>${NB(me.q)}</b> من <b>${NB(me.t)}</b> قطعة (${pc(me.p)})</small></span><span class="rce-go">افتح التحدي ←</span></button>`}
 /* ---- الرسم ---- */
 function paint(){if(!X)return;if(isBr())brPaint();else if(X.redraw&&X.active&&X.active())X.redraw()}
 const cur=M=>{const t=C.today();return t<M.fr?M.fr:t>M.to?M.to:t};
@@ -82,7 +103,7 @@ function brPaint(){
  if(!h){h=document.createElement("div");h.id="brce";h.className="rce";h.setAttribute("data-noico","");const w=document.querySelector(".w"),a=g("btgt")||g("hist");if(w)w.insertBefore(h,a?a.nextSibling:null);if(X.nav)X.nav();
   if(!GONE&&/[?&]rce=1/.test(location.search)&&X.go){GONE=true;setTimeout(()=>X.go("rce"),0)}}
  if(!m){m=document.createElement("div");m.id="brcem";m.className="rce";m.setAttribute("data-noico","");const hl=g("hello");if(hl&&hl.parentNode)hl.parentNode.insertBefore(m,hl.nextSibling)}
- const a=brView(M),b=miniView(M);if(a!==LBR){LBR=a;h.innerHTML=a}if(b!==LBM){LBM=b;m.innerHTML=b}tick();
+ const a=rclCard()+brView(M),b=rclMini()+miniView(M);if(a!==LBR){LBR=a;h.innerHTML=a}if(b!==LBM){LBM=b;m.innerHTML=b}tick();
  const nw=h.querySelector(".rce-day.rce-now"),cal=nw&&nw.parentNode;if(cal&&cal.scrollWidth>cal.clientWidth){const r1=cal.getBoundingClientRect(),r2=nw.getBoundingClientRect();cal.scrollLeft+=(r2.left+r2.width/2)-(r1.left+r1.width/2)}
 }
 function miniView(M){const o=C.one(M,M.me);if(!o)return "";const d=cur(M),t=C.tOf(M,o,d),RR=C.raceRank(M),me=RR.find(x=>x.c===o.c),now=C.today();
@@ -158,7 +179,7 @@ export function rceView(){
  const M=L.find(m=>m.id===SEL);
  const sel=L.length>1?`<select data-rce="sel" aria-label="الحدث">${L.map(m=>`<option value="${E(m.id)}"${m.id===SEL?" selected":""}>${E(m.nm)}</option>`).join("")}</select>`:"";
  const top=hd(sel+(can&&M?`<button type="button" class="rce-btn" data-rce="set">${SET?"✕ إغلاق الإعداد":"⚙ إعداد الفعالية"}</button>`:""));
- let h=top;
+ let h=top+rclCard();
  if(can&&(SET||!M))h+=setup(M);
  if(!M)return `<div class="rce" data-noico>${h}${can?"":`<div class="rce-c rce-empty"><b>لا توجد فعالية بعد</b><p>تظهر هنا الفعالية فور إنشائها من صاحب صلاحية تحديد التارجت.</p></div>`}</div>`;
  h+=NOTE(M)+(M.on?"":`<div class="rce-note rce-off1"><span>⏸</span><span>الفعالية متوقفة: لا تظهر للفروع الآن.</span></div>`)+adminBoard(M);
@@ -275,6 +296,7 @@ function onChange(e){
 /* ---- التصميم (ألوان لوحة تاسومة فقط) ---- */
 function css(){if(g("rce-css"))return;const s=document.createElement("style");s.id="rce-css";s.textContent=CSS;document.head.appendChild(s)}
 const CSS=`
+.rcl{margin-bottom:14px}.rcl-hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.rcl-hd b{font-size:18px}.rcl-hd small{display:block;color:var(--mut);font-size:13px;font-weight:700}.rcl-ic{font-size:30px;line-height:1}.rcl-cd{margin:4px 0 10px;font-weight:700}.rcl-me{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0}.rcl-of{font-size:16px;font-style:normal;color:var(--mut)}.rcl-pk{display:flex;align-items:center;gap:10px;font-weight:700}.rcl-mini{margin-bottom:8px}
 .rce{--ink:#2a1d2c;--plum:#5f3a59;--plum2:#8a5a83;--plum3:#b48aab;--plum4:#cfb1c8;--mv:#f2e5ee;--dk:#3d2b40;--dk2:#261c28;--dk3:#382d3b;
  --card:#fffaf3;--soft:#f6eee3;--line2:#ebe0d1;--mut:#74687a;--mut2:#a498a7;--ok:#6f7d45;--ok2:#a4b46e;--ok3:#d3dcae;--okbg:#e9ecd9;--okd:#3f4a22;--bad:#c4362b;--bad2:#ec8070;--badbg:#fdecea;
  --gold:#d99a1c;--gold2:#f6c770;--goldbg:#fff1d6;--gold3:#b8720f;--golddk:#3a2a08;--teal3:#8bd3e0;--wt:#fffaf3;color:var(--ink)}
