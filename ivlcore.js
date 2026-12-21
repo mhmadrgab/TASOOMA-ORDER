@@ -58,8 +58,11 @@ export function summary(R) {
 export function board(R, groups, xs, mode) {
   const Q = mode === "q";// (v494c) المعيار: q = القطع (البيع − المرتجع)، غير كده = عدد الفواتير
   const b = (R && R.b) || {};
+  // 🛍 (v531، طلب محمد 21 ديسمبر) m3 = عدد الفواتير اللي فيها 3 قطع أو أكتر (القطع الصافية: البيع − المرتجع، أي صنف) من قائمة الفواتير
+  const M3 = mode === "m3", m3 = {};
+  if (M3) for (const r of (R && R.d) || []) { const x = rowOf(r); if (x.t !== 2 && x.sq - x.rq >= 3) m3[x.br] = (m3[x.br] || 0) + 1 }
   return (groups || []).map(G => {
-    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), sc = Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc } })
+    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), sc = M3 ? (m3[br] || 0) : Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc } })
       .sort((p, q) => q.sc - p.sc || q.sa - p.sa || (p.br < q.br ? -1 : 1));
     let rk = 0, last = null; L.forEach((z, i) => { if (z.sc !== last) { rk = i + 1; last = z.sc } z.rk = rk });
     const top = L.length && L[0].sc > 0 ? L.filter(z => z.rk === 1) : [];
