@@ -331,7 +331,7 @@ function render(){const el=document.getElementById("dcv");if(!el||!C)return;fit(
   const M=C.model?C.model(r):null,S=sameKind(r),i=S.findIndex(x=>x.id===r.id),acts=C.acts?C.acts(r)||[]:[],sc=el.scrollTop;
   el.innerHTML=`<div class="dcv-top"><button type="button" class="dcv-b" data-dcv="close" data-close>→ رجوع</button><div class="dcv-cr"><small>${M?E(M.crumb||""):r.tr?"تحويلات الفروع":"طلبات الفروع"}</small><b data-notr>${E(r.no||"")}</b></div>
 <div class="dcv-pg"><span>${i+1} / ${S.length}</span><button type="button" class="dcv-b" data-dcv="go" data-id="${i>0?E(S[i-1].id):""}" ${i>0?"":"disabled"} aria-label="السند الأحدث">‹</button><button type="button" class="dcv-b" data-dcv="go" data-id="${i>=0&&i<S.length-1?E(S[i+1].id):""}" ${i>=0&&i<S.length-1?"":"disabled"} aria-label="السند الأقدم">›</button></div></div>
-<div class="dcv-bar">${M&&M.bar?M.bar:""}${!M&&C.bar?C.bar(r)||"":""}${acts.map(a=>`<button type="button" class="dcv-b ${a[2]||""}" data-dcv="act" data-x="${E(a[1])}">${E(a[0])}</button>`).join("")}<button type="button" class="dcv-b" data-dcv="print">🖨 طباعة السند</button>
+<div class="dcv-bar">${M&&M.bar?M.bar:""}${!M&&C.bar?C.bar(r)||"":""}${acts.map(a=>`<button type="button" class="dcv-b ${a[2]||""}" data-dcv="act" data-x="${E(a[1])}">${E(a[0])}</button>`).join("")}${!M&&C.xl?`<button type="button" class="dcv-b" data-dcv="xl">📥 إكسل بالـ UPC</button><button type="button" class="dcv-b" data-dcv="txt">📄 ملف نصي TXT</button>`:""}<button type="button" class="dcv-b" data-dcv="print">🖨 طباعة السند</button>
 <div class="dcv-st">${(M?M.steps:stepsOf(r)).map(s=>`<span class="${s[1]}">${s[1]==="ok"?"✓ ":""}${s[0]}</span>`).join("")}</div></div>
 <div class="dcv-w">${M?sheetM(M):sheet(r)}${side(r,M)}</div>`;el.scrollTop=sc;if(C.after){try{C.after(r)}catch(e){}}}
 const held=()=>{try{return !!(C&&C.hold&&C.hold())}catch(e){return false}};
@@ -344,10 +344,31 @@ function close(quiet){const el=document.getElementById("dcv"),X=C,was=CUR;if(el)
 export function shut(type){if(CUR&&(!type||(C&&C.type===type)))close(true)}
 function doPrint(){document.body.classList.add("dcv-pr");const off=()=>{document.body.classList.remove("dcv-pr");window.removeEventListener("afterprint",off)};window.addEventListener("afterprint",off);
   try{window.print()}catch(e){}setTimeout(off,60000)}
+async function xlOut(id,kd){const X=C,r=X&&X.list().find(x=>x.id===id);if(!r||!X.xl||!X.xl.mk)return;const T=(m,t)=>{try{X.xl.toast(m,t)}catch(e){}};
+  const rows=(Array.isArray(r.rows)?r.rows:[]).map((x,j)=>({x:x,j:j})).filter(o=>isObj(o.x)&&!o.x.na);if(!rows.length){T("لا توجد أصناف في هذا السند","er");return}
+  const K=X.xl.cat;if(!K){T("تعذر تحميل كتالوج الأصناف","er");return}try{if(X.xl.db)await K.catLoad(X.xl.db,true)}catch(e){}
+  const has=!!K.catNow(),got=gotOf(r),hasGot=r.st==="recv";let miss=0,tq=0,tg=0;
+  const it=[["UPC","DESCRIPTION2","ATTRIBUTE","ITEM_SIZE","QTY","Description1","NOTES"].concat(hasGot?["RECEIVED_QTY","DIFF"]:[])];
+  rows.forEach(o=>{const x=o.x,q=N(x.q),u=has?K.catUpcOf(x.k,x.c,x.z):"";if(!u)miss++;tq+=q;const ln=[u,String(x.k||""),String(x.c||""),String(x.z||""),q,(has&&K.catName(x.k))||"",String(x.n||"")];
+    if(hasGot){const g=got[o.j]==null?q:N(got[o.j]);tg+=g;ln.push(g,g-q)}it.push(ln)});
+  if(kd==="t"){if(!has){T("⚠️ لم يُنزّل الملف النصي: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)","er");return}
+    const U=[],UQ={};it.slice(1).forEach(l=>{if(!l[0]||!(l[4]>0))return;if(UQ[l[0]]==null){UQ[l[0]]=0;U.push(l[0])}UQ[l[0]]+=l[4]});
+    if(!U.length){T("⚠️ لم يُنزّل الملف النصي: لا يوجد أي سطر بـ UPC","er");return}
+    const bt=new Blob([U.map(u=>u+","+UQ[u]).join("\r\n")+"\r\n"],{type:"text/plain"}),tp=U.reduce((t,u)=>t+UQ[u],0);
+    const at=document.createElement("a");at.href=URL.createObjectURL(bt);at.download=String(r.no||"order").replace(/[^\w\-]+/g,"_")+".txt";document.body.appendChild(at);at.click();at.remove();setTimeout(()=>URL.revokeObjectURL(at.href),8000);
+    T(miss?`📄 نُزّل الملف · ⚠️ ${miss} من ${rows.length} سطر بلا UPC لم يدخل الملف (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${U.length} سطر · ${tp.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,miss?"er":undefined);return}
+  const dt=N(r.ts)?dmy(N(r.ts))+" "+hm(N(r.ts)):String(r.dt||""),drv=isObj(r.asg)&&r.asg.drvn?String(r.asg.drvn):"";
+  const info=[["البيان","القيمة"],["رقم السند",String(r.no||"")],["النوع",r.tr?"تحويل فرع":"طلب فرع"],["من",r.tr&&r.tr.fr?String(r.tr.frn||r.tr.fr):"المستودع الرئيسي"],["إلى",String(brName(r)||"")],["تاريخ السند",dt],["الحالة",String(STN[r.st]||STN.new||"")],["السائق",drv],["عدد السطور",rows.length],["إجمالي القطع",tq]]
+    .concat(hasGot?[["إجمالي المستلم",tg],["الفرق",tg-tq]]:[]).concat([["سطور بلا UPC",miss],["تاريخ التصدير",dmy(Date.now())+" "+hm(Date.now())]]);
+  const b=X.xl.mk([{name:"Items",rows:it,w:[17,16,14,11,8,30,24,14,8]},{name:"Order",rows:info,w:[20,40],rtl:true}]);
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=String(r.no||"order").replace(/[^\w\-]+/g,"_")+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+  T(!has?"⚠️ نُزّل الملف لكن بلا UPC: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)":miss?`📥 نُزّل الملف · ⚠️ ${miss} من ${rows.length} سطر بلا UPC (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${rows.length} سطر · ${tq.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,!has||miss?"er":undefined)}
 function onClick(e){const t=e.target.closest&&e.target.closest("[data-dcv]");if(!t)return;const a=t.dataset.dcv;
   if(a==="close")close();
   else if(a==="go"){if(t.dataset.id)open(t.dataset.id,C)}
   else if(a==="print")doPrint();
+  else if(a==="xl")xlOut(CUR,"x");
+  else if(a==="txt")xlOut(CUR,"t");
   else if(a==="act"&&C&&C.act)C.act(t.dataset.x,CUR,close)}
 export function init(ctx){C0=ctx;if(!CUR)C=ctx;css()}
 export function open(id,ctx){const nx=ctx||C0;if(!nx||!id)return;if(C!==nx)CUR="";C=nx;css();let el=document.getElementById("dcv");

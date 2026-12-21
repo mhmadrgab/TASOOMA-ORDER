@@ -176,7 +176,7 @@ const initRce=c=>{RCM.init(c);setTimeout(()=>{if(RCM.c===c)RCM.open()},4000)},st
 const IVM=lazyMod("./ivl.js","initIvl","stopIvl");/* 🧾 (v494) فواتير الفروع من Prism + مسابقة عدد الفواتير: الأدمن ومالك النظام فقط */
 const initIvl=c=>IVM.init(c),stopIvl=()=>IVM.stop(),ivlView=()=>IVM.open()?IVM.m.ivlView():LZW;
 const initHf=c=>HFM.init(c),stopHf=()=>HFM.stop(),hfView=()=>HFM.open()?HFM.m.hfView():LZW;
-import {initCat,catAdminView,catLoad,catCodes,catNow,catCode,catColors,catSizes,catCheck,catColorKey,catUpc} from "./cat.js";
+import {initCat,catAdminView,catLoad,catCodes,catNow,catCode,catColors,catSizes,catCheck,catColorKey,catUpc,catUpcOf,catName} from "./cat.js";
 import {initHealth,stopHealth,healthView} from "./health.js";
 import {initPwSelf,stopPwSelf} from "./pwself.js";
 import {initCall,stopCall,earlyCall} from "./call.js";
@@ -217,7 +217,7 @@ const LBL={new:"جديد",prep:"قيد التجهيز",done:"تم التسليم
 /* 🧾 (v519) شاشة السند: الأزرار نفس أزرار الكارت (تُنادى بضغطة على زر مؤقت فيمر بنفس المستمع والقواعد)، والسجل من rpc doc_log */
 let DCV0=false;
 const docActs=r=>{const a=[];if(r.st==="cx")return a;if(r.st==="new"&&!r.tr)a.push(["بدء التجهيز","prep","p"]);if(r.st==="prep"&&!r.tr&&!NUM(r.pdn))a.push(["✅ تم التجهيز","pdn","p"]);if(!isDn(r))a.push(["تم التسليم","done",""]);if(isDn(r)&&r.st!=="recv"){if(r.br===WHC&&r.st==="done"&&can("req"))a.push(["✅ استلمه المستودع","whrcv","p"]);a.push(["إعادة فتح","new",""])}a.push(["✏️ تعديل","edit",""]);if(r.st!=="new"&&!r.tr&&hasWorkers())a.push(["👷 من الذي جهّز؟","wk",""]);if(ROLE.admin&&r.st!=="recv")a.push([r.bo?"✕ إلغاء الباك أوردر":"✕ إلغاء السند","del","d"]);return a};
-function docOpen(id){if(!DCV0){DCV0=true;dcvInit({role:"wh",list:()=>R.concat(RX),logo:LOGO1,ship:br=>typeof SH[br]==="string"?SH[br]:"",acts:docActs,bar:r=>r.st==="cx"?"":rqBtn(r,"dcv-b"),extra:r=>podHtml(r),
+function docOpen(id){if(!DCV0){DCV0=true;dcvInit({role:"wh",list:()=>R.concat(RX),logo:LOGO1,ship:br=>typeof SH[br]==="string"?SH[br]:"",acts:docActs,bar:r=>r.st==="cx"?"":rqBtn(r,"dcv-b"),extra:r=>podHtml(r),xl:{db,mk:xlsxBlob,toast,cat:{catLoad,catNow,catUpcOf,catName}},
   act:(a,i,close)=>{if(a==="edit")close();const b=document.createElement("button");b.hidden=true;b.dataset.a=a;b.dataset.id=i;document.body.appendChild(b);b.click();b.remove()},
   log:async i=>{const c=db&&db.c;if(!c||!c.rpc)return null;const r=await withTimeout(c.rpc("doc_log",{p_c:"requests",p_id:i}),15000);return r&&!r.error&&Array.isArray(r.data)?r.data:null}})}
  dcvOpen(id)}
