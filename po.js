@@ -156,7 +156,21 @@ const CSS=`
  .pq-c .pq-e{grid-template-columns:auto auto minmax(0,1fr)}.pq-c .pq-e em{text-align:end}.pq-a:empty{display:none}
  .pq-a .pq-wait{text-align:start}
 }
-/* صفحة تفاصيل الأمر */
+/* صفحة تفاصيل الأمر (v527: صفحة سند مستقلة) */
+html.pov-open #tzn,html.pov-open #tzt{visibility:hidden!important;pointer-events:none!important}html.pov-open,html.pov-open body{overflow:hidden!important}
+#pov.on{background:var(--bg);--dp:max(18px,calc((100% - 1220px) / 2))}#pov.on .pq-dk{position:static;width:100%;height:100%;box-shadow:none;animation:none}
+#pov .pq-dh{border-bottom:2px solid var(--acc);padding-inline:var(--dp)}.pov-cr small{color:var(--acc)!important;font-weight:700}.pov-cr b{display:block;font-size:16px;line-height:1.35}
+#pov .pq-db{display:block;padding:14px var(--dp) calc(44px + env(safe-area-inset-bottom,0px))}
+.pov-w{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:stretch;filter:drop-shadow(0 14px 22px rgba(58,42,8,.13))}
+.pov-sh{background:var(--card);border:1px solid #b48aab;border-inline-end:0;border-radius:16px;border-start-end-radius:0;border-end-end-radius:0;overflow:hidden;min-width:0}
+.pov-hd{display:flex;gap:12px;align-items:center;background:#5f3a59;color:#fff;padding:20px 22px;min-height:98px;box-sizing:border-box}.pov-hd>i{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;border:1px solid #e3c8dd;font-style:normal;font-size:22px}
+.pov-hd b{display:block;font-size:17px;overflow-wrap:anywhere}.pov-hd small{color:#e3c8dd;display:block}.pov-hd>div{min-width:0}.pov-no{margin-inline-start:auto;text-align:end;flex:none}.pov-no bdi{display:block;font-size:24px;font-weight:800;line-height:1.25}
+.pov-b{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px}
+.pov-lg{background:var(--card);border:1px solid #b48aab;border-inline-start:1px solid var(--line);border-radius:16px;border-start-start-radius:0;border-end-start-radius:0;padding:0 18px 18px;min-width:0}
+.pov-lg h3{margin:0 -18px 12px;padding:22px 18px;min-height:98px;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;background:#5f3a59;color:#fff;font-size:15px;border:0;border-start-end-radius:15px}.pov-lg h3 small{color:#e3c8dd;font-weight:700;font-size:12.5px}
+.pov-at{background:var(--soft);border:1px solid #b48aab;border-radius:12px;padding:10px 12px;margin-bottom:14px}.pov-at h4,.pov-ah{margin:0 0 8px;font-size:13px;color:#5f3a59;font-weight:800}.pov-at .pq-mt{margin:0 0 8px}
+:where([data-theme=dark]) .pov-at h4,:where([data-theme=dark]) .pov-ah{color:#e3c8dd}:where([data-theme=dark]) .pov-sh,:where([data-theme=dark]) .pov-lg,:where([data-theme=dark]) .pov-at{border-color:#5f3a59}
+@media (max-width:1090px){#pov.on{--dp:10px}.pov-w{grid-template-columns:minmax(0,1fr)}.pov-sh{border-inline-end:1px solid #b48aab;border-radius:16px 16px 0 0}.pov-lg{border-top:0;border-inline-start:1px solid #b48aab;border-radius:0 0 16px 16px}.pov-lg h3{border-radius:0;min-height:0;padding:14px 18px}.pov-hd{flex-wrap:wrap;padding:16px 14px}.pov-no bdi{font-size:19px}.pov-b{padding:12px}}
 #pov{display:none;position:fixed;inset:0;z-index:81;background:rgba(20,16,21,.5);overflow:hidden}
 #pov.on{display:block}
 #pov .pq-dk{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(1000px,100%);background:var(--bg);color:var(--ink);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.35)}
@@ -377,14 +391,17 @@ function card(r){
 // ---------- تفاصيل الأمر (نافذة واسعة #pov، وكل النماذج تفتح فوقها في #pom) ----------
 let DID="",DBACK="";
 function dbox(){let m=g("pov");if(!m){m=document.createElement("div");m.id="pov";m.addEventListener("click",e=>{if(e.target===m)closeD()});document.body.appendChild(m)}return m}
-function openD(id){if(!A.has(id))return;DBACK=id;DID=id;const m=dbox();m.className="on pq pq-in";m.innerHTML=dHtml(A.get(id));const b=m.querySelector(".pq-cls");if(b)b.focus({preventScroll:true})}
-function closeD(){const m=g("pov");DID="";if(!m||!m.classList.contains("on"))return;m.className="";m.innerHTML="";
+const povPg=on=>{try{document.documentElement.classList.toggle("pov-open",!!on)}catch(e){}};
+const povSy=()=>{const m=g("pov");if(!m)return;const h=m.querySelector(".pov-hd"),t=m.querySelector(".pov-lg h3");if(h&&t)t.style.minHeight=document.documentElement.clientWidth<=1090?"":Math.max(0,h.getBoundingClientRect().bottom-t.getBoundingClientRect().top)+"px"};
+const povFit=()=>{povSy();setTimeout(povSy,350);setTimeout(povSy,1500)};
+function openD(id){if(!A.has(id))return;DBACK=id;DID=id;const m=dbox();m.className="on pq pq-in";m.innerHTML=dHtml(A.get(id));povPg(true);povFit();const b=m.querySelector(".pq-cls");if(b)b.focus({preventScroll:true})}
+function closeD(){const m=g("pov");DID="";povPg(false);if(!m||!m.classList.contains("on"))return;m.className="";m.innerHTML="";
  const b=[...document.querySelectorAll(".pq-open")].find(x=>x.dataset.id===DBACK);if(b)b.focus({preventScroll:true});DBACK=""}
 // تحديث لحظي: نفس المكان في التمرير والسجل المفتوح يبقى مفتوحاً
 function paintD(){const m=g("pov");if(!DID||!m)return;const r=A.get(DID);if(!r){closeD();return}
  const b=m.querySelector(".pq-db"),y=b?b.scrollTop:0,f=document.activeElement&&m.contains(document.activeElement)?document.activeElement.dataset.po:"";
  m.className="on pq";m.innerHTML=dHtml(r);const nb=m.querySelector(".pq-db");if(nb)nb.scrollTop=y;
- if(f){const x=m.querySelector(`[data-po="${f}"]`);if(x)x.focus({preventScroll:true})}}
+ if(f){const x=m.querySelector(`[data-po="${f}"]`);if(x)x.focus({preventScroll:true})}povFit()}
 function dHtml(r){
  const id=E(r.id),s=stOf(r.st),i=SI[r.st],m=tl(r),e=eta(r),open=isOpen(r),c=ctyOf(r.cty),age=days(Date.now()-N(r.dt||r.ts)),nx=STG[i+1];
  const sup=S.get(r.sup),ph=sup&&sup.ph?String(sup.ph).replace(/[^\d+]/g,""):"";
@@ -409,19 +426,19 @@ function dHtml(r){
  const items=`<section class="pq-sec"><h4>📋 <span>الأصناف</span></h4>${sm?`<div class="po-sum"><div><b>${fmt(sm.tot)}</b><small>إجمالي القطع</small></div><div><b>${sm.by.size}</b><small>كود</small></div><div><b>${sm.cl}</b><small>لون</small></div><div><b>${IL.length}</b><small>سطر</small></div></div>${by.length>1?`<div class="po-bycode">${by.slice(0,12).map(([k,o])=>`<span><bdi dir="ltr" data-notr>${E(k)}</bdi> <b>${fmt(o.q)}</b></span>`).join("")}${by.length>12?`<span>+${by.length-12}</span>`:""}</div>`:""}<div class="pq-row">${bt("items","📋 عرض الأصناف")}${bt("xlsx","📥 تصدير إكسل (مع UPC)")}</div>`:`<p class="pq-mt">لم تُكتب أصناف في هذا الأمر.</p>${open&&canEdit()?`<div class="pq-row">${bt("edit2","➕ إضافة أصناف")}</div>`:""}`}</section>`;
  // 5) المرفقات + السجل
  const at=attTx(r),add9=(open&&(canEdit()||canRcv()))||X.owner;
- const atts=`<section class="pq-sec"><h4>📎 <span>المرفقات</span></h4><p class="pq-mt">${at||"لا توجد مرفقات بعد."}</p><div class="pq-row">${bt("att",add9?at?"عرض أو إضافة":"➕ إضافة مرفقات":"عرض المرفقات")}</div></section>`;
  const H=(Array.isArray(r.h)?r.h:[]).slice().sort((a,b)=>N(a.at)-N(b.at)||N(a.ts)-N(b.ts));
  const li=(ic,l,t2,nm,nt)=>`<li><span>${ic}</span><div><b>${l}</b> · <bdi dir="ltr">${dstr(t2)}</bdi><br><small><bdi data-notr>${E(nm||"")}</bdi>${nt?` · <span data-notr>${E(nt)}</span>`:""}</small></div></li>`;
  const hist=H.map(x=>{const t=stOf(x.s);return li(t[2],t[1],x.at,x.n,x.note)}).join("")+(hasPre(r)?li("📥","استلام مبدئي",r.pre.at,r.pre.n,r.pre.note):"")+(r.rcv?hasPre(r)?li("✅","تأكيد الاستلام",N(r.rcv.ts)||r.rcv.at,r.rcv.n,r.rcv.note):li("✅","استُلم في المستودع",r.rcv.at,r.rcv.n,r.rcv.note):"")+(r.st==="x"&&r.x?li("❌","ملغى",r.x.at,r.x.n,r.x.note):"");
- const log=hist?`<section class="pq-sec"><details data-po-h="${id}" ${openH.has(r.id)?"open":""}><summary>📜 سجل المراحل (${H.length+(hasPre(r)?1:0)+(r.rcv?1:0)+(r.st==="x"&&r.x?1:0)})</summary><ul class="pq-lg">${hist}</ul></details></section>`:"";
+ const hn=H.length+(hasPre(r)?1:0)+(r.rcv?1:0)+(r.st==="x"&&r.x?1:0);
+ const side=`<aside class="pov-lg"><h3>سجل الأمر <small>عدد الحركات: ${hn}</small></h3><div class="pov-at"><h4>📎 مرفقات الأمر</h4><p class="pq-mt">${at||"لا توجد مرفقات بعد."}</p><div class="pq-row">${bt("att",add9?at?"عرض أو إضافة":"➕ إضافة مرفقات":"عرض المرفقات")}</div></div><h4 class="pov-ah">حركات الأمر</h4>${hist?`<ul class="pq-lg">${hist}</ul>`:`<p class="pq-mt">لا حركات بعد.</p>`}</aside>`;
  const ed=(open&&canEdit()?bt("edit","✏️ تعديل")+(r.st==="pre"&&!X.owner?"":bt("cx","إلغاء الأمر","pq-dng")):"")+(X.owner?bt("del","🗑 حذف","pq-dng"):"");
  const dSec=`<section class="pq-sec"><h4>🚢 <span>البيانات والشحن</span></h4><dl class="pq-dl">${D.join("")}</dl></section>`;
- return `<div class="pq-dk" role="dialog" aria-modal="true" aria-label="تفاصيل أمر الشراء"><header class="pq-dh"><button type="button" class="pq-b pq-ico pq-cls" data-po="closeD" aria-label="إغلاق" title="إغلاق"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
- <div class="pq-tt"><h3><bdi data-notr>${E(r.supn||"")}</bdi></h3><small><bdi dir="ltr">${E(r.no||"")}</bdi> · <span>${E(c[1])}</span></small></div>${ph?`<a class="pq-b" href="tel:${E(ph)}" aria-label="اتصال بالمورد" title="اتصال بالمورد">📞<span class="pq-tx">المورد</span></a><a class="pq-b" href="https://wa.me/${E(ph.replace(/^\+/,""))}" target="_blank" rel="noopener" aria-label="واتساب" title="واتساب">💬<span class="pq-tx">واتساب</span></a>`:""}</header>
- <div class="pq-db"><section class="pq-nx" style="--c:${phCol(r.st)}"><div class="pq-nt">${stTag(r.st)}${say}${track(r)}</div>${btn?`<div class="pq-nb">${btn}</div>`:""}</section>
+ return `<div class="pq-dk" role="dialog" aria-modal="true" aria-label="تفاصيل أمر الشراء"><header class="pq-dh"><button type="button" class="pq-b pq-cls" data-po="closeD">→ رجوع</button>
+ <div class="pq-tt pov-cr"><small>أوامر الشراء</small><b><bdi dir="ltr" data-notr>${E(r.no||"")}</bdi></b></div>${ph?`<a class="pq-b" href="tel:${E(ph)}" aria-label="اتصال بالمورد" title="اتصال بالمورد">📞<span class="pq-tx">المورد</span></a><a class="pq-b" href="https://wa.me/${E(ph.replace(/^\+/,""))}" target="_blank" rel="noopener" aria-label="واتساب" title="واتساب">💬<span class="pq-tx">واتساب</span></a>`:""}</header>
+ <div class="pq-db"><div class="pov-w"><section class="pov-sh"><div class="pov-hd"><i aria-hidden="true">🚢</i><div><b><bdi data-notr>${E(r.supn||"")}</bdi></b><small><span>أمر شراء</span> · <span>${E(c[1])}</span></small></div><div class="pov-no"><small>رقم الأمر</small><bdi dir="ltr" data-notr>${E(r.no||"")}</bdi></div></div><div class="pov-b"><section class="pq-nx" style="--c:${phCol(r.st)}"><div class="pq-nt">${stTag(r.st)}${say}${track(r)}</div>${btn?`<div class="pq-nb">${btn}</div>`:""}</section>
  <div class="pq-fx"><div class="pq-k-${e.k}">${etaHtml(e)}</div><div><small>عمر الأمر</small><b>${open?(age<1?"اليوم":dn(age)):"—"}</b></div><div><small>الكمية</small><b>${sm?`${fmt(sm.tot)} قطعة`:"—"}</b></div><div><small>قيمة الأمر</small><b>${N(r.val)?`<bdi dir="ltr">${N(r.val).toLocaleString("en-US")} ${E(r.cur||"")}</bdi>`:"—"}</b></div></div>
- <div class="pq-2">${stages?`<div>${stages}</div>`:""}<div>${items}${atts}${dSec}${log}</div></div>
- ${ed?`<div class="pq-ed">${ed}</div>`:""}</div></div>`;
+ <div class="pq-2">${stages?`<div>${stages}</div>`:""}<div>${items}${dSec}</div></div>
+ ${ed?`<div class="pq-ed">${ed}</div>`:""}</div></section>${side}</div></div></div>`;
 }
 
 // ---------- التحليل: كل مورد بيوصل في قد إيه ----------
