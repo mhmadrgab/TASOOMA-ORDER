@@ -1,12 +1,16 @@
 // لوحة المستودع: عهدة المستودع (تسجيل العهدة + الفواتير + كشف الحساب + الإقفال)
 import {collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,writeBatch,deleteField} from "./fb.js";
-import {calc,CATS,E,N,fmt,today,shrink,stmtHtml,printStmt,stmtCsv,ensurePrintCss} from "./cust.js";
+import {calc,CATS,E,N,fmt,today,shrink,stmtHtml,itemHtml,itemInfo,printStmt,stmtCsv,ensurePrintCss} from "./cust.js";
 import {regSW,badge} from "./notify.js";
 import {zoomOpen,zoomGallery} from "./zoom.js";
 import {multiPick,saveExtras,loadExtras,dropExtras} from "./att.js";
-import {fltNew,fltOn,fltHit,fltBar} from "./tzflt.js";
+import {fltNew,fltOn,fltHit,fltBar,fltLbl} from "./tzflt.js";
 // (v441) الفلتر الموحّد FX: بحث + فترة (تاريخ الحركة) + النوع + البند. الرصيد الجاري يُحسب على كل الحركات ويُخفى عند الفلترة
 const FX=fltNew();
+const hitX=e=>fltHit(FX,{t:[e.note,e.inv,e.carn,e.cat,e.amt,fmt(e.amt),e.by&&e.by.n],d:e.dt,o:{ty:e.type,cat:e.cat}});
+const selX=k=>[{k:"ty",l:"عهدة ومصروفات",v:[["in","العهدة المستلمة فقط",1],["exp","المصروفات فقط",1]]},{k:"cat",l:"كل البنود",v:allCats().concat(["عهدة"]).concat([...new Set(k.open.map(e=>e.cat).filter(c=>c&&!allCats().includes(c)&&c!=="عهدة"))]).map(c=>[c,c,1])}];
+// (v533، طلب محمد) الفلتر مفعّل = زر الكشف يطبع الحركات المختارة فقط (كشف البند)، وبلا فلتر الكشف الكامل بالرصيد كما كان. كشف الإقفال دائماً كامل
+const stLbl=()=>!fltOn(FX)?"🖨 كشف الحساب":FX.o.cat?"🖨 كشف حساب البند المختار":"🖨 كشف الحركات المختارة";
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/[٬,]/g,"");
 const WH="المستودع الرئيسي";
@@ -41,13 +45,13 @@ export function view(){
  const bycat={};k.open.filter(e=>e.type==="exp").forEach(e=>bycat[e.cat]=(bycat[e.cat]||0)+N(e.amt));
  const cats=Object.entries(bycat).sort((a,b)=>b[1]-a[1]),mx=cats.length?cats[0][1]:1;
  let run=k.opening;
- const fo=fltOn(FX),rows=k.open.map(e=>{run+=e.type==="in"?N(e.amt):-N(e.amt);return {e,run}}).filter(x=>fltHit(FX,{t:[x.e.note,x.e.inv,x.e.carn,x.e.cat,x.e.amt,fmt(x.e.amt),x.e.by&&x.e.by.n],d:x.e.dt,o:{ty:x.e.type,cat:x.e.cat}})),fsum=fo?rows.reduce((a,x)=>a+(x.e.type==="exp"?N(x.e.amt):0),0):0;
+ const fo=fltOn(FX),rows=k.open.map(e=>{run+=e.type==="in"?N(e.amt):-N(e.amt);return {e,run}}).filter(x=>hitX(x.e)),fsum=fo?rows.reduce((a,x)=>a+(x.e.type==="exp"?N(x.e.amt):0),0):0;
  return `<div class="bal ${k.bal<0?"neg":""}"><div><small>رصيد العهدة الحالي</small><b>${fmt(k.bal)}</b></div><div><small>الافتتاحي${k.last&&k.last.adj?" (مُصحَّح)":""}</small><b style="font-size:22px">${fmt(k.opening)}</b>${X.owner&&k.last?`<button class="bt s" data-cx="adj" type="button" style="margin-top:6px">✏️ تصحيح الافتتاحي</button>`:""}</div><div><small>عهدة مستلمة</small><b style="font-size:22px">${fmt(k.ins)}</b></div><div><small>مصروفات</small><b style="font-size:22px">${fmt(k.exps)}</b></div></div>
- <div class="fl"><button class="bt p" data-cx="in" type="button">💵 استلمت عهدة</button><button class="bt g" data-cx="exp" type="button">🧾 تسجيل فاتورة / مصروف</button><button class="bt" data-cx="stmt" type="button">🖨 كشف الحساب</button>${canEd()?`<button class="bt" data-cx="close" type="button" ${k.open.length?"":"disabled"}>🔒 إقفال العهدة وترحيل الرصيد</button>`:""}</div>
+ <div class="fl"><button class="bt p" data-cx="in" type="button">💵 استلمت عهدة</button><button class="bt g" data-cx="exp" type="button">🧾 تسجيل فاتورة / مصروف</button><button class="bt" data-cx="stmt" type="button">${stLbl()}</button>${canEd()?`<button class="bt" data-cx="close" type="button" ${k.open.length?"":"disabled"}>🔒 إقفال العهدة وترحيل الرصيد</button>`:""}</div>
  <div class="row2"><div class="pan"><h3>المصروفات حسب البند</h3>${cats.length?cats.map(([n,v])=>`<div class="bar"><span style="direction:rtl">${E(n)}</span><i style="width:${Math.max(4,v/mx*55)}%"></i><em>${fmt(v)}</em></div>`).join(""):'<div class="off">لا توجد مصروفات في الفترة</div>'}</div>
  <div class="pan"><h3>الفترات المغلقة</h3>${pr.length?pr.map(s=>`<div class="bar" style="justify-content:space-between"><span style="direction:ltr;width:auto">${E(s.no)}</span><span style="width:auto;direction:rtl;color:var(--mut)">${E(s.from)} ← ${E(s.to)} · ${fmt(s.bal)}${s.adj?" · مُصحَّح":""}</span><span style="width:auto;display:inline-flex;gap:6px">${X.owner&&k.last&&s.id===k.last.id?`<button class="bt s" data-cx="ro" type="button" title="إعادة فتح هذا الإقفال لتعديل حركاته">↩️ إعادة فتح</button>`:""}<button class="bt s" data-cx="ps" data-id="${E(s.id)}" type="button" title="طباعة أو حفظ PDF">🖨 PDF</button><button class="bt s" data-cx="px" data-id="${E(s.id)}" type="button" title="تنزيل إكسل">⬇️ إكسل</button></span></div>`).join(""):'<div class="off">لا توجد فترة مغلقة بعد</div>'}${SA.filter(s=>s.st==="reopened").sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,5).map(s=>`<div class="bar" style="justify-content:space-between;opacity:.6"><span style="direction:ltr;width:auto;text-decoration:line-through">${E(s.no)}</span><span style="width:auto;direction:rtl;color:var(--mut);white-space:normal">أُعيد فتحه${s.ro&&s.ro.note?": "+E(s.ro.note):""}</span></div>`).join("")}</div></div>
- <div class="pan"><div class="fl" style="margin:0 0 10px"><h3 style="margin:0">حركات الفترة الحالية</h3></div>
- ${fltBar("cus",FX,{ph:"ابحث في البيان أو رقم الفاتورة أو المبلغ",d:"تاريخ الحركة",sel:[{k:"ty",l:"عهدة ومصروفات",v:[["in","العهدة المستلمة فقط",1],["exp","المصروفات فقط",1]]},{k:"cat",l:"كل البنود",v:allCats().concat(["عهدة"]).concat([...new Set(k.open.map(e=>e.cat).filter(c=>c&&!allCats().includes(c)&&c!=="عهدة"))]).map(c=>[c,c,1])}],n:rows.length,tot:k.open.length,sumH:fo&&fsum?`<span>المصروفات</span>: <bdi data-notr>${fmt(fsum)}</bdi>`:""},X.redraw)}
+ <div class="pan"><div class="fl" style="margin:0 0 10px"><h3 style="margin:0">حركات الفترة الحالية</h3>${fo&&rows.length?`<button class="bt s" data-cx="stmt" type="button">${stLbl()}</button>`:""}</div>
+ ${fltBar("cus",FX,{ph:"ابحث في البيان أو رقم الفاتورة أو المبلغ",d:"تاريخ الحركة",sel:selX(k),n:rows.length,tot:k.open.length,sumH:fo&&fsum?`<span>المصروفات</span>: <bdi data-notr>${fmt(fsum)}</bdi>`:""},X.redraw)}
  <div class="tw"><table><thead><tr><th>التاريخ</th><th>البند</th><th>البيان / الفاتورة</th><th>عهدة</th><th>مصروف</th><th>الرصيد</th><th></th></tr></thead><tbody>${rows.length?rows.map(({e,run})=>`<tr><td>${E(e.dt)}</td><td><b>${E(e.cat)}</b></td><td>${E([e.note,e.inv?"فاتورة "+e.inv:"",e.carn].filter(Boolean).join(" — "))}</td><td class="am in">${e.type==="in"?fmt(e.amt):""}</td><td class="am ex">${e.type==="exp"?fmt(e.amt):""}</td><td class="am">${fo?"":fmt(run)}</td><td style="white-space:nowrap">${e.img||e.att?`<button class="bt s" data-cx="img" data-id="${E(e.id)}" type="button">📎</button> `:""}<button class="bt s" data-cx="edit" data-id="${E(e.id)}" type="button">تعديل</button>${canEd()?` <button class="bt s" data-cx="del" data-id="${E(e.id)}" type="button">حذف</button>`:""}</td></tr>`).join(""):'<tr><td colspan="7" class="off" style="text-align:center;padding:26px">لا توجد حركات بعد. ابدأ بـ "استلمت عهدة".</td></tr>'}</tbody></table></div></div>`;
 }
 // ---------- النماذج ----------
@@ -180,7 +184,9 @@ async function click(e){
   else if(a==="save")await save(t.dataset.type);
   else if(a==="del"){if(confirm("حذف الحركة نهائياً؟")){await deleteDoc(doc(X.db,"ledger",id));if(X.owner)dropExtras(X.db,"ledger",id)}}
   else if(a==="img"){const en=LA.find(x=>x.id===id);if(en&&(en.img||en.att)){const ex=await loadExtras(X.db,"ledger",en.id);zoomGallery([...(en.img?[{src:en.img,del:"ledger/"+en.id+"/img"}]:[]),...ex.map(x=>({src:x.src,nm:x.nm,del:"doc:"+x.path}))],`${en.cat} — ${fmt(en.amt)}${en.inv?" · فاتورة "+en.inv:""}`,0)}}// كبيرة على الشاشة، والحذف للمالك فقط
-  else if(a==="stmt"){const k=cur();stmt(k,"كشف حساب العهدة (الفترة الحالية)",k.open[0]?k.open[0].dt:today(),today(),k.open,k.opening)}
+  else if(a==="stmt"){const k=cur();if(fltOn(FX)){const R=k.open.filter(hitX);if(!R.length){X.toast("لا حركات بهذا الفلتر","er");return}
+   printStmt(itemHtml(Object.assign({brn:WH,lbl:"الجهة",sg1:"أمين العهدة",rows:R},itemInfo(FX,selX(k),k.open,fltLbl)),X.logo));return}
+   stmt(k,"كشف حساب العهدة (الفترة الحالية)",k.open[0]?k.open[0].dt:today(),today(),k.open,k.opening)}
   else if(a==="close")await closePeriod();
   else if(a==="ps"){const s=SA.find(x=>x.id===id);if(s)stmt(null,"كشف حساب العهدة — "+s.no,s.from,s.to,LA.filter(e=>e.sid===id),N(s.opening))}
   else if(a==="px"){const s=SA.find(x=>x.id===id);if(s)stmtCsv({brn:WH,lbl:"الجهة",title:"كشف حساب العهدة — "+s.no,opening:N(s.opening),rows:LA.filter(e=>e.sid===id),from:s.from,to:s.to},"tasooma-custody-"+s.no)}

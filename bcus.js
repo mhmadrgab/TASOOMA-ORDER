@@ -6,8 +6,8 @@
 //   الرصيد = آخر إقفال + ما سُلِّم في الفترة − المصروف المعتمد. المرفوض لا يُخصم، والمنتظر يظهر منفصلاً.
 import {collection,doc,getDoc,getDocs,setDoc,updateDoc,deleteDoc,onSnapshot,query,where,writeBatch,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {zoomOpen} from "./zoom.js";
-import {fltNew,fltClear,fltHit,fltBar} from "./tzflt.js";
-import {stmtHtml,printStmt,stmtCsv} from "./cust.js";// 📊 (v306) كشف الفترة المقفولة PDF وإكسل
+import {fltNew,fltOn,fltClear,fltHit,fltBar,fltLbl} from "./tzflt.js";
+import {stmtHtml,itemHtml,itemInfo,printStmt,stmtCsv} from "./cust.js";// 📊 (v306) كشف الفترة المقفولة PDF وإكسل
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const N=v=>Number.isFinite(+v)?+v:0;
 const g=id=>document.getElementById(id);
@@ -86,8 +86,10 @@ function tiles(c){
 }
 // (v441) الفلتر الموحّد FB على حركات الفترة المفتوحة: بحث + فترة (تاريخ الحركة) + الحالة + البند
 const FB=fltNew();
-function rowsF(L,br){const cats=[...new Set(L.map(r=>r.cat).filter(Boolean))],V=L.filter(r=>fltHit(FB,{t:[r.note,r.cat,r.amt,money(r.amt),r.by&&r.by.n,r.rv&&r.rv.n,r.rv&&r.rv.note,r.inv],d:r.dt||r.ts,o:{st:r.k==="in"?"in":r.st,cat:r.cat}}));
- return fltBar("bcus",FB,{ph:"ابحث في البيان أو المبلغ أو اسم من سجّل",d:"تاريخ الحركة",sel:[{k:"st",l:"كل الحالات",v:[["in","تسليم عهدة",1],["pend","بانتظار المراجعة",1],["ok","معتمد",1],["no","مرفوض",1]]},{k:"cat",l:"كل البنود",v:cats.map(c=>[c,c,1])}],n:V.length,tot:L.length},paint)+(V.length||!L.length?rowsHtml(V,br,false):`<div class="bcx-e">لا حركات بهذا الفلتر</div>`)}
+const hitB=r=>fltHit(FB,{t:[r.note,r.cat,r.amt,money(r.amt),r.by&&r.by.n,r.rv&&r.rv.n,r.rv&&r.rv.note,r.inv],d:r.dt||r.ts,o:{st:r.k==="in"?"in":r.st,cat:r.cat}});
+const selB=L=>[{k:"st",l:"كل الحالات",v:[["in","تسليم عهدة",1],["pend","بانتظار المراجعة",1],["ok","معتمد",1],["no","مرفوض",1]]},{k:"cat",l:"كل البنود",v:[...new Set(L.map(r=>r.cat).filter(Boolean))].map(c=>[c,c,1])}];
+function rowsF(L,br){const V=L.filter(hitB);
+ return fltBar("bcus",FB,{ph:"ابحث في البيان أو المبلغ أو اسم من سجّل",d:"تاريخ الحركة",sel:selB(L),n:V.length,tot:L.length},paint)+(fltOn(FB)&&V.length?`<div class="bcx-a" style="margin:0 0 10px"><button type="button" class="${isWh()?"bt":"b"}" data-bx="fpdf" data-b="${E(br)}" title="طباعة أو حفظ PDF">${FB.o.cat?"🖨 كشف حساب البند المختار":"🖨 كشف الحركات المختارة"}</button></div>`:"")+(V.length||!L.length?rowsHtml(V,br,false):`<div class="bcx-e">لا حركات بهذا الفلتر</div>`)}
 function rowsHtml(L,br,closed){
  const R=L.slice().sort((a,b)=>String(b.dt).localeCompare(String(a.dt))||N(b.ts)-N(a.ts));
  if(!R.length)return `<div class="bcx-e">${closed?"لا حركات في هذه الفترة":"لا حركات في الفترة المفتوحة بعد"}</div>`;
@@ -189,6 +191,10 @@ async function onClick(e){
   try{const d=await getDoc(doc(X.db,"bledimg",id)),im=d.exists()?String(d.data().img||""):"";
    if(im)zoomOpen(im,"فاتورة: "+(r0.cat||""));else X.toast("الصورة غير موجودة","er")}catch(x){X.toast("تعذّر فتح الصورة","er")}return}
  if(a==="csv"){const br=t.dataset.b;csv(br,[...OPEN.values()].filter(x=>x.br===br));return}
+ // (v533، طلب محمد) كشف الحركات المختارة بالفلتر من الفترة المفتوحة: المعتمد فقط يدخل الإجمالي، والمنتظر والمرفوض ظاهران بحالتهما
+ if(a==="fpdf"){const br=t.dataset.b,L=[...OPEN.values()].filter(x=>x.br===br),V=L.filter(hitB);if(!V.length){X.toast("لا حركات بهذا الفلتر","er");return}
+  const rows=V.map(r=>({type:r.k==="in"?"in":"exp",amt:r.amt,dt:r.dt,cat:r.k==="in"?"استلام عهدة":r.cat,note:r.note||"",ts:r.ts,img:r.img,sk:r.k==="in"?"ok":r.st,sl:r.k==="in"?"تسليم عهدة":STL[r.st]||r.st}));
+  printStmt(itemHtml(Object.assign({brn:X.mode==="branch"&&X.brn?X.brn:brName(br),lbl:"الفرع",sg1:"أمين الفرع",stat:true,rows},itemInfo(FB,selB(L),L,fltLbl)),X.logo));return}
  if(a==="pick"){SEL=t.dataset.b||"";VIEW=null;fltClear(FB);if(X.redraw)X.redraw();return}
  if(a==="set"){VIEW={id,br:t.dataset.b,L:null};paint();try{const s=await getDocs(query(collection(X.db,"bled"),where("sid","==",id)));if(VIEW&&VIEW.id===id){VIEW.L=s.docs.map(d=>Object.assign({id:d.id},d.data()));paint()}}catch(x){X.toast("تعذّرت قراءة الفترة","er")}return}
  if(a==="vx"){VIEW=null;paint();return}
