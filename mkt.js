@@ -62,7 +62,7 @@ function sub(q, map, last) {
 }
 // 💰 (v280) مبيعات الفروع اليومية لقياس الحملات: mksv/yYYYY = {d:{"MMDD": إجمالي كل الفروع}} يقرؤها مدير التسويق.
 // ينشرها جهاز الأدمن/مالك النظام وحده: يسمع stkv/meta (ملف قيمة المبيعات في «تحليل المخزون») وكل ما يتغيّر يعيد حساب إجمالي كل يوم ويكتبه.
-// ⚠️ شكل stkv/yYYYY (مضغوط gzip ثم base64، {y, st:[فروع], r:[شهر×100+يوم، رقم الفرع، المبلغ…]}) = valPack في stock.js: لو تغيّر هناك يتغيّر هنا.
+// ⚠️ شكل stkv/yYYYY (مضغوط gzip ثم base64، {y, st:[فروع], r:[شهر×100+يوم، رقم الفرع، المبلغ…]}) يكتبه برنامج الربط والرفع اليدوي في تحليل المخزون (inv-data.js): لو تغيّر هناك يتغيّر هنا.
 let SVM = null, SVD = {}, SVOK = false, SVBUSY = false, SVTRY = {};
 const svGun = async z => { const b = atob(z), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text() };
 const p2 = v => (v < 10 ? "0" : "") + v;

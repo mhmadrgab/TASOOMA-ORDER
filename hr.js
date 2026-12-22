@@ -379,7 +379,7 @@ async function emSave(t,dec){
   const rq=FM.rq;BUSY=false;if(rq){LINK.set(rq,id);openDet(rq)}else{closeM();paint()}}catch(x){BUSY=false;t.disabled=false;fail(x)}
 }
 // ---------- 📥 (v360) استيراد الموظفين من ملف إكسل (محمد: «عايز أضيف الموظفين دول لملف الموظفين بدل ما أضيف موظف موظف») ----------
-// الملف يُقرأ على الجهاز (X.sheets = stock.js sheetTexts من لوحة المستودع)، وstaffRows/brMatch في hrcore.js. الفرع يُختار من قاموس «اسأل» (X.alias)
+// الملف يُقرأ على الجهاز (X.sheets = sheetTexts في sheets.js من لوحة المستودع)، وstaffRows/brMatch في hrcore.js. الفرع يُختار من أسماء الفروع بالعربي (X.alias = branch-names.js)
 // ويُعدَّل من القائمة أمام كل موظف. الموجود بنفس الاسم والفرع لا يُعلَّم. الرقم الوظيفي والإقامة والتواريخ تُضاف بعدها من «تعديل».
 async function impPick(file){if(!file||!X||!X.sheets)return;if(file.size>8e6){X.toast("الملف أكبر من 8 ميجا","er");return}
  let L=null;try{const T=await X.sheets(file);for(const t of T){const p=staffRows(String(t).split("\n"));if(p&&p.length){L=p;break}}}catch(e){L=null}

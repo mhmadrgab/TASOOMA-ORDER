@@ -481,7 +481,7 @@
 // مستثنى عن قصد: عارضات الصور (#zbx #bciv #anniv .ov) وخريطة التتبع: لا يُكتب فيها شيء، وقفلها بالضغط برّه طبيعي.
 // ⚠️ نافذة جديدة: أضف معرّفها هنا لو فيها نموذج. وتهتز اللوحة هزة خفيفة (tz-stay) ليعرف المستخدم أن الضغطة وصلت.
 (()=>{
- const HOLD="#csm,#tgxm,#btm,#hfm,#mkm,#tkm,#tzset,#pws,#prm,#mtm,#pom,#clm,#osh,#xm,#wkm,#annm,#annp,#bcgm,#bcgi,#bcm,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,.cm,.fm,.gfm,.mdl,.wkm,.xm";
+ const HOLD="#invm,#csm,#tgxm,#btm,#hfm,#mkm,#tkm,#tzset,#pws,#prm,#mtm,#pom,#clm,#osh,#xm,#wkm,#annm,#annp,#bcgm,#bcgi,#bcm,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,.cm,.fm,.gfm,.mdl,.wkm,.xm";
  const stop=e=>{if(window.__tzBk)return;const t=e.target;if(!(t instanceof Element)||!t.matches(HOLD)||!t.classList.contains("on")&&getComputedStyle(t).display==="none")return;
   e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();
   if(e.type!=="click")return;const p=t.firstElementChild;if(!p||document.documentElement.classList.contains("lite"))return;
@@ -630,7 +630,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
 (function(){
  if(window.tzGlide)return;
  var D=document,H=D.documentElement;
- var T=[[".ws-seg","c"],[".tkx-seg","c"],[".g5-seg","c"],[".stk-seg","c"],[".po-tabs","c"],[".cl-sub","c"],[".ms-vt","t"],[".ms-nav","c"],[".ms-seg","c"],[".g5-tabs","t"],[".stg-nav","s"],[".stk-tabs","s"],[".tkx-sl","r"],["#tzn-nav","d"],["#bnv","d"]];
+ var T=[[".ws-seg","c"],[".tkx-seg","c"],[".g5-seg","c"],[".po-tabs","c"],[".cl-sub","c"],[".ms-vt","t"],[".ms-nav","c"],[".ms-seg","c"],[".g5-tabs","t"],[".stg-nav","s"],[".tkx-sl","r"],["#tzn-nav","d"],["#bnv","d"]];
  var SIDE=".tzn-i,button.bnv-i";
  var mm=function(q){try{return window.matchMedia?matchMedia(q):null}catch(e){return null}};
  var RM=mm("(prefers-reduced-motion: reduce)"),FINE=mm("(hover:hover) and (pointer:fine)");
@@ -695,8 +695,9 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
 (()=>{
  if(window.top!==window||!history.pushState)return;
  const H=document.documentElement;
- const OV="#dcv,#csm,#ivlm,#rcpm,#ndd,.nd-sl.open,#mkm,#msd,#hrm,#hfm,#evm,#tgxm,#btm,#tkm,#tzset,#pws,#prm,#mtm,#pov,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#bcpf,#bclkc,#bcpst,#bcsel,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
+ const OV="#invm,.iv-menu,#dcv,#csm,#ivlm,#rcpm,#ndd,.nd-sl.open,#mkm,#msd,#hrm,#hfm,#evm,#tgxm,#btm,#tkm,#tzset,#pws,#prm,#mtm,#pov,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#bcpf,#bclkc,#bcpst,#bcsel,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
  const DRW=["bnv-open","tzn-open","tzn-more"];
+ const deep=()=>document.querySelector("#inv.iv-deep");/* 📊 (v538) صفحة داخلية في تحليل المخزون (صنف أو تقرير): تُسجَّل خطوة رجوع مثل النافذة، والرجوع يعيدها لصفحتها الأم بحدث tzback */
  const STUCK=new WeakSet(),DIRTY=new WeakSet();
  let depth=0,skip=0,tm=0;
  const isOpen=el=>{if(!el.isConnected||el.classList.contains("is-closing")||STUCK.has(el)||!el.getClientRects().length)return false;
@@ -704,7 +705,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  const list=()=>{let L=[];try{L=[].slice.call(document.querySelectorAll(OV)).filter(isOpen)}catch(e){}
   return L.map((el,i)=>({el:el,i:i,z:parseInt(getComputedStyle(el).zIndex,10)||0})).sort((a,b)=>a.z-b.z||a.i-b.i).map(x=>x.el)};
  const drawer=()=>DRW.some(c=>H.classList.contains(c));
- const sync=()=>{tm=0;const n=list().length>0||drawer();H.classList.toggle("tz-ov",n);
+ const sync=()=>{tm=0;const o=list().length>0||drawer(),n=o||!!deep();H.classList.toggle("tz-ov",o);
   if(n&&!depth){try{history.pushState({tzov:1},"");depth=1}catch(e){}}
   else if(!n&&depth){depth=0;if(history.state&&history.state.tzov){skip++;try{history.back()}catch(e){skip--}}}};
  const req=()=>{if(!tm)tm=setTimeout(sync,70)};
@@ -715,7 +716,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
   const tx=x=>String(x.textContent||"").trim(),al=x=>String(x.getAttribute("aria-label")||x.title||"").trim();
   return B.find(x=>CLOSE_W.test(al(x)))||B.find(x=>CLOSE_W.test(tx(x).replace(/^[^؀-ۿa-zA-Z]+/,"")))||B.find(x=>CLOSE_X.test(tx(x))&&(!al(x)||CLOSE_W.test(al(x)))&&x.getBoundingClientRect().top-(el.firstElementChild||el).getBoundingClientRect().top<70)};
  const closeTop=()=>{const L=list();
-  if(!L.length){if(drawer())esc();return}
+  if(!L.length){if(drawer())esc();else{const d=deep();if(d)d.dispatchEvent(new CustomEvent("tzback"))}return}
   const el=L[L.length-1];
   if(DIRTY.has(el)&&!confirm("إغلاق النافذة؟ ما كتبته لن يُحفظ."))return;
   DIRTY.delete(el);
@@ -733,8 +734,8 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
   let el=null;try{el=t.closest(OV)}catch(x){}if(el&&el.id!=="bcm"&&!el.classList.contains("bcv"))DIRTY.add(el)},true);
  const go=()=>{if(history.state&&history.state.tzov){skip++;try{history.back()}catch(e){skip--}}
   // ⚡ (v403) حركة ذيب (12 مرة في الثانية) والكبسولة ومؤشر صوت المكالمة تكتب style باستمرار ولا تفتح نافذة ولا تقفلها: لا نعيد الفحص بسببها
-  const NOISE="#stk-orb,.stk-kid,.stk-ai-av,tz-g";
-  const quiet=ms=>{for(let i=0;i<ms.length;i++){const t=ms[i].target;if(t.tagName==="TZ-G")continue;if(ms[i].attributeName==="style"&&(t.id==="tzc"||(t.closest&&t.closest(NOISE))))continue;if(ms[i].attributeName==="class"&&t.closest&&t.closest("#stk-orb"))continue;req();return}};
+  const NOISE="#theeb,tz-g";
+  const quiet=ms=>{for(let i=0;i<ms.length;i++){const t=ms[i].target;if(t.tagName==="TZ-G")continue;if(ms[i].attributeName==="style"&&(t.id==="tzc"||(t.closest&&t.closest(NOISE))))continue;if(ms[i].attributeName==="class"&&t.closest&&t.closest("#theeb"))continue;req();return}};
   try{new MutationObserver(quiet).observe(H,{subtree:true,attributes:true,attributeFilter:["class","hidden","style"]});
    new MutationObserver(req).observe(document.body,{childList:true})}catch(e){}
   addEventListener("click",req,true);req()};
@@ -877,5 +878,5 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  // نحمّل المكتبة بعد ما الصفحة تهدى (علشان الطباعة تبقى فورية)
  setTimeout(lib,4000);
 })();
-// 🚨 (v512) إشعار التنبيه العاجل يفتح admin.html?tab=stk&al={رقم}: اللوحة تمسح الرابط قبل ما «تحليل المخزون» يتحمّل، فنحفظ الرقم هنا أولاً (wsa.js يقرؤه)
+// 🚨 (v512) إشعار التنبيه العاجل يفتح admin.html?tab=stk&al={رقم}: اللوحة تمسح الرابط قبل ما «تحليل المخزون» يتحمّل، فنحفظ الرقم هنا أولاً (admin.html يسلّمه لتحليل المخزون)
 try{(function(){var q=new URLSearchParams(location.search).get("al");if(q&&/^[a-z0-9]{1,12}$/.test(q))window.__tzAlQ0=q})()}catch(e){}

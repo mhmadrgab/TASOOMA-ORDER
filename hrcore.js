@@ -152,7 +152,7 @@ function formRows(R){let h=-1,C=null;
   if(hd)o.hd=hd;if(iqn)o.iqn=iqn;if(iq)o.iq=iq;if(ps)o.ps=ps;out.push(o)}
  return out.slice(0,400);
 }
-// اسم الفرع بالعربي ← رقمه، من قاموس «اسأل» (stock.js ALIAS) ونفس تطبيعه. الأطول تطابقاً يغلب (جدة - الأجاويد ← الأجاويد لا جدة)،
+// اسم الفرع بالعربي ← رقمه، من أسماء الفروع بالعربي (branch-names.js) بعد تطبيع الحروف. الأطول تطابقاً يغلب (جدة - الأجاويد ← الأجاويد لا جدة)،
 // والتطابق كلمات كاملة (رافالا ≠ رافال). تعادل بين فرعين = لا اختيار (يختار المستخدم). codes = الفروع الموجودة فعلاً في المنصة
 const nAr=s=>String(s==null?"":s).toLowerCase().replace(/[ً-ْـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/ؤ/g,"و").replace(/ئ/g,"ي");
 const bareW=w=>w.length>=5?w.replace(/^لل/,"").replace(/^[وفبلك]?ال/,""):w;

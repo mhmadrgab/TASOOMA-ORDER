@@ -794,9 +794,9 @@ function itRead(cn){const out=[];for(let i=0;i<IT.length;i++){const x=IT[i];if(i
  if(out.length>MAXIT){X.toast("الحد الأقصى "+MAXIT+" صنف في الأمر الواحد");return false}
  return out}
 /* 📥 (v251) بيان الحاوية من إكسل (محمد: «أي حد ليه صلاحية أوامر الشراء ياخد كوبي من ملف زي ده ويتحول لأمر شراء»):
-   صف لكل (كود، لون) وعمود لكل مقاس، وعنوان فوق، وملاحظات لكل كود، وسطر إجمالي. القراءة بنفس قارئ «توزيع حاوية» (stock.js parseStatement)
-   والملف يُقرأ على الجهاز فقط (stock.js بيتحمّل عند الحاجة). كل خانة = سطر صنف (كود، لون، مقاس، كمية)، وملاحظة الكود على أول سطر منه */
-let STK=null;const stk=()=>STK||(STK=import("./stock.js"));
+   صف لكل (كود، لون) وعمود لكل مقاس، وعنوان فوق، وملاحظات لكل كود، وسطر إجمالي. القراءة بقارئ البيان في sheets.js (parseStatement وparseList)
+   والملف يُقرأ على الجهاز فقط (sheets.js يتحمّل عند الحاجة). كل خانة = سطر صنف (كود، لون، مقاس، كمية)، وملاحظة الكود على أول سطر منه */
+let STK=null;const stk=()=>STK||(STK=import("./sheets.js"));
 // (v256) شكلان للبيان: بالطول (سطر لكل مقاس، فيه عمودا «المقاس» و«الكمية»: بيان الشال) ثم بالعرض (المقاسات أعمدة: بيان النعال)
 const xlStOf=(S,t)=>{const a=S.parseList?S.parseList(t):null;if(a&&a.ok)return a;const b=S.parseStatement(t);return b.ok?b:null};
 function itStatement(st,src){

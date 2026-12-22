@@ -1,0 +1,124 @@
+/*
+  inv-filters.js — شريط الفلاتر: الفترة، والفرع، وأي فلتر آخر. مكان واحد لكل الصفحات، فما يظهر في الشريط هو ما يُحسب.
+
+  الفلاتر محفوظة نصوصاً في app.state.view.filters: { place: ["003-EL MALQA"], vendor: ["الياس تركيا"], name: ["فروة"] }
+*/
+
+import { COVER } from "./inv-rules.js";
+import { FIELDS, labelOf, lastFullDay, runQuery, sizeOrder } from "./inv-query.js";
+import { compareName, COMPARES, filterIds, periodRange, PERIODS, periodText, textOf } from "./inv-report.js";
+import { toIso } from "./inv-model.js";
+import { closeMenu, html, icon, name, openMenu, redrawMenu } from "./inv-ui.js";
+import { openPicker, pickerView, showPicker } from "./inv-picker.js";
+
+/** ما يظهر في «إضافة فلتر»، بترتيب الاستعمال */
+const MORE = ["vendor", "dept", "cls", "item", "tone", "size", "cover"];
+const LONG = { item: 1, vendor: 1 };          // قوائم طويلة: البحث فيها أهم من عرضها كلها
+
+/* ───────────── قيم كل فلتر ───────────── */
+
+/** كل قيم الحقل التي لها بيع أو رصيد، والأكثر بيعاً أولاً. الفروع: الأونلاين أول القائمة دائماً */
+export function valuesOf(app, field) {
+  const { model, rules } = app;
+  return model.memo("values:" + field, () => {
+    if (field === "cover") return COVER.filter(c => c.id !== "none").map((c, id) => ({ text: c.id, label: c.text, sold: 0 }));
+    const last = lastFullDay(model), result = runQuery(model, rules, { rows: [field], values: ["sold", "on"], from: last - rules.win + 1, to: last });
+    const list = result.rows.map(row => ({ id: row.ids[0], text: textOf(model, field, row.ids[0]), label: labelOf(model, field, row.ids[0]), sub: field === "item" ? model.nameOf(row.ids[0]) : "", sold: row.v[0] })).filter(x => x.text);
+    if (field === "size") return list.sort((a, b) => sizeOrder(a.text) - sizeOrder(b.text));
+    if (field !== "place") return list.sort((a, b) => b.sold - a.sold);
+    return list.filter(x => model.places[x.id].kind !== "other").sort((a, b) => rankPlace(model.places[b.id]) - rankPlace(model.places[a.id]) || b.sold - a.sold);
+  });
+}
+
+const rankPlace = place => place.kind === "wh" ? 2 : place.code === "015" ? 1 : 0;
+
+/* ───────────── الشريط ───────────── */
+
+/** نص الفلتر المختار: اسم واحد، أو «3 فروع» */
+function chosenText(app, field, texts) {
+  if (field === "name") return "كل ما اسمه «" + texts.join("» أو «") + "»";
+  const first = field === "cover" ? COVER.find(c => c.id === texts[0]).text : field === "place" ? labelOf(app.model, "place", filterIds(app.model, { place: [texts[0]] }).place[0]) : texts[0];
+  return texts.length === 1 ? first : texts.length + " مختارة";
+}
+
+const SHOWS_PERIOD = { summary: 1, items: 1, item: 1, report: 1 };
+
+export function filterBar(app) {
+  const { model, view, state } = app, filters = view.filters, places = filters.place || [], range = periodRange(view.period, model.today, lastFullDay(model));
+  const chosen = MORE.concat("name").filter(field => (filters[field] || []).length);
+  return html`
+    <div class="iv-filters" data-drop="filter">
+      ${SHOWS_PERIOD[state.page] && html`<button class="iv-pick" data-key="period" data-do="filters.period">${icon("calendar")}<span>${periodText(view.period, range)}</span>${icon("down")}</button>`}
+      <button class="iv-pick${places.length ? " set" : ""}" data-key="place" data-do="filters.open" data-arg="place">${icon("store")}<span>${places.length ? chosenText(app, "place", places) : "كل الفروع"}</span>${icon("down")}</button>
+      ${chosen.map(field => html`<span class="iv-pick set" data-key="${"f-" + field}"><button data-do="filters.open" data-arg="${field}">${field !== "name" && html`<small>${FIELDS[field].name}</small>`}${field === "cover" ? chosenText(app, field, filters[field]) : name(chosenText(app, field, filters[field]))}</button><button data-do="filters.clear" data-arg="${field}" aria-label="إزالة الفلتر">${icon("close")}</button></span>`)}
+      <button class="iv-pick add" data-key="add" data-do="filters.more">${icon("plus")}<span>فلتر</span></button>
+      ${(chosen.length || places.length > 0) && html`<button class="iv-link" data-key="reset" data-do="filters.reset">مسح الفلاتر</button>`}
+      <span class="iv-fresh" data-key="fresh">${freshness(app)}</span>
+    </div>`;
+}
+
+/** متى قُرئ الرصيد. يتغيّر لونه لو تأخر عن موعده */
+function freshness(app) {
+  const late = app.source.stockLate, time = new Date(app.source.stockAt + 3 * 36e5), clock = (time.getUTCHours() % 12 || 12) + ":" + String(time.getUTCMinutes()).padStart(2, "0") + (time.getUTCHours() < 12 ? " ص" : " م");
+  const day = toIso(app.model.today) === time.toISOString().slice(0, 10) ? "" : time.getUTCDate() + "/" + (time.getUTCMonth() + 1) + " ";
+  return html`<button class="iv-link${late ? " late" : ""}" data-do="app.page" data-arg="settings">${late ? "الرصيد متأخر، آخر قراءة " : "الرصيد حتى "}${day + clock}</button>`;
+}
+
+/* ───────────── القوائم ───────────── */
+
+const pickerOf = (app, field) => ({ values: () => valuesOf(app, field), chosen: () => app.view.filters[field] || [], change: list => app.setFilter(field, list), hint: LONG[field] ? "ابحث بالاسم أو الكود" : "بحث" });
+
+const moreMenu = () => html`<div class="iv-list">${MORE.map(field => html`<button data-do="filters.choose" data-arg="${field}"><span>${FIELDS[field].name}</span></button>`)}</div>`;
+
+/* ── الفترة ── */
+
+const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function periodMenu(app) {
+  const { model, view } = app, range = periodRange(view.period, model.today, lastFullDay(model));
+  return html`
+    <div class="iv-list two">${PERIODS.map((p, i) => html`<button aria-selected="${isSame(p.period, view.period)}" data-do="filters.setPeriod" data-arg="${i}"><span>${p.text}</span></button>`)}</div>
+    <div class="iv-dates">
+      <label>من<input type="date" data-in="filters.from" value="${toIso(range.from)}" max="${toIso(model.today)}"></label>
+      <label>إلى<input type="date" data-in="filters.to" value="${toIso(range.to)}" max="${toIso(model.today)}"></label>
+    </div>
+    <p class="iv-cap">قارن مع</p>
+    <div class="iv-list">
+      ${view.compare && view.compare.from && html`<button aria-selected="true"><span>${compareName(view.compare)}</span></button>`}
+      ${COMPARES.map(c => html`<button aria-selected="${view.compare === c.id}" data-do="filters.setCompare" data-arg="${c.id}"><span>${c.text}</span></button>`)}
+    </div>`;
+}
+
+/* ───────────── الأفعال ───────────── */
+
+let choosing = false;                         // «فلتر +»: قائمة الحقول، ثم قيم الحقل المختار في مكانها
+
+export const actions = {
+  period(app, arg, el) { openMenu(el, () => periodMenu(app)) },
+  setPeriod(app, arg) { app.setTime({ period: PERIODS[+arg].period }); closeMenu() },
+  setCompare(app, arg) { app.setTime({ compare: arg }); redrawMenu() },
+  open(app, field, el) { if (field !== "name") openPicker(el.closest(".iv-pick"), pickerOf(app, field)) },
+  more(app, arg, el) { choosing = true; openMenu(el, () => choosing ? moreMenu() : pickerView()) },
+  choose(app, field) { choosing = false; showPicker(pickerOf(app, field)); redrawMenu() },
+  clear(app, field) { app.setFilter(field, []) },
+  reset(app) { app.setFilters({}) }
+};
+
+/** يوم كتبه المستخدم في بداية الفترة أو نهايتها، والطرف الآخر كما هو */
+function setEdge(app, edge, value) {
+  if (!value) return;
+  const range = periodRange(app.view.period, app.model.today, lastFullDay(app.model));
+  app.setTime({ period: Object.assign({ from: toIso(range.from), to: toIso(range.to) }, { [edge]: value }) });
+  redrawMenu();
+}
+
+export const inputs = {
+  from(app, value) { setEdge(app, "from", value) },
+  to(app, value) { setEdge(app, "to", value) }
+};
+
+/** حقل سُحب إلى الشريط: تُفتح قيمه مباشرة */
+export function openFor(app, field) {
+  const button = document.querySelector(".iv-filters [data-arg='" + field + "']") || document.querySelector(".iv-filters .add");
+  if (FIELDS[field] && !FIELDS[field].time && button) openPicker(button.closest(".iv-pick") || button, pickerOf(app, field));
+}

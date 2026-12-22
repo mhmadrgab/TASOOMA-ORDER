@@ -155,7 +155,7 @@ import {initMnt,stopMnt,mntView,mntCount,mntMine} from "./mnt.js";
 import {initPo,stopPo,poView,poCount,xlsxBlob,poSubs,poSub,poGo} from "./po.js";
 import {initPoRcv,stopPoRcv,poRcvView,poRcvCount} from "./porcv.js";
 import {imp} from "./lazy.js";
-// ⚡ (v404) المديولات الكبيرة التي لا عدّاد لها تتحمّل عند الحاجة فقط (import() بدل التحميل مع الصفحة): تحليل المخزون (~820 ك.ب) لمن له صلاحيته فقط وبعد ظهور اللوحة،
+// ⚡ (v404) المديولات الكبيرة التي لا عدّاد لها تتحمّل عند الحاجة فقط (import() بدل التحميل مع الصفحة): تحليل المخزون عند فتح قسمه أول مرة،
 // وتارجت الفروع والنماذج عند أول فتح لقسمهما. init يُحفظ سياقه ويُنفَّذ بعد التحميل؛ stop يلغي أي تحميل لم يكتمل (epoch).
 function lazyMod(url,ini,stp){const o={m:null,p:null,c:null,ep:0,on:false,ft:0};
  o.load=()=>o.p||(o.p=imp(url).then(m=>{o.m=m;return m},e=>{o.p=null;throw e}));
@@ -164,13 +164,19 @@ function lazyMod(url,ini,stp){const o={m:null,p:null,c:null,ep:0,on:false,ft:0};
  o.stop=()=>{o.ep++;o.c=null;if(o.on&&o.m){try{o.m[stp]()}catch(e){}}o.on=false};
  return o}
 const LZW='<p class="nt" style="text-align:center;padding:30px 0">جارٍ التحميل…</p>';
-const STK=lazyMod("./stock.js","initStock","stopStock"),TGM=lazyMod("./tg.js","initTg","stopTg"),HFM=lazyMod("./hrforms.js","initHf","stopHf"),RCM=lazyMod("./rce.js","initRce","stopRce");
-const WSM=lazyMod("./wsa.js","initWsa","stopWsa");/* 🧭 (v489) «تحليل المخزون» الجديد (wsa.js) مكان القديم: stock.js يبقى للبيانات والربط والقواعد والتنبيهات وذيب فقط */
-let WSQ=null;/* سؤال من ذيب المتجوّل ينتظر تحميل القسم */
-const initStock=c=>{c.ask=q=>{if(!okTab("stk"))return;WSQ=String(q||"");tab="stk";if(WSM.on){WSM.m.wsaAsk(WSQ);WSQ=null}draw();window.scrollTo(0,0)};STK.init(c);WSM.init({stk:()=>STK.on?STK.m:null,open:()=>STK.open(),nav:()=>navSync(),q0:()=>{const v=WSQ;WSQ=null;return v}});setTimeout(()=>STK.open(),tab==="stk"?0:1200)},stopStock=()=>{WSM.stop();STK.stop()};
-const wsaTabs=()=>WSM.on?WSM.m.wsaTabs():[],wsaTab=()=>WSM.on?WSM.m.wsaTab():"",wsaGo=v=>{if(WSM.on)WSM.m.wsaGo(v)};
-const wsaMount=h=>{if(!h)return;if(!WSM.open()){if(!h.firstChild)h.innerHTML=LZW;return}[...h.children].forEach(c=>{if(c.id!=="wsa")c.remove()});WSM.m.wsaMount(h)};// ذيب المتجوّل يحتاج المديول بعد الدخول (بعد ظهور اللوحة)
-const sheetTexts=async f=>(await STK.load()).sheetTexts(f);
+const TGM=lazyMod("./tg.js","initTg","stopTg"),HFM=lazyMod("./hrforms.js","initHf","stopHf"),RCM=lazyMod("./rce.js","initRce","stopRce");
+/* 📊 (v538) «تحليل المخزون» (inv.js) يتحمّل عند فتح قسمه أول مرة. ذيب المتجوّل (theeb.js) ملف مستقل يظهر بعد اللوحة بثوانٍ لمن له القسم. */
+const INV=lazyMod("./inv.js","initInv","stopInv"),THB=lazyMod("./theeb.js","startTheeb","stopTheeb");
+let INVQ=null;/* ما طُلب من القسم قبل أن يُفتح: سؤال من ذيب، أكواد تنبيهه، أو تنبيه عاجل فُتح من إشعار */
+const invDo=f=>{if(!okTab("stk"))return;INVQ=f;if(tab!=="stk"){tab="stk";window.scrollTo(0,0)}draw()};
+const invMount=h=>{if(!h)return;if(!INV.open()){if(!h.firstChild)h.innerHTML=LZW;return}[...h.children].forEach(c=>{if(c.id!=="inv")c.remove()});INV.m.mountInv(h);if(INVQ){const f=INVQ;INVQ=null;f(INV.m)}};
+const initStock=c=>{INV.init(c);
+ THB.init({alerts:()=>orbAlerts().concat(INV.on?INV.m.invAlerts():[]),open:a=>{if(a.codes)invDo(m=>m.showNeeds(a.codes));else orbOpenAt(a)},ask:q=>invDo(m=>m.askInv(q)),tips:()=>INV.on?INV.m.invTips():{},atHome:()=>tab==="stk",toast});
+ if(window.__tzAlQ0){const id=window.__tzAlQ0;window.__tzAlQ0=null;INVQ=m=>m.openAlert(id)}/* 🚨 اللوحة فُتحت من إشعار تنبيه عاجل (ui.js يحفظ رقمه) */
+ setTimeout(()=>THB.open(),3000)},stopStock=()=>{THB.stop();INV.stop();INVQ=null};
+const theebSet={shown:()=>THB.m?THB.m.theebShown():true,sound:()=>THB.m?THB.m.theebSound():true,setShown:on=>{THB.load().then(m=>m.setTheebShown(on)).catch(()=>{})},setSound:on=>{THB.load().then(m=>m.setTheebSound(on)).catch(()=>{})}};
+/* 📥 قارئ ملفات الإكسل (sheets.js) وأسماء الفروع بالعربي (branch-names.js): لاستيراد الموظفين والفعالية، ويتحمّلان عند أول ملف */
+let BRN={};const sheetTexts=async f=>{const [s,b]=await Promise.all([imp("./sheets.js"),imp("./branch-names.js")]);BRN=b.BRANCH_NAMES;return s.sheetTexts(f)};
 const initTg=c=>TGM.init(c),stopTg=()=>TGM.stop(),tgView=()=>TGM.open()?TGM.m.tgView():LZW;
 const initRce=c=>{RCM.init(c);setTimeout(()=>{if(RCM.c===c)RCM.open()},4000)},stopRce=()=>RCM.stop(),rceView=()=>RCM.open()?RCM.m.rceView():LZW;/* 🏁 (v467) سباق الفروع: جهاز الأدمن ومالك النظام يحمّله بعد الدخول ليحدّث المبيعات */
 const IVM=lazyMod("./ivl.js","initIvl","stopIvl");/* 🧾 (v494) فواتير الفروع من Prism + مسابقة عدد الفواتير: الأدمن ومالك النظام فقط */
@@ -470,7 +476,7 @@ function start(){
  if(adm||can("cus")||vw)initBCus({db,toast,mode:"wh",staff:ROLE.owner===true||ROLE.p.cus===true,ping:id=>ping(auth,[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,redraw:draw});// 💼 (v218)
  window.__tzDc=ROLE.owner===true||ROLE.p.dc===true;if(window.__tzDc)initDay({db,toast,mode:"wh",staff:true,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,redraw:draw});// 🧾 (v241) يومية الفروع
  if(ROLE.owner===true||ROLE.p.hr===true)initHf({db,toast,logo:LOGO1,branches:()=>BR});// 📄 (v399)
- window.__tzHr=hrAny()?{own:ROLE.owner===true,hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true}:null;/* (v333) كارت التحديث */initHr({self:true,be:ROLE.be||null,db,toast,mode:"wh",own:ROLE.owner===true,root:ROLE.root===true,p:{hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:draw,active:()=>tab==="hr"||tab==="hre"||tab==="my",sheets:f=>sheetTexts(f),alias:()=>STK.m?STK.m.ALIAS:{},/* 📥 (v360) استيراد الموظفين من إكسل */badge:()=>navSync()});// 🧑‍💼 (v332) خدمات الموظفين
+ window.__tzHr=hrAny()?{own:ROLE.owner===true,hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true}:null;/* (v333) كارت التحديث */initHr({self:true,be:ROLE.be||null,db,toast,mode:"wh",own:ROLE.owner===true,root:ROLE.root===true,p:{hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:draw,active:()=>tab==="hr"||tab==="hre"||tab==="my",sheets:f=>sheetTexts(f),alias:()=>BRN,/* 📥 (v360) استيراد الموظفين من إكسل */badge:()=>navSync()});// 🧑‍💼 (v332) خدمات الموظفين
  if(ROLE.v!==true||ROLE.owner===true)initBl({db,toast,root:ROLE.root===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},redraw:draw,active:()=>tab==="bl"});// 🎱 (v432)
  if(tgAny())initTg({db,toast,mode:"wh",own:ROLE.owner===true,can:ROLE.owner===true||ROLE.p.tg===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,redraw:draw,active:()=>tab==="tgt"});// 🎯 (v349)
  if(tgAny())initRce({db,toast,mode:"wh",own:ROLE.owner===true,can:ROLE.owner===true||ROLE.p.tg===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},redraw:draw,active:()=>tab==="rce",sheets:f=>sheetTexts(f)});// 🏁 (v467)
@@ -532,8 +538,8 @@ function start(){
   assign:async(id,dv,c)=>{const r=R.find(x=>x.id===id),u={asg:{drv:dv.id,drvn:dv.name,car:c.id,carn:c.name+(c.plate?" "+c.plate:"")},upd:Date.now()};if(r&&r.st==="new")u.st="prep";await updateDoc(doc(db,"requests",id),u);ping(auth,[id])}});
  // تبويب الموظفين: المدير بيشوف بس، والتعديل لمالك النظام فقط (والقواعد بتمنع غير كده)
  if(adm||ROLE.dm)initStaff({branches:()=>BR,dm:ROLE.dm||"",adm:!!adm,setPw:adminSetPw,tmpPw,db,toast,tab:()=>tab==="team"||(tab==="set"&&(sub==="perm"||sub==="pm"||sub==="lk"))?"stf":tab,redraw:draw,pw:()=>P,owner:ROLE.owner===true,root:ROLE.root===true,co:ROLE.co===true,lock:()=>ROLE.owner===true?LOCK:lkMine(),rootEmail:ADMIN_EMAIL,pm:ROLE.owner!==true&&!!(ROLE.p&&ROLE.p.pm),me:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),name:ROLE.name,test:to=>pushTest(auth,to)});
- if(ROLE.owner===true)initStock({alerts:orbAlerts,goAlert:orbOpenAt,sv:true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},transfer:stockTransfer,dispatch:stockDispatch,branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});
- else if(ROLE.p.stk===true)initStock({alerts:orbAlerts,goAlert:orbOpenAt,sv:ROLE.p.sv===true,al:ROLE.p.sal===true,names:()=>catCodes(),nav:()=>navSync(),open:()=>{if(tab!=="stk"&&okTab("stk")){tab="stk";draw();window.scrollTo(0,0)}},db,fb:{doc,getDoc,setDoc,writeBatch},toast,ro:true,me:{e:me,get n(){return ROLE.name||me}},branches:()=>BR.map(code),ship:()=>SH,reqs:()=>R.map(r=>({br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,rows:r.rows}))});/* (v194) صلاحية «تحليل المخزون»: مشاهدة وتحليل فقط */// 📊 تحليل المخزون (يحمّل بياناته عند فتح القسم فقط)
+ {const inv=ro=>({db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},ro,sv:!ro||ROLE.p.sv===true,al:ROLE.p.sal===true,names:()=>catCodes(),branches:()=>BR.map(code),reqs:stockReqs,order:ro?null:stockOrder,xlsx:xlsxBlob,logo:LOGO1,theeb:theebSet});
+  if(ROLE.owner===true)initStock(inv(false));else if(ROLE.p.stk===true)initStock(inv(true))}/* 📊 تحليل المخزون: المالك كاملاً، وصاحب صلاحيته مشاهدة وتحليل (v194)، والريال والتنبيهات العاجلة بصلاحيتيهما */
  initDash({redraw:draw});// لوحة الأداء أول تبويب الطلبات
  // النسخة الاحتياطية: لمالك النظام بس
  initBackup({db,toast,owner:ROLE.owner===true,redraw:draw});
@@ -644,7 +650,6 @@ const whoLbl=()=>ROLE.v===true?(Object.keys(ROLE.p).some(k=>k!=="nc")?"👁 مت
 // 🗂 (v402) أقسام كل مديول تحت اسمه: [القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال]. مديول جديد بأقسام = سطر هنا + 3 دوال في ملفه (والقسم الواحد لا يظهر)
 const NSUB={
  set:[()=>ROLE.admin?setSubs().map(x=>[x[0],x[2]]):[],()=>sub,v=>{sub=v;try{localStorage.setItem("st_sub",v)}catch(x){}}],
- stk:[()=>wsaTabs().map(x=>[x[0],x[2]]),()=>wsaTab(),v=>wsaGo(v)],
  tk:[spaceSubs,spaceSub,spaceGo],wk:[wkSubs,wkSub,wkGo],bt:[btSubs,btSub,btGo],po:[poSubs,poSub,poGo],trf:[trfSubs,trfSub,trfGo],
  gift:[()=>{const L=giftsOn()?giftSubs().slice():[];if(giftsOn()&&!L.length)L.push(["g","الهدايا"]);if(unfOn())L.push(["u","يوني فورم"]);return L},()=>unfOn()&&(unfSel()||!giftsOn())?"u":giftSub(),v=>{if(v==="u")unfSel(true);else{unfSel(false);giftGo(v)}}],/* 👔 (v458) */mk:[mkSubs,mkSub,mkGo],hr:[hrSubs,hrSub,hrGo],ev:[evSubs,evSub,evGo],cs:[csSubs,csSub,csGo]};
 const subsOf=t=>{const x=NSUB[t];if(!x)return [];try{const L=x[0]()||[];return L.length>1?L:[]}catch(e){return []}};
@@ -718,13 +723,13 @@ function drawNow(){
  if(tab!=="chat")bcPrev=tab;
  if(HT.getAttribute("data-tab")!==tab){HT.setAttribute("data-tab",tab);try{sessionStorage.setItem("tz_tab",tab)}catch(x){}}
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
- const stkOn=(tab==="stk"&&g("wsahost")&&g("wsahost").firstElementChild&&g("wsahost").firstElementChild.id==="wsa")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
+ const stkOn=(tab==="stk"&&g("invhost")&&g("invhost").firstElementChild&&g("invhost").firstElementChild.id==="inv")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
  // ⚡ (v403) نفس الصفحة بالحرف (تحديث لحظي لا يخص القسم المفتوح): لا نعيد بناءها، فلا وميض ولا ضياع حالة ولا شغل على الجهاز
- if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="bl"?blView():tab==="team"?staffView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="ivl"?ivlView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="wsahost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
+ if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="bl"?blView():tab==="team"?staffView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="ivl"?ivlView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="invhost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
   if(h===LASTM&&LASTT===tab&&m.firstChild)same=true;else{ui=snapUi();m.innerHTML=h;LASTM=h;LASTT=tab}}else LASTT="";
  showSheet();
  if(tab==="chat")mountWh(g("bchost"));else hideWh();// الدردشة عنصر ثابت بيتحط في مكانه (الكتابة والتسجيل مايضيعوش)
- if(tab==="stk")wsaMount(g("wsahost"));
+ if(tab==="stk")invMount(g("invhost"));
  if(tab==="mk")mkMount(g("mkhost"));
  if(tab==="tk")spaceMount(g("wshost"));// 🗂 (v245) مساحتي: عنصر ثابت (الكتابة في الملاحظة ماتضيعش مع التحديث اللحظي)// تحليل المخزون: عنصر ثابت كذلك
  wireButtons();document.getElementById("bell").hidden=!("Notification" in window);adminHdr();
@@ -766,7 +771,7 @@ document.addEventListener("click",e=>{const n=e.target.closest("[data-nav]");
 /* (v402) تغيير القسم من داخل الصفحة نفسها يحدّث القائمة الجانبية */
 document.addEventListener("click",e=>{if(authed&&e.target&&e.target.closest&&e.target.closest("#tzm"))setTimeout(navSync,40)});
 /* ⚡ (v403) أي تفاعل من المستخدم (خارج القائمة وذيب) = الرسم التالي يُبنى كاملاً كما كان (التخطّي للتحديثات اللحظية الصامتة فقط) */
-["click","input","change","keydown","submit"].forEach(ev=>document.addEventListener(ev,e=>{if(!(e.target&&e.target.closest&&e.target.closest("#tzn,#stk-orb")))LASTM=""},true));
+["click","input","change","keydown","submit"].forEach(ev=>document.addEventListener(ev,e=>{if(!(e.target&&e.target.closest&&e.target.closest("#tzn,#theeb")))LASTM=""},true));
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"&&HT.classList.contains("tzn-more")){navMore(false);const mb=g("tzn-mb");if(mb)try{mb.focus({preventScroll:true})}catch(x){}return}
  if(e.key==="Escape"&&HT.classList.contains("tzn-open")){navOpen(false);return}
@@ -831,34 +836,26 @@ addEventListener("message",async e=>{
   reply({ok:true,no,fr:F||""});toast(F?`✅ تم إنشاء التحويل ${no}: من ${F} ← ${B}، وقد وصل الفرعين إشعار`:`✅ تم إنشاء طلب ${no} لفرع ${B} ووصله إشعار`)}
  }catch(x){reply({ok:false,err:x&&x.code==="permission-denied"?"غير مسموح: تأكد من نشر القواعد (Rules) الجديدة":"تعذر الإرسال. تأكد من الإنترنت واضغط مجدداً"})}
 });
-// 📊 تحليل المخزون ← طلب «تحويل بين الفروع» حقيقي (نفس ما تكتبه الورقة اليدوية: by:"wh" + tr)، ثم إشعار للفرعين
-async function stockTransfer(o){
- if(!authed||!can("req"))return {ok:false,err:"غير مسموح لك بإنشاء طلبات للفروع"};
- const F=BR.find(b=>code(b)===String(o&&o.fr)),B=BR.find(b=>code(b)===String(o&&o.to));
- if(!F||!B)return {ok:false,err:"أحد المخزنين ليس فرعاً في المنصة"};if(F===B)return {ok:false,err:"الفرع المُرسِل هو نفس الفرع المستلم"};
- const rows=(Array.isArray(o.rows)?o.rows:[]).filter(r=>r&&String(r.k||"").trim()&&+r.q>0).slice(0,400).map(r=>({k:String(r.k).trim().slice(0,40),c:String(r.c||"").trim().slice(0,40),z:String(r.z||"").trim().slice(0,20),q:Math.min(99999,Math.round(+r.q)),n:""}));
- if(!rows.length)return {ok:false,err:"لا أصناف في التحويل"};
- const A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789",rid=[...crypto.getRandomValues(new Uint8Array(20))].map(x=>A[x%A.length]).join("");
- const t=new Date(),p=n=>String(n).padStart(2,"0"),no=`TR-${code(F)}-${code(B)}-${p(t.getMonth()+1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}`;
- const codes=new Set(rows.map(r=>r.k)).size,pcs=rows.reduce((a,r)=>a+r.q,0);
- await setDoc(doc(db,"requests",rid),{br:code(B),brn:B,no,dt:t.toLocaleDateString("en-CA"),dr:"",gn:String(o.gn||"").slice(0,1000),rows,codes,pcs,st:"new",ts:Date.now(),by:"wh",byn:String(ROLE.name||"المستودع").slice(0,60),tr:{fr:code(F),frn:F}});
- ping(auth,[rid]);return {ok:true,no:await realNo(doc(db,"requests",rid),no),n:rows.length,pcs};
-}
-// 🚚 (v188) توزيع حاوية ← طلب عادي من المستودع لفرع واحد (نفس ما تكتبه الورقة اليدوية: by:"wh")، ثم إشعار للفرع.
+// 📊 تحليل المخزون ← طلب حقيقي للفرع: من المستودع (by:"wh")، أو تحويل من فرع آخر (tr). نفس ما تكتبه الورقة اليدوية، ثم إشعار للفرع أو للفرعين.
 // rid يأتي من المديول (20 حرفاً): لو الطلب موجود بنفس الفرع نرجّع رقمه ولا ننشئ آخر (ضغطتان أو انقطاع نت = لا تكرار).
-async function stockDispatch(o){
+async function stockOrder(o){
  if(!authed||!can("req"))return {ok:false,err:"غير مسموح لك بإنشاء طلبات للفروع"};
- const B=BR.find(b=>code(b)===String(o&&o.to));if(!B)return {ok:false,err:"ليس فرعاً في المنصة"};
+ const B=BR.find(b=>code(b)===String(o&&o.to)),F=o&&o.from?BR.find(b=>code(b)===String(o.from)):null;
+ if(!B||(o.from&&!F))return {ok:false,err:o.from?"أحد المخزنين ليس فرعاً في المنصة":"ليس فرعاً في المنصة"};
+ if(F===B)return {ok:false,err:"الفرع المُرسِل هو نفس الفرع المستلم"};
  const rid=String(o.rid||"");if(!/^[A-Za-z0-9]{20}$/.test(rid))return {ok:false,err:"رقم الطلب غير صالح"};
  const rows=(Array.isArray(o.rows)?o.rows:[]).filter(r=>r&&String(r.k||"").trim()&&+r.q>0).map(r=>({k:String(r.k).trim().slice(0,40),c:String(r.c||"").trim().slice(0,40),z:String(r.z||"").trim().slice(0,20),q:Math.min(99999,Math.round(+r.q)),n:String(r.n||"").trim().slice(0,200)})).filter(r=>r.q>0);
  if(!rows.length)return {ok:false,err:"لا أصناف لهذا الفرع"};if(rows.length>400)return {ok:false,err:"أكثر من 400 سطر لفرع واحد"};
  const ref=doc(db,"requests",rid),ex=await getDoc(ref);
  if(ex.exists()){const x=ex.data();return x.br===code(B)?{ok:true,no:x.no,dup:true,n:rows.length,pcs:x.pcs}:{ok:false,err:"تعارض في رقم الطلب، حاول مرة أخرى"}}
- const t=new Date(),p=n=>String(n).padStart(2,"0"),no=`${code(B)}-${p(t.getMonth()+1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}`;
+ const t=new Date(),p=n=>String(n).padStart(2,"0"),no=`${F?"TR-"+code(F)+"-":""}${code(B)}-${p(t.getMonth()+1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}`;
  const codes=new Set(rows.map(r=>r.k)).size,pcs=rows.reduce((a,r)=>a+r.q,0);
- await setDoc(ref,{br:code(B),brn:B,no,dt:t.toLocaleDateString("en-CA"),dr:"",gn:String(o.gn||"").slice(0,1000),rows,codes,pcs,st:"new",ts:Date.now(),by:"wh",byn:String(ROLE.name||"المستودع").slice(0,60)});
+ await setDoc(ref,{br:code(B),brn:B,no,dt:t.toLocaleDateString("en-CA"),dr:"",gn:String(o.gn||"").slice(0,1000),rows,codes,pcs,st:"new",ts:Date.now(),by:"wh",byn:String(ROLE.name||"المستودع").slice(0,60),...(F?{tr:{fr:code(F),frn:F}}:{})});
  ping(auth,[rid]);return {ok:true,no:await realNo(ref,no),n:rows.length,pcs};
 }
+// ما في الطريق إلى الفروع كما يراه تحليل المخزون: الطلبات والتحويلات المفتوحة، والمستلَم حديثاً بما وصل فعلاً (السطر الناقص في rcv.lines كميته r، وباقيه طلب باك أوردر مستقل)
+const stockReqs=()=>R.map(r=>{const L=r.st==="recv"&&r.rcv&&Array.isArray(r.rcv.lines)?r.rcv.lines:[];
+ return {id:r.id,br:r.br,fr:r.tr&&r.tr.fr||"",ts:r.ts,st:r.st,got:r.rcv&&NUM(r.rcv.at)||0,rows:L.length?(r.rows||[]).map((x,i)=>{const l=L.find(y=>y&&y.i===i);return l?{...x,q:NUM(l.r)}:x}):r.rows}});
 const msg=c=>{const b=BR.find(x=>code(x)===c);return `أهلاً فرع ${b}\nرابط طلب البضاعة من المستودع:\n${new URL("./index.html",location.href).href}\nاختر فرعك (${b}) واكتب كلمة المرور: ${P[c]}`};
 const genPw=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";return [...crypto.getRandomValues(new Uint32Array(10))].map(x=>a[x%a.length]).join("")};
 const sec=()=>makeFb("sec").auth;

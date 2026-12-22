@@ -1,0 +1,95 @@
+/*
+  theeb.css — شكل ذيب المتجوّل (theeb.js). كل قاعدة تحت #theeb فلا تمس باقي المنصة.
+
+  الحالات على #theeb:  on ظاهر · say الفقاعة مفتوحة · mv يمشي · lt وجهه لليسار · up الفقاعة تفتح لأعلى
+  الوضعية على .thb-kid في data-pose، و strip حين يعمل شريط حركتها (فتقف حركة CSS).
+*/
+
+#theeb{position:fixed;left:0;top:0;z-index:60;width:80px;height:140px;opacity:0;visibility:hidden;pointer-events:none;transition:transform 2.6s cubic-bezier(.55,.05,.2,1),opacity .45s ease,visibility .45s}
+#theeb.on{opacity:1;visibility:visible}
+#theeb button{all:unset;box-sizing:border-box;cursor:pointer;pointer-events:auto}
+#theeb button:focus-visible{outline:2px solid #d99a1c;outline-offset:2px}
+
+/* ───────────── ذيب نفسه ───────────── */
+
+#theeb .thb-me{display:block;border-radius:14px;filter:drop-shadow(0 14px 14px rgba(42,29,44,.38));transition:transform .2s ease}
+#theeb .thb-me:hover{transform:scale(1.07)}
+#theeb .thb-me:active{transform:scale(.95)}
+#theeb .thb-me:focus-visible{outline-offset:5px}
+
+#theeb .thb-kid{position:relative;display:inline-block;height:140px;line-height:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#theeb.lt .thb-kid{transform:scaleX(-1)}
+#theeb .thb-body{position:relative;display:block;height:100%;transform-origin:50% 100%;animation:thbBreathe 3.8s ease-in-out infinite;will-change:transform}
+#theeb .thb-kid img{display:block;height:100%;width:auto;pointer-events:none}
+#theeb .thb-kid img.in{animation:thbIn .34s cubic-bezier(.2,.8,.2,1)}
+#theeb .thb-shadow{position:absolute;left:50%;bottom:-1.5%;width:60%;height:7%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(42,29,44,.3),rgba(42,29,44,0));animation:thbShadow 3.8s ease-in-out infinite}
+[data-theme=dark] #theeb .thb-shadow{background:radial-gradient(closest-side,rgba(0,0,0,.55),rgba(0,0,0,0))}
+
+/* الشريط: شبكة 10×6 إطارات فوق الصورة الثابتة */
+#theeb .thb-strip{position:absolute;inset:0;display:none;background-repeat:no-repeat;background-position:0 0;background-size:1000% 600%;pointer-events:none}
+#theeb .thb-kid.strip .thb-strip{display:block}
+#theeb .thb-kid.strip img{opacity:0}
+#theeb .thb-kid.strip .thb-body{animation:none}
+
+/* وضعية بلا شريط بعد: حركة هادئة من القدمين */
+#theeb [data-pose=found] .thb-body,#theeb [data-pose=yay] .thb-body{animation:thbHop .8s cubic-bezier(.3,.7,.4,1) 2,thbBreathe 3.8s ease-in-out 1.6s infinite}
+#theeb [data-pose=found] .thb-shadow,#theeb [data-pose=yay] .thb-shadow{animation:thbShadowHop .8s cubic-bezier(.3,.7,.4,1) 2}
+#theeb [data-pose=confused] .thb-body{animation:thbTilt 1.9s ease-in-out infinite}
+#theeb [data-pose=walk] .thb-body{animation:thbWalk .46s ease-in-out infinite}
+#theeb [data-pose=wave] .thb-body{animation:thbWave 1.1s ease-in-out infinite}
+#theeb [data-pose=point] .thb-body{animation:thbPoint 2s ease-in-out infinite}
+#theeb [data-pose=sleep] .thb-body{animation:thbSleep 4.2s ease-in-out infinite}
+
+@keyframes thbBreathe{0%,100%{transform:scale(1,1)}50%{transform:scale(.993,1.016)}}
+@keyframes thbShadow{0%,100%{opacity:1;transform:translateX(-50%) scaleX(1)}50%{opacity:.85;transform:translateX(-50%) scaleX(.97)}}
+@keyframes thbShadowHop{0%,100%{opacity:1;transform:translateX(-50%) scaleX(1)}55%{opacity:.45;transform:translateX(-50%) scaleX(.72)}}
+@keyframes thbIn{from{opacity:.3;transform:scale(.965) translateY(2%)}to{opacity:1;transform:none}}
+@keyframes thbHop{0%,100%{transform:translateY(0) scale(1,1)}20%{transform:translateY(0) scale(1.03,.96)}55%{transform:translateY(-9%) scale(.98,1.03)}80%{transform:translateY(0) scale(1.02,.98)}}
+@keyframes thbTilt{0%,100%{transform:rotate(0)}30%{transform:rotate(-3deg)}60%{transform:rotate(2.2deg)}}
+@keyframes thbWalk{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-4%) rotate(1.2deg)}}
+@keyframes thbWave{0%,100%{transform:rotate(0)}50%{transform:rotate(1.8deg) translateY(-1%)}}
+@keyframes thbPoint{0%,100%{transform:translateX(0)}50%{transform:translateX(2%) rotate(1deg)}}
+@keyframes thbSleep{0%,100%{transform:rotate(0) scale(1,1)}50%{transform:rotate(1.6deg) scale(.99,1.01)}}
+
+/* ───────────── الأزرار الصغيرة ───────────── */
+
+#theeb .thb-hide{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border:1px solid var(--line,#e3d5c3);font-size:13px;font-weight:700;line-height:18px;text-align:center;opacity:0;pointer-events:none;transition:opacity .15s}
+#theeb.on:hover .thb-hide,#theeb.on .thb-hide:focus-visible{opacity:1;pointer-events:auto}
+#theeb .thb-hide::after,#theeb .thb-count::after{content:"";position:absolute;inset:-9px}
+
+#theeb .thb-count{position:absolute;top:-4px;left:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:999px;background:#c4362b;color:#fff;font-size:13px;font-weight:800;line-height:22px;text-align:center;box-shadow:0 2px 8px rgba(42,29,44,.35)}
+#theeb .thb-count[hidden]{display:none}
+
+/* ───────────── الفقاعة ───────────── */
+
+#theeb .thb-bubble{position:absolute;left:calc(100% + 13px);top:8px;width:max-content;box-sizing:border-box;padding:10px 30px 10px 14px;background:var(--card,#fffaf3);color:var(--ink,#2a1d2c);border:1px solid var(--line,#e3d5c3);border-radius:16px;border-top-left-radius:5px;box-shadow:0 22px 40px -22px rgba(42,29,44,.6);opacity:0;visibility:hidden;transform:translateX(-8px) scale(.94);transform-origin:left top;transition:opacity .25s ease,transform .3s cubic-bezier(.16,1,.3,1),visibility .25s;pointer-events:none}
+#theeb.up .thb-bubble{top:auto;bottom:18px;border-top-left-radius:16px;border-bottom-left-radius:5px;transform-origin:left bottom}
+#theeb.on.say .thb-bubble{opacity:1;visibility:visible;transform:none;pointer-events:auto}
+#theeb .thb-bubble p{margin:0;font-size:14px;line-height:1.75;font-weight:600}
+
+#theeb .thb-ask{display:inline-block;margin-top:7px;padding:5px 13px;border-radius:999px;background:#5f3a59;color:#fff;font-size:13px;font-weight:700;line-height:1.6;unicode-bidi:plaintext}
+#theeb .thb-ask:hover{background:#8a5a83}
+
+#theeb .thb-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% + 18px);min-height:38px;margin:6px -18px 0 0;padding:8px 10px;border-radius:11px;background:rgba(138,90,131,.11);font-size:13px;font-weight:600;line-height:1.55}
+#theeb .thb-row:hover,#theeb .thb-row:focus-visible{background:rgba(138,90,131,.22)}
+#theeb .thb-row span{min-width:0}
+#theeb .thb-row b{flex:none;min-width:24px;padding:0 6px;border-radius:999px;background:#5f3a59;color:#fff;font-size:13px;line-height:22px;text-align:center}
+#theeb .thb-more{display:block;margin-top:7px;padding:4px 2px;font-size:13px;font-weight:700;color:var(--acc,#8a5a83);text-decoration:underline;text-underline-offset:3px}
+
+#theeb .thb-close{position:absolute;top:5px;right:8px;width:20px;height:20px;border-radius:50%;color:var(--mut,#74687a);font-size:15px;line-height:20px;text-align:center}
+#theeb .thb-close:hover{background:var(--soft,#f6eee3)}
+
+/* ───────────── الجوال، الحركة الأقل، الطباعة ───────────── */
+
+@media (max-width:640px){
+  #theeb{width:54px;height:94px}
+  #theeb .thb-kid{height:94px}
+  #theeb .thb-bubble p{font-size:13px}
+}
+html.lite #theeb{transition:opacity .3s}
+html.lite #theeb .thb-body,html.lite #theeb .thb-shadow,html.lite #theeb .thb-kid img.in{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  #theeb{transition:opacity .3s}
+  #theeb .thb-body,#theeb .thb-shadow,#theeb .thb-kid img.in{animation:none!important}
+}
+@media print{#theeb{display:none!important}}

@@ -1,0 +1,323 @@
+/*
+  inv-model.js — بيانات المخزون في الذاكرة. نقي (يعمل في node للاختبارات).
+
+  sku  = كود + لون + مقاس      pair = كود + لون      place = مخزن أو فرع
+  كل قيمة نصية لها رقم في قاموس، وكل جدول حركة مصفوفات أرقام متوازية: السطر i هو الخانة i من كل مصفوفة.
+  بهذا يُجمع مليون سطر في أجزاء من الثانية، ويُبنى أي تقرير من الجداول نفسها (inv-query.js).
+
+  الجداول (كل جدول قائمة دفعات، والدفعة شهر أو لقطة):
+    stock   الرصيد الآن              sku, place, on, ytd, rcv
+    sales   المبيعات اليومية          sku, place, day, qty            (بعد خصم المرتجع)
+    buys    المستلم من الموردين       sku, place, day, qty
+    money   المبيعات بالريال          pair, place, day, amt, gross, ret   (لا مقاس في مصدرها)
+    ins     وصل بالتحويلات            sku, place, from, day, qty
+    outs    خرج بالتحويلات            sku, place, to, day, qty
+    way     سندات في الطريق           sku, place, from, day, qty, slip
+    orders  أوامر الشراء المفتوحة     sku, place, day, qty, po
+*/
+
+import { branchCode, branchName } from "./branch-names.js";
+import { eachRawRow } from "./inv-pack.js";
+
+/* ───────────── الأيام أرقام تبدأ من 1 يناير 2020 ───────────── */
+
+const MS_DAY = 864e5, FIRST_DAY = Date.UTC(2020, 0, 1) / MS_DAY;
+export const toDay = iso => Math.round(Date.parse(String(iso).slice(0, 10) + "T00:00:00Z") / MS_DAY) - FIRST_DAY;
+export const toDate = day => new Date((day + FIRST_DAY) * MS_DAY);
+export const toIso = day => toDate(day).toISOString().slice(0, 10);
+export const monthOf = day => toIso(day).slice(0, 7);
+
+/** الشهور من يوم إلى يوم: ["2026-11", "2026-12"] */
+export function monthsBetween(from, to) {
+  const list = [], last = monthOf(to);
+  for (let ym = monthOf(from); ym <= last; ym = nextMonth(ym)) list.push(ym);
+  return list;
+}
+function nextMonth(ym) {
+  const year = +ym.slice(0, 4), month = +ym.slice(5, 7);
+  return month === 12 ? (year + 1) + "-01" : year + "-" + String(month + 1).padStart(2, "0");
+}
+
+/* ───────────── القاموس ───────────── */
+
+const clean = value => String(value == null ? "" : value).trim();
+const keyOf = value => clean(value).toUpperCase();
+
+/** نص ← رقم. لا يفرّق بين الحروف الكبيرة والصغيرة، ويحتفظ بأول كتابة وصلت */
+class Dict {
+  constructor() { this.list = []; this.ids = new Map() }
+  get size() { return this.list.length }
+  add(text) {
+    const key = keyOf(text);
+    let id = this.ids.get(key);
+    if (id === undefined) { id = this.list.length; this.list.push(clean(text)); this.ids.set(key, id) }
+    return id;
+  }
+  find(text) { const id = this.ids.get(keyOf(text)); return id === undefined ? -1 : id }
+}
+
+/* ───────────── النموذج ───────────── */
+
+export class Model {
+  /**
+   * @param {object} options
+   *   warehouse  اسم مخزن المستودع في النظام
+   *   excluded   مخازن خارج كل الحساب
+   *   hidden     أكواد لا تظهر في النواقص والاقتراحات
+   *   important  أكواد مهمة
+   *   isBranch   (رقم المخزن) ← هل هو فرع في المنصة؟
+   *   isActive   (كود) ← هل الصنف نشط في الكتالوج؟
+   */
+  constructor(options) {
+    const o = options || {};
+    this.warehouse = o.warehouse || "001-WEARHOUSE";
+    this.excluded = new Set(o.excluded || []);
+    this.hidden = new Set((o.hidden || []).map(keyOf));
+    this.important = new Set((o.important || []).map(keyOf));
+    this.isBranch = o.isBranch || (() => true);
+    this.isActive = o.isActive || (() => true);
+    this.today = o.today || 0;         // اليوم بتوقيت الرياض؛ الحساب يقف عند أمس
+    this.requests = [];                // طلبات المنصة المفتوحة: { sku, to, from, qty, moving }
+
+    this.codes = new Dict(); this.colors = new Dict(); this.sizes = new Dict();
+    this.vendors = new Dict(); this.depts = new Dict(); this.classes = new Dict();
+    this.slips = new Dict();
+
+    this.places = [];                  // { raw, code, name, kind: "wh" | "br" | "other" }
+    this.placeIds = new Map();         // اسم المخزن ← رقمه، أو -1 لو خارج الحساب
+    this.placeByCode = new Map();      // "003" ← رقمه
+
+    this.sku = { code: [], color: [], size: [], pair: [], vendor: [] };
+    this.skuText = [];                 // [كود، لون، مقاس] بكتابة النظام كما هي: تُستعمل في الطلبات
+    this.skuIds = new Map();
+    this.pair = { code: [], color: [] };
+    this.pairIds = new Map();
+
+    this.info = [];                    // لكل كود: { name, vendor, dept, cls, price, created }
+    this.tables = { stock: [], sales: [], buys: [], money: [], ins: [], outs: [], way: [], orders: [] };
+    this.loaded = {};                  // شهور كل نوع التي دخلت الذاكرة
+    this.lastDay = -1;                 // آخر يوم فيه مبيعات
+    this.yearFrom = "";                // بداية «من أول السنة» في لقطة الرصيد
+    this.version = 0;                  // يزيد مع كل تغيير، فتُلغى النتائج المحفوظة
+    this.cache = new Map();
+  }
+
+  /** نتيجة تُحسب مرة لكل نسخة من البيانات */
+  memo(key, build) {
+    if (!this.cache.has(key)) this.cache.set(key, build());
+    return this.cache.get(key);
+  }
+  touch() { this.version++; this.cache.clear() }
+
+  /* ── الأبعاد ── */
+
+  placeId(raw) {
+    const name = clean(raw);
+    let id = this.placeIds.get(name);
+    if (id !== undefined) return id;
+    if (!name || this.excluded.has(name)) id = -1;
+    else {
+      id = this.places.length;
+      const code = branchCode(name), kind = name === this.warehouse ? "wh" : this.isBranch(code) ? "br" : "other";
+      this.places.push({ raw: name, code, name: kind === "wh" ? "المستودع" : branchName(name), kind });
+      this.placeByCode.set(code, id);
+    }
+    this.placeIds.set(name, id);
+    return id;
+  }
+
+  pairId(code, color) {
+    const c = this.codes.add(code), l = this.colors.add(color), key = c * 65536 + l;
+    let id = this.pairIds.get(key);
+    if (id === undefined) { id = this.pair.code.length; this.pair.code.push(c); this.pair.color.push(l); this.pairIds.set(key, id) }
+    return id;
+  }
+
+  skuId(code, color, size, vendor) {
+    const pair = this.pairId(code, color), z = this.sizes.add(size), key = pair * 65536 + z;
+    let id = this.skuIds.get(key);
+    if (id === undefined) {
+      id = this.skuText.length;
+      this.skuText.push([clean(code), clean(color), clean(size)]);
+      this.sku.code.push(this.pair.code[pair]); this.sku.color.push(this.pair.color[pair]);
+      this.sku.size.push(z); this.sku.pair.push(pair); this.sku.vendor.push(-1);
+      this.skuIds.set(key, id);
+    }
+    if (vendor && this.sku.vendor[id] < 0) this.sku.vendor[id] = this.vendors.add(vendor);
+    return id;
+  }
+
+  /** رقم صنف موجود، أو -1. لا يضيف شيئاً */
+  findSku(code, color, size) {
+    const pair = this.pairIds.get(this.codes.find(code) * 65536 + this.colors.find(color)), id = pair === undefined ? undefined : this.skuIds.get(pair * 65536 + this.sizes.find(size));
+    return id === undefined ? -1 : id;
+  }
+
+  infoOf(codeId) { return this.info[codeId] || (this.info[codeId] = { name: "", vendor: -1, dept: -1, cls: -1, price: 0, created: "" }) }
+  nameOf(codeId) { const i = this.info[codeId]; return i ? i.name : "" }
+
+  /** أصناف كود واحد */
+  skusOf(codeId) {
+    const index = this.memo("skusByCode", () => {
+      const lists = this.codes.list.map(() => []);
+      this.sku.code.forEach((code, id) => lists[code].push(id));
+      return lists;
+    });
+    return index[codeId] || [];
+  }
+
+  /** أرقام المستودع والفروع، والفروع بترتيب أرقامها */
+  get warehouseId() { return this.places.findIndex(p => p.kind === "wh") }
+  get branchIds() {
+    return this.memo("branches", () => this.places.map((p, id) => id).filter(id => this.places[id].kind === "br").sort((a, b) => this.places[a].raw < this.places[b].raw ? -1 : 1));
+  }
+
+  /* ── لقطة الرصيد ── */
+
+  /** p = { nm, st, vn, k:[[كود، لون، مقاس، مورد]], r:[[صنف، (مخزن، رصيد، مباع، مورد)…]], rc:[صنف، مخزن، مستلم…] } */
+  stockRows(p) {
+    const places = p.st.map(name => this.placeId(name));
+    const skus = p.k.map(k => this.skuId(k[0], k[1], k[2], k[3] >= 0 ? p.vn[k[3]] : ""));
+    for (const code in p.nm || {}) { const id = this.codes.find(code); if (id >= 0 && p.nm[code]) this.infoOf(id).name = clean(p.nm[code]) }
+
+    const received = new Map(), rc = p.rc || [];
+    for (let i = 0; i + 2 < rc.length; i += 3) received.set(rc[i] * 1000 + rc[i + 1], (received.get(rc[i] * 1000 + rc[i + 1]) || 0) + rc[i + 2]);
+
+    const rows = [];
+    for (const line of p.r) {
+      for (let j = 1; j + 3 < line.length + 1; j += 4) {
+        const place = places[line[j]];
+        if (place < 0) continue;
+        rows.push([skus[line[0]], place, +line[j + 1] || 0, +line[j + 2] || 0, received.get(line[0] * 1000 + line[j]) || 0]);
+      }
+    }
+    return rows;
+  }
+
+  setStock(rows) {
+    const n = rows.length, chunk = { n, sku: new Int32Array(n), place: new Int32Array(n), on: new Float64Array(n), ytd: new Float64Array(n), rcv: new Float64Array(n) };
+    rows.forEach((r, i) => { chunk.sku[i] = r[0]; chunk.place[i] = r[1]; chunk.on[i] = r[2]; chunk.ytd[i] = r[3]; chunk.rcv[i] = r[4] });
+    this.tables.stock = [chunk];
+    this.touch();
+  }
+
+  loadSnapshot(p, yearFrom) { this.yearFrom = yearFrom || ""; this.setStock(this.stockRows(p)) }
+
+  /** آخر العمليات: سطور كاملة لأكواد تحرّكت بعد اللقطة، تحلّ محل سطورها القديمة. تطبيقها مرتين يعطي النتيجة نفسها */
+  applyLive(p, codes) {
+    const moved = new Set(codes.map(code => this.codes.find(code))), old = this.tables.stock[0], rows = [];
+    if (old) for (let i = 0; i < old.n; i++) if (!moved.has(this.sku.code[old.sku[i]])) rows.push([old.sku[i], old.place[i], old.on[i], old.ytd[i], old.rcv[i]]);
+    this.setStock(rows.concat(this.stockRows(p)));
+  }
+
+  /* ── الشهور ── */
+
+  put(table, id, chunk) {
+    chunk.id = id;
+    const list = this.tables[table].filter(c => c.id !== id);
+    list.push(chunk);
+    this.tables[table] = list;
+    (this.loaded[table] = this.loaded[table] || {})[id] = 1;
+    this.touch();
+  }
+
+  /**
+   * شهر مبيعات: p = { st, k, r:[صنف، مخزن، يوم، مباع، مستلم من المورد …] }.
+   * المستلم مشترياتٌ في الأيام التي يغطيها ملف المشتريات فقط (buyDays = [[من، إلى]]).
+   */
+  loadMonth(ym, p, buyDays) {
+    const places = p.st.map(name => this.placeId(name)), skus = p.k.map(k => this.skuId(k[0], k[1], k[2])), first = toDay(ym + "-01");
+    const bought = day => (buyDays || []).some(range => day >= range[0] && day <= range[1]);
+    const sales = [], buys = [], r = p.r;
+    for (let i = 0; i + 4 < r.length; i += 5) {
+      const place = places[r[i + 1]];
+      if (place < 0) continue;
+      const day = first + r[i + 2] - 1;
+      if (r[i + 3]) { sales.push([skus[r[i]], place, day, r[i + 3]]); if (day > this.lastDay) this.lastDay = day }
+      if (r[i + 4] && bought(r[i + 2])) buys.push([skus[r[i]], place, day, r[i + 4]]);
+    }
+    this.put("sales", ym, columns(sales, ["sku", "place", "day"], ["qty"]));
+    this.put("buys", ym, columns(buys, ["sku", "place", "day"], ["qty"]));
+  }
+
+  loadMoney(ym, table) {
+    const rows = [];
+    eachRawRow(table, ({ num, text }) => {
+      const place = this.placeId(text("store"));
+      if (place < 0) return;
+      const day = toDay(text("day"));
+      if (day > this.lastDay) this.lastDay = day;
+      rows.push([this.pairId(text("code"), text("color")), place, day, num("amt"), num("sold"), num("ret")]);
+    });
+    this.put("money", ym, columns(rows, ["pair", "place", "day"], ["amt", "gross", "ret"]));
+  }
+
+  /** تحويلات شهر الإرسال. حالة 4 = استُلم؛ المعلّق منها يظهر في way. sent = يوم الإرسال، أو -1 لو يوم الاستلام غير مسجّل */
+  loadMoves(ym, table) {
+    const ins = [], outs = [];
+    eachRawRow(table, ({ num, text }) => {
+      const from = this.placeId(text("from")), to = this.placeId(text("to")), sku = this.skuId(text("code"), text("color"), text("size"));
+      const sent = toDay(text("day")), arrived = text("rday") ? toDay(text("rday")) : -1;
+      if (from >= 0) outs.push([sku, from, to, sent, num("sent")]);
+      if (to >= 0 && num("st") === 4) ins.push([sku, to, from, arrived < 0 ? sent : arrived, num("rcvd"), arrived < 0 ? -1 : sent]);
+    });
+    this.put("ins", ym, columns(ins, ["sku", "place", "from", "day"], ["qty"], { sent: 5 }));
+    this.put("outs", ym, columns(outs, ["sku", "place", "to", "day"], ["qty"]));
+  }
+
+  loadWay(table) {
+    const rows = [];
+    eachRawRow(table, ({ num, text }) => {
+      const to = this.placeId(text("to"));
+      if (to >= 0) rows.push([this.skuId(text("code"), text("color"), text("size")), to, this.placeId(text("from")), toDay(text("day")), this.slips.add(text("slip")), num("qty")]);
+    });
+    this.put("way", "now", columns(rows, ["sku", "place", "from", "day", "slip"], ["qty"]));
+  }
+
+  loadOrders(table) {
+    const rows = [];
+    eachRawRow(table, ({ num, text }) => {
+      const place = this.placeId(text("store")), left = num("ord") - num("rcvd");
+      if (place >= 0 && left > 0) rows.push([this.skuId(text("code"), text("color"), text("size"), text("vendor")), place, toDay(text("day")), this.slips.add("PO " + text("po")), left]);
+    });
+    this.put("orders", "now", columns(rows, ["sku", "place", "day", "slip"], ["qty"]));
+  }
+
+  /** بطاقات الأصناف: القسم والفئة والسعر والمورد، والاسم لمن لا اسم له */
+  loadItems(table) {
+    eachRawRow(table, ({ num, text }) => {
+      const code = this.codes.add(text("code")), info = this.infoOf(code);
+      if (!info.name) info.name = text("name");
+      if (info.dept < 0 && text("dept")) info.dept = this.depts.add(text("dept"));
+      if (info.cls < 0 && text("cls")) info.cls = this.classes.add(text("cls"));
+      if (info.vendor < 0 && text("vendor")) info.vendor = this.vendors.add(text("vendor"));
+      if (!info.price && num("price") > 0) info.price = num("price");
+      const created = text("created");
+      if (created && (!info.created || created < info.created)) info.created = created;
+    });
+    this.hasItems = true;
+    this.touch();
+  }
+
+  vendorOf(codeId) {
+    const list = this.memo("vendorByCode", () => {
+      const out = [];
+      this.sku.vendor.forEach((vendor, id) => { if (vendor >= 0 && out[this.sku.code[id]] === undefined) out[this.sku.code[id]] = vendor });
+      return out;
+    });
+    if (list[codeId] !== undefined) return list[codeId];
+    const info = this.info[codeId];
+    return info ? info.vendor : -1;
+  }
+}
+
+/** صفوف ← مصفوفات متوازية: الأبعاد أعداد صحيحة ثم القيم. extra = أعمدة صحيحة إضافية ومكانها في الصف */
+function columns(rows, dims, values, extra) {
+  const n = rows.length, chunk = { n };
+  const fill = (name, at, Type) => { const list = new Type(n); for (let i = 0; i < n; i++) list[i] = rows[i][at]; chunk[name] = list };
+  dims.forEach((name, i) => fill(name, i, Int32Array));
+  values.forEach((name, i) => fill(name, dims.length + i, Float64Array));
+  for (const name in extra || {}) fill(name, extra[name], Int32Array);
+  if (chunk.day && n) { chunk.first = chunk.day.reduce((a, b) => Math.min(a, b)); chunk.last = chunk.day.reduce((a, b) => Math.max(a, b)) }
+  return chunk;
+}
