@@ -78,10 +78,12 @@ function plan(I) {
     var o = n.o, left = n.nd, wh = o.k in whLeft ? whLeft[o.k] : nz(o.on[0]);
     if (wh > 0) { var q = Math.min(wh, left); whLeft[o.k] = wh - q; left -= q;
       out.push({ to: n.s, fr: 0, o: o, q: q, q0: q, on: n.on, inc: n.inc, tg: n.tg, r: n.r, frOn: wh, why: "المستودع عنده " + wh }) }
-    if (left > 0 && nz(o.on[0]) <= 0) {
+    // (v532، قرار محمد 22 ديسمبر) المستودع يرسل ما عنده، والباقي يُحوَّل من الفروع صاحبة الفائض في نفس اليوم، الأكبر فائضاً أولاً حتى يكتمل المطلوب (كان v504: لا تحويل ما دام المستودع عنده قطعة)
+    while (left > 0) {
       var best = -1, bs = 0;
       for (var d = 1; d < I.NS; d++) { if (d === n.s) continue; var sp = surplus(o, d); if (sp > bs || (sp === bs && sp > 0 && rate(I, o, d) < rate(I, o, best))) { bs = sp; best = d } }
-      if (best > 0) { var q2 = Math.min(bs, left); surOf(o)[best] = bs - q2; left -= q2;
+      if (best <= 0) break;
+      { var q2 = Math.min(bs, left); surOf(o)[best] = bs - q2; left -= q2;
         var rd = rate(I, o, best), kp = keepOf(I, o, best);
         out.push({ to: n.s, fr: best, o: o, q: q2, q0: q2, on: n.on, inc: n.inc, tg: n.tg, r: n.r, frOn: nz(o.on[best]), frKeep: kp, frR: rd,
           why: (o.on[0] > 0 ? "المستودع لا يكفي، و" : "المستودع صفر، و") + "الفرع المانح عنده " + nz(o.on[best]) + " ويبقى له " + (nz(o.on[best]) - q2) + " (يحتاج " + kp + (rd > 0 ? " = بيع " + KEEP_DAYS + " يوماً" : " حداً أدنى") + ")" }) }
@@ -347,7 +349,7 @@ function needYm(A) { var td = A.today(), end = A.addDays(td, -1), a = A.addDays(
 var CV = { minT: 30, minOn: 4, minSold: 3, core: 0.6, bad: 0.5, miss: 2 };
 function curve(I, f) {
   f = f || {}; var P = plan(I), byP = {}, whUse = {}, out = [], i, s, cl;
-  P.rows.forEach(function (p) { byP[p.o.k + "#" + p.to] = p; if (p.fr === 0) whUse[p.o.k] = (whUse[p.o.k] || 0) + p.q });
+  P.rows.forEach(function (p) { if (!byP[p.o.k + "#" + p.to]) byP[p.o.k + "#" + p.to] = p; if (p.fr === 0) whUse[p.o.k] = (whUse[p.o.k] || 0) + p.q });
   var left = {};
   for (cl in I.byCL) { var L = I.byCL[cl]; if (L.length < 3 || !active(I, L[0].c) || !okF(I, L[0], { code: f.code, vn: f.vn, cl: f.cl })) continue;
     var co = [], T = 0; for (i = 0; i < L.length; i++) { var v = 0; for (s = 1; s < I.NS; s++) if (I.br.indexOf(s) >= 0) v += nz(L[i].ytd[s]); co.push(v); T += v }

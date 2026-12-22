@@ -2146,8 +2146,8 @@ async function ndTrfLoad(){
 }
 // 🧺 (v461) «نواقص الفروع» المرحلة 2: الإرسال من السلة بنفس طرق الصفحات القديمة
 // طلب من المستودع = X.dispatch + علامة stk_nsent على الجهاز (مثل planSend)، أمر تحويل = X.transfer + علامة stk/sent المشتركة (مثل mkDst)
-function ndSentMap(){const M=new Map(),lim=Date.now()-SENT_DAYS*864e5,NS=nsLoad();for(const k in NS)M.set(k,{t:"wh",no:NS[k].no,at:NS[k].at});
- for(const e of SENT)if(e&&N(e.at)>lim)M.set([e.c,e.cl,e.z,e.t].join("|"),{t:"tr",no:e.no,at:N(e.at)});return M}
+function ndSentMap(){const M=new Map(),lim=Date.now()-SENT_DAYS*864e5,NS=nsLoad();for(const k in NS)M.set(k,{t:"wh",no:NS[k].no,at:NS[k].at,l:[{f:"wh",q:N(NS[k].q)||1e9}]});// (v532) l = كل ما أُرسل لهذه الخانة {المصدر، الكمية}؛ علامة قديمة بلا كمية = الكل
+ for(const e of SENT)if(e&&N(e.at)>lim){const k=[e.c,e.cl,e.z,e.t].join("|"),o=M.get(k);M.set(k,{t:"tr",no:e.no,at:N(e.at),l:(o?o.l:[]).concat({f:e.f,q:N(e.n)||1e9})})}return M}
 const ndTl=n=>n===1?"طلباً واحداً":n===2?"طلبين":n<=10?n+" طلبات":n+" طلباً";
 async function ndSend(P){
  if(BUSY||!X||X.ro||!P.length)return [];const nW=P.filter(g=>g.t==="wh").length,nT=P.length-nW,pcs=P.reduce((a,g)=>a+g.L.reduce((t,l)=>t+l.q,0),0);
@@ -2159,7 +2159,7 @@ async function ndSend(P){
   try{r=g.t==="wh"?await X.dispatch({to:cd(g.to),rows:rows.map(o=>Object.assign(o,{n:""})),rid:rid20(),gn:"نواقص الفروع من تحليل المخزون: رصيد الفرع أقل من حاجته حتى الاستلام القادم."})
    :await X.transfer({fr:cd(g.fr),to:cd(g.to),rows,gn:"تحويل من «نواقص الفروع» في تحليل المخزون: الفرع المُرسِل عنده أكثر من بيع 60 يوماً."})}catch(e){r={ok:false,err:String(e&&(e.code||e.message)||e)}}
   if(r&&r.ok){done.push(i);const no=String(r.no||"").slice(0,40);
-   if(g.t==="wh")g.L.forEach(l=>{const x=DATA.k[l.ki];NS[[x[0],x[1],x[2],cd(g.to)].join("|")]={no,at}});
+   if(g.t==="wh")g.L.forEach(l=>{const x=DATA.k[l.ki];NS[[x[0],x[1],x[2],cd(g.to)].join("|")]={no,at,q:l.q}});
    else add=add.concat(g.L.map(l=>{const x=DATA.k[l.ki];return {c:x[0],cl:x[1],z:x[2],f:cd(g.fr),t:cd(g.to),n:l.q,at,no}}))}
   else{fail=String(r&&r.err||"تعذّر الإنشاء");break}}
  if(done.some(i=>P[i].t==="wh"))try{localStorage.setItem("stk_nsent",JSON.stringify(NS))}catch(e){}
