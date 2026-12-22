@@ -61,8 +61,11 @@ export function board(R, groups, xs, mode) {
   // 🛍 (v531، طلب محمد 21 ديسمبر) m3 = عدد الفواتير اللي فيها 3 قطع أو أكتر (القطع الصافية: البيع − المرتجع، أي صنف) من قائمة الفواتير
   const M3 = mode === "m3", m3 = {};
   if (M3) for (const r of (R && R.d) || []) { const x = rowOf(r); if (x.t !== 2 && x.sq - x.rq >= 3) m3[x.br] = (m3[x.br] || 0) + 1 }
+  // 🏷 (v538، طلب محمد 22 ديسمبر) مع أكواد المسابقة: k5p = قطع الكود في الفواتير اللي فيها 5 قطع منه أو أكتر، k5n = عدد الفواتير دي (الصافي داخل الفاتورة: البيع − المرتجع)
+  const K5 = mode === "k5p" || mode === "k5n", k5 = {};
+  if (K5) for (const r of (R && R.d) || []) { const x = rowOf(r), n = x.sq - x.rq; if (x.t !== 2 && n >= 5) { const z = k5[x.br] || (k5[x.br] = [0, 0]); z[0] += n; z[1]++ } }
   return (groups || []).map(G => {
-    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), sc = M3 ? (m3[br] || 0) : Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc } })
+    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), kp = (k5[br] || [0, 0])[0], kn = (k5[br] || [0, 0])[1], sc = K5 ? (mode === "k5p" ? kp : kn) : M3 ? (m3[br] || 0) : Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc, kp, kn } })
       .sort((p, q) => q.sc - p.sc || q.sa - p.sa || (p.br < q.br ? -1 : 1));
     let rk = 0, last = null; L.forEach((z, i) => { if (z.sc !== last) { rk = i + 1; last = z.sc } z.rk = rk });
     const top = L.length && L[0].sc > 0 ? L.filter(z => z.rk === 1) : [];
