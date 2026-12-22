@@ -56,7 +56,10 @@ export function summary(R) {
 }
 // المسابقة: لكل مجموعة ترتيب فروعها بالعدد (البيع − المرتجع − المجزّأ الزائد لو xs). التعادل = نفس المركز، والأعلى مبلغ بيع أولاً للعرض فقط.
 export function board(R, groups, xs, mode) {
-  const Q = mode === "q";// (v494c) المعيار: q = القطع (البيع − المرتجع)، غير كده = عدد الفواتير
+  const Q = mode === "q";
+  // 🏷 (v540، طلب محمد) t5 = أكبر عدد قطع من كود المسابقة في فاتورة واحدة لكل فرع (ولو قطعة)، والفوز من 5. iv = فواتير الفرع [رقم، قطع] الأكبر أولاً
+  const T5 = mode === "t5", iv = {};
+  if (T5) { for (const r of (R && R.d) || []) { const x = rowOf(r), n = x.sq - x.rq; if (x.t !== 2 && n > 0) (iv[x.br] || (iv[x.br] = [])).push([x.no, n]) } for (const k in iv) iv[k].sort((p, q) => q[1] - p[1]) }// (v494c) المعيار: q = القطع (البيع − المرتجع)، غير كده = عدد الفواتير
   const b = (R && R.b) || {};
   // 🛍 (v531، طلب محمد 21 ديسمبر) m3 = عدد الفواتير اللي فيها 3 قطع أو أكتر (القطع الصافية: البيع − المرتجع، أي صنف) من قائمة الفواتير
   const M3 = mode === "m3", m3 = {};
@@ -65,10 +68,10 @@ export function board(R, groups, xs, mode) {
   const K5 = mode === "k5p" || mode === "k5n", k5 = {};
   if (K5) for (const r of (R && R.d) || []) { const x = rowOf(r), n = x.sq - x.rq; if (x.t !== 2 && n >= 5) { const z = k5[x.br] || (k5[x.br] = [0, 0]); z[0] += n; z[1]++ } }
   return (groups || []).map(G => {
-    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), kp = (k5[br] || [0, 0])[0], kn = (k5[br] || [0, 0])[1], sc = K5 ? (mode === "k5p" ? kp : kn) : M3 ? (m3[br] || 0) : Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc, kp, kn } })
+    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), kp = (k5[br] || [0, 0])[0], kn = (k5[br] || [0, 0])[1], ivs = iv[br] || [], sc = T5 ? (ivs.length ? ivs[0][1] : 0) : K5 ? (mode === "k5p" ? kp : kn) : M3 ? (m3[br] || 0) : Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc, kp, kn, iv: ivs } })
       .sort((p, q) => q.sc - p.sc || q.sa - p.sa || (p.br < q.br ? -1 : 1));
     let rk = 0, last = null; L.forEach((z, i) => { if (z.sc !== last) { rk = i + 1; last = z.sc } z.rk = rk });
-    const top = L.length && L[0].sc > 0 ? L.filter(z => z.rk === 1) : [];
+    const top = L.length && L[0].sc >= (T5 ? 5 : 1) ? L.filter(z => z.rk === 1) : [];
     return { n: G.n, pr: G.pr == null ? null : N(G.pr), L, top, gap: L.length > 1 && top.length === 1 ? L[0].sc - L[1].sc : 0 };
   });
 }
