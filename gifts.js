@@ -10,7 +10,7 @@ import {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,onSnapshot,quer
 import {E,N,fmt,today,shrink,printStmt,ensurePrintCss} from "./cust.js";
 import {initZoom,zoomOpen,zoomGallery} from "./zoom.js";
 import {multiPick,saveExtras,loadExtras,dropExtras,loadAtts,putAtt,dropAtt,attMs} from "./att.js";
-import {catLoad,catNow,catCode,catName,catColors,catSizes,catColorKey,catUpc,catUpcOf} from "./cat.js";
+import {catLoad,catNow,catCode,catName,catColors,catSizes,catColorKey,catUpc,catUpcOf,catTxt} from "./cat.js";
 import {imp} from "./lazy.js";
 import {open as dcvOpen,refresh as dcvRefresh,shut as dcvShut,isOpen as dcvIsOpen,giftModel} from "./docv.js";/* 🧾 (v520) شاشة السند */
 const g=id=>document.getElementById(id);
@@ -435,7 +435,7 @@ function logHtml(){
  const myP=!X.noNew&&!X.view?A().filter(r=>kOk(r)&&byMe(r)&&r.st==="pend").length:0;
  const list=tHead(false)+vis.slice(0,SHOWN).map((r,i)=>logRow(r,i)).join("");
  return `<div class="g5-tools"><div class="g5-per">${pers.map(([p,l])=>`<button type="button" class="${PER===p&&!F.mine?"on":""}" data-gf="per" data-id="${p}">${l}</button>`).join("")}</div>
- <div class="g5-exp"><button class="bt s" data-gf="print" type="button" title="${KIND==="s"?"تقرير العينات PDF":"تقرير الهدايا PDF"}">🖨<span class="tx">PDF</span></button><button class="bt s" data-gf="csv" type="button" title="ملف إكسل بالـ UPC: سطر لكل صنف">⬇️<span class="tx">إكسل</span></button></div></div>
+ <div class="g5-exp"><button class="bt s" data-gf="print" type="button" title="${KIND==="s"?"تقرير العينات PDF":"تقرير الهدايا PDF"}">🖨<span class="tx">PDF</span></button><button class="bt s" data-gf="csv" type="button" title="ملف إكسل بالـ UPC: سطر لكل صنف">⬇️<span class="tx">إكسل</span></button><button class="bt s" data-gf="txt" type="button" title="ملف نصي TXT بالـ UPC والكمية (المعتمد فقط)">📄<span class="tx">TXT</span></button></div></div>
  ${F.mine?"":`<div class="g5-sum">${KIND==="s"?`<span><b>${ok.length}</b>عينة معتمدة</span><span><b>${fmt(out)}</b>قطعة خرجت</span><span><b>${fmt(back)}</b>رجعت</span><span><b>${fmt(pcs)}</b>الصافي</span>`:`<span><b>${ok.length}</b>هدية معتمدة</span><span><b>${fmt(pcs)}</b>قطعة</span>`}${ok.length?`<button type="button" class="g5-lnk" data-gf="sum" aria-expanded="${SUMOPEN}">${SUMOPEN?"إخفاء التفاصيل":"التفاصيل حسب الفرع"}</button>`:""}</div>
  ${SUMOPEN&&ok.length?`<div class="g5-sumd${KIND==="s"?" one":""}"><div><h4>حسب الفرع (قطع صافي)</h4>${bars(per,brName)}</div>${KIND==="s"?"":`<div><h4>حسب البند</h4>${bars(pw,w=>w)}</div>`}</div>`:""}`}
  <div class="g5-find">${searchBox()}
@@ -625,7 +625,7 @@ let DVX=null,DVA=null;
 function dvBar(r){const st=r.st||"pend",wh=X.mode!=="branch",id=E(r.id),b=(a,t,c)=>`<button type="button" class="dcv-b ${c||""}" data-gf="${a}" data-id="${id}">${t}</button>`;
  return (wh&&canApprove()&&st==="pend"?b("ok","✅ اعتماد","p")+b("no","❌ رفض","d"):"")+(canRet(r)?b("ret","↩️ رجعت العينة","p"):"")
  +(wh&&canSettle()&&st==="ok"?`<span class="dcv-set"><input data-gfref="${id}" maxlength="60" dir="ltr" placeholder="مرجع السند في النظام" aria-label="مرجع السند في النظام">${b("set",`✔ تسوية ${net(r)} قطعة`,"p")}</span>`:"")
- +(r.img?b("img","📎 صورة السند"):"")+(st!=="cx"&&((wh&&isOwner())||canEditMine(r))?b("edit","✏️ تعديل"):"")+(wh&&isOwner()&&st!=="set"&&st!=="cx"?b("del","✕ إلغاء السند","d"):"")}
+ +(r.img?b("img","📎 صورة السند"):"")+(wh&&isAp(r)?b("txt","📄 ملف نصي TXT"):"")+(st!=="cx"&&((wh&&isOwner())||canEditMine(r))?b("edit","✏️ تعديل"):"")+(wh&&isOwner()&&st!=="set"&&st!=="cx"?b("del","✕ إلغاء السند","d"):"")}
 function dvExtra(r){const wh=X.mode!=="branch",x=wh?repOf(r):null;let h="";
  if(x){const L=all().filter(y=>y.id!==r.id&&y.st!=="no"&&y.st!=="cx"&&Math.abs(N(y.ts)-N(r.ts))<=30*864e5&&y.to&&(x.by==="ph"?phK(y.to.ph)===phK(r.to.ph):(y.br===r.br&&nmK(y.to.n)===nmK(r.to.n)))).sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,5);
   h+=`<div class="dcv-rep">🔁 <b>${x.by==="ph"?"رقم الجوال نفسه":"اسم المستلم نفسه"} استلم ${x.n===1?"هدية أخرى":x.n===2?"هديتين أخريين":x.n+" هدايا أخرى"} خلال 30 يوماً</b>${L.map(y=>`<div>${E(y.dt||"")} · <bdi dir="ltr">${E(y.brn||brName(y.br))}</bdi> · ${E(y.why||"")} · ${net(y)} قطعة · ${E((STL[y.st]||"").replace(/^\S+\s/,""))}</div>`).join("")}</div>`}
@@ -767,6 +767,11 @@ async function xlsx(){
  const b=mk([{name:"Items",rows:it,w:[17,16,14,11,8,30,20,12,16,20,16,8,14,16,10,12]},{name:"Gifts",rows:gs,w:[11,7,16,20,20,14,16,24,40,9,14,16,16,18,20,8,18,16,18,10,6,7,7],rtl:true}]);
  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tasooma-${KIND==="s"?"samples":"gifts"}-${F.br||"all"}-${F.from}-${F.to}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
  X.toast(!has?"⚠️ نُزّل الملف لكن بلا UPC: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)":!lines?"📥 نُزّل الملف (لا أصناف غير مرفوضة في هذه الفترة)":miss?`📥 نُزّل الملف · ⚠️ ${miss} من ${lines} سطر بلا UPC (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${lines} سطر · ${pcs.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,!has||miss?"er":undefined)}
+// 📄 (v535) ملف نصي UPC,الكمية (cat.js catTxt): سند واحد، أو القائمة بفلاترها. المعتمد فقط، والكمية الصافي بعد رجوع العينة (زي ورقة Items)
+const txRows=r=>{const rl=r.rb&&Array.isArray(r.rb.lines)?r.rb.lines:null;return (Array.isArray(r.rows)?r.rows:[]).map((x,i)=>({k:x.k,c:x.c,z:x.z,q:Math.max(0,N(x.q)-(rl?N(rl[i]):0))}))};
+function txt(id){const nm=`tasooma-${KIND==="s"?"samples":"gifts"}-${F.br||"all"}-${F.from}-${F.to}`;
+ if(id){const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);return r&&isAp(r)?catTxt(X.db,txRows(r),r.no||"gift",X.toast):null}
+ return catTxt(X.db,[].concat.apply([],reportRows().filter(isAp).map(txRows)),nm,X.toast)}
 function csv(){
  const rs=reportRows(),q=v=>{const s=String(v==null?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
  const head=["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","يوجد سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"];
@@ -808,6 +813,7 @@ async function click(e){
  if(a==="set")return void settle(id,t);
  if(a==="print")return void printReport();
  if(a==="csv")return void xlsx();
+ if(a==="txt")return void txt(id);
  if(a==="edit"){const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(r&&(isOwner()||canEditMine(r)))form(r);return}
  if(a==="del"){if(!isOwner())return;const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r||r.st==="set"||r.st==="cx")return;
   /* 🧾 (v518) لا حذف: الإلغاء بسبب مكتوب، والسند ومرفقاته باقية برقمها */

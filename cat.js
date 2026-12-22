@@ -59,6 +59,19 @@ export const catColorKey=(c,cl)=>colorKey(catCode(c),String(cl||"").trim());
 // (v261) 🔖 UPC صنف (كود، لون، مقاس) لتصدير أمر الشراء لسيستم الشركة. اللون والمقاس بدون فرق كابيتال ومسافات الأطراف. مش موجود = ""
 export const catUpcOf=(c,cl,z)=>{if(!CAT||!CAT.ku)return "";return CAT.ku.get(kuKey(String(c||"").trim(),String(cl||"").trim(),String(z||"").trim()))||""};
 export const catName=c=>{const o=catCode(c);return o?o.n:""};
+// 📄 (v535) ملف نصي لسيستم الشركة: سطر لكل UPC «UPC,الكمية» (CRLF). rows=[{k,c,z,q}] · نفس الـ UPC يتجمّع في سطر · الكمية صفر لا تدخل ·
+//   السطر بلا UPC لا يدخل ويتعدّ في الرسالة · بلا كتالوج أو بلا أي UPC لا ينزل ملف. الشكل هنا وحده لكل المديولات
+export async function catTxt(db,rows,name,toast){
+ const T=(m,t)=>{try{toast(m,t)}catch(e){}},L=(Array.isArray(rows)?rows:[]).filter(x=>x&&N(x.q)>0);
+ if(!L.length){T("لا توجد أصناف للتصدير","er");return null}
+ try{if(db)await catLoad(db,true)}catch(e){}
+ if(!CAT){T("⚠️ لم يُنزّل الملف النصي: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)","er");return null}
+ const M=new Map();let miss=0,pcs=0;L.forEach(x=>{const u=catUpcOf(x.k,x.c,x.z),q=N(x.q);if(!u){miss++;return}M.set(u,(M.get(u)||0)+q);pcs+=q});
+ if(!M.size){T("⚠️ لم يُنزّل الملف النصي: لا يوجد أي سطر بـ UPC","er");return null}
+ const b=new Blob([[...M].map(x=>x[0]+","+x[1]).join("\r\n")+"\r\n"],{type:"text/plain"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(b);a.download=(String(name||"").replace(/[^\w\-]+/g,"_")||"items")+".txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+ T(miss?`📄 نُزّل الملف · ⚠️ ${miss} من ${L.length} سطر بلا UPC لم يدخل الملف (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${M.size} سطر · ${pcs.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,miss?"er":undefined);
+ return {lines:M.size,pcs,miss}}
 export const catCodes=()=>CAT?[...CAT.codes.values()].map(o=>[o.c,o.n]):[];
 // تحقق سطر: {k:مش موجود, c:اللون مش من ألوان الكود, z:المقاس مش من مقاساته}
 export function catCheck(k,cl,z){

@@ -346,17 +346,13 @@ function doPrint(){document.body.classList.add("dcv-pr");const off=()=>{document
   try{window.print()}catch(e){}setTimeout(off,60000)}
 async function xlOut(id,kd){const X=C,r=X&&X.list().find(x=>x.id===id);if(!r||!X.xl||!X.xl.mk)return;const T=(m,t)=>{try{X.xl.toast(m,t)}catch(e){}};
   const rows=(Array.isArray(r.rows)?r.rows:[]).map((x,j)=>({x:x,j:j})).filter(o=>isObj(o.x)&&!o.x.na);if(!rows.length){T("لا توجد أصناف في هذا السند","er");return}
-  const K=X.xl.cat;if(!K){T("تعذر تحميل كتالوج الأصناف","er");return}try{if(X.xl.db)await K.catLoad(X.xl.db,true)}catch(e){}
+  const K=X.xl.cat;if(!K){T("تعذر تحميل كتالوج الأصناف","er");return}
+  if(kd==="t"){await K.catTxt(X.xl.db,rows.map(o=>({k:o.x.k,c:o.x.c,z:o.x.z,q:N(o.x.q)})),String(r.no||"order"),T);return}
+  try{if(X.xl.db)await K.catLoad(X.xl.db,true)}catch(e){}
   const has=!!K.catNow(),got=gotOf(r),hasGot=r.st==="recv";let miss=0,tq=0,tg=0;
   const it=[["UPC","DESCRIPTION2","ATTRIBUTE","ITEM_SIZE","QTY","Description1","NOTES"].concat(hasGot?["RECEIVED_QTY","DIFF"]:[])];
   rows.forEach(o=>{const x=o.x,q=N(x.q),u=has?K.catUpcOf(x.k,x.c,x.z):"";if(!u)miss++;tq+=q;const ln=[u,String(x.k||""),String(x.c||""),String(x.z||""),q,(has&&K.catName(x.k))||"",String(x.n||"")];
     if(hasGot){const g=got[o.j]==null?q:N(got[o.j]);tg+=g;ln.push(g,g-q)}it.push(ln)});
-  if(kd==="t"){if(!has){T("⚠️ لم يُنزّل الملف النصي: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)","er");return}
-    const U=[],UQ={};it.slice(1).forEach(l=>{if(!l[0]||!(l[4]>0))return;if(UQ[l[0]]==null){UQ[l[0]]=0;U.push(l[0])}UQ[l[0]]+=l[4]});
-    if(!U.length){T("⚠️ لم يُنزّل الملف النصي: لا يوجد أي سطر بـ UPC","er");return}
-    const bt=new Blob([U.map(u=>u+","+UQ[u]).join("\r\n")+"\r\n"],{type:"text/plain"}),tp=U.reduce((t,u)=>t+UQ[u],0);
-    const at=document.createElement("a");at.href=URL.createObjectURL(bt);at.download=String(r.no||"order").replace(/[^\w\-]+/g,"_")+".txt";document.body.appendChild(at);at.click();at.remove();setTimeout(()=>URL.revokeObjectURL(at.href),8000);
-    T(miss?`📄 نُزّل الملف · ⚠️ ${miss} من ${rows.length} سطر بلا UPC لم يدخل الملف (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${U.length} سطر · ${tp.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,miss?"er":undefined);return}
   const dt=N(r.ts)?dmy(N(r.ts))+" "+hm(N(r.ts)):String(r.dt||""),drv=isObj(r.asg)&&r.asg.drvn?String(r.asg.drvn):"";
   const info=[["البيان","القيمة"],["رقم السند",String(r.no||"")],["النوع",r.tr?"تحويل فرع":"طلب فرع"],["من",r.tr&&r.tr.fr?String(r.tr.frn||r.tr.fr):"المستودع الرئيسي"],["إلى",String(brName(r)||"")],["تاريخ السند",dt],["الحالة",String(STN[r.st]||STN.new||"")],["السائق",drv],["عدد السطور",rows.length],["إجمالي القطع",tq]]
     .concat(hasGot?[["إجمالي المستلم",tg],["الفرق",tg-tq]]:[]).concat([["سطور بلا UPC",miss],["تاريخ التصدير",dmy(Date.now())+" "+hm(Date.now())]]);

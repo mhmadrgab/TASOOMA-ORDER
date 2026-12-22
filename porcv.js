@@ -9,6 +9,7 @@
 // القائمة ليست لحظية (دالة لا سماع): تتحدّث عند فتح التبويب، وكل 3 دقائق والتبويب ظاهر، وبزر «تحديث».
 import {doc,updateDoc,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {E} from "./cust.js";
+import {catTxt} from "./cat.js";
 import {fltNew,fltOn,fltHit,fltBar} from "./tzflt.js";
 // (v441) الفلتر الموحّد FR: بحث (القادمة والمستلمة) + فترة الاستلام (المستلمة فقط)
 const FR=fltNew();const frT=r=>[r.no,r.supn,r.desc,r.ref,r.bl,r.cnos,r.ctype,r.rcv&&r.rcv.n];
@@ -108,7 +109,7 @@ function card(r){const sg=STG[r.st]||["📦",""],s=itSum(r),op=OPEN.has(r.id);
  <div class="prc-tr" aria-hidden="true">${st.map((x,k)=>`<i class="${k<=at?"prc-on":""}${k===at?" prc-cur":""}"></i>`).join("")}</div>
  <div class="prc-m">${r.desc?`<span class="prc-w"><small>البضاعة</small><span data-notr>${E(r.desc)}</span></span>`:""}<span><small>الحاويات</small><b>${Math.max(1,N(r.cn))} × <bdi dir="ltr">${E(r.ctype||"")}</bdi></b></span>${r.pod?`<span><small>ميناء الوصول</small><span data-notr>${E(r.pod)}</span></span>`:""}${r.eta?`<span><small>الوصول المتوقع</small><bdi dir="ltr">${E(r.eta)}</bdi></span>`:""}${r.cnos?`<span class="prc-w"><small>أرقام الحاويات</small><bdi dir="ltr" data-notr>${E(r.cnos)}</bdi></span>`:""}${r.st==="pre"&&r.pre?`<span class="prc-w"><small>استلام مبدئي</small><bdi dir="ltr">${dstr(r.pre.at)}</bdi>${r.pre.n?` · <span data-notr>${E(r.pre.n)}</span>`:""}${r.pre.note?` · <span data-notr>${E(r.pre.note)}</span>`:""}</span>`:""}</div>
  ${op&&s.cnt?itTable(r):""}
- <div class="prc-ac"><button class="prc-b prc-go" data-prc="rcv" data-id="${E(r.id)}" type="button">${r.st==="pre"?"✅ <span>تأكيد الاستلام</span>":"📥 <span>استلام مبدئي</span>"}</button>${s.cnt?`<button class="prc-b" data-prc="it" data-id="${E(r.id)}" type="button" aria-expanded="${op}">📋 ${op?"إخفاء الأصناف":`الأصناف (${s.cnt} صنف · ${s.q} قطعة)`}</button>`:""}</div></article>`}
+ <div class="prc-ac"><button class="prc-b prc-go" data-prc="rcv" data-id="${E(r.id)}" type="button">${r.st==="pre"?"✅ <span>تأكيد الاستلام</span>":"📥 <span>استلام مبدئي</span>"}</button>${s.cnt?`<button class="prc-b" data-prc="it" data-id="${E(r.id)}" type="button" aria-expanded="${op}">📋 ${op?"إخفاء الأصناف":`الأصناف (${s.cnt} صنف · ${s.q} قطعة)`}</button><button class="prc-b" data-prc="txt" data-id="${E(r.id)}" type="button">📄 ملف نصي TXT</button>`:""}</div></article>`}
 export function poRcvView(){
  if(!X)return "";css();
  if(LOADED&&!LOADING&&Date.now()-AT>60000)setTimeout(()=>load(true),0);// فُتح التبويب والقائمة قديمة: نحدّثها في الخلفية
@@ -159,6 +160,7 @@ async function rcvSave(id){const r=L.find(x=>x.id===id);if(!r||!X||busy)return;i
   const w=await failReason(x);if(X)X.toast(w==="denied"?"غير مسموح. ربما استُلمت الحاوية بالفعل أو تغيّر الإذن. حدّث القائمة":FAIL_MSG[w],"er");if(w==="denied")load(true)}
 }
 function click(e){const t=e.target.closest("[data-prc]");if(!t||!X)return;const a=t.dataset.prc,id=t.dataset.id;
+ if(a==="txt"){/* 📄 (v535) UPC,الكمية */const r=L.find(x=>x.id===id);if(r&&Array.isArray(r.it))catTxt(X.db,r.it.map(x=>({k:x.c,c:x.cl,z:x.z,q:N(x.q)})),r.no||"PO",X.toast);return}
  if(a==="reload")load();
  else if(a==="it"){if(OPEN.has(id))OPEN.delete(id);else OPEN.add(id);X.redraw()}
  else if(a==="rcv")rcvForm(id);

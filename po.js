@@ -9,7 +9,7 @@ import {multiPick,saveExtras,loadExtras,dropExtras,PO_FILE_MAX} from "./att.js";
 import {zoomGallery} from "./zoom.js";
 import {fltD,fltRange,PRE as FPRE} from "./tzflt.js";
 import {rqMount,rqSum,rqBox,rqClear} from "./porcv.js";
-import {catLoad,catNow,catCode,catColors,catSizes,catUpc,catColorKey,catCodes,catCheck,catUpcOf,catName} from "./cat.js";
+import {catLoad,catNow,catCode,catColors,catSizes,catUpc,catColorKey,catCodes,catCheck,catUpcOf,catName,catTxt} from "./cat.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const N=x=>Number.isFinite(+x)?+x:0;
 const g=id=>document.getElementById(id);
@@ -423,7 +423,7 @@ function dHtml(r){
  add("البضاعة",r.desc,0,1);add("ملاحظة",r.note,0,1);add("الحاويات",Math.max(1,N(r.cn))+" × "+(r.ctype||""),1);add("تاريخ الأمر",dstr(r.dt||r.ts),1);add("أنشأه",r.by&&r.by.n);add("فاتورة المورد (PI)",r.ref,1);add("شرط التسليم",r.inc,1);add("ميناء التحميل",r.pol);add("ميناء الوصول",r.pod);add("شركة الشحن",r.line);add("اسم السفينة",r.ves);add("رقم البوليصة (B/L)",r.bl,1);add("أرقام الحاويات",r.cnos,1);add("تاريخ الإبحار (ETD)",r.etd,1);add("الوصول المتوقع للميناء (ETA)",r.eta,1);
  // 4) الأصناف
  const IL=Array.isArray(r.it)?r.it:[],sm=IL.length?itSums(IL):null,by=sm?[...sm.by]:[];
- const items=`<section class="pq-sec"><h4>📋 <span>الأصناف</span></h4>${sm?`<div class="po-sum"><div><b>${fmt(sm.tot)}</b><small>إجمالي القطع</small></div><div><b>${sm.by.size}</b><small>كود</small></div><div><b>${sm.cl}</b><small>لون</small></div><div><b>${IL.length}</b><small>سطر</small></div></div>${by.length>1?`<div class="po-bycode">${by.slice(0,12).map(([k,o])=>`<span><bdi dir="ltr" data-notr>${E(k)}</bdi> <b>${fmt(o.q)}</b></span>`).join("")}${by.length>12?`<span>+${by.length-12}</span>`:""}</div>`:""}<div class="pq-row">${bt("items","📋 عرض الأصناف")}${bt("xlsx","📥 تصدير إكسل (مع UPC)")}</div>`:`<p class="pq-mt">لم تُكتب أصناف في هذا الأمر.</p>${open&&canEdit()?`<div class="pq-row">${bt("edit2","➕ إضافة أصناف")}</div>`:""}`}</section>`;
+ const items=`<section class="pq-sec"><h4>📋 <span>الأصناف</span></h4>${sm?`<div class="po-sum"><div><b>${fmt(sm.tot)}</b><small>إجمالي القطع</small></div><div><b>${sm.by.size}</b><small>كود</small></div><div><b>${sm.cl}</b><small>لون</small></div><div><b>${IL.length}</b><small>سطر</small></div></div>${by.length>1?`<div class="po-bycode">${by.slice(0,12).map(([k,o])=>`<span><bdi dir="ltr" data-notr>${E(k)}</bdi> <b>${fmt(o.q)}</b></span>`).join("")}${by.length>12?`<span>+${by.length-12}</span>`:""}</div>`:""}<div class="pq-row">${bt("items","📋 عرض الأصناف")}${bt("xlsx","📥 تصدير إكسل (مع UPC)")}${bt("txt","📄 ملف نصي TXT")}${rqDf(r)?bt("txtr","📄 TXT بالكمية المستلمة"):""}</div>`:`<p class="pq-mt">لم تُكتب أصناف في هذا الأمر.</p>${open&&canEdit()?`<div class="pq-row">${bt("edit2","➕ إضافة أصناف")}</div>`:""}`}</section>`;
  // 5) المرفقات + السجل
  const at=attTx(r),add9=(open&&(canEdit()||canRcv()))||X.owner;
  const H=(Array.isArray(r.h)?r.h:[]).slice().sort((a,b)=>N(a.at)-N(b.at)||N(a.ts)-N(b.ts));
@@ -865,6 +865,10 @@ export function xlsxBlob(sheets){
   const cols=s.w&&s.w.length?`<cols>${s.w.map((w,ci)=>`<col min="${ci+1}" max="${ci+1}" width="${w}" customWidth="1"/>`).join("")}</cols>`:"";
   add(`xl/worksheets/sheet${i+1}.xml`,`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"${s.rtl?' rightToLeft="1"':""}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>`)});
  return zipStore(F)}
+// 📄 (v535) ملف نصي UPC,الكمية (cat.js catTxt). المطلوبة، ولو المستلم اختلف بعد التأكيد يظهر زر ثانٍ بالمستلمة
+const rqDf=r=>{const Q=rqOf(r);return !!Q&&r.it.some((x,i)=>N(x.q)!==N(Q[i]))};
+function poTxt(id,rc){const r=A.get(id);if(!r||!Array.isArray(r.it)||!r.it.length){X.toast("لا توجد أصناف في هذا الأمر");return}const Q=rc?rqOf(r):null;if(rc&&!Q)return;
+ return catTxt(X.db,r.it.map((x,i)=>({k:x.c,c:x.cl,z:x.z,q:Q?N(Q[i]):N(x.q)})),String(r.no||"PO")+(Q?"-received":""),X.toast)}
 async function poXlsx(id){
  const r=A.get(id);if(!r||!Array.isArray(r.it)||!r.it.length){X.toast("لا توجد أصناف في هذا الأمر");return}
  try{await catLoad(X.db,true)}catch(e){}// force: لو الكتالوج اترفع والصفحة مفتوحة ناخد الجديد (قراءة meta واحدة، والأجزاء من الكاش لو نفس النسخة)
@@ -888,7 +892,7 @@ function showItems(id){const r=A.get(id);if(!r||!Array.isArray(r.it)||!r.it.leng
  ${Q?rqBox(L,Q):""}<div class="po-sum"><div><b>${fmt(tot)}</b><small>إجمالي القطع</small></div><div><b>${S.by.size}</b><small>كود</small></div><div><b>${S.cl}</b><small>لون</small></div><div><b>${L.length}</b><small>سطر</small></div></div>
  ${S.by.size>1?`<div class="po-bycode">${[...S.by].map(([c,o])=>`<span><bdi dir="ltr" data-notr>${E(c)}</bdi> <b>${fmt(o.q)}</b></span>`).join("")}</div>`:""}
  <div class="po-tw"><table class="po-t" style="min-width:0"><thead><tr><th>#</th><th>الكود</th><th>اللون</th><th>المقاس</th><th>الكمية</th>${Q?"<th>المستلمة</th><th>الفرق</th>":""}${hk?"<th>الحاوية</th>":""}${hn?"<th>ملاحظات</th>":""}</tr></thead><tbody>${body}</tbody></table></div>
- <div class="pq-ft"><button class="pq-b" data-po="xlsx" data-id="${E(r.id)}" type="button">📥 تصدير إكسل (مع UPC)</button><button class="pq-b" data-po="close" type="button">رجوع</button></div>`,"items")}
+ <div class="pq-ft"><button class="pq-b" data-po="xlsx" data-id="${E(r.id)}" type="button">📥 تصدير إكسل (مع UPC)</button><button class="pq-b" data-po="txt" data-id="${E(r.id)}" type="button">📄 ملف نصي TXT</button>${rqDf(r)?`<button class="pq-b" data-po="txtr" data-id="${E(r.id)}" type="button">📄 TXT بالكمية المستلمة</button>`:""}<button class="pq-b" data-po="close" type="button">رجوع</button></div>`,"items")}
 document.addEventListener("input",e=>{if(!X)return;const t=e.target;if(!t||!t.closest)return;
  if(t.id==="po-cn"&&g("po-itb")){itRender();return}
  const row=t.closest("#po-itb tr");if(!row||!t.dataset.f)return;const i=+row.dataset.i;if(!IT[i])return;IT[i][t.dataset.f]=t.value;
@@ -917,7 +921,7 @@ document.addEventListener("keydown",e=>{if(!X||e.key!=="Enter")return;const t=e.
 document.addEventListener("click",e=>{
  if(!X)return;const t=e.target.closest&&e.target.closest("[data-po]");if(!t)return;
  const a=t.dataset.po,id=t.dataset.id;
- const RO=["fst","v","sups","att","gal","close","csv","supback","items","xlsx","open","closeD","more","clr"];
+ const RO=["fst","v","sups","att","gal","close","csv","supback","items","xlsx","txt","txtr","open","closeD","more","clr"];
  if(!canEdit()&&!canRcv()&&!X.owner&&!RO.includes(a))return;
  if(a==="close")return void closeM();
  if(a==="v"){V=t.dataset.v==="stats"?"stats":"list";if(X.redraw)X.redraw();return}
@@ -932,6 +936,7 @@ document.addEventListener("click",e=>{
  if(a==="gal")return void gallery(id);
  if(a==="items")return void showItems(id);
  if(a==="xlsx")return void poXlsx(id);
+ if(a==="txt"||a==="txtr")return void poTxt(id,a==="txtr");
  if(a==="supback"){if(SUPBACK==="form")return void backToForm("");return void supList()}
  if(a==="rcv"){if(canRcv())rcvForm(id);return}
  if(a==="rcvsave"){if(canRcv())rcvSave(id);return}
