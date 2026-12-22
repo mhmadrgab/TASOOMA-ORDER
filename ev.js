@@ -8,6 +8,7 @@ import {multiPick,saveExtras,loadAtts,dropExtras,openRef} from "./att.js";
 import {hrCss,hrToast} from "./hr.js";
 import {N,isDate,today,diffD,addD,dmy,nrm} from "./hrcore.js";
 import {fltNew,fltHit,fltBar} from "./tzflt.js";
+import {imp} from "./lazy.js";
 import {C_BR,critOf,SL,PT,VIO,MAXD,pct,total,grade,tone,avg,board,weak,people} from "./evcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
@@ -85,6 +86,7 @@ function branchHtml(){
 // (v441) الفلتر الموحّد FE: بحث + فرع (+ الفترة والحالة في التقييمات والقرارات)
 const FE=fltNew();
 const hit=(t,br,dt,st)=>fltHit(UI.tab==="b"?Object.assign({},FE,{f:"",t:""}):FE,{t:[t,br],d:dt,o:{br:br,st:st===undefined?FE.o.st:st}});
+const hitV=d=>hit([d.brn,d.by&&d.by.n].concat((d.ppl||[]).map(p=>p.n)).join(" "),d.br,d.dt),hitP=p=>hit([p.brn,p.en,p.vio,p.no,p.desc,PT[p.t]].join(" "),p.br,p.dt,p.st==="x"?"x":p.ex?"ex":"on");
 export function evView(){
  if(!X||isBr())return "";
  const V=visits(),P=pens(),B=(X.branches?X.branches():[]);
@@ -94,9 +96,9 @@ export function evView(){
  if(UI.tab==="b"){
   const L=board(B.map(b=>String(b).split("-")[0]),V,P,today(),diffD).filter(x=>hit(brName(x.br),x.br)).sort((a,b)=>(a.avg===null?999:a.avg)-(b.avg===null?999:b.avg)),late=L.filter(x=>x.since===null||x.since>30).length;
   body=`${late?`<div class="hrs-warn">فروع لم تُزر منذ أكثر من 30 يوماً: <b data-notr>${late}</b></div>`:""}<div class="hrs-tw"><table class="hrs-tb r"><thead><tr><th>الفرع</th><th>متوسط 90 يوماً</th><th>آخر زيارة</th><th>عدد الزيارات</th><th>جزاءات 90 يوماً</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td><b data-notr>‎${E(brName(x.br))}</b></td><td data-l="المتوسط">${x.avg===null?"—":`<span class="ev-sc t-${tone(x.avg)}" style="border-radius:999px;padding:2px 11px;font-weight:800"><span data-notr>${x.avg}%</span> ${grade(x.avg)}</span>`}</td><td data-l="آخر زيارة">${x.last?`<span data-notr>${E(dmy(x.last))}</span> · <span${x.since>30?' class="hrs-p s-fix"':""}>${dN(Math.max(0,x.since))}</span>`:`<span class="hrs-p s-fix">لم يُزر بعد</span>`}</td><td data-l="الزيارات" data-notr>${x.n}</td><td data-l="الجزاءات" data-notr>${x.pn||"—"}</td><td><button type="button" class="hrs-b sm" data-ev="br" data-b="${E(x.br)}">التفاصيل</button>${cv()?` <button type="button" class="hrs-b sm p" data-ev="newv" data-b="${E(x.br)}">تقييم</button>`:""}</td></tr>`).join("")}</tbody></table></div>`;
- }else if(UI.tab==="v"){const L=V.filter(d=>hit([d.brn,d.by&&d.by.n].concat((d.ppl||[]).map(p=>p.n)).join(" "),d.br,d.dt));body=L.length?`<div class="hrs-l">${L.slice(0,150).map(cardV).join("")}</div>`:`<div class="hrs-e"><b>${RDY?"لا تقييمات":"جارٍ التحميل…"}</b>${RDY&&cv()?"ابدأ بزر «تقييم زيارة».":""}</div>`}
- else{const L=P.filter(p=>hit([p.brn,p.en,p.vio,p.no,p.desc,PT[p.t]].join(" "),p.br,p.dt,p.st==="x"?"x":p.ex?"ex":"on"));body=L.length?`<div class="hrs-l">${L.slice(0,200).map(cardP).join("")}</div>`:`<div class="hrs-e"><b>لا قرارات جزاء</b></div>`}
- return `<div class="hrs"><div class="hrs-top"><div><h2>تقييم الفروع</h2><p>${cv()||cp()?"قيّم الفرع ومديره وموظفيه بعد كل زيارة. التقييم والقرار يصلان للفرع فوراً.":"للمشاهدة. التقييم وقرارات الجزاء لمن له صلاحيتهما في «الصلاحيات»."}</p></div>${cv()?`<button type="button" class="hrs-b p" data-ev="newv">⭐ تقييم زيارة</button>`:""}${cp()?`<button type="button" class="hrs-b bad" data-ev="newp">قرار جزاء</button>`:""}<button type="button" class="hrs-b" data-ev="csv">⬇️ إكسل</button></div>
+ }else if(UI.tab==="v"){const L=V.filter(hitV);body=L.length?`<div class="hrs-l">${L.slice(0,150).map(cardV).join("")}</div>`:`<div class="hrs-e"><b>${RDY?"لا تقييمات":"جارٍ التحميل…"}</b>${RDY&&cv()?"ابدأ بزر «تقييم زيارة».":""}</div>`}
+ else{const L=P.filter(hitP);body=L.length?`<div class="hrs-l">${L.slice(0,200).map(cardP).join("")}</div>`:`<div class="hrs-e"><b>لا قرارات جزاء</b></div>`}
+ return `<div class="hrs"><div class="hrs-top"><div><h2>تقييم الفروع</h2><p>${cv()||cp()?"قيّم الفرع ومديره وموظفيه بعد كل زيارة. التقييم والقرار يصلان للفرع فوراً.":"للمشاهدة. التقييم وقرارات الجزاء لمن له صلاحيتهما في «الصلاحيات»."}</p></div>${cv()?`<button type="button" class="hrs-b p" data-ev="newv">⭐ تقييم زيارة</button>`:""}${cp()?`<button type="button" class="hrs-b bad" data-ev="newp">قرار جزاء</button>`:""}<button type="button" class="hrs-b" data-ev="xl">📥 ${UI.tab==="p"?"تصدير الجزاءات إكسل":UI.tab==="v"?"تصدير التقييمات إكسل":"تصدير إكسل"}</button></div>
  <div class="hrs-tabs" role="tablist">${T.map(t=>`<button type="button" role="tab" aria-selected="${UI.tab===t[0]}" class="hrs-chip${UI.tab===t[0]?" on":""}" data-ev="tab" data-v="${t[0]}">${t[1]}${t[2]?` <span data-notr>${t[2]}</span>`:""}</button>`).join("")}</div>${fl}${body}</div>`;
 }
 // ---------- النافذة ----------
@@ -174,10 +176,16 @@ function paintDet(){
 }
 function printPen(p){const NT=v=>v?`<span data-notr>${E(v)}</span>`:"";const TR=(t,v)=>v?`<tr><td style="width:30%;color:#444;border:1px solid #999;padding:2.5mm 3mm">${t}</td><td style="border:1px solid #999;padding:2.5mm 3mm"><b>${v}</b></td></tr>`:"",sg=(t,v)=>`<td style="border:1px solid #999;padding:3mm;height:28mm;vertical-align:top;text-align:center"><span style="color:#444">${t}</span><br>${v?`<b>${E(v)}</b>`:""}</td>`;
  printStmt(`<div class="st"><div class="ph">${X.logo?`<img src="${X.logo}" alt="">`:""}<h2>قرار جزاء</h2><div dir="ltr">${E(p.no)}</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5pt;margin-bottom:6mm">${TR("الموظف",NT(p.en))}${TR("الوظيفة",NT(p.job))}${TR("الفرع",E(p.brn))}${TR("المخالفة",NT(p.vio))}${TR("تاريخ المخالفة",E(dmy(p.dt)))}${TR("القرار",E(penTxt(p)))}${TR("التفاصيل",NT(p.desc))}${TR("إفادة الموظف",NT(p.ack&&p.ack.nt))}${TR("الحالة",p.st==="x"?"ملغي: "+NT(p.xn&&p.xn.nt):p.ex?"نُفِّذ":"ساري")}</table><table style="width:100%;border-collapse:collapse;font-size:10.5pt;table-layout:fixed"><tr>${sg("توقيع الموظف","")}${sg("مشرف الفروع",p.by&&p.by.n)}${sg("الموارد البشرية",p.ex&&p.ex.n)}</tr></table></div>`)}
-function csv(){const q=v=>{let s=String(v==null?"":v);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};let R;
- if(UI.tab==="p")R=[["الرقم","الموظف","الفرع","القرار","الأيام","المخالفة","التاريخ","التفاصيل","الحالة","إفادة الموظف","أصدره"]].concat(pens().filter(p=>hit([p.brn,p.en,p.vio,p.no,p.desc,PT[p.t]].join(" "),p.br,p.dt,p.st==="x"?"x":p.ex?"ex":"on")).map(p=>[p.no,p.en,p.brn,PT[p.t],p.days||"",p.vio,dmy(p.dt),p.desc,p.st==="x"?"ملغي":p.ex?"نُفِّذ":"ساري",p.ack&&p.ack.nt||"",p.by&&p.by.n||""]));
- else{R=[["الفرع","التاريخ","من","الدور","الدرجة"].concat(C_BR.map(c=>c[1]),critOf("mg").map(c=>c[1]),["ملاحظة","المشرف","رد الفرع"])];visits().filter(d=>hit([d.brn,d.by&&d.by.n].concat((d.ppl||[]).map(p=>p.n)).join(" "),d.br,d.dt)).forEach(d=>{const add=(n,r,sc,nt)=>R.push([d.brn,dmy(d.dt),n,r==="br"?"الفرع":r==="mg"?"مدير الفرع":"موظف",pct(sc)===null?"":pct(sc)+"%"].concat(C_BR.map(c=>r==="br"?sc[c[0]]||"":""),critOf("mg").map(c=>r==="br"?"":sc[c[0]]||""),[nt||"",d.by&&d.by.n||"",d.ack&&d.ack.nt||""]));if(pct(d.sc)!==null)add("","br",d.sc,d.nt);(d.ppl||[]).forEach(p=>add(p.n,p.r,p.sc,p.nt))})}
- const u=URL.createObjectURL(new Blob(["﻿"+R.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=u;a.download="tasooma-"+(UI.tab==="p"?"penalties":"visits")+"-"+today()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+// 📥 (v537) إكسل حقيقي (.xlsx): تبويب «قرارات الجزاء» ورقة الجزاءات، و«التقييمات» ورقتها، و«الفروع» الورقتان معاً. بنفس الفلتر الظاهر
+function xlPen(){return [["الرقم","الموظف","الوظيفة","الفرع","القرار","الأيام","المخالفة","تاريخ المخالفة","التفاصيل","الحالة","اطّلع الفرع","إفادة الموظف","أصدره","وقت الإصدار","نفّذه","وقت التنفيذ","سبب الإلغاء"]].concat(pens().filter(hitP).map(p=>[p.no,p.en,p.job,p.brn,PT[p.t],N(p.days)||"",p.vio,dmy(p.dt),p.desc,p.st==="x"?"ملغي":p.ex?"نُفِّذ":"ساري",p.ack?dtm(p.ack.at):"",p.ack&&p.ack.nt,p.by&&p.by.n,dtm(p.ts),p.ex&&p.ex.n,p.ex?dtm(p.ex.at):"",p.xn&&p.xn.nt]))}
+function xlVis(){
+ const M=critOf("mg"),R=[["الفرع","التاريخ","من","الدور","الدرجة %"].concat(C_BR.map(c=>c[1]),M.map(c=>c[1]),["ملاحظة","المشرف","رد الفرع"])];
+ visits().filter(hitV).forEach(d=>{const add=(n,r,sc,nt)=>{const p=pct(sc);R.push([d.brn,dmy(d.dt),n,r==="br"?"الفرع":r==="mg"?"مدير الفرع":"موظف",p===null?"":p].concat(C_BR.map(c=>r==="br"?N(sc[c[0]])||"":""),M.map(c=>r==="br"?"":N(sc[c[0]])||""),[nt,d.by&&d.by.n,d.ack&&d.ack.nt]))};if(pct(d.sc)!==null)add("","br",d.sc,d.nt);(d.ppl||[]).forEach(p=>add(p.n,p.r,p.sc||{},p.nt))});
+ return R}
+async function xlOut(t){
+ const k=UI.tab,S=[];if(k!=="v")S.push({name:"قرارات الجزاء",rows:xlPen(),w:[26,24,16,18,16,8,24,15,44,10,17,34,20,17,20,17,30],rtl:true});if(k!=="p")S.push({name:"التقييمات",rows:xlVis(),w:[18,12,24,12,10].concat(C_BR.map(()=>13),critOf("mg").map(()=>13),[34,20,34]),rtl:true});
+ if(!S.some(x=>x.rows.length>1)){X.toast("لا توجد بيانات للتصدير","er");return}
+ t.disabled=true;try{const b=(await imp("./po.js")).xlsxBlob(S),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="tasooma-"+(k==="p"?"penalties":k==="v"?"visits":"branches")+"-"+today()+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);if(X)X.toast("✅ نُزّل ملف الإكسل")}catch(e){if(X)X.toast("التصدير غير متاح","er")}t.disabled=false}
 async function onClick(e){
  const t=e.target.closest&&e.target.closest("[data-ev]");if(!t||!X)return;const a=t.dataset.ev,id=t.dataset.i;
  if(a==="st"&&FD){const i=+t.dataset.p,k=t.dataset.k,v=+t.dataset.v,sc=i<0?FD.sc:FD.ppl[i]&&FD.ppl[i].sc;if(!sc)return;DIRTY=true;if(sc[k]===v)delete sc[k];else sc[k]=v;const c=N(sc[k]);t.parentNode.querySelectorAll("button").forEach(b=>{const n=+b.dataset.v;b.className=n<=c?"on":"";b.setAttribute("aria-pressed",String(n===c))});const l=document.querySelector(`#evm [data-sl="${i}|${k}"]`);if(l)l.textContent=SL[c]||"—";const s=document.querySelector(`#evm [data-sc="${i}"]`),p=pct(sc);if(s){s.textContent=p===null?"—":p+"%";s.className="ev-sc t-"+tone(p)}totPaint();return}
@@ -187,7 +195,7 @@ async function onClick(e){
  if(a==="v"&&VM.has(id)){openDet("v:"+id);return}
  if(a==="p"&&PM.has(id)){openDet("p:"+id);return}
  if(a==="br"){openDet("b:"+t.dataset.b);return}
- if(a==="csv"){csv();return}
+ if(a==="xl"){xlOut(t);return}
  if(a==="att"){const L=ATT.get(id),x=L&&L[+t.dataset.n];if(x){if(x.file)openRef(X.db,x.src,x.nm,"open",X.toast);else zoomOpen(x.src,"")}return}
  if(a==="print"&&PM.has(id)){printPen(PM.get(id));return}
  if(a==="newv"&&cv()){visitForm(t.dataset.b||"");return}

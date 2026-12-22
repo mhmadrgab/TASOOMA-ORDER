@@ -12479,4 +12479,9 @@ export default {
 "الإجمالي التراكمي":"Running total",
 "الفلتر المستخدم":"Filter used",
 "هذا الكشف للحركات المختارة فقط، ولا يمثل رصيد العهدة.":"This statement covers the selected entries only and is not the petty cash balance.",
+"تصدير الجزاءات إكسل":"Export penalties to Excel",
+"تصدير التقييمات إكسل":"Export evaluations to Excel",
+"لا توجد بيانات للتصدير":"No data to export",
+"نُزّل ملف الإكسل":"Excel file downloaded",
+"✅ نُزّل ملف الإكسل":"✅ Excel file downloaded",
 };
