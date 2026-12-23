@@ -13477,6 +13477,8 @@ export default {
 "لعب الكمبيوتر":"The computer played",
 "لعب منافسك":"Your opponent played",
 "فزت بالجولة":"You won the round",
+"فائز هذه الجولة":"Winner of this round",
+"انتهت الجولة":"Round over",
 "فاز الكمبيوتر":"The computer wins",
 "جولة أخرى":"Another round",
 "الفائز:":"Winner:",

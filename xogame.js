@@ -5,11 +5,13 @@ import {play,think,solveI,KEEP,TURN,DAYMAX} from "./xocore.js";
 import {create,LOOKS} from "./xogl.js";
 import {rankOf} from "./blskin.js";
 import {CSS} from "./xocss.js";
+import {NAMES,VARS,SR,steps} from "./xosnd.js";
 const $=id=>document.getElementById(id),E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const ICX='<svg class="xo-ic xo-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
 const ICO='<svg class="xo-ic xo-o" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="5"/></svg>';
 const IC=[ICX,ICO];
 const VF='<svg class="xo-vf" viewBox="0 0 24 24" role="img" aria-label="حساب موثّق"><path fill="#3d7cc9" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fffaf3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg>';
+const CUP='<svg class="xo-cup" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3h10v1.6h3.2c.5 0 .8.4.8.9-.1 3.4-1.6 5.6-4.6 6.1-.8 1.6-1.9 2.6-3.3 3v2.6h2.1c.6 0 1 .4 1 1V20H7.800v-1.800c0-.6.4-1 1-1h2.1v-2.6c-1.400-.4-2.5-1.400-3.300-3C4.600 11.100 3.100 8.900 3 5.500c0-.5.300-.9.800-.9H7zm10 3.400v2.900c1.200-.5 1.900-1.500 2.100-2.900zM4.900 6.400c.2 1.400.9 2.400 2.100 2.900V6.400z"/></svg>';
 const SND=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9l5 6M21 9l-5 6"/></svg>','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 010 6M18 6.5a7.8 7.8 0 010 11"/></svg>'];
 const LV=["مبتدئ","متوسط","محترف"],MODES=[["ai","ضد الكمبيوتر"],["two","لاعبان"],["net","أونلاين"]];
 const VS=[["c","الكلاسيكية","ثلاث على خط واحد"],["i","بلا تعادل","لكل لاعب 3 قطع: الرابعة تُخفي الأقدم"]];
@@ -37,21 +39,22 @@ const CEL=[].slice.call(document.querySelectorAll(".xo-c"));
 const say=t=>{const e=$("xo-sr");e.textContent="";setTimeout(()=>{e.textContent=t},30)};
 let tstT=0;const toast=t=>{$("xo-tst").innerHTML=t?`<span>${E(t)}</span>`:"";clearTimeout(tstT);tstT=setTimeout(()=>{$("xo-tst").innerHTML=""},3400)};
 
-// ===== الأصوات (تُولَّد في المتصفح، بلا ملفات) =====
-let AC=null,OUT=null;
-function wake(){if(!S.snd)return null;try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();OUT=AC.createDynamicsCompressor();const g=AC.createGain();g.gain.value=0.7;g.connect(OUT);OUT.connect(AC.destination);OUT=g}if(AC.state==="suspended")AC.resume();return AC}catch(e){AC=null;return null}}
-function tone(f,t,d,v,type,slide){const a=AC,o=a.createOscillator(),g=a.createGain(),s=a.currentTime+t;o.type=type||"sine";o.frequency.setValueAtTime(f,s);if(slide)o.frequency.exponentialRampToValueAtTime(slide,s+d);g.gain.setValueAtTime(0.0001,s);g.gain.exponentialRampToValueAtTime(v,s+0.006);g.gain.exponentialRampToValueAtTime(0.0001,s+d);o.connect(g);g.connect(OUT);o.start(s);o.stop(s+d+0.03)}
-function noise(t,d,v,f){const a=AC,n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),q=b.getChannelData(0);for(let i=0;i<n;i++)q[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),g=a.createGain(),l=a.createBiquadFilter();l.type="lowpass";l.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(l);l.connect(g);g.connect(OUT);s.start(a.currentTime+t)}
-function snd(k,p){if(!S.snd||!AC||AC.state!=="running")return;try{p=p==null?1:p;
- if(k==="x"){noise(0,0.05,0.35*p,900);tone(180,0,0.12,0.35*p,"sine",70);[1240,1870,2790].forEach((f,i)=>tone(f,0,0.5-i*0.1,0.05*p/(i+1)))}
- else if(k==="o"){noise(0,0.05,0.35*p,700);tone(150,0,0.12,0.4*p,"sine",60);[820,1390].forEach((f,i)=>tone(f,0,0.22,0.07*p/(i+1),"triangle"))}
- else if(k==="win")[523,659,784,1047].forEach((f,i)=>{tone(f,i*0.09,0.7,0.14,"triangle");tone(f*2,i*0.09,0.4,0.04)});
- else if(k==="lose")[392,330,262].forEach((f,i)=>tone(f,i*0.14,0.5,0.12,"triangle"));
- else if(k==="draw")[440,440].forEach((f,i)=>tone(f,i*0.16,0.3,0.1,"triangle"));
- else if(k==="tick")tone(1100,0,0.05,0.08,"square");
- else if(k==="join")[587,880].forEach((f,i)=>tone(f,i*0.1,0.4,0.12,"triangle"));
- else if(k==="tap")tone(520,0,0.05,0.06,"triangle",380)}catch(e){}}
-const buzz=n=>{try{if(S.snd&&navigator.vibrate)navigator.vibrate(n)}catch(e){}};
+// ===== الأصوات (تُحسب في xosnd.js على خطوات صغيرة بعد أول لمسة، بلا ملفات) =====
+let AC=null,OUT=null,JOB=null,WINS=null;const BUF={},RV={};
+function wake(){if(!S.snd)return null;try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const c=AC.createDynamicsCompressor();c.threshold.value=-9;c.ratio.value=5;c.attack.value=0.004;c.release.value=0.18;OUT=AC.createGain();OUT.gain.value=0.9;OUT.connect(c);c.connect(AC.destination);prep()}if(AC.state!=="running")AC.resume();return AC}catch(e){AC=null;return null}}
+function store(id,b){const q=AC.createBuffer(2,b.n,SR);q.getChannelData(0).set(b.l);q.getChannelData(1).set(b.r);BUF[id]=q}
+function prep(){const L=[];NAMES.forEach(k=>{for(let v=0;v<(VARS[k]||1);v++)L.push([k,v])});const run=()=>{try{const t=performance.now();while(performance.now()-t<6){if(!JOB){let x;do{x=L.shift()}while(x&&BUF[x[0]+x[1]]);if(!x)return;JOB={id:x[0]+x[1],g:steps(x[0],x[1])}}const r=JOB.g.next();if(r.done){store(JOB.id,r.value);JOB=null}}}catch(e){JOB=null;return}setTimeout(run,14)};run()}
+// صوت لم يجهز بعد: يُكمَّل حسابه فوراً
+function ready(k,v){const id=k+v;if(!BUF[id]){const g=JOB&&JOB.id===id?JOB.g:steps(k,v);if(JOB&&JOB.id===id)JOB=null;for(;;){const r=g.next();if(r.done){store(id,r.value);break}}}return BUF[id]}
+// p قوة الصوت 0..1، c الخانة (الصوت يأتي من جهتها)
+function snd(k,p,c){if(!S.snd||!AC||AC.state!=="running")return;try{p=p==null?1:p;const n=VARS[k]||1,v=n>1?(RV[k]=((RV[k]||0)+1+Math.floor(Math.random()*(n-1)))%n):0,o=AC.createBufferSource(),g=AC.createGain();o.buffer=ready(k,v);if(n>1)o.playbackRate.value=(0.98+Math.random()*0.04)*(p<1?1.08:1);g.gain.value=p;o.connect(g);
+ if(c>=0&&AC.createStereoPanner){const q=AC.createStereoPanner();q.pan.value=(c%3-1)*0.4;g.connect(q);q.connect(OUT)}else g.connect(OUT);o.start();if(k==="win")WINS=g}catch(e){}}
+// لحن الفوز يخفت بسرعة لو بدأت جولة جديدة أو خرج اللاعب
+function hush(){const g=WINS;WINS=null;CUE=null;if(g)try{const t=AC.currentTime;g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+0.35)}catch(e){}}
+// صوت النهاية يبدأ مع إضاءة أول قطعة في الرسم (لا بمؤقّت منفصل)، وبلا رسم بعد لحظة
+let CUE=null;function fire(){const k=CUE;CUE=null;if(!k)return;snd(k);if(k==="win")buzz([14,126,14,126,14,266,70])}
+function cue(k,line){CUE=k;const m=M;setTimeout(()=>{if(CUE===k&&M===m)fire()},line&&G3&&!FLAT?1600:line?120:380)}
+const buzz=n=>{try{if(S.snd&&navigator.vibrate&&!(navigator.userActivation&&!navigator.userActivation.hasBeenActive))navigator.vibrate(n)}catch(e){}};
 
 // ===== اللوحة: الرسم ثلاثي الأبعاد + الأزرار التسعة (كيبورد وقارئ شاشة) =====
 const cellNm=c=>ROW[Math.floor(c/3)]+"، "+COL[c%3];
@@ -62,17 +65,16 @@ const B={m:[-1,-1,-1,-1,-1,-1,-1,-1,-1],lo:-1,wn:[],
  put(c,s,fast){B.m[c]=s;if(G3)G3.put(c,s,fast);B.lab(c)},
  drop(c){B.m[c]=-1;if(G3)G3.drop(c);B.lab(c)},
  low(c){const o=B.lo;B.lo=c;if(G3)G3.low(c);if(o>=0)B.lab(o);if(c>=0)B.lab(c)},
- win(l){B.wn=l.slice();if(G3)G3.win(l,B.m[l[0]]);B.all()},
+ win(l,lv){B.wn=l.slice();if(G3)G3.win(l,B.m[l[0]],lv);B.all()},
  hover(c,s){if(G3)G3.hover(c,s)}};
-let lastHit=0;
 function start3(){try{G3=create($("xo-cv"),{low:(navigator.hardwareConcurrency||4)<=4&&/Android|iPhone|iPad/i.test(navigator.userAgent),still:RM.matches,onLost:()=>flat(true),onBack:()=>flat(false)})}catch(e){G3=null}
  if(!G3){flat(true);return}
- G3.setLook(S.look);G3.onHit=p=>{const s=lastHit;snd(s?"o":"x",p);if(p===1&&scr==="play")buzz(12)};
+ G3.setLook(S.look);G3.onCue=fire;G3.onHit=(p,s,c)=>{if(p===1||!WINS)snd(s?"o":"x",p,c);if(p===1&&scr==="play")buzz(12)};
  if(document.fonts&&document.fonts.load)document.fonts.load("700 58px Cairo").then(()=>{if(G3)G3.brand()},()=>{});
  G3.resize()}
 function flat(v){FLAT=v;document.documentElement.classList.toggle("xo-flat",v);if(!v&&G3){G3.resize();redraw()}place()}
 // إعادة بناء اللوحة من الحركات (بعد رجوع أو اختلاف عن القاعدة)
-function redraw(){if(!M)return;const s=play(M.v,M.mv);M.s=s;B.clear(true);if(!s)return;s.q[0].forEach(c=>B.put(c,side(0),true));s.q[1].forEach(c=>B.put(c,side(1),true));B.low(s.old);if(s.line)B.win(s.line)}
+function redraw(){if(!M)return;const s=play(M.v,M.mv);M.s=s;B.clear(true);if(!s)return;s.q[0].forEach(c=>B.put(c,side(0),true));s.q[1].forEach(c=>B.put(c,side(1),true));B.low(s.old);if(s.line)B.win(s.line,0)}
 
 // ===== مقاسات: مكان اللوحة بين القوائم =====
 function layout(){const W=window.innerWidth,H=window.innerHeight,p=$("xo-panel"),h=$("xo-hud"),e=$("xo-end"),I={t:58,b:16,l:16,r:16};
@@ -89,7 +91,11 @@ let LT=0;function loop(t){requestAnimationFrame(loop);if(document.hidden){LT=0;r
 const side=k=>k%2===0?M.st:1-M.st;                 // جانب صاحب الحركة رقم k
 const turn=()=>side(M.mv.length);
 const mine=()=>!!M&&scr==="play"&&!M.over&&!M.hold&&!ASK&&(M.mode==="two"||(M.mode==="ai"&&turn()===0)||(M.mode==="net"&&turn()===M.net.me&&!M.net.busy&&M.net.m&&M.net.m.s==="play"));
-function step(c,fast){const sd=turn(),mv=M.mv.concat([c]),s=play(M.v,mv);if(!s)return null;M.mv=mv;M.s=s;lastHit=sd;B.hover(-1,0);B.put(c,sd,fast);if(s.gone>=0)B.drop(s.gone);B.low(s.old);if(s.line)B.win(s.line);else if(s.draw&&G3)G3.draw();if((FLAT||!G3)&&!fast){snd(sd?"o":"x",1);buzz(12)}return s}
+function step(c,fast){const sd=turn(),mv=M.mv.concat([c]),s=play(M.v,mv);if(!s)return null;M.mv=mv;M.s=s;B.hover(-1,0);B.put(c,sd,fast);if(s.gone>=0){B.drop(s.gone);if(!fast)snd("gone")}B.low(s.old);const mine2=M.mode==="two"||sd===(M.net?M.net.me:0);
+ if(s.line){M.w=sd;B.win(s.line,mine2&&!fast?2:0);if(!fast){cue(mine2?"win":"lose",true);if(mine2)paper()}}else if(s.draw){if(G3)G3.draw();if(!fast)cue("draw")}
+ if(!fast){if(FLAT||!G3){snd(sd?"o":"x",1,c);buzz(12)}else if(!RM.matches)snd("air",1,c)}return s}
+// قصاصات بسيطة للأجهزة بلا رسم ثلاثي الأبعاد
+function paper(){if((G3&&!FLAT)||RM.matches)return;const d=document.createElement("div");d.className="xo-pp";d.setAttribute("aria-hidden","true");let h="";for(let i=0;i<34;i++)h+=`<i style="left:${(Math.random()*100).toFixed(1)}%;animation-delay:${(Math.random()*0.7).toFixed(2)}s;animation-duration:${(1.8+Math.random()*1.4).toFixed(2)}s"></i>`;d.innerHTML=h;$("xo").appendChild(d);setTimeout(()=>d.remove(),4200)}
 function begin(mode,v,o){TOK++;M=Object.assign({mode,v,lv:S.lv,st:0,rd:1,mv:[],s:play(v,[]),sc:[0,0,0],over:false,hold:false,nm:["",""],vf:[false,false]},o||{});
  scr="play";WAITB=false;$("xo-panel").hidden=true;$("xo-end").hidden=true;$("xo-hud").hidden=false;$("xo-msg").hidden=false;if(G3)G3.view({auto:false});home();pushH();top();B.clear(true);paint();layout();focusCell()}
 // زاوية النظر: على الشاشة الطويلة (الجوال) من أعلى أكثر حتى تملأ اللوحة العرض
@@ -102,11 +108,11 @@ function hit(c){if(!mine()||c<0||B.m[c]>=0){if(M&&scr==="play"&&!M.over&&c>=0&&M
  const s=step(c);if(!s)return;if(s.over)finish();else next()}
 // نهاية جولة على الجهاز (الكمبيوتر أو لاعبان)
 function finish(){const m=M,s=m.s;m.over=true;TOK++;const w=s.win<0?-1:side(s.win);m.sc[w<0?2:w]++;paint();
- const good=m.mode==="two"||w===0;setTimeout(()=>{if(M!==m)return;snd(w<0?"draw":good?"win":"lose")},420);
+ const good=w>=0&&(m.mode==="two"||w===0);
  const h=w<0?"تعادل":m.mode==="two"?(w?"فاز اللاعب الثاني":"فاز اللاعب الأول"):w===0?"فزت بالجولة":"فاز الكمبيوتر";
- setTimeout(()=>{if(M!==m||scr!=="play")return;sheet(h,"",[["again","جولة أخرى",0],["menu","القائمة",1]])},w<0?700:1500)}
-function rematch(){if(!M)return;if(M.mode==="net"){netAgain();return}const m=M;m.st=1-m.st;m.rd++;m.mv=[];m.s=play(m.v,[]);m.over=false;$("xo-end").hidden=true;B.clear();layout();focusCell();next()}
-function sheet(h,p,acts){const e=$("xo-end");e.innerHTML=`<div role="status"><h3>${h}</h3>${p?`<p>${p}</p>`:""}</div><div class="xo-acts">${acts.map(a=>`<button type="button" class="xo-bt${a[2]?" s":""}" data-a="${a[0]}"${a[3]?" disabled":""}>${a[1]}</button>`).join("")}</div>`;const was=e.hidden;e.hidden=false;$("xo-msg").hidden=true;layout();if(was&&KB){const b=e.querySelector("button:not(:disabled)");if(b)b.focus()}}
+ setTimeout(()=>{if(M!==m||scr!=="play")return;sheet(h,"",[["again","جولة أخرى",0],["menu","القائمة",1]],good)},w<0?900:good?2500:1600)}
+function rematch(){if(!M)return;if(M.mode==="net"){netAgain();return}hush();const m=M;m.w=-1;m.st=1-m.st;m.rd++;m.mv=[];m.s=play(m.v,[]);m.over=false;$("xo-end").hidden=true;B.clear();layout();focusCell();next()}
+function sheet(h,p,acts,won){const e=$("xo-end");e.classList.toggle("won",!!won);e.innerHTML=`<div role="status"><h3>${won?CUP:""}<span>${h}</span></h3>${p?`<p>${p}</p>`:""}</div><div class="xo-acts">${acts.map(a=>`<button type="button" class="xo-bt${a[2]?" s":""}" data-a="${a[0]}"${a[3]?" disabled":""}>${a[1]}</button>`).join("")}</div>`;const was=e.hidden;e.hidden=false;$("xo-msg").hidden=true;layout();if(was&&KB){const b=e.querySelector("button:not(:disabled)");if(b)b.focus()}}
 
 // ===== الأونلاين =====
 function take(r,force){if(!r)return false;if(r.now)OFF=+r.now-Date.now();if(r.my)MY=r.my;if(M&&M.net){M.net.last=Date.now();M.net.fail=0}if(r.m)applyM(r.m,force);return true}
@@ -121,7 +127,7 @@ function applyM(m,force){const N=M&&M.net,o=N&&N.m;if(!N||!m||(m.v!=="c"&&m.v!==
   begin("net",m.v,{net:N,rd:0});snd("join");buzz([20,40,20]);toast("بدأت المباراة")}
  M.nm=[m.an||"",m.bn||""];M.vf=[m.av===true,m.bv===true];M.sc=[+m.sa||0,+m.sb||0,+m.sd||0];
  const mv=String(m.mv||"").split("").filter(x=>x!=="").map(Number),fresh=M.rd!==m.rd,first=!o||o.s==="open";
- if(fresh){M.rd=m.rd;M.st=m.st==="b"?1:0;M.mv=[];M.over=false;M.s=play(M.v,[]);N.ask=0;$("xo-end").hidden=true;$("xo-msg").hidden=false;B.clear();layout();focusCell()}
+ if(fresh){hush();M.w=-1;M.rd=m.rd;M.st=m.st==="b"?1:0;M.mv=[];M.over=false;M.s=play(M.v,[]);N.ask=0;$("xo-end").hidden=true;$("xo-msg").hidden=false;B.clear();layout();focusCell()}
  const pre=(a,b)=>a.length<=b.length&&a.every((x,i)=>x===b[i]);
  if(pre(M.mv,mv)){const k=M.mv.length;for(let i=k;i<mv.length;i++){const op=side(i)!==N.me;step(mv[i],first||i<mv.length-1);if(op&&i===mv.length-1&&!first)say("لعب منافسك: "+cellNm(mv[i]))}}
  else if(!(N.busy&&!force)){M.mv=mv;redraw()}
@@ -137,8 +143,11 @@ function netEnd(m,seen){const N=M.net,me=N.me?"b":"a",fresh=!M.over||!M.ended||M
  const op=+m[N.me?"ra":"rb"]||0,my=+m[N.me?"rb":"ra"]||0,L=120000,asked=now()-my<L,want=now()-op<L;let acts;
  if(m.s==="end"){if(w&&m.wy!=="quit")p+=(p?" · ":"")+"<span>غادر منافسك الغرفة</span>";acts=[["menu","القائمة",0]]}
  else{if(want&&!asked)p=(p?p+" · ":"")+"<span>منافسك يريد جولة أخرى</span>";acts=[["again",asked?"بانتظار منافسك…":"جولة أخرى",0,asked||N.ask],["menu","القائمة",1]]}
- const show=()=>{if(M&&M.net===N&&M.over&&scr==="play"&&N.m===m)sheet(h,p,acts)};
- if(M.ended!==m.rd){M.ended=m.rd;M.endAt=Date.now()+(m.wy==="line"?1500:300);const k=!w||w==="d"?"draw":w===me?"win":"lose";setTimeout(()=>{if(M&&M.net===N)snd(k)},m.wy==="line"?420:0)}
+ const show=()=>{if(M&&M.net===N&&M.over&&scr==="play"&&N.m===m)sheet(h,p,acts,w===me)};
+ if(w&&w!=="d")M.w=w==="b"?1:0;
+ if(M.ended!==m.rd){M.ended=m.rd;const ln=m.wy==="line"||w==="d";M.endAt=Date.now()+(w===me?(ln?2300:2000):ln?(w==="d"?800:1500):300);
+  // انتهت بالوقت أو بالانسحاب (بلا خط على اللوحة): الصوت والكأس من هنا
+  if(!ln){if(w===me){if(G3)G3.win(null,N.me,2);cue("win",true);paper()}else snd(w?"lose":"draw")}}
  const d=M.endAt-Date.now();if(d>0)setTimeout(show,d);else show()}
 async function netMove(c){const m=M,N=m.net,n=m.mv.length,rd=N.m.rd;if(!step(c))return;N.busy=true;paint();const r=await P.move(N.id,rd,n,c);if(M!==m)return;N.busy=false;
  if(!r){N.fail++;N.last=0;toast("الاتصال ضعيف، نعيد المحاولة");poll(true);paint();return}
@@ -160,9 +169,9 @@ setInterval(()=>{const N=M&&M.net;if(!N||!N.m||(scr!=="wait"&&scr!=="play"))retu
 let TICK=-1;
 function paint(){if(!M||scr!=="play")return;const N=M.net,t=turn(),me=N?N.me:0,A=N&&me?[1,0]:[0,1];let left=-1,fr=0;
  if(N&&N.m&&N.m.s==="play"&&!M.over){const g=TURN*1000-(now()-(+N.m.tm||0));left=Math.max(0,Math.min(TURN,Math.ceil(g/1000)));fr=Math.max(0,Math.min(1,g/(TURN*1000)))}
- const box=s=>{const on=!M.over&&t===s,you=M.mode==="ai"?s===0:N?s===me:false,hot=on&&left>=0&&left<=8;let b;
-  if(on)b=N&&N.busy&&s===me?"نرسل حركتك":M.mode==="two"?"دورك":you?"دورك":M.mode==="ai"?"يفكّر":"دوره الآن";else b=M.mode==="ai"&&s===1?`<span>المستوى:</span> <span>${LV[M.lv]}</span>`:you?"أنت":M.mode==="net"?"منافسك":"بانتظار دوره";
-  return `<div class="xo-pl${on?" on":""}${hot?" hot":""}">${IC[s]}<b><span${M.mode==="two"||(M.mode==="ai"&&s===1)?"":" data-notr"}>${E(M.nm[s])}</span>${M.vf[s]?VF:""}</b><small>${b}${on&&left>=0?` · <bdi data-notr>${left}</bdi>`:""}</small>${on&&left>=0?`<u style="transform:scaleX(${fr.toFixed(3)})"></u>`:""}</div>`};
+ const box=s=>{const on=!M.over&&t===s,you=M.mode==="ai"?s===0:N?s===me:false,hot=on&&left>=0&&left<=8,wn=M.over&&M.w===s;let b;
+  if(on)b=N&&N.busy&&s===me?"نرسل حركتك":M.mode==="two"?"دورك":you?"دورك":M.mode==="ai"?"يفكّر":"دوره الآن";else if(wn)b=CUP+"<span>فائز هذه الجولة</span>";else if(M.over&&M.mode==="two")b="انتهت الجولة";else b=M.mode==="ai"&&s===1?`<span>المستوى:</span> <span>${LV[M.lv]}</span>`:you?"أنت":M.mode==="net"?"منافسك":"بانتظار دوره";
+  return `<div class="xo-pl${on?" on":""}${hot?" hot":""}${wn?" won":""}">${IC[s]}<b><span${M.mode==="two"||(M.mode==="ai"&&s===1)?"":" data-notr"}>${E(M.nm[s])}</span>${M.vf[s]?VF:""}</b><small>${b}${on&&left>=0?` · <bdi data-notr>${left}</bdi>`:""}</small>${on&&left>=0?`<u style="transform:scaleX(${fr.toFixed(3)})"></u>`:""}</div>`};
  const h=box(A[0])+`<div class="xo-sc" data-notr aria-label="${M.sc[A[0]]} - ${M.sc[A[1]]}"><span>${M.sc[A[0]]}</span><i>:</i><span>${M.sc[A[1]]}</span></div>`+box(A[1]);
  if($("xo-hud").__h!==h){$("xo-hud").__h=h;$("xo-hud").innerHTML=h}
  if(left>=0&&left<=5&&left>0&&t===me&&left!==TICK)snd("tick");TICK=left;
@@ -192,8 +201,8 @@ let DT=0;
 function demo(){clearTimeout(DT);if(scr!=="menu"&&scr!=="wait")return;const D=demo.d&&demo.d.v===S.v?demo.d:(demo.d={v:S.v,mv:[],st:0});if(!D.mv.length){B.clear()}
  if(document.hidden){DT=setTimeout(demo,1200);return}
  const s0=play(D.v,D.mv);if(s0.over||D.mv.length>16){D.mv=[];D.st=1-D.st;B.clear();DT=setTimeout(demo,900);return}
- const c=think(D.v,D.mv,1,Math.random),sd=D.mv.length%2===0?D.st:1-D.st;D.mv=D.mv.concat([c]);const s=play(D.v,D.mv);B.put(c,sd,false);if(s.gone>=0)B.drop(s.gone);B.low(s.old);if(s.line)B.win(s.line);DT=setTimeout(demo,s.over?3600:1050)}
-function toMenu(t){const N=M&&M.net;if(N&&N.off)try{N.off()}catch(e){}TOK++;M=null;scr="menu";closeAsk();$("xo-hud").hidden=true;$("xo-msg").hidden=true;$("xo-end").hidden=true;CEL.forEach(c=>{c.tabIndex=-1});B.clear(true);demo.d=null;if(G3)G3.view({auto:true});popH();panel();demo();if(t)toast(t)}
+ const c=think(D.v,D.mv,1,Math.random),sd=D.mv.length%2===0?D.st:1-D.st;D.mv=D.mv.concat([c]);const s=play(D.v,D.mv);B.put(c,sd,false);if(s.gone>=0)B.drop(s.gone);B.low(s.old);if(s.line)B.win(s.line,1);DT=setTimeout(demo,s.over?3600:1050)}
+function toMenu(t){hush();const N=M&&M.net;if(N&&N.off)try{N.off()}catch(e){}TOK++;M=null;scr="menu";closeAsk();$("xo-hud").hidden=true;$("xo-msg").hidden=true;$("xo-end").hidden=true;CEL.forEach(c=>{c.tabIndex=-1});B.clear(true);demo.d=null;if(G3)G3.view({auto:true});popH();panel();demo();if(t)toast(t)}
 function leave(){if(scr==="wait"){const id=M.net.id;P.act(id,"quit");toMenu();return}if(scr!=="play")return;
  const N=M.net;if(N&&N.m&&N.m.s==="play"&&M.mv.length>=2){ask("هل تنسحب من الجولة؟","الخروج الآن يُحسب خسارة، والجولة لمنافسك.",[["quit","انسحب",1],["stay","أكمل اللعب",0]]);return}
  if(N)P.act(N.id,"quit");toMenu()}
@@ -228,7 +237,7 @@ async function copy(t){try{await navigator.clipboard.writeText(t);return true}ca
 const link=()=>new URL("./xo.html?r="+M.net.id,location.href).href;
 document.addEventListener("click",async e=>{const t=e.target&&e.target.closest?e.target:null;if(!t)return;wake();
  if(t.closest("#xo-back")){if(scr==="play"||scr==="wait")leave();else location.href=(P&&P.back)||"./admin.html?tab=gmz";return}
- if(t.closest("#xo-snd")){S.snd=S.snd?0:1;keep();top();if(S.snd){wake();setTimeout(()=>snd("tap"),60)}return}
+ if(t.closest("#xo-snd")){S.snd=S.snd?0:1;keep();top();if(OUT)OUT.gain.value=S.snd?0.9:0;if(S.snd){wake();setTimeout(()=>snd("tap"),60)}return}
  const s=t.closest("[data-s]");if(s&&scr==="menu"){const q=s.getAttribute("data-s").split(":"),v=q[0]==="lv"||q[0]==="look"?+q[1]:q[1];snd("tap");if(S[q[0]]===v)return;S[q[0]]=v;ERR="";keep();if(q[0]==="look"&&G3)G3.setLook(v);panel();if(q[0]==="v"){demo.d=null;demo()}return}
  const b=t.closest("[data-a]");if(!b||b.disabled)return;const a=b.getAttribute("data-a");snd("tap");
  if(a==="start"&&scr==="menu"){clearTimeout(DT);local(S.mode)}
