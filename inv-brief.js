@@ -50,11 +50,11 @@ const FINDERS = {
   },
   now({ model, buying }) {
     const list = (buying || []).filter(x => x.urgency === "now"), n = list.length;
-    return n && { count: n, text: items(n) + " وقت طلب" + its(n) + " من المورد الآن", note: "ينفد الرصيد قبل وصول بضاعة جديدة، " + first(n, itemName(model, list[0].code)), go: ["buying", "now"] };
+    return n && { count: n, text: items(n) + " وقت طلب" + its(n) + " من المورد الآن", note: "ينفد الرصيد قبل وصول بضاعة جديدة، " + first(n, itemName(model, list[0].code)), go: ["buying"] };
   },
   soon({ buying }) {
     const list = (buying || []).filter(x => x.urgency === "soon"), n = list.length;
-    return n && { count: n, text: items(n) + " موعد طلب" + its(n) + " خلال شهر", note: "الكمية المقترحة " + pieces(list.reduce((sum, x) => sum + x.qty, 0)), go: ["buying", "soon"] };
+    return n && { count: n, text: items(n) + " موعد طلب" + its(n) + " خلال شهر", note: "الكمية المقترحة " + pieces(list.reduce((sum, x) => sum + x.qty, 0)), go: ["buying"] };
   },
   sizes({ buying }) {
     const list = (buying || []).filter(x => x.urgency === "sizes"), n = list.length, late = list.filter(x => x.late).length;

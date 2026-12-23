@@ -46,16 +46,16 @@ import * as settings from "./inv-settings.js";
 import * as link from "./inv-link.js";
 
 const TABS = [["summary", "الملخص"], ["needs", "النواقص"], ["branches", "الفروع"], ["items", "الأصناف"], ["buying", "الشراء"], ["reports", "التقارير"]];
-const VIEWS = { summary: summary.view, why: why.view, needs: needs.view, branches: branches.view, branch: branches.branchView, items: items.view, item: item.view, buying: buying.view, reports: reports.gallery, report: reports.view, alerts: alerts.view, settings: settings.view };
-const PARENT = { why: "summary", branch: "branches", item: "items", report: "reports" };                    // صفحات داخلية لها زر رجوع
-const NO_FILTERS = { alerts: 1, settings: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, report: 1 };      // صفحات أرقامها لفترة
+const VIEWS = { summary: summary.view, why: why.view, needs: needs.view, branches: branches.view, branch: branches.branchView, items: items.view, item: item.view, buying: buying.view, order: buying.orderView, reports: reports.gallery, report: reports.view, alerts: alerts.view, settings: settings.view };
+const PARENT = { order: "buying", why: "summary", branch: "branches", item: "items", report: "reports" };                    // صفحات داخلية لها زر رجوع
+const NO_FILTERS = { alerts: 1, settings: 1 }, OWN_ITEMS = { order: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, report: 1 };      // صفحات أرقامها لفترة
 const EVERY = 60e3, CLOSED_EVERY = 10 * 60e3, REMEMBERED = 30, DATED = /\d{4}-\d\d$/;      // والقسم مقفول يكفي ذيبَ تحديثٌ كل عشر دقائق
 const PAGE_TIPS = {
   summary: "اختر قسمك في «ماذا نفعل اليوم»، فأعرض لك ما يخصك أولاً.",
   needs: "المستودع يرسل ما عنده أولاً، والباقي من فرع عنده أكثر من حاجته.",
   branches: "كل فرع يُقارن بالفرع الأوسط. اضغط على الفرع لترى ما يحتاجه.",
   items: "اضغط على أي صنف لترى ألوانه ومقاساته في كل فرع.",
-  buying: "غيّر مدة وصول البضاعة ومدة التغطية، فتتغيّر الكميات أمامك.",
+  buying: "اضغط «راجع الطلب» لترى الكميات، ثم أنشئ منها أمر الشراء.",
   reports: "اختر سؤالاً جاهزاً، أو ابنِ تقريرك بسحب الحقول."
 };
 
@@ -252,7 +252,7 @@ class App {
     if (status !== "ready") return skeleton();
     const failed = this.source.failedIds().length, range = TIMED[page] && periodRange(this.view.period, this.model.today, lastFullDay(this.model)), missing = range ? this.source.missingMonths(range.from, range.to) : [];
     return html`
-      ${!NO_FILTERS[page] && html`<div class="iv-row2">${PARENT[page] && html`<button class="iv-pick" data-do="app.back">${arrow("back")}<span>رجوع</span></button>`}${filters.filterBar(this)}</div>`}
+      ${!NO_FILTERS[page] && html`<div class="iv-row2">${PARENT[page] && html`<button class="iv-pick" data-do="app.back">${arrow("back")}<span>رجوع</span></button>`}${!OWN_ITEMS[page] && filters.filterBar(this)}</div>`}
       ${failed > 0 && html`<p class="iv-note iv-bad">بعض البيانات لم تُحمَّل، فالأرقام قد تكون ناقصة. <button class="iv-link" data-do="app.retry">أعد المحاولة</button></p>`}
       ${missing.length > 0 && html`<p class="iv-note iv-bad">لم تصل مبيعات ${monthsText(missing)}، فالأرقام لا تشملها.</p>`}
       ${VIEWS[page](this)}`;
@@ -271,7 +271,7 @@ class App {
   key(e) {
     if (!this.shown) return;
     search.onKey(this, e);
-    if (e.key === "Escape" && !e.defaultPrevented && PARENT[this.state.page] && !menuOpen() && !sheetOpen() && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) this.back();
+    if (e.key === "Escape" && !e.defaultPrevented && PARENT[this.state.page] && !menuOpen() && !sheetOpen() && !document.querySelector("#pom.on,#pov.on") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) this.back();
   }
 
   stop() {
@@ -356,6 +356,16 @@ export function invAlerts() {
 }
 
 export function showNeeds(codes) { whenReady(app => app.go("needs", { item: codes })) }
+
+/** رأي ذيب في أصناف نموذج أمر الشراء ({ lines, supplier, except }): { list } أو { wait: true } والبيانات تُحمَّل، أو null لا بيانات */
+export function invOpinions(order) {
+  const app = current;
+  if (!app) return null;
+  if (app.source.status === "idle") app.begin();
+  return app.source.status === "ready" ? buying.opinions(app, order) : app.source.status === "error" || app.source.status === "empty" ? null : { wait: true };
+}
+/** أوامر الشراء تغيّرت: الخطة تُحسب من جديد */
+export function invOrdersChanged() { if (current) current.redraw() }
 
 export function invTips() {
   const app = current;

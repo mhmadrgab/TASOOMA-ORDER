@@ -38,7 +38,7 @@ const PODS=["الدمام","جدة","الرياض (الميناء الجاف)","
 const CTYPE=[["20","20 قدم"],["40","40 قدم"],["40HC","40 قدم عالية (HC)"],["LCL","شحنة جزئية (LCL)"]];
 const CUR=["USD","EUR","CNY","TRY","SAR"];
 const INC=["FOB","CIF","CFR","EXW","DAP","DDP"];
-let X=null,A=new Map(),S=new Map(),un=[],F={st:"open",sup:"",cty:"",q:"",more:false,df:"",dt:"",dp:"",dk:"dt"},V="list",PK=null,busy=false,openH=new Set();
+let X=null,A=new Map(),S=new Map(),RD={},un=[],F={st:"open",sup:"",cty:"",q:"",more:false,df:"",dt:"",dp:"",dk:"dt"},V="list",PK=null,busy=false,openH=new Set();
 // 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
 export const poSubs=()=>X?[["list","الأوامر"],["stats","مدة الوصول"]]:[];
 export const poSub=()=>V;
@@ -287,6 +287,13 @@ html.lite #pov.pq-in .pq-dk{animation:none}html.lite .pq-c{transition:none}
 #pom .it{margin-top:14px}
 #pom .it-bx{border:1.5px solid #8a5a83;border-radius:14px;padding:10px 8px;margin-top:8px}
 #pom .it-tw{overflow-x:auto}
+.po-op{margin-top:14px;border-radius:16px;border:1px solid var(--line);overflow:hidden}.po-op[hidden]{display:none}
+.po-op header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:color-mix(in srgb,#8a5a83 9%,var(--card))}.po-op header img{width:40px;height:40px;object-fit:cover;object-position:50% 12%;border-radius:50%;background:var(--card)}.po-op header b{font-size:16px}
+.po-op1{display:grid;grid-template-columns:minmax(0,1.5fr) 92px minmax(0,1.25fr);gap:4px 14px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.po-op1 small{display:block;font-size:13px;color:var(--mut);line-height:1.6}.po-op1 span{font-size:14px;font-weight:700;white-space:nowrap}.po-op1 em{font-style:normal;font-weight:700;font-size:14px}
+.po-op1 em::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:7px;background:var(--pq-ok)}
+.po-op1.good em{color:var(--pq-ok)}.po-op1.warn em{color:var(--pq-wn)}.po-op1.warn em::before{background:#d99a1c}.po-op1.bad em{color:var(--pq-bad)}.po-op1.bad em::before{background:var(--pq-bad)}.po-op1.new em::before{background:#8a5a83}
+@media (max-width:620px){.po-op1{grid-template-columns:minmax(0,1fr) auto}.po-op1>div:last-child{grid-column:1/-1}}
 #pom .it-tb{width:100%;border-collapse:collapse;font-size:14px}
 #pom .it-tb th{font-size:12px;color:var(--mut);font-weight:600;text-align:start;padding:2px 3px 6px;white-space:nowrap}
 #pom .it-tb td{padding:3px}
@@ -315,12 +322,29 @@ function css(){if(!g("po-css")){const s=document.createElement("style");s.id="po
 export function initPo(ctx){
  stopPo();X=ctx;css();
  catLoad(X.db).then(()=>{if(g("po-itb"))itRender()}).catch(()=>{});// 📦 كتالوج الأصناف (من الكاش غالباً)
- const err=()=>{if(X&&X.toast)X.toast("تعذر قراءة أوامر الشراء")};
- const re=()=>{if(!X)return;if(X.badge)X.badge();paintD();if(X.redraw&&X.active&&X.active())X.redraw()};
- un.push(onSnapshot(collection(X.db,"po"),sn=>{A=new Map(sn.docs.map(d=>[d.id,{id:d.id,...d.data()}]));re()},err));
- un.push(onSnapshot(collection(X.db,"posup"),sn=>{S=new Map(sn.docs.map(d=>[d.id,{id:d.id,...d.data()}]));re();if(g("pom")&&g("pom").dataset.v==="sups")supList()},err));
+ const err=()=>{RD.bad=1;if(X&&X.changed)X.changed();if(X&&X.toast)X.toast("تعذر قراءة أوامر الشراء")};
+ RD={v:0};const re=k=>{if(!X)return;RD[k]=1;RD.v++;if(X.changed)X.changed();if(X.badge)X.badge();paintD();if(X.redraw&&X.active&&X.active())X.redraw()};
+ un.push(onSnapshot(collection(X.db,"po"),sn=>{A=new Map(sn.docs.map(d=>[d.id,{id:d.id,...d.data()}]));re("po")},err));
+ un.push(onSnapshot(collection(X.db,"posup"),sn=>{S=new Map(sn.docs.map(d=>[d.id,{id:d.id,...d.data()}]));re("sup");if(g("pom")&&g("pom").dataset.v==="sups")supList()},err));
 }
 export function stopPo(){un.forEach(f=>f());un=[];A=new Map();S=new Map();closeM();closeD();X=null}
+// 📦 ما تحتاجه خطة الشراء في «تحليل المخزون»: مدة كل مورد من أوامره التي وصلت، وأكواده، وأصناف الأوامر المفتوحة بيوم وصولها.
+// null = هذا الحساب لا يرى أوامر الشراء (أو تعذّرت قراءتها)، و"wait" = لم تصل بعد
+const DONE_DAYS=14;// أمر استُلم قريباً: ما لم يدخل رصيد النظام منه بعد ما زال محسوباً
+export function poPlan(){if(!X||RD.bad)return null;if(!RD.po||!RD.sup)return "wait";
+ const L=all().filter(r=>r.st!=="x"),its=r=>(Array.isArray(r.it)?r.it:[]).filter(x=>x&&x.c);
+ const due=r=>{const a=agg(supDone(r.sup)),m=tl(r);if(r.eta||m.port)return dstr((m.port||dms(r.eta))+((a.port==null?7:a.port)+(a.inland||0))*DAY);const e=expect(r);return e?dstr(e.t):""};
+ const lines=r=>{const q=rqOf(r);return (Array.isArray(r.it)?r.it:[]).map((x,i)=>({c:x.c||"",cl:x.cl||"",z:x.z||"",q:q?N(q[i]):N(x.q)})).filter(x=>x.c&&x.q>0)};// المستلم لو سُجّل، وإلا المطلوب
+ const inStore=r=>r.st==="wh"?N(r.rcv&&r.rcv.at):hasPre(r)?N(r.pre.at):0;
+ return {version:RD.v,create:canEdit(),
+  suppliers:[...S.values()].map(s=>{const a=agg(supDone(s.id)),codes={};L.forEach(r=>{if(r.sup===s.id)its(r).forEach(x=>{codes[x.c]=(codes[x.c]||0)+N(x.q)})});return {id:s.id,name:String(s.n||""),days:a.plan?Math.max(1,a.plan):0,n:a.n,codes}}),
+  orders:L.filter(r=>isOpen(r)||Date.now()-inStore(r)<DONE_DAYS*DAY).map(r=>({id:r.id,due:inStore(r)?dstr(inStore(r)):due(r),from:dstr(r.dt||r.ts),stored:inStore(r)?dstr(inStore(r)):"",lines:lines(r)}))}}
+// أمر جديد معبّأ من الخطة. supplier فارغ = مورد النظام غير مربوط بعد، فيختاره المستخدم مرة ويُربط بأول أمر يُحفظ له
+export function poDraft({supplier,vendor,lines,desc,saved}){if(!canEdit())return;
+ IT=lines.map(x=>({c:x.c,cl:x.cl,z:x.z,q:String(x.q),k:"",n:""}));KEEP=true;form(undefined,1);PLAN=saved||(()=>{});
+ const su=g("po-su");if(supplier&&S.has(supplier))su.value=supplier;
+ else if(su){const p=document.createElement("div");p.className="warn";p.innerHTML=vendor?`اسم المورد في نظام الشركة <b data-notr>${E(vendor)}</b>. اختر مقابله هنا مرة واحدة، ويُختار وحده في المرات القادمة.`:"هذه الأصناف بلا مورد في نظام الشركة، فاختر المورد.";su.parentNode.insertAdjacentElement("afterend",p)}
+ g("po-ds").value=String(desc||"").slice(0,1000)}
 // الرقم على التبويب: للي بيستلم = الحاويات المتجهة للمستودع، ولمسؤول المشتريات = الأوامر المتأخرة عن المعتاد
 export const poCount=()=>{if(!X)return 0;const L=[...A.values()];
  if(canRcv())return L.filter(r=>r.st==="out"||r.st==="pre").length;
@@ -475,7 +499,8 @@ function csv(){
 // ---------- النوافذ ----------
 function box(){let m=g("pom");if(!m){m=document.createElement("div");m.id="pom";m.addEventListener("click",e=>{if(e.target===m)closeM()});document.body.appendChild(m)}return m}
 function openM(html,v){const m=box();m.innerHTML=`<div class="mk">${html}</div>`;m.dataset.v=v||"";m.className="on"}
-function closeM(){const m=g("pom");if(m){m.className="";m.innerHTML="";m.dataset.v=""}PK=null;RQ=null;RQI="";busy=false;PDRAFT=null}
+function closeM(){const m=g("pom");if(m){m.className="";m.innerHTML="";m.dataset.v=""}PK=null;RQ=null;RQI="";busy=false;PDRAFT=null;PLAN=null;clearTimeout(OPT)}
+let PLAN=null,OPT=0;// PLAN = النموذج مفتوح من خطة الشراء: بعد الحفظ تُبلَّغ الخطة ويُفتح الأمر نفسه
 let PDRAFT=null;// 🛟 (v238) رقم أمر الشراء الجديد ثابت طول ما النموذج مفتوح (الضغط تاني بعد رد متأخر مابيعملش أمر تاني)
 const err=async e=>{const w=await failReason(e);X.toast(w==="denied"?"غير مسموح. ربما القواعد (Rules) لم تُحدَّث بعد أو تغيّرت الحالة":FAIL_MSG[w],"er")};
 const btnBusy=(sel,t)=>{const b=document.querySelector(sel);if(b){b.disabled=!!t;if(t){b.dataset.t=b.dataset.t||b.textContent;b.textContent=t}else if(b.dataset.t)b.textContent=b.dataset.t}};
@@ -547,6 +572,19 @@ function readForm(){
  d.it=its.length?its:null;
  return d;
 }
+const openSoon=(id,n)=>{if(!X)return;if(A.has(id))openD(id);else if(n<20)setTimeout(()=>openSoon(id,n+1),200)};// الأمر يصل القائمة بعد الحفظ بلحظة
+// 🐺 رأي ذيب تحت جدول الأصناف: سطر لكل كود بمجموع مقاساته. لمن يرى المخزون فقط (X.opinions ترجع null لغيره)، وقبل أن تبدأ البضاعة رحلتها
+const opLater=()=>{clearTimeout(OPT);OPT=setTimeout(opBox,250)};
+const OPN={bad:0,warn:1,new:2,good:3};
+function opBox(){const bx=g("po-itbx"),r=FID?A.get(FID):null;if(!X||!bx||!X.opinions||(r&&SI[r.st]>SI.conf))return;
+ const M=new Map();IT.forEach(x=>{const c=String(x.c||"").trim().toUpperCase(),q=Math.round(N(toEn(x.q).replace(/,/g,"")));if(c&&q>0)M.set(c,(M.get(c)||0)+q)});
+ let b=g("po-op");if(!b){b=document.createElement("div");b.id="po-op";b.className="po-op";b.setAttribute("aria-live","polite");bx.insertAdjacentElement("afterend",b)}
+ const R=M.size?X.opinions({lines:[...M].map(([c,q])=>({c,q})),supplier:g("po-su").value,except:FID}):null;
+ if(!R){b.hidden=true;return}
+ b.hidden=false;if(R.wait){b.innerHTML='<header><img src="theeb/theeb-05-found.webp" alt=""><b>يقرأ ذيب المخزون والمبيعات…</b></header>';OPT=setTimeout(opBox,900);return}
+ const L=R.list.slice().sort((a,z)=>OPN[a.tone]-OPN[z.tone]||z.qty-a.qty),no=L.filter(x=>x.tone==="bad").length,wn=L.filter(x=>x.tone==="warn").length;
+ const hd=no?no===1?"راجع صنفاً واحداً قبل أن تطلب":no===2?"راجع صنفين قبل أن تطلب":"راجع "+no+(no<=10?" أصناف":" صنفاً")+" قبل أن تطلب":wn?"انتبه للكميات المعلّمة بالأصفر":L.every(x=>x.tone==="new")?"أصناف جديدة لا بيع سابق لها":"الكميات مناسبة";
+ b.innerHTML=`<header><img src="theeb/theeb-${no?"09-point":"05-found"}.webp" alt=""><b>${hd}</b></header>`+L.map(x=>`<div class="po-op1 ${x.tone}"><div><b data-notr>${E(x.code)} ${E(x.name)}</b><small>${E(x.facts)}</small></div><div><span>تطلب ${x.qty.toLocaleString("en-US")}</span></div><div><em>${E(x.head)}</em><small>${E(x.text)}</small></div></div>`).join("")}
 const clean=d=>{const o={};Object.keys(d).forEach(k=>{if(d[k]!=null&&d[k]!=="")o[k]=d[k]});return o};
 async function save(id){
  if(busy)return;if(PK&&PK.busy()){X.toast("انتظر حتى تنتهي الصور والملفات");return}
@@ -570,9 +608,9 @@ async function save(id){
   await withTimeout(setDoc(ref,o),20000);
   let bad=0;if(ATT.length){btnBusy('[data-po="save"]',`⏳ رفع المرفقات (${ATT.length})...`);bad=await saveExtras(X.db,"poatt",ref.id,ATT,2);await setAc(ref.id,ATT.length-bad)}
   busy=false;PDRAFT=null;if(X.ping)X.ping([ref.id]);
-  X.toast(bad?`أُنشئ الأمر، لكن تعذّر رفع ${bad} من المرفقات`:"✅ أُنشئ أمر الشراء "+o.no,bad?"er":undefined);closeM();
+  X.toast(bad?`أُنشئ الأمر، لكن تعذّر رفع ${bad} من المرفقات`:"✅ أُنشئ أمر الشراء "+o.no,bad?"er":undefined);const pl=PLAN;closeM();if(pl){pl();openSoon(ref.id,0)}
  }catch(e){
-  if(!id&&PDRAFT){try{const s=await withTimeout(getDoc(doc(X.db,"po",PDRAFT)),8000);if(s.exists()){const pid=PDRAFT;busy=false;PDRAFT=null;if(X.ping)X.ping([pid]);X.toast("✅ أُنشئ أمر الشراء "+(s.data().no||"")+" (الاتصال كان بطيئاً). إذا نقصت المرفقات فأضفها من الأمر");closeM();return}}catch(x){}}
+  if(!id&&PDRAFT){try{const s=await withTimeout(getDoc(doc(X.db,"po",PDRAFT)),8000);if(s.exists()){const pid=PDRAFT;busy=false;PDRAFT=null;if(X.ping)X.ping([pid]);X.toast("✅ أُنشئ أمر الشراء "+(s.data().no||"")+" (الاتصال كان بطيئاً). إذا نقصت المرفقات فأضفها من الأمر");const pl=PLAN;closeM();if(pl){pl();openSoon(pid,0)}return}}catch(x){}}
   busy=false;btnBusy('[data-po="save"]',"");err(e)}
 }
 // تحديث المرحلة (مسؤول المشتريات): المرحلة + تاريخ حصولها الفعلي + ملاحظة، ولو "تم الشحن" بيانات الشحن
@@ -779,7 +817,7 @@ function itRender(){const b=g("po-itb");if(!b)return;const cn=itCn();itPad();if(
  const tb=b.closest("table");if(tb)tb.classList.toggle("nok",cn<2);
  const bx=g("po-itbx"),tg=document.querySelector('[data-po="ittog"]');if(bx)bx.hidden=!ITO;if(tg)tg.setAttribute("aria-expanded",ITO?"true":"false");
  const mk=b.closest(".mk");if(mk)mk.classList.add("wide");
- itTot();itMark()}
+ itTot();itMark();opLater()}
 function itTot(){const t=g("po-itt");if(!t)return;const L=IT.filter(x=>!itEmpty(x)),q=L.reduce((s,x)=>s+Math.round(N(toEn(x.q))),0);t.textContent=L.length?`${L.length} صنف · إجمالي ${q.toLocaleString("en-US")} قطعة`:(ITO?"اكتب الأصناف في الجدول":"اضغط لكتابة الأصناف")
  // 🔢 (v255) الإجمالي تحت الجدول مباشرة (مع 100 سطر كان الرقم فوق بعيداً)
  const tw=document.querySelector("#po-itbx .it-tw");if(!tw)return;let s=g("po-its");if(!s){s=document.createElement("div");s.id="po-its";s.className="it-sum";s.setAttribute("aria-live","polite");tw.insertAdjacentElement("afterend",s)}
@@ -903,10 +941,11 @@ document.addEventListener("input",e=>{if(!X)return;const t=e.target;if(!t||!t.cl
  if(i===IT.length-1&&!itEmpty(IT[i])&&IT.length<MAXIT){IT.push({c:"",cl:"",z:"",q:"",k:"",n:""});row.insertAdjacentHTML("afterend",itRow(IT[IT.length-1],IT.length-1,itCn()))}
  itTot()});
 document.addEventListener("change",e=>{if(!X)return;const t=e.target;if(!t||!t.closest)return;
+ if(t.id==="po-su"){opLater();return}
  if(t.id==="po-itf"){if(canEdit()&&t.files&&t.files[0])itFile(t.files[0]);return}
  const row=t.closest("#po-itb tr");if(!row||!t.dataset.f)return;const i=+row.dataset.i;if(!IT[i])return;
  if(t.tagName==="SELECT"){IT[i][t.dataset.f]=t.value;itTot();return}
- if(t.dataset.f==="c"||t.dataset.f==="cl"){itAuto(i,t.dataset.f);itTot();itMarkLater()}});
+ if(t.dataset.f==="c"||t.dataset.f==="cl"){itAuto(i,t.dataset.f);itTot();itMarkLater()}opLater()});
 // التركيز على اللون/المقاس: اختيارات الكود ده بس (كود مش في السيستم ← القايمة العامة)
 document.addEventListener("focusin",e=>{if(!X)return;const t=e.target;if(!t||!t.closest||!t.dataset||!t.dataset.f)return;const row=t.closest("#po-itb tr");if(!row)return;const x=IT[+row.dataset.i];if(!x)return;
  const op=L=>L.map(v=>`<option value="${E(v)}">`).join("");

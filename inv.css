@@ -588,3 +588,30 @@ html.tz-en .iv-switch input:checked+i::before{transform:translateX(15px)}
   .iv-num>strong{grid-area:n;flex-wrap:nowrap;justify-content:flex-end}
   .iv-nums.four{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* ───────────── أوامر الشراء من الخطة ───────────── */
+.ivo-vendors td{padding-block:12px}
+.ivo-vendors small,.ivo-say small,.ivo-head small,.ivo-foot small{display:block}
+.ivo-what small{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ivo-go{text-align:end;width:1%}
+.iv .iv-foot .iv-i{width:16px;height:16px;vertical-align:-3px;margin-inline-end:4px}
+.ivo-head h2{font-size:18px;font-weight:700}
+.ivo-draft tr[aria-expanded] td{padding-block:10px}
+.ivo-say{min-width:190px}
+.ivo-mark{display:inline-block;font-size:13px;font-weight:700}
+.ivo-mark::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:7px;background:var(--iv-ok);vertical-align:1px}
+.ivo-mark.good{color:var(--iv-good)}
+.ivo-mark.warn{color:var(--iv-warn)}.ivo-mark.warn::before{background:var(--iv-low)}
+.ivo-mark.bad{color:var(--iv-bad)}.ivo-mark.bad::before{background:var(--iv-out)}
+.iv .ivo-qty input{width:84px;height:38px;padding:0 8px;text-align:center;font-size:16px;font-weight:700}
+.iv-card.flush>footer.ivo-foot{padding:14px 22px;border-top:1px solid var(--line)}
+.ivo-foot b{font-size:22px}
+@media (max-width:640px){
+  .iv .ivo-vendors td.ivo-who,.iv .ivo-vendors td.ivo-what,.iv .ivo-draft td.ivo-say{flex:1 1 100%}
+  .iv .ivo-vendors td.ivo-go{width:100%;margin-top:8px!important}
+  .ivo-vendors .ivo-go .iv-btn{width:100%}
+  .ivo-vendors .ivo-lead small{display:none}
+  .ivo-what small{max-width:100%}
+  .iv-card.flush>footer.ivo-foot{flex-direction:row-reverse;position:sticky;bottom:0;background:var(--card);padding:12px 16px}
+}

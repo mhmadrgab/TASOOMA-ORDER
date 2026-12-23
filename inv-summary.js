@@ -136,7 +136,7 @@ export const actions = {
     const [page, detail] = arg.split("|");
     if (page === "report") app.openReport(readyReport(detail), { filters: {} });
     else if (page === "items") app.open("items", { view: wholeView(app), items: items.start(detail) });
-    else if (page === "buying") app.open("buying", { view: wholeView(app), buying: Object.assign(buying.start(), { urgency: detail }) });
+    else if (page === "buying") app.open("buying", { view: wholeView(app), buying: Object.assign(buying.start(), { sizes: detail === "sizes" }) });
     else if (page === "branches") app.open("branches", { branches: { by: detail, down: false } });
     else app.go(page, {});
   },

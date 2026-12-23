@@ -102,7 +102,7 @@ export class Model {
     this.barcodes = new Map();         // صنف ← UPC
     this.tables = { stock: [], sales: [], buys: [], money: [], ins: [], outs: [], way: [], orders: [], bills: [], adjusts: [] };
     this.loaded = {};                  // شهور كل نوع التي دخلت الذاكرة
-    this.prices = new Map(); this.ordered = new Map();
+    this.prices = new Map(); this.ordered = [];
     this.lastDay = -1;                 // آخر يوم فيه مبيعات
     this.yearFrom = "";                // بداية «من أول السنة» في لقطة الرصيد
     this.version = 0;                  // يزيد مع كل تغيير، فتُلغى النتائج المحفوظة
@@ -304,13 +304,13 @@ export class Model {
     this.put("way", "now", columns(rows, ["sku", "place", "from", "day", "slip"], ["qty"]));
   }
 
-  /** أوامر شراء لم تصل. ordered = المطلوب بالفعل من كل مقاس في أوامر آخر 120 يوماً، لأي مخزن سُجّل الأمر */
+  /** أوامر شراء لم تصل. ordered = [{ sku, day, qty }] كل ما لم يصل، لأي مخزن سُجّل الأمر */
   loadOrders(table) {
     const rows = [];
-    this.ordered = new Map();
+    this.ordered = [];
     eachRawRow(table, ({ num, text }) => {
       const place = this.placeId(text("store")), left = num("ord") - num("rcvd");
-      if (left > 0 && this.today - toDay(text("day")) <= 120) { const sku = this.skuId(text("code"), text("color"), text("size"), text("vendor")); this.ordered.set(sku, (this.ordered.get(sku) || 0) + left) }
+      if (left > 0) this.ordered.push({ sku: this.skuId(text("code"), text("color"), text("size"), text("vendor")), day: toDay(text("day")), qty: left });
       if (place >= 0 && left > 0) rows.push([this.skuId(text("code"), text("color"), text("size"), text("vendor")), place, toDay(text("day")), this.slips.add("PO " + text("po")), left]);
     });
     this.put("orders", "now", columns(rows, ["sku", "place", "day", "slip"], ["qty"]));

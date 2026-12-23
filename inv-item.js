@@ -114,10 +114,10 @@ function matrixTable(app, matrix, numbers) {
 /** متى ينفد الصنف من الشركة كلها، ومتى يُطلب من المورد. ما يكفي أكثر من سنة لا يُذكر */
 function runOut(app, codeId) {
   const plan = buyingNow(app), item = plan && plan.all.get(codeId);
-  if (!item || item.days > 365 || item.on <= 0) return "";
+  if (!item || item.ends === null || item.ends - app.model.today > 365 || item.on <= 0) return "";
   const late = item.orderBy <= app.model.today, lacks = item.urgency === "sizes" ? Array.from(new Set(item.sizes.filter(size => size.short > 0).map(size => app.model.skuText[size.sku][2]).filter(Boolean))).slice(0, 4) : [];
   if (lacks.length) return html`<p class="iv-note iv-ends">رصيد الشركة كله يكفي حتى ${dayLabel(item.ends)}، لكن الناقص منه ${lacks.length > 1 ? "مقاسات" : "مقاس"} ${name(lacks.join("، "))}.</p>`;
-  return html`<p class="iv-note iv-ends">${Math.abs(item.factor - 1) > 0.1 ? "بمعدل بيعه وموسم العام الماضي" : "بهذا المعدل"} ينفد من الشركة كلها في ${dayLabel(item.ends)}، ${late ? html`<b class="iv-bad">ووقت طلبه من المورد الآن</b>` : "وآخر موعد لطلبه من المورد " + dayLabel(item.orderBy)}.</p>`;
+  return html`<p class="iv-note iv-ends">${Math.abs(item.then - 1) > 0.1 ? "بمعدل بيعه وموسم العام الماضي" : "بهذا المعدل"} ينفد من الشركة كلها${item.coming > 0 && " هو وما طُلب منه"} في ${dayLabel(item.ends)}، ${item.urgency === "after" ? "وما يُطلب الآن يصل بعد انتهاء موسمه" : late ? html`<b class="iv-bad">ووقت طلبه من المورد الآن</b>` : "وآخر موعد لطلبه من المورد " + dayLabel(item.orderBy)}.</p>`;
 }
 
 /** سعر المقاسات التي لها رصيد: رقم، أو من وإلى لو اختلفت */

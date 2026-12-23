@@ -152,7 +152,7 @@ import {initGifts,stopGifts,giftsView,pendingCount as giftPend,giftSubs,giftSub,
 import {initDevAdm,stopDevAdm,devAdmView} from "./bdevadm.js";/* 🔐 (v509) أجهزة الفروع وقفل الحساب */
 import {initUnf,stopUnf,unfView,unfSeg,unfSel,unfOn,unfCount} from "./unf.js";/* 👔 (v458) يوني فورم داخل الهدايا */
 import {initMnt,stopMnt,mntView,mntCount,mntMine} from "./mnt.js";
-import {initPo,stopPo,poView,poCount,xlsxBlob,poSubs,poSub,poGo} from "./po.js";
+import {initPo,stopPo,poView,poCount,xlsxBlob,poSubs,poSub,poGo,poPlan,poDraft} from "./po.js";
 import {initPoRcv,stopPoRcv,poRcvView,poRcvCount} from "./porcv.js";
 import {imp} from "./lazy.js";
 // ⚡ (v404) المديولات الكبيرة التي لا عدّاد لها تتحمّل عند الحاجة فقط (import() بدل التحميل مع الصفحة): تحليل المخزون عند فتح قسمه أول مرة،
@@ -506,7 +506,7 @@ function start(){
   else catLoad(db).catch(()=>{});// الورقة اليدوية بتقرا الكتالوج من الكاش ده
   initPimg({db,fb:{doc,getDoc,setDoc,writeBatch},zoom:zoomOpen,toast,owner:ROLE.owner===true,me:{e:me,get n(){return ROLE.name||me}},codes:catCodes,redraw:()=>{if(tab==="set"&&sub==="img")draw()}});// 🖼 (v221) صور الأصناف: العرض للكل، والرفع للأدمن ومالك النظام
      // 🔒 لا نبدأ أوامر الشراء لمن حُجبت عنه
-   if((adm||ROLE.p.po===true||ROLE.p.rcv===true||vw)&&secOk("po"))initPo({db,toast,me:{e:me,get n(){return ROLE.name||me}},owner:ROLE.owner===true,
+   if((adm||ROLE.p.po===true||ROLE.p.rcv===true||vw)&&secOk("po"))initPo({opinions:o=>INV.on?INV.m.invOpinions(o):null,changed:()=>{if(INV.on)INV.m.invOrdersChanged()},db,toast,me:{e:me,get n(){return ROLE.name||me}},owner:ROLE.owner===true,
     edit:ROLE.owner===true||ROLE.p.po===true,rcv:ROLE.owner===true||ROLE.p.rcv===true,/* (v222) المتابع: p.po/p.rcv لا تبقى معه إلا لو عُلِّمت له */redraw:draw,active:()=>tab==="po",
     ping:ids=>ping(auth,[],[],[],[],[],ids),badge:()=>navSync()});
    // حالة الأقسام الخاصة (كل موظف يقرؤها ليعرف ما حُجب عنه). تغيّر ما حُجب عني = إعادة تشغيل اللوحة مرة واحدة بالحالة الجديدة
@@ -538,7 +538,7 @@ function start(){
   assign:async(id,dv,c)=>{const r=R.find(x=>x.id===id),u={asg:{drv:dv.id,drvn:dv.name,car:c.id,carn:c.name+(c.plate?" "+c.plate:"")},upd:Date.now()};if(r&&r.st==="new")u.st="prep";await updateDoc(doc(db,"requests",id),u);ping(auth,[id])}});
  // تبويب الموظفين: المدير بيشوف بس، والتعديل لمالك النظام فقط (والقواعد بتمنع غير كده)
  if(adm||ROLE.dm)initStaff({branches:()=>BR,dm:ROLE.dm||"",adm:!!adm,setPw:adminSetPw,tmpPw,db,toast,tab:()=>tab==="team"||(tab==="set"&&(sub==="perm"||sub==="pm"||sub==="lk"))?"stf":tab,redraw:draw,pw:()=>P,owner:ROLE.owner===true,root:ROLE.root===true,co:ROLE.co===true,lock:()=>ROLE.owner===true?LOCK:lkMine(),rootEmail:ADMIN_EMAIL,pm:ROLE.owner!==true&&!!(ROLE.p&&ROLE.p.pm),me:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),name:ROLE.name,test:to=>pushTest(auth,to)});
- {const inv=ro=>({db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},ro,sv:!ro||ROLE.p.sv===true,al:ROLE.p.sal===true,names:()=>catCodes(),branches:()=>BR.map(code),reqs:stockReqs,seesReqs:!!(ROLE.admin||can("req")||can("fl")||ROLE.v),order:ro?null:stockOrder,xlsx:xlsxBlob,logo:LOGO1,theeb:theebSet});
+ {const inv=ro=>({purchase:{read:poPlan,create:poDraft},db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},ro,sv:!ro||ROLE.p.sv===true,al:ROLE.p.sal===true,names:()=>catCodes(),branches:()=>BR.map(code),reqs:stockReqs,seesReqs:!!(ROLE.admin||can("req")||can("fl")||ROLE.v),order:ro?null:stockOrder,xlsx:xlsxBlob,logo:LOGO1,theeb:theebSet});
   if(ROLE.owner===true)initStock(inv(false));else if(ROLE.p.stk===true)initStock(inv(true))}/* 📊 تحليل المخزون: المالك كاملاً، وصاحب صلاحيته مشاهدة وتحليل (v194)، والريال والتنبيهات العاجلة بصلاحيتيهما */
  initDash({redraw:draw});// لوحة الأداء أول تبويب الطلبات
  // النسخة الاحتياطية: لمالك النظام بس
