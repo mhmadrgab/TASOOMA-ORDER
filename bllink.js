@@ -1,7 +1,7 @@
 // 🎱 (v432) بلياردو تاسومة: ربط صفحة اللعبة bl.html بالمنصة (الحساب، من يحق له اللعب، تسجيل النتيجة، غرفة الأونلاين).
-// يُنشئ window.BLP (وعد) تقرؤه blgame.js: {block?} أو {nm, me:{w,l,p,cn}, own (v461), buy(k) (v461), back, net(code), save(win,pts,gift), join(id,st), done(id,win,clean), watch(id,cb)}
+// يُنشئ window.BLP (وعد) تقرؤه blgame.js: {block?} أو {nm, me:{w,l,p,cn}, own (v461), buy(k) (v461), back, net(code), save(win,pts,gift), ai(op,o) (v549), open, lost, join(id,st), done(id,win,clean), watch(id,cb)}
 // 🪙 (v450) العملات والرهان: الرصيد blr.cn لا تكتبه الصفحة؛ الدخول في مباراة رهان والبلاغ بنتيجتها بالدالتين bl_join و bl_done في القاعدة (blm/{الغرفة-البذرة})
-// القواعد (002_rules.sql قسم v432): blc/main = {pub} يكتبه الأدمن وحده · blr/{البريد} = {e,nm,w,l,p,at} مباراة واحدة في المرة (والنقاط حتى 60 للفوز و10 للخسارة) وبينها دقيقة على ساعة القاعدة · قناة tz-bl:{رمز} لمن يحق له اللعب فقط.
+// القواعد (002_rules.sql قسم v432): blc/main = {pub} يكتبه الأدمن وحده · blr/{البريد} = {e,nm,w,l,p,at} مباراة واحدة في المرة تكتبه دوال القاعدة وحدها (v549: bl_ai لمباراة الكمبيوتر) · قناة tz-bl:{رمز} لمن يحق له اللعب فقط.
 import {makeFb,ADMIN_EMAIL,withTimeout,doc,getDoc,getDocs,setDoc,collection,onSnapshot,onAuthStateChanged} from "./fb.js";
 const {db,auth}=makeFb("admin"),BACK="./admin.html?tab=gmz";
 let res=window.__blr||null;if(!window.BLP||!res)window.BLP=new Promise(r=>{res=r});
@@ -15,6 +15,8 @@ const OWNER_NM="محمد رجب";let VFN={};
 const vfWatch=()=>{try{onSnapshot(collection(db,"whdir"),s=>{const o={};s.docs.forEach(d=>{const v=d.data()||{};if(v.vf===true&&v.n)o[String(v.n).slice(0,40)]=1});VFN=o},()=>{})}catch(e){}};
 // 🪙 (v450) دوال العملات في القاعدة. في نسخة التجربة وحدها تُحاكى (window.__blRpc من dev-tools/mock)
 const rpc=async(f,a)=>{try{if(window.__mock&&window.__blRpc)return await window.__blRpc(f,a);const c=db&&db.c;if(!c||!c.rpc)return null;const r=await withTimeout(c.rpc(f,a),12000);return r&&!r.error&&r.data&&typeof r.data==="object"?r.data:null}catch(e){return null}};
+// (v549) نفس rpc لكن يفرّق بين «الدالة غير موجودة بعد» (القواعد لم تُلصق) و«لا اتصال» (null)
+const rpc2=async(f,a)=>{try{if(window.__mock&&window.__blRpc){const r=await window.__blRpc(f,a);return r===undefined?"old":r}const c=db&&db.c;if(!c||!c.rpc)return null;const r=await withTimeout(c.rpc(f,a),12000);if(r&&r.error)return /PGRST202|42883/.test(String(r.error.code||""))?"old":null;return r&&r.data&&typeof r.data==="object"?r.data:null}catch(e){return null}};
 // قناة بث خاصة (لا شيء يُخزَّن). الرسائل قبل اكتمال الاشتراك تنتظر في طابور
 function blNet(code){const c=db&&db.c;if(!c||!c.channel||!/^[A-Z0-9]{5}$/.test(code))return null;let fn=null,ok=false;const q=[];
  const ch=c.channel("tz-bl:"+code,{config:{private:true,broadcast:{self:false}}});
@@ -53,8 +55,15 @@ onAuthStateChanged(auth,async u=>{
     if(o&&o.cn!=null)n.cn=o.cn;if(o&&o.mt!=null)n.mt=o.mt;
     const c0=o&&o.cn!=null?Math.max(0,Math.floor(+o.cn)||0):1000,g=win&&c0<50?Math.max(0,Math.min(50,Math.floor(+gift||0))):0;if(g)n.cn=c0+g;
     await withTimeout(setDoc(id,n),12000);return {w:n.w,l:n.l,p:n.p,cn:n.cn!=null?+n.cn:1000}}catch(x){return null}};busy=(busy||Promise.resolve()).then(run,run);return busy};
+  // (v549) مباراة الكمبيوتر: start عند أول ضربة، end بالنتيجة أو الانسحاب، check يرجع المباراة المفتوحة (والمتروكة ساعتين تُحسب خسارة). الحساب كله في bl_ai بالقاعدة.
+  // قبل لصق القواعد الجديدة: نفس السلوك من هذا الجهاز (علامة محلية + save)
+  const OLDK="bl_ai_open",og=()=>{try{const v=JSON.parse(localStorage.getItem(OLDK)||"null");return v&&v.k?v:null}catch(x){return null}},os=v=>{try{v?localStorage.setItem(OLDK,JSON.stringify(v)):localStorage.removeItem(OLDK)}catch(x){}};
+  const ai=async(op,o)=>{o=o||{};const r=await rpc2("bl_ai",{p_op:op,p_k:o.k||null,p_lv:o.lv||null,p_win:!!o.win,p_clean:!!o.clean,p_nm:nm});if(r&&r.why==="fast"&&!o.w){await new Promise(f=>setTimeout(f,Math.min(31000,(+r.wait||0)+400)));return ai(op,Object.assign({},o,{w:1}))}if(r!=="old")return r;
+   if(op==="check")return {ok:true,open:og(),lost:0};if(op==="start"){os({k:o.k,lv:o.lv});return {ok:true}}
+   const v=await save(!!o.win,o.pts,o.gift);if(v)os(null);return v?Object.assign({ok:true},v):null};
+  const chk=await ai("check");if(chk&&chk.cn!=null){me.cn=+chk.cn||0;me.w=+chk.w||0;me.l=+chk.l||0;me.p=+chk.p||0}
   // 🪪 (v465) بطاقة اللاعب: سجلات blr مرة واحدة (الاسم والفوز والخسارة والنقاط والعملات فقط، بلا البريد)
   const board=()=>withTimeout(getDocs(collection(db,"blr")),9000).then(s=>s.docs.map(d=>{const x=d.data()||{};return {nm:String(x.nm||"").slice(0,60),w:+x.w||0,l:+x.l||0,p:+x.p||0,cn:x.cn!=null?Math.max(0,Math.floor(+x.cn)||0):1000}}),()=>null);
-  done({nm,vf,board,vfOf:n=>!!VFN[String(n||"").slice(0,40)],me,own,buy,back:BACK,net:blNet,save,join,done:fin,watch});
+  done({nm,vf,board,vfOf:n=>!!VFN[String(n||"").slice(0,40)],me,own,buy,back:BACK,net:blNet,save,ai,open:!!(chk&&chk.open),lost:chk&&+chk.lost||0,join,done:fin,watch});
  }catch(x){done({block:"تعذّر الاتصال بالمنصة. تأكّد من الإنترنت ثم أعد المحاولة.",back:BACK})}
 });

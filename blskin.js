@@ -118,82 +118,85 @@ function noise() {
   for (let i = 0; i < n * n; i++) { const v = r(), w = v > 0.5 ? 255 : 0; im.data[i * 4] = w; im.data[i * 4 + 1] = w; im.data[i * 4 + 2] = w; im.data[i * 4 + 3] = Math.floor(Math.abs(v - 0.5) * 2 * r() * 34) }
   c.putImageData(im, 0, 0); NZ = cv; return cv;
 }
-// c جاهز بتحويل وحدات الطاولة. K = {W,H,M,HEAD,FOOT,POCKETS,px (بكسل لكل وحدة), mini}
+// (v549) الطاولة: خشب مصقول بوصلات مائلة في الأركان، قماش بثلاث بقع ضوء، حواف مطاطية بنفس نقط المحاكاة (K.CUSH) وجيوب بأوجه مائلة وإطار معدني
+// c جاهز بتحويل وحدات الطاولة. K = {W,H,M,HEAD,FOOT,POCKETS,CUSH,px (بكسل لكل وحدة), sd اتجاه الظل, dn اتجاه أسفل الشاشة, mini}
 export function drawTable(c, T, K) {
-  const W = K.W, H = K.H, M = K.M, px = K.px || 1, MC = 36, MS = 29, CU = 15;
-  // (3D) SD = اتجاه الظل بإحداثيات الطاولة (المصباح فوق يسار الشاشة؛ الطاولة الرأسية على الموبايل تلف فيلف معها)
-  const SD = K.sd || [1, 1], toL = (nx, ny) => -(nx * SD[0] + ny * SD[1]) / Math.SQRT2;
-  // ظل الطاولة ثم خشب الإطار
-  c.save(); c.shadowColor = "rgba(0,0,0,.42)"; c.shadowBlur = 22 * px; c.shadowOffsetY = 8 * px; rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.fillStyle = T.r1; c.fill(); c.restore();
-  let g = c.createLinearGradient(0, -M, 0, H + M); g.addColorStop(0, T.r0); g.addColorStop(0.09, T.r1); g.addColorStop(0.91, T.r1); g.addColorStop(1, T.r0);
-  rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.fillStyle = g; c.fill();
-  g = c.createLinearGradient(-M, 0, W + M, 0); g.addColorStop(0, T.r0); g.addColorStop(0.045, "rgba(0,0,0,0)"); g.addColorStop(0.955, "rgba(0,0,0,0)"); g.addColorStop(1, T.r0);
-  c.save(); c.globalAlpha = 0.85; rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.fillStyle = g; c.fill(); c.restore();
-  // عروق الخشب (داخل الإطار فقط)
-  if (!K.mini) {
-    c.save(); rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.clip(); const r = rnd(977); c.lineWidth = 0.8;
-    for (let i = 0; i < 46; i++) { const top = i % 2 === 0, y = (top ? -M : H + CU) + r() * (M - CU), a = r() * W, len = 120 + r() * 420; c.strokeStyle = i % 3 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.07)"; c.beginPath(); c.moveTo(a - M, y); c.quadraticCurveTo(a + len / 2, y + (r() - 0.5) * 5, a + len, y + (r() - 0.5) * 3); c.stroke() }
-    for (let i = 0; i < 30; i++) { const lf = i % 2 === 0, x = (lf ? -M : W + CU) + r() * (M - CU), a = r() * H, len = 80 + r() * 260; c.strokeStyle = i % 3 ? "rgba(0,0,0,.16)" : "rgba(255,255,255,.07)"; c.beginPath(); c.moveTo(x, a - M); c.quadraticCurveTo(x + (r() - 0.5) * 5, a + len / 2, x + (r() - 0.5) * 3, a + len); c.stroke() }
+  const W = K.W, H = K.H, M = K.M, px = K.px || 1, CU = 15, RO = 30, SD = K.sd || [1, 1], DN = K.dn || [0, 1], TH = 11;
+  const toL = (nx, ny) => -(nx * SD[0] + ny * SD[1]) / Math.SQRT2, r = rnd(977);
+  const outer = () => rr(c, -M, -M, W + 2 * M, H + 2 * M, RO);
+  // الظل على الأرض ثم جانب الطاولة (السماكة)
+  c.save(); c.shadowColor = "rgba(0,0,0,.55)"; c.shadowBlur = 26 * px; c.shadowOffsetY = 14 * px; rr(c, -M + DN[0] * TH, -M + DN[1] * TH, W + 2 * M, H + 2 * M, RO); c.fillStyle = "#141015"; c.fill(); c.restore();
+  rr(c, -M + DN[0] * TH, -M + DN[1] * TH, W + 2 * M, H + 2 * M, RO); c.fillStyle = T.r1; c.fill();
+  { const g = DN[1] ? c.createLinearGradient(0, H + M - 4, 0, H + M + TH) : c.createLinearGradient(W + M - 4, 0, W + M + TH, 0); g.addColorStop(0, "rgba(0,0,0,.1)"); g.addColorStop(1, "rgba(0,0,0,.72)"); c.fillStyle = g; c.fill() }
+  // خشب كل ضلع وحده (وصلة 45° في الأركان): لون الضلع حسب مواجهته للمصباح، والعروق بطول الضلع
+  const S = [[0, -1, [-M, -M, W + M, -M, W, 0, 0, 0]], [0, 1, [-M, H + M, W + M, H + M, W, H, 0, H]], [-1, 0, [-M, -M, 0, 0, 0, H, -M, H + M]], [1, 0, [W + M, -M, W, 0, W, H, W + M, H + M]]];
+  for (let i = 0; i < 4; i++) {
+    const nx = S[i][0], ny = S[i][1], P = S[i][2], lit = -toL(nx, ny), x0 = nx > 0 ? W + CU : -M, y0 = ny > 0 ? H + CU : -M, w = nx ? M - CU : W + 2 * M, h = nx ? H + 2 * M : M - CU, len = nx ? h : w, wd = M - CU;
+    c.save(); outer(); c.clip(); c.beginPath(); c.moveTo(P[0], P[1]); for (let k = 2; k < 8; k += 2) c.lineTo(P[k], P[k + 1]); c.closePath(); c.clip();
+    // من الخارج إلى الداخل: شطف مستدير، سطح، ثم حافة داخلية
+    const a = nx < 0 ? -M : nx > 0 ? W + M : ny < 0 ? -M : H + M, b = nx < 0 ? -CU : nx > 0 ? W + CU : ny < 0 ? -CU : H + CU, g = nx ? c.createLinearGradient(a, 0, b, 0) : c.createLinearGradient(0, a, 0, b);
+    g.addColorStop(0, T.r1); g.addColorStop(0.16, T.r0); g.addColorStop(0.55, T.r0); g.addColorStop(1, T.r1); c.fillStyle = T.r0; c.fillRect(x0 - 2, y0 - 2, w + 4, h + 4); c.fillStyle = g; c.fillRect(x0 - 2, y0 - 2, w + 4, h + 4);
+    if (!K.mini && T.pat !== "shm") for (let k = 0; k < 90; k++) { // العروق
+      const q = r() * wd, s = r() * len * 0.9, l = len * (0.12 + r() * 0.4), wv = (r() - 0.5) * 3.4, z = r(); c.strokeStyle = z > 0.72 ? "rgba(255,250,243," + (0.05 + r() * 0.07).toFixed(3) + ")" : "rgba(20,16,21," + (0.06 + r() * 0.17).toFixed(3) + ")"; c.lineWidth = 0.35 + r() * 0.9; c.beginPath();
+      if (nx) { c.moveTo(x0 + q, y0 + s); c.bezierCurveTo(x0 + q + wv, y0 + s + l * 0.3, x0 + q - wv, y0 + s + l * 0.7, x0 + q + wv * 0.4, y0 + s + l) } else { c.moveTo(x0 + s, y0 + q); c.bezierCurveTo(x0 + s + l * 0.3, y0 + q + wv, x0 + s + l * 0.7, y0 + q - wv, x0 + s + l, y0 + q + wv * 0.4) } c.stroke() }
+    // لمعة الورنيش: شريط ضوء رفيع على الجهة المواجهة للمصباح + تعتيم الجهة البعيدة
+    { const f = lit > 0 ? 0.2 : 0.72, at = a + (b - a) * f, sw = wd * 0.17, q = nx ? c.createLinearGradient(at - sw, 0, at + sw, 0) : c.createLinearGradient(0, at - sw, 0, at + sw), al = 0.16 + 0.24 * Math.max(0, lit); q.addColorStop(0, "rgba(255,250,243,0)"); q.addColorStop(0.5, "rgba(255,250,243," + al.toFixed(3) + ")"); q.addColorStop(1, "rgba(255,250,243,0)"); c.fillStyle = q; c.fillRect(x0, y0, w, h) }
+    if (lit < 0) { c.fillStyle = "rgba(20,16,21," + (-lit * 0.3).toFixed(3) + ")"; c.fillRect(x0 - 2, y0 - 2, w + 4, h + 4) }
     c.restore();
   }
   railPat(c, T, W, H, M, CU);
-  // حافة لامعة خارجية وخط الزينة المعدني
-  rr(c, -M + 1.5, -M + 1.5, W + 2 * M - 3, H + 2 * M - 3, 29); c.strokeStyle = "rgba(255,255,255,.16)"; c.lineWidth = 1.6; c.stroke();
-  c.save(); c.globalAlpha = 0.75; rr(c, -M + 7, -M + 7, W + 2 * M - 14, H + 2 * M - 14, 24); c.strokeStyle = T.tr; c.lineWidth = 1.4; c.stroke(); c.restore();
-  // (3D) شطف الخشب: الوجه المائل نحو المصباح مضيء والآخر مظلم
-  const bev = (x0, y0, x1, y1, nx, ny, w) => { const l = toL(nx, ny); if (Math.abs(l) < 0.05) return; c.save(); c.globalAlpha = Math.min(0.42, Math.abs(l) * 0.4); c.strokeStyle = l > 0 ? "#fffaf3" : "#141015"; c.lineWidth = w; c.lineCap = "butt"; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.restore() };
-  { const e = CU + 4.5, o = M - 2.5; bev(-e, -e, W + e, -e, 0, 1, 4); bev(-e, H + e, W + e, H + e, 0, -1, 4); bev(-e, -e, -e, H + e, 1, 0, 4); bev(W + e, -e, W + e, H + e, -1, 0, 4);
-    bev(-o + 26, -o, W + o - 26, -o, 0, -1, 3); bev(-o + 26, H + o, W + o - 26, H + o, 0, 1, 3); bev(-o, -o + 26, -o, H + o - 26, -1, 0, 3); bev(W + o, -o + 26, W + o, H + o - 26, 1, 0, 3) }
-  // (3D) لمعان الخشب المدهون: خط ضوء ناعم على طول كل حافة
-  { const lac = (x, y, w, h, vert) => { const q = vert ? c.createLinearGradient(x, 0, x + w, 0) : c.createLinearGradient(0, y, 0, y + h); q.addColorStop(0, "rgba(255,250,243,0)"); q.addColorStop(0.32, "rgba(255,250,243,.13)"); q.addColorStop(0.46, "rgba(255,250,243,0)"); c.fillStyle = q; c.fillRect(x, y, w, h) };
-    c.save(); rr(c, -M, -M, W + 2 * M, H + 2 * M, 30); c.clip(); const t = M - CU - 2; lac(-M, -M, W + 2 * M, t, 0); lac(-M, H + CU + 2, W + 2 * M, t, 0); lac(-M, -M, t, H + 2 * M, 1); lac(W + CU + 2, -M, t, H + 2 * M, 1); c.restore() }
-  // قاع الحواف ثم القماش
-  rr(c, -CU - 2, -CU - 2, W + 2 * CU + 4, H + 2 * CU + 4, 13); c.fillStyle = "rgba(0,0,0,.5)"; c.fill();
-  rr(c, -CU, -CU, W + 2 * CU, H + 2 * CU, 12); c.fillStyle = T.lo; c.fill();
-  c.fillStyle = T.f; c.fillRect(0, 0, W, H);
-  // إضاءة المصباح فوق الطاولة: وسط مضيء وأطراف أغمق
-  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip();
-  c.globalAlpha = 0.5; g = c.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, W * 0.5); g.addColorStop(0, T.hi); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  c.globalAlpha = 0.42; g = c.createRadialGradient(W / 2, H / 2, W * 0.3, W / 2, H / 2, W * 0.66); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, T.lo); c.fillStyle = g; c.fillRect(0, 0, W, H);
-  // نسيج القماش
-  if (!K.mini) { c.globalAlpha = 1; c.fillStyle = c.createPattern(noise(), "repeat"); c.fillRect(0, 0, W, H) }
+  // خطوط الوصلات في الأركان، حافة خارجية لامعة، وخيط معدني مطعّم
+  c.strokeStyle = "rgba(20,16,21,.35)"; c.lineWidth = 0.9; for (const [x, y, sx, sy] of [[0, 0, -1, -1], [W, 0, 1, -1], [0, H, -1, 1], [W, H, 1, 1]]) { c.beginPath(); c.moveTo(x + sx * CU, y + sy * CU); c.lineTo(x + sx * (M - 8), y + sy * (M - 8)); c.stroke() }
+  rr(c, -M + 1, -M + 1, W + 2 * M - 2, H + 2 * M - 2, RO - 1); c.strokeStyle = "rgba(255,250,243,.2)"; c.lineWidth = 1.4; c.stroke();
+  c.save(); c.globalAlpha = 0.9; rr(c, -M + 6.5, -M + 6.5, W + 2 * M - 13, H + 2 * M - 13, RO - 6); c.strokeStyle = T.tr; c.lineWidth = 1.3; c.stroke(); c.globalAlpha = 0.35; rr(c, -M + 7.6, -M + 7.6, W + 2 * M - 15.2, H + 2 * M - 15.2, RO - 7); c.strokeStyle = "#141015"; c.lineWidth = 0.8; c.stroke(); c.restore();
+  // إطار الجيوب المعدني فوق الخشب
+  for (let k = 0; k < 6; k++) {
+    const p = K.POCKETS[k], x = p[0], y = p[1], R0 = p[2], ro = R0 + (k === 1 || k === 4 ? 6 : 8);
+    c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 5 * px; c.shadowOffsetX = 0; c.shadowOffsetY = 2 * px; c.beginPath(); c.arc(x, y, ro, 0, 7); c.fillStyle = T.tr; c.fill(); c.restore();
+    let g = c.createLinearGradient(x - SD[0] * ro, y - SD[1] * ro, x + SD[0] * ro, y + SD[1] * ro); g.addColorStop(0, "rgba(255,250,243,.75)"); g.addColorStop(0.3, "rgba(255,250,243,.1)"); g.addColorStop(0.55, "rgba(20,16,21,.18)"); g.addColorStop(0.8, "rgba(20,16,21,.55)"); g.addColorStop(1, "rgba(255,250,243,.25)");
+    c.beginPath(); c.arc(x, y, ro, 0, 7); c.fillStyle = g; c.fill(); c.beginPath(); c.arc(x, y, R0 + 2.6, 0, 7); c.fillStyle = "#141015"; c.fill();
+  }
+  // القماش (ومعه رف الجيب بين الفكّين)
+  const bed = () => { c.beginPath(); c.rect(0, 0, W, H); const Q = K.CUSH, N = (a, i) => [a[i], a[i + 1]], sh = (p, q, s, t) => { const V = [p, q, s, t]; let a = 0; for (let i = 0; i < 4; i++) { const u = V[i], v = V[(i + 1) % 4]; a += u[0] * v[1] - v[0] * u[1] } if (a < 0) V.reverse(); V.forEach((u, i) => i ? c.lineTo(u[0], u[1]) : c.moveTo(u[0], u[1])); c.closePath() }; // نفس اتجاه المستطيل وإلا يُفرَّغ التداخل
+    if (Q) { sh(N(Q[0], 4), N(Q[0], 2), N(Q[1], 2), N(Q[1], 4)); sh(N(Q[2], 4), N(Q[2], 2), N(Q[3], 2), N(Q[3], 4)); sh(N(Q[0], 6), N(Q[0], 0), N(Q[4], 0), N(Q[4], 6)); sh(N(Q[2], 6), N(Q[2], 0), N(Q[4], 2), N(Q[4], 4)); sh(N(Q[1], 6), N(Q[1], 0), N(Q[5], 0), N(Q[5], 6)); sh(N(Q[3], 6), N(Q[3], 0), N(Q[5], 2), N(Q[5], 4)) } };
+  c.save(); c.beginPath(); rr(c, -CU - 1.5, -CU - 1.5, W + 2 * CU + 3, H + 2 * CU + 3, 4); c.fillStyle = "rgba(20,16,21,.9)"; for (const q of (K.CUSH || [])) { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath(); c.lineWidth = 3; c.strokeStyle = "rgba(20,16,21,.85)"; c.stroke() } c.restore();
+  c.save(); bed(); c.clip(); c.fillStyle = T.f; c.fillRect(-CU, -CU, W + 2 * CU, H + 2 * CU);
+  // ثلاثة مصابيح فوق الطاولة: بقع ضوء متداخلة وأطراف أهدأ
+  for (const f of [0.22, 0.5, 0.78]) { c.globalAlpha = 0.46; const g = c.createRadialGradient(W * f, H / 2, 10, W * f, H / 2, H * 0.86); g.addColorStop(0, T.hi); g.addColorStop(0.45, T.hi); g.addColorStop(1, "rgba(0,0,0,0)"); c.save(); c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.27; c.fillStyle = g; c.fillRect(-CU, -CU, W + 2 * CU, H + 2 * CU); c.restore() }
+  c.globalAlpha = 0.6; { const g = c.createRadialGradient(W / 2, H / 2, W * 0.28, W / 2, H / 2, W * 0.62); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, T.lo); c.fillStyle = g; c.fillRect(-CU, -CU, W + 2 * CU, H + 2 * CU) }
+  c.globalAlpha = 1;
+  if (!K.mini) { c.save(); c.scale(1 / px, 1 / px); c.fillStyle = c.createPattern(noise(), "repeat"); c.fillRect(-CU * px, -CU * px, (W + 2 * CU) * px, (H + 2 * CU) * px); c.restore() }
   if (T.pat) clothPat(c, T, W, H);
   // اسم المنصة منسوجاً في القماش (أوضح وبالذهبي في طاولة تاسومة)
   if (T.pat === "tas") { c.globalAlpha = 0.2; c.fillStyle = T.r0; c.font = "800 64px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
-  else if (!K.mini) { c.globalAlpha = 0.07; c.fillStyle = "#fffaf3"; c.font = "800 54px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
-  // ظل الحواف على القماش
-  c.globalAlpha = 1; const sh = (x0, y0, x1, y1, a, b, w, h) => { const q = c.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, "rgba(0,0,0,.4)"); q.addColorStop(0.35, "rgba(0,0,0,.18)"); q.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = q; c.fillRect(a, b, w, h) };
-  { const wt = 10 + 16 * Math.max(0, SD[1]), wb = 10 + 16 * Math.max(0, -SD[1]), wl = 10 + 16 * Math.max(0, SD[0]), wr = 10 + 16 * Math.max(0, -SD[0]); // (3D)
-    sh(0, 0, 0, wt, 0, 0, W, wt); sh(0, H, 0, H - wb, 0, H - wb, W, wb); sh(0, 0, wl, 0, 0, 0, wl, H); sh(W, 0, W - wr, 0, W - wr, 0, wr, H) }
+  else if (!K.mini) { c.globalAlpha = 0.08; c.fillStyle = "#fffaf3"; c.font = "800 54px Cairo,Tahoma,sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("TASOOMA", W / 2, H / 2 + 3) }
+  c.globalAlpha = 1;
+  // خط الكسر ونصف الدائرة ونقطة المثلث
+  c.strokeStyle = "rgba(255,250,243,.24)"; c.lineWidth = 1.3; c.beginPath(); c.moveTo(K.HEAD, 0); c.lineTo(K.HEAD, H); c.stroke(); c.beginPath(); c.arc(K.HEAD, H / 2, 74, Math.PI / 2, Math.PI * 1.5); c.stroke();
+  c.fillStyle = "rgba(255,250,243,.42)"; for (const [x, a] of [[K.FOOT, 3.4], [K.HEAD, 2.6]]) { c.beginPath(); c.arc(x, H / 2, a, 0, 7); c.fill() }
   c.restore();
-  // خط الكسر ونقطة المثلث
-  c.strokeStyle = "rgba(255,250,243,.2)"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(K.HEAD, 0); c.lineTo(K.HEAD, H); c.stroke();
-  c.fillStyle = "rgba(255,250,243,.32)"; c.beginPath(); c.arc(K.FOOT, H / 2, 3.2, 0, 7); c.fill();
-  // الحواف المطاطية: ستة مقاطع بوجه مائل عند الجيوب، أفتح عند الأنف
-  const cush = (pts, gx0, gy0, gx1, gy1) => { const q = c.createLinearGradient(gx0, gy0, gx1, gy1); q.addColorStop(0, T.lo); q.addColorStop(1, T.f); c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fillStyle = q; c.fill();
-    c.strokeStyle = "rgba(255,255,255,.22)"; c.lineWidth = 1.1; c.beginPath(); c.moveTo(pts[4], pts[5]); c.lineTo(pts[6], pts[7]); c.stroke() };
-  const a0 = MC - 14, b0 = W / 2 - MS + 6, a1 = W / 2 + MS - 6, b1 = W - MC + 14;
-  cush([a0, -CU, b0, -CU, W / 2 - MS, 0, MC, 0], 0, -CU, 0, 0); cush([a1, -CU, b1, -CU, W - MC, 0, W / 2 + MS, 0], 0, -CU, 0, 0);
-  cush([a0, H + CU, b0, H + CU, W / 2 - MS, H, MC, H], 0, H + CU, 0, H); cush([a1, H + CU, b1, H + CU, W - MC, H, W / 2 + MS, H], 0, H + CU, 0, H);
-  cush([-CU, a0, -CU, H - a0, 0, H - MC, 0, MC], -CU, 0, 0, 0); cush([W + CU, a0, W + CU, H - a0, W, H - MC, W, MC], W + CU, 0, W, 0);
-  // الجيوب: قطعة معدنية، حلقة جلد، ثم الحفرة
+  // الحفر: جدار داخلي من الجلد يلتقط الضوء من الجهة البعيدة عن المصباح ثم عمق أسود، وحافة قماش مطوية
   for (let k = 0; k < 6; k++) {
-    const p = K.POCKETS[k], mid = k === 1 || k === 4, x = mid ? p[0] : p[0] + (p[0] < 0 ? 6 : -6), y = p[1] + (p[1] < 0 ? 6 : -6);
-    c.save(); c.globalAlpha = 0.9; c.beginPath(); c.arc(x, y, mid ? 27.5 : 29.5, 0, 7); c.fillStyle = T.tr; c.fill(); c.restore();
-    c.beginPath(); c.arc(x, y, mid ? 25.5 : 27, 0, 7); c.fillStyle = "#2a1d2c"; c.fill();
-    { const gx = x - SD[0] * 9, gy = y - SD[1] * 9; g = c.createRadialGradient(gx, gy, 1, gx, gy, 22); g.addColorStop(0, "rgba(255,250,243,.5)"); g.addColorStop(1, "rgba(255,250,243,0)"); c.save(); c.beginPath(); c.arc(x, y, mid ? 27.5 : 29.5, 0, 7); c.clip(); c.fillStyle = g; c.fillRect(x - 30, y - 30, 60, 60); c.restore() } // (3D) لمعة الصفيحة
-    // (3D) الحفرة: جدار داخلي يلتقط الضوء من الجهة البعيدة عن المصباح، ثم العمق المظلم
-    c.save(); c.beginPath(); c.arc(x, y, 21, 0, 7); c.clip(); c.fillStyle = "#382d3b"; c.fillRect(x - 22, y - 22, 44, 44);
-    g = c.createRadialGradient(x - SD[0] * 3.5, y - SD[1] * 3.5, 3, x - SD[0] * 3.5, y - SD[1] * 3.5, 21); g.addColorStop(0, "#141015"); g.addColorStop(0.72, "#141015"); g.addColorStop(1, "rgba(20,16,21,0)");
-    c.beginPath(); c.arc(x - SD[0] * 3.5, y - SD[1] * 3.5, 21, 0, 7); c.fillStyle = g; c.fill(); c.restore();
-    c.save(); c.globalAlpha = 0.28; c.strokeStyle = "#fffaf3"; c.lineWidth = 1.4; const a0 = Math.atan2(-SD[1], -SD[0]); c.beginPath(); c.arc(x, y, mid ? 24.6 : 26, a0 - 0.9, a0 + 0.9); c.stroke(); c.restore();
-    c.strokeStyle = "rgba(255,255,255,.12)"; c.lineWidth = 1; c.beginPath(); c.arc(x, y, mid ? 25.5 : 27, 0, 7); c.stroke();
+    const p = K.POCKETS[k], x = p[0], y = p[1], q = p[2], ix = SD[0] * q * 0.2, iy = SD[1] * q * 0.2;
+    c.beginPath(); c.arc(x, y, q + 1.3, 0, 7); c.fillStyle = T.lo; c.fill();
+    c.save(); c.beginPath(); c.arc(x, y, q, 0, 7); c.clip(); const w = c.createLinearGradient(x - SD[0] * q, y - SD[1] * q, x + SD[0] * q, y + SD[1] * q); w.addColorStop(0, "#141015"); w.addColorStop(0.55, "#282029"); w.addColorStop(1, "#74687a"); c.fillStyle = w; c.fillRect(x - q, y - q, 2 * q, 2 * q);
+    if (!K.mini) { c.strokeStyle = "rgba(20,16,21,.5)"; c.lineWidth = 1; for (let i = 0; i < 26; i++) { const a = i * Math.PI / 13; c.beginPath(); c.moveTo(x + Math.cos(a) * q * 0.6, y + Math.sin(a) * q * 0.6); c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); c.stroke() } }
+    const g = c.createRadialGradient(x - ix, y - iy, q * 0.2, x - ix, y - iy, q * 1.02); g.addColorStop(0, "#141015"); g.addColorStop(0.74, "#141015"); g.addColorStop(1, "rgba(20,16,21,0)"); c.fillStyle = g; c.fillRect(x - q, y - q, 2 * q, 2 * q); c.restore();
   }
-  // علامات الإطار (معيّنات)
-  c.fillStyle = K.mini ? T.tr : "#f6eee3"; const dia = (x, y) => { c.beginPath(); c.moveTo(x, y - 4.2); c.lineTo(x + 3, y); c.lineTo(x, y + 4.2); c.lineTo(x - 3, y); c.closePath(); c.fill() };
-  const dy = -(M + CU) / 2 - 2;
-  for (let i = 1; i < 8; i++) { if (i === 4) continue; const x = W * i / 8; dia(x, dy); dia(x, H - dy) }
-  for (let i = 1; i < 4; i++) { const y = H * i / 4; c.save(); c.translate(dy, y); c.rotate(Math.PI / 2); dia(0, 0); c.restore(); c.save(); c.translate(W - dy, y); c.rotate(Math.PI / 2); dia(0, 0); c.restore() }
+  // الحواف المطاطية: ظلها على القماش ثم جسمها (سطح علوي، أنف مضيء، ووجها الفكّين)
+  const Q = K.CUSH || [], poly = q => { c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath() };
+  c.save(); bed(); c.clip(); for (const q of Q) { c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 9 * px; c.shadowOffsetX = (DN[0] ? -SD[1] : SD[0]) * 4 * px; c.shadowOffsetY = (DN[0] ? SD[0] : SD[1]) * 6 * px; poly(q); c.fillStyle = T.lo; c.fill(); c.restore() } c.restore();
+  for (const q of Q) {
+    const vert = Math.abs(q[4] - q[6]) < 1, bx = q[0], by = q[1], ex = q[4], ey = q[5], g = vert ? c.createLinearGradient(bx, 0, ex, 0) : c.createLinearGradient(0, by, 0, ey), nx = vert ? Math.sign(ex - bx) : 0, ny = vert ? 0 : Math.sign(ey - by), lit = toL(nx, ny);
+    g.addColorStop(0, T.lo); g.addColorStop(0.55, T.f); g.addColorStop(0.82, lit > 0 ? T.hi : T.f); g.addColorStop(1, T.lo); poly(q); c.fillStyle = g; c.fill();
+    if (!K.mini) { c.save(); poly(q); c.clip(); c.scale(1 / px, 1 / px); c.fillStyle = c.createPattern(noise(), "repeat"); c.fillRect(-CU * px, -CU * px, (W + 2 * CU) * px, (H + 2 * CU) * px); c.restore() }
+    c.lineCap = "round"; c.strokeStyle = "rgba(255,250,243," + (0.2 + 0.22 * Math.max(0, lit)).toFixed(3) + ")"; c.lineWidth = 1; c.beginPath(); c.moveTo(q[4] - nx * 2.4, q[5] - ny * 2.4); c.lineTo(q[6] - nx * 2.4, q[7] - ny * 2.4); c.stroke();
+    c.strokeStyle = "rgba(20,16,21,.5)"; c.lineWidth = 1.1; for (const [i, j] of [[2, 4], [6, 0]]) { c.beginPath(); c.moveTo(q[i], q[i + 1]); c.lineTo(q[j], q[j + 1]); c.stroke() }
+    c.strokeStyle = "rgba(20,16,21,.7)"; c.lineWidth = 1.2; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[2], q[3]); c.stroke(); // الفاصل بين القماش والخشب
+  }
+  // علامات الإطار: معيّن صدفي بإطار معدني
+  const dia = (x, y, v) => { const a = v ? 3.2 : 5, b = v ? 5 : 3.2, one = (k, f) => { c.beginPath(); c.moveTo(x, y - b * k); c.lineTo(x + a * k, y); c.lineTo(x, y + b * k); c.lineTo(x - a * k, y); c.closePath(); c.fillStyle = f; c.fill() }; one(1.35, "rgba(20,16,21,.55)"); one(1.2, T.tr); one(0.82, "#fffaf3"); if (!K.mini) { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.moveTo(x, y - b * 0.82); c.lineTo(x + a * 0.82, y); c.lineTo(x, y + b * 0.82); c.closePath(); c.fillStyle = "#cfb1c8"; c.fill(); c.restore() } };
+  const dy = -(M + CU) / 2 + 1; for (let i = 1; i < 8; i++) { if (i === 4) continue; dia(W * i / 8, dy, 0); dia(W * i / 8, H - dy, 0) } for (let i = 1; i < 4; i++) { dia(dy, H * i / 4, 1); dia(W - dy, H * i / 4, 1) }
 }
 // عصا من الرأس (x,y) باتجاه (ux,uy) نحو المؤخرة، طولها L، s = بكسل لكل وحدة
 export function drawCue(c, x, y, ux, uy, L, s, q, al, flat) {
