@@ -3,7 +3,7 @@
 // 🪙 (v450) العملات والرهان: الرصيد blr.cn لا تكتبه الصفحة؛ الدخول في مباراة رهان والبلاغ بنتيجتها بالدالتين bl_join و bl_done في القاعدة (blm/{الغرفة-البذرة})
 // القواعد (002_rules.sql قسم v432): blc/main = {pub} يكتبه الأدمن وحده · blr/{البريد} = {e,nm,w,l,p,at} مباراة واحدة في المرة (والنقاط حتى 60 للفوز و10 للخسارة) وبينها دقيقة على ساعة القاعدة · قناة tz-bl:{رمز} لمن يحق له اللعب فقط.
 import {makeFb,ADMIN_EMAIL,withTimeout,doc,getDoc,getDocs,setDoc,collection,onSnapshot,onAuthStateChanged} from "./fb.js";
-const {db,auth}=makeFb("admin"),BACK="./admin.html?tab=bl";
+const {db,auth}=makeFb("admin"),BACK="./admin.html?tab=gmz";
 let res=window.__blr||null;if(!window.BLP||!res)window.BLP=new Promise(r=>{res=r});
 const done=v=>{if(res){res(v);res=null}};
 setTimeout(()=>done({block:"تعذّر الاتصال بالمنصة. تأكّد من الإنترنت ثم أعد المحاولة.",back:BACK}),9000);
@@ -22,7 +22,7 @@ function blNet(code){const c=db&&db.c;if(!c||!c.channel||!/^[A-Z0-9]{5}$/.test(c
  ch.on("broadcast",{event:"m"},x=>{if(fn&&x&&x.payload)fn(x.payload)}).subscribe(st=>{if(st==="SUBSCRIBED"){ok=true;while(q.length)tx(q.shift())}});
  return {send:m=>{if(ok)tx(m);else if(q.length<50)q.push(m)},on:f=>{fn=f},close:()=>{try{c.removeChannel(ch)}catch(e){}}}}
 onAuthStateChanged(auth,async u=>{
- if(!u||!u.email){done({block:"سجّل الدخول من لوحة المستودع أولاً، ثم افتح البلياردو من القائمة.",back:"./admin.html"});return}
+ if(!u||!u.email){done({block:"سجّل الدخول من لوحة المستودع أولاً، ثم افتح البلياردو من قسم «جيمز».",back:"./admin.html"});return}
  const e=String(u.email).toLowerCase();if(/@tasooma\.app$/.test(e)){done({block:"البلياردو لحسابات الإدارة فقط.",back:"./index.html"});return}
  try{
   await sync();

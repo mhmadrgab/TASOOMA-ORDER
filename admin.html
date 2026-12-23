@@ -181,6 +181,8 @@ const initTg=c=>TGM.init(c),stopTg=()=>TGM.stop(),tgView=()=>TGM.open()?TGM.m.tg
 const initRce=c=>{RCM.init(c);setTimeout(()=>{if(RCM.c===c)RCM.open()},4000)},stopRce=()=>RCM.stop(),rceView=()=>RCM.open()?RCM.m.rceView():LZW;/* 🏁 (v467) سباق الفروع: جهاز الأدمن ومالك النظام يحمّله بعد الدخول ليحدّث المبيعات */
 const IVM=lazyMod("./ivl.js","initIvl","stopIvl");/* 🧾 (v494) فواتير الفروع من Prism + مسابقة عدد الفواتير: الأدمن ومالك النظام فقط */
 const initIvl=c=>IVM.init(c),stopIvl=()=>IVM.stop(),ivlView=()=>IVM.open()?IVM.m.ivlView():LZW;
+const GMM=lazyMod("./games.js","initGames","stopGames");/* 🎮 (v547) «جيمز»: كل الألعاب في مكان واحد (إكس أو + البلياردو)، يتحمّل عند أول فتح */
+const initGames=c=>GMM.init(c),stopGames=()=>GMM.stop(),gamesView=()=>GMM.open()?GMM.m.gamesView():LZW;
 const initHf=c=>HFM.init(c),stopHf=()=>HFM.stop(),hfView=()=>HFM.open()?HFM.m.hfView():LZW;
 import {initCat,catAdminView,catLoad,catCodes,catNow,catCode,catColors,catSizes,catCheck,catColorKey,catUpc,catUpcOf,catName,catTxt} from "./cat.js";
 import {initHealth,stopHealth,healthView} from "./health.js";
@@ -196,7 +198,6 @@ import {initBt,stopBt,btView,btOn,btCount,btPaid,btOpen,btSubs,btSub,btGo} from 
 
 import {initTrf,stopTrf,trfView,trfCount,trfFocus,trfLate,trfSubs,trfSub,trfGo} from "./trf.js";
 import {fltHit} from "./tzflt.js";// 🔄 (v367) التحويلات بين الفروع: مديول تحت «الطلبات»
-import {initBl,stopBl,blView} from "./blp.js";// 🎱 (v432) البلياردو (مكان كنز الذيب)// 🎯 (v349) تارجت الفروع
 import {initEv,stopEv,evView,evCount,evOpen,evSubs,evSub,evGo} from "./ev.js";import {initCs,stopCs,csView,csCount,csOpen,csLate,csSubs,csSub,csGo} from "./cs.js";/* 📞 (v483) تذاكر الشكاوى */// ⭐ (v335) تقييم الفروع وقرارات الجزاء
 import {initMk,stopMk,mkView,mkMount,mkCount,mkOpen,mkVisible,mkSubs,mkSub,mkGo} from "./mkt.js";// 📣 (v246) الحملات التسويقية
 import {initTasks,stopTasks,tkView,tkCount,tkOpen,tkStats} from "./tasks.js";// ✅ (v243) المهام والتذكيرات
@@ -303,7 +304,7 @@ const TABS=[
  ["tk","✅","المهام والتذكيرات",()=>true,()=>tkCount(),"me"],// 🗂 (v245) ملاحظات ومهام ودخل ومصروفات// ✅ (v243) لكل حسابات المستودع والإدارة؛ كل واحد يرى مهامه (القواعد)
  ["team","👥","فريقي",()=>!!ROLE.dm&&!ROLE.admin,null,"me"],// 🧭 (v508) مدير القسم: فريقه (المدير يراه في الإعدادات)
   ["my","🙋","طلباتي",()=>true,()=>hrMyCount(),"me"],// 🙋 (v361) كل حساب يقدّم إجازة أو سلفة لنفسه
- ["bl","🎱","البلياردو",()=>ROLE.v!==true||ROLE.owner===true,null,"me"],// 🎱 (v432) لعبة الإدارة (لا المتابع)
+ ["gmz","🎮","جيمز",()=>ROLE.v!==true||ROLE.owner===true,null,"me"],// 🎮 (v547) ألعاب الإدارة (لا المتابع): كان «البلياردو» وحده
  ["set","⚙","الإعدادات",()=>ROLE.admin,null,"sys"],
  ["log","📜","السجل",()=>(ROLE.owner===true||ROLE.v===true)&&secOk("log"),null,"sys"]];
 // أول قسم يفتح لمن لا يرى الطلبات: نفس ترتيب الشريط القديم (حتى لا يتغيّر ما يراه أحد عند الدخول)
@@ -392,7 +393,7 @@ function deepReq(id){
   tab="req";fs="all";fb="";fdf="";fdt="";fq="";openSet.add(id);openSet.delete("-"+id);draw();
   setTimeout(()=>docOpen(id),300)},500)}
 window.addEventListener("tz-open",e=>{const m=/^(?:rm|[nsqyrx])([A-Za-z0-9]{15,})$/.exec(String(e.detail&&e.detail.tag||""));if(m&&okTab("req"))deepReq(m[1])});
-function stop(){stopDevAdm();stopHf();Object.keys(tmpPw).forEach(k=>delete tmpPw[k]);stopPwSelf();stopCall();stopHealth();stopGifts();stopUnf();stopMnt();stopPo();stopPoRcv();stopStock();stopAnn();stopShort();stopExtra();stopFleet();stopStaff();stopBCus();stopDay();stopTg();stopRce();stopTrf();stopBl();stopMk();stopBt();stopEv();stopCs();stopIvl();stopHr();stopTasks();stopSpace();stopPimg();stopErrand();stopWorkers();stopBChat();stopNotes();stopBackup();LOCK={};LOCKR=false;setAudit(null);stopProf();stopAudit();if(g("sf"))g("sf").remove();document.documentElement.classList.remove("tzn-open");document.documentElement.removeAttribute("data-tab");unsubs.forEach(f=>f());unsubs=[];authed=false;first=true;R=[];P={};B={};RQ={o:new Map(),r:new Map()};RQ1={o:true,r:true};seenReq=new Set();ALLREQ=false;unOld=null}
+function stop(){stopDevAdm();stopHf();Object.keys(tmpPw).forEach(k=>delete tmpPw[k]);stopPwSelf();stopCall();stopHealth();stopGifts();stopUnf();stopMnt();stopPo();stopPoRcv();stopStock();stopAnn();stopShort();stopExtra();stopFleet();stopStaff();stopBCus();stopDay();stopTg();stopRce();stopTrf();stopGames();stopMk();stopBt();stopEv();stopCs();stopIvl();stopHr();stopTasks();stopSpace();stopPimg();stopErrand();stopWorkers();stopBChat();stopNotes();stopBackup();LOCK={};LOCKR=false;setAudit(null);stopProf();stopAudit();if(g("sf"))g("sf").remove();document.documentElement.classList.remove("tzn-open");document.documentElement.removeAttribute("data-tab");unsubs.forEach(f=>f());unsubs=[];authed=false;first=true;R=[];P={};B={};RQ={o:new Map(),r:new Map()};RQ1={o:true,r:true};seenReq=new Set();ALLREQ=false;unOld=null}
 // الطلبات: بدل ما نحمّل كل الطلبات من أول يوم، بنسمع لحاجتين بس:
 // (o) الطلبات المفتوحة مهما كان تاريخها، و(r) كل طلبات آخر 32 يوم (لوحة الأداء والنواقص والعمال محتاجين شهر).
 // توفير القراءات (نوفمبر 2026، القراءات وصلت 40 ألف من 50): كانت 60 يوم، وكل فتحة للوحة بتقرا كل طلب فيهم.
@@ -457,7 +458,7 @@ function start(){
  initBt({db,toast,co:ROLE.co===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},rootEmail:ADMIN_EMAIL,rootName:OWNER_NAME,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:()=>{if(tab==="bt"&&!btOn())tab=landTab();draw()},active:()=>tab==="bt",badge:()=>{if(g("tzn-nav"))navSync()},go:()=>{tab="bt";draw()}});// 🏦 (v343) قبل استرجاع آخر قسم حتى يعرف هل المديول مفتوح له
  if(onlyPo())tab="po";if(onlyMt())tab="mnt";
  // بعد إعادة التحميل (تحديث المنصة مثلاً) نرجع لنفس القسم؛ روابط الإشعارات (?chat= ?tab= ?req=) تأتي بعدها وتغلب
- if(first){try{const sv=sessionStorage.getItem("tz_tab");if(sv&&okTab(sv)&&!onlyPo()&&!onlyMt())tab=sv}catch(x){}}
+ if(first){try{const sv=(sessionStorage.getItem("tz_tab")||"").replace(/^bl$/,"gmz");if(sv&&okTab(sv)&&!onlyPo()&&!onlyMt())tab=sv}catch(x){}}
  if(!okTab(tab))tab=landTab();
  const me=String(auth.currentUser&&auth.currentUser.email||"").toLowerCase();
  // سجل "مين عمل إيه": كل حفظ/تعديل/حذف من الحساب ده بيتسجّل باسمه لوحده (المالك بس بيشوف السجل)
@@ -477,7 +478,7 @@ function start(){
  window.__tzDc=ROLE.owner===true||ROLE.p.dc===true;if(window.__tzDc)initDay({db,toast,mode:"wh",staff:true,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,redraw:draw});// 🧾 (v241) يومية الفروع
  if(ROLE.owner===true||ROLE.p.hr===true)initHf({db,toast,logo:LOGO1,branches:()=>BR});// 📄 (v399)
  window.__tzHr=hrAny()?{own:ROLE.owner===true,hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true}:null;/* (v333) كارت التحديث */initHr({self:true,be:ROLE.be||null,db,toast,mode:"wh",own:ROLE.owner===true,root:ROLE.root===true,p:{hs:ROLE.p.hs===true,hr:ROLE.p.hr===true,hv:ROLE.p.hv===true,hf:ROLE.p.hf===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:draw,active:()=>tab==="hr"||tab==="hre"||tab==="my",sheets:f=>sheetTexts(f),alias:()=>BRN,/* 📥 (v360) استيراد الموظفين من إكسل */badge:()=>navSync()});// 🧑‍💼 (v332) خدمات الموظفين
- if(ROLE.v!==true||ROLE.owner===true)initBl({db,toast,root:ROLE.root===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},redraw:draw,active:()=>tab==="bl"});// 🎱 (v432)
+ if(ROLE.v!==true||ROLE.owner===true)initGames({db,toast,root:ROLE.root===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},redraw:draw,active:()=>tab==="gmz"});// 🎮 (v547)
  if(tgAny())initTg({db,toast,mode:"wh",own:ROLE.owner===true,can:ROLE.owner===true||ROLE.p.tg===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,redraw:draw,active:()=>tab==="tgt"});// 🎯 (v349)
  if(tgAny())initRce({db,toast,mode:"wh",own:ROLE.owner===true,can:ROLE.owner===true||ROLE.p.tg===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},redraw:draw,active:()=>tab==="rce",sheets:f=>sheetTexts(f)});// 🏁 (v467)
  if(evAny())initEv({db,toast,mode:"wh",own:ROLE.owner===true,p:{ev:evP("ev"),pn:evP("pn"),hr:ROLE.p.hr===true},me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},branches:()=>BR,logo:LOGO1,ping:s=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[s]),redraw:draw,active:()=>tab==="ev",badge:()=>navSync()});// ⭐ (v335)
@@ -564,7 +565,7 @@ function start(){
  // الدردشة القديم كان مشترك بين الكل: بيتمسح مرة واحدة من جهاز المالك
  if(ROLE.root)wipeOldChat(db);
  // الضغط على إشعار (من الموبايل أو الصفحة): admin.html?req=رقم الطلب يفتح الطلب نفسه، و?tab=fl / gift يفتح التبويب
- {const q=new URLSearchParams(location.search),rq=q.get("req"),tb=q.get("tab");
+ {const q=new URLSearchParams(location.search),rq=q.get("req"),tb=(q.get("tab")||"").replace(/^bl$/,"gmz");/* الروابط القديمة للبلياردو تفتح «جيمز» */
   if(tb&&okTab(tb))tab=tb;
   if(rq&&/^[A-Za-z0-9_-]{6,40}$/.test(rq)&&okTab("req")){tab="req";deepReq(rq)}
   const tkq=q.get("tk");if(tkq&&okTab("tk")){tab="tk";spaceGo("tasks");tkOpen(tkq)}
@@ -725,7 +726,7 @@ function drawNow(){
  // (v184) تحليل المخزون مفتوح ومركَّب: لا نعيد بناء الصفحة مع كل تحديث لحظي (كان يُنزع المديول ويُعاد، فتُقفل القوائم المفتوحة ويطير المؤشر من الخانة أثناء الكتابة)
  const stkOn=(tab==="stk"&&g("invhost")&&g("invhost").firstElementChild&&g("invhost").firstElementChild.id==="inv")||(tab==="tk"&&g("wshost")&&g("wshost").firstElementChild&&g("wshost").firstElementChild.id==="wsp")||(tab==="mk"&&g("mkhost")&&g("mkhost").firstElementChild&&g("mkhost").firstElementChild.id==="mkp");/* 📣 (v266) استوديو التسويق عنصر ثابت كذلك */// 🗂 (v245) مساحتي كذلك
  // ⚡ (v403) نفس الصفحة بالحرف (تحديث لحظي لا يخص القسم المفتوح): لا نعيد بناءها، فلا وميض ولا ضياع حالة ولا شغل على الجهاز
- if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="bl"?blView():tab==="team"?staffView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="ivl"?ivlView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="invhost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
+ if(!stkOn){const h=`${tab==="chat"?"":backupNag()}${tab==="chat"?`<div id="bchost"></div>`:tab==="req"?reqView():tab==="trf"?trfView():tab==="cus"?cusView():tab==="bcus"?bcusView():tab==="dc"?dcView():tab==="tgt"?tgView():tab==="rce"?rceView():tab==="gmz"?gamesView():tab==="team"?staffView():tab==="my"?myView():tab==="hr"?hrView():tab==="hre"?hrEmpView():tab==="hrf"?hfView():tab==="ev"?evView():tab==="cs"?csView():tab==="ivl"?ivlView():tab==="bt"?btView():tab==="tk"?`<div id="wshost"></div>`:tab==="mk"?mkView():tab==="fl"?fleetView():tab==="sh"?"":tab==="set"?setView():tab==="log"?logView():tab==="gift"?(unfOn()&&(unfSel()||!giftsOn())?unfView():giftsView()):tab==="mnt"?mntView():tab==="po"?poView():tab==="rcv"?poRcvView():tab==="stk"?`<div id="invhost"></div>`:tab==="wk"?wkView():brView()}`,m=g("tzm");
   if(h===LASTM&&LASTT===tab&&m.firstChild)same=true;else{ui=snapUi();m.innerHTML=h;LASTM=h;LASTT=tab}}else LASTT="";
  showSheet();
  if(tab==="chat")mountWh(g("bchost"));else hideWh();// الدردشة عنصر ثابت بيتحط في مكانه (الكتابة والتسجيل مايضيعوش)
