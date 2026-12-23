@@ -41,18 +41,21 @@ function chosenText(app, field, texts) {
   return texts.length === 1 ? first : texts.length + " مختارة";
 }
 
-const SHOWS_PERIOD = { summary: 1, items: 1, item: 1, report: 1 };
+const SHOWS_PERIOD = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, report: 1 };
+const TIME_ONLY = { summary: 1, branches: 1, branch: 1 };          // أرقام الشركة كلها، أو فرع اختير داخل الصفحة
+const ITEM_ONLY = { buying: ["vendor", "dept", "cls", "item"] };   // الشراء للشركة كلها: لا فرع ولا لون
+const offered = app => ITEM_ONLY[app.state.page] || MORE;
 
 export function filterBar(app) {
   const { model, view, state } = app, filters = view.filters, places = filters.place || [], range = periodRange(view.period, model.today, lastFullDay(model));
-  const chosen = MORE.concat("name").filter(field => (filters[field] || []).length);
+  const whole = !!TIME_ONLY[state.page], only = ITEM_ONLY[state.page], chosen = whole ? [] : offered(app).concat("name").filter(field => (filters[field] || []).length);
   return html`
     <div class="iv-filters" data-drop="filter">
       ${SHOWS_PERIOD[state.page] && html`<button class="iv-pick" data-key="period" data-do="filters.period">${icon("calendar")}<span>${periodText(view.period, range)}</span>${icon("down")}</button>`}
-      <button class="iv-pick${places.length ? " set" : ""}" data-key="place" data-do="filters.open" data-arg="place">${icon("store")}<span>${places.length ? chosenText(app, "place", places) : "كل الفروع"}</span>${icon("down")}</button>
+      ${!whole && !only && html`<button class="iv-pick${places.length ? " set" : ""}" data-key="place" data-do="filters.open" data-arg="place">${icon("store")}<span>${places.length ? chosenText(app, "place", places) : "كل الفروع"}</span>${icon("down")}</button>`}
       ${chosen.map(field => html`<span class="iv-pick set" data-key="${"f-" + field}"><button data-do="filters.open" data-arg="${field}">${field !== "name" && html`<small>${FIELDS[field].name}</small>`}${field === "cover" ? chosenText(app, field, filters[field]) : name(chosenText(app, field, filters[field]))}</button><button data-do="filters.clear" data-arg="${field}" aria-label="إزالة الفلتر">${icon("close")}</button></span>`)}
-      <button class="iv-pick add" data-key="add" data-do="filters.more">${icon("plus")}<span>فلتر</span></button>
-      ${(chosen.length || places.length > 0) && html`<button class="iv-link" data-key="reset" data-do="filters.reset">مسح الفلاتر</button>`}
+      ${!whole && html`<button class="iv-pick add" data-key="add" data-do="filters.more">${icon("plus")}<span>فلتر</span></button>`}
+      ${(chosen.length > 0 || (!whole && !only && places.length > 0)) && html`<button class="iv-link" data-key="reset" data-do="filters.reset">مسح الفلاتر</button>`}
       <span class="iv-fresh" data-key="fresh">${freshness(app)}</span>
     </div>`;
 }
@@ -68,7 +71,7 @@ function freshness(app) {
 
 const pickerOf = (app, field) => ({ values: () => valuesOf(app, field), chosen: () => app.view.filters[field] || [], change: list => app.setFilter(field, list), hint: LONG[field] ? "ابحث بالاسم أو الكود" : "بحث" });
 
-const moreMenu = () => html`<div class="iv-list">${MORE.map(field => html`<button data-do="filters.choose" data-arg="${field}"><span>${FIELDS[field].name}</span></button>`)}</div>`;
+const moreMenu = app => html`<div class="iv-list">${offered(app).map(field => html`<button data-do="filters.choose" data-arg="${field}"><span>${FIELDS[field].name}</span></button>`)}</div>`;
 
 /* ── الفترة ── */
 
@@ -98,7 +101,7 @@ export const actions = {
   setPeriod(app, arg) { app.setTime({ period: PERIODS[+arg].period }); closeMenu() },
   setCompare(app, arg) { app.setTime({ compare: arg }); redrawMenu() },
   open(app, field, el) { if (field !== "name") openPicker(el.closest(".iv-pick"), pickerOf(app, field)) },
-  more(app, arg, el) { choosing = true; openMenu(el, () => choosing ? moreMenu() : pickerView()) },
+  more(app, arg, el) { choosing = true; openMenu(el, () => choosing ? moreMenu(app) : pickerView()) },
   choose(app, field) { choosing = false; showPicker(pickerOf(app, field)); redrawMenu() },
   clear(app, field) { app.setFilter(field, []) },
   reset(app) { app.setFilters({}) }

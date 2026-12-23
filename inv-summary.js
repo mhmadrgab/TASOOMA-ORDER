@@ -1,23 +1,33 @@
 /*
-  inv-summary.js — الملخص: الأرقام الثلاثة ورسمها، والفروع، وما يحتاج قراراً اليوم.
+  inv-summary.js — الملخص: ماذا نفعل اليوم لكل دور في الشركة، وكم بعنا وكيف يتحرك البيع.
 
-  الضغط على رقم يغيّر الرسم والفروع معاً، والضغط على فرع يحصر الصفحة كلها فيه.
+  أرقام الشركة كلها، والشريط فيه الفترة وحدها. من يريد فرعاً يفتح «الفروع»، ومن يريد صنفاً يفتح «الأصناف».
 */
 
-import { barCell, legend, lineChart, tipText } from "./inv-chart.js";
-import { dayLabel, dayLong, hasData, lastFullDay } from "./inv-query.js";
-import { bigText, change, changeText, comma, compareName, compareShort, countWord, periodRange, READY, rowLabel, UNIT_WORDS } from "./inv-report.js";
+import { legend, lineChart, tipText } from "./inv-chart.js";
+import { dayLabel, dayLong, hasData, lastFullDay, needsOf, planOf } from "./inv-query.js";
+import { bigText, change, changeText, comma, compareName, compareShort, countWord, periodRange, periodText, READY, UNIT_WORDS } from "./inv-report.js";
 import { toDay } from "./inv-model.js";
-import { arrow, html, loadingLine, name, roomInCard } from "./inv-ui.js";
-import { totalsOf } from "./inv-rules.js";
-import { readyNeeds } from "./inv-needs.js";
+import { arrow, html, icon, loadingLine, rich, roomInCard } from "./inv-ui.js";
+import { MONTH, totalsOf } from "./inv-rules.js";
+import { briefSentence, findings, HATS } from "./inv-brief.js";
+import { companyAvailability } from "./inv-branch-card.js";
+import { branchFacts } from "./inv-branches.js";
+import { FLAGS, livesWith } from "./inv-life.js";
+import * as items from "./inv-items.js";
+import * as buying from "./inv-buying-page.js";
+import { says } from "./inv-parts.js";
 
 const NUMBERS = [
-  { id: "sold", title: "المباع" },
   { id: "amt", title: "المبيعات بالريال", money: true },
+  { id: "sold", title: "القطع المباعة" },
   { id: "on", title: "الرصيد الآن" }
 ];
-const SHOWN = 8, LATE_SLIP = 3, WEEKLY_AFTER = 120;
+const WEEKLY_AFTER = 120, STORE = "inv_hat";
+const readyReport = id => READY.find(x => x.id === id);
+
+/** الشركة كلها بالفترة المختارة: فلاتر الصفحات الأخرى لا تدخل هنا */
+const wholeView = app => Object.assign({}, app.view, { filters: {} });
 
 /* ───────────── الأرقام ───────────── */
 
@@ -29,8 +39,8 @@ export function delta(now, was, mode) {
 }
 
 function numberTile(app, number, chosen) {
-  const { view } = app, unit = number.id === "amt" ? "sar" : "pcs";
-  const result = app.report({ rows: [], values: number.id === "on" ? ["on", "days"] : [number.id], compare: number.id === "on" ? "" : undefined });
+  const view = wholeView(app), unit = number.id === "amt" ? "sar" : "pcs";
+  const result = app.report({ rows: [], values: number.id === "on" ? ["on", "days"] : [number.id], compare: number.id === "on" ? "" : undefined }, view);
   const note = !result ? "" : number.id === "on" ? stockNote(result.total.v[1]) : delta(result.total.v[0], result.total.was && result.total.was[0], view.compare);
   return html`<button class="iv-num" aria-pressed="${chosen}" data-do="summary.number" data-arg="${number.id}"><span>${number.title}</span><strong>${result ? big(result.total.v[0], unit) : loadingLine("120px", "30px")}</strong><em>${note}</em></button>`;
 }
@@ -39,9 +49,10 @@ const stockNote = days => days === null || !isFinite(days) ? "" : "يكفي " + 
 
 /* ───────────── الرسم ───────────── */
 
-function salesTrend(app, id) {
-  const { model, view } = app, range = periodRange(view.period, model.today, lastFullDay(model)), field = range.to - range.from >= WEEKLY_AFTER ? "week" : "day", unit = id === "amt" ? "sar" : "pcs";
-  const result = app.report({ rows: [field], values: [id] });
+/** المبيعات يوماً بيوم (أو أسبوعاً بأسبوع لفترة طويلة) أمام فترة المقارنة. room = عرض الرسم بالبكسل */
+export function salesTrend(app, id, view, room) {
+  const { model } = app, range = periodRange(view.period, model.today, lastFullDay(model)), field = range.to - range.from >= WEEKLY_AFTER ? "week" : "day", unit = id === "amt" ? "sar" : "pcs";
+  const result = app.report({ rows: [field], values: [id] }, view);
   if (!result) return waiting();
   const byId = new Map(result.rows.map(row => [row.ids[0], row])), compared = !!result.past && result.rows.some(row => row.was && row.was[0]);
   const step = field === "week" ? 7 : 1, first = field === "week" ? Math.floor((range.from + 3) / 7) : range.from, last = field === "week" ? Math.floor((range.to + 3) / 7) : range.to;
@@ -51,78 +62,87 @@ function salesTrend(app, id) {
     const row = byId.get(i), day = step === 7 ? i * 7 - 3 : i, now = row ? row.v[0] : hasData(model, id, field, i) ? 0 : null, was = compared ? row && row.was ? row.was[0] : 0 : null;
     points.push({ label: dayLabel(day), now, was, tip: tipText((step === 7 ? "أسبوع " : "") + dayLong(day), [["", now, unit], [compared ? compareName(view.compare) : "", was, unit]]) });
   }
-  return html`${compared && legend("هذه الفترة", compareName(view.compare))}${lineChart(points, unit, roomInCard())}`;
+  return html`${compared && legend("هذه الفترة", compareName(view.compare))}${lineChart(points, unit, room)}`;
 }
 
 /** لقطات الرصيد المحفوظة كل يوم. تتجمع من يوم تشغيلها */
 function stockTrend(app) {
   const history = app.history();
   if (!history) return waiting();
-  const { model } = app, places = (app.view.filters.place || []), range = periodRange(app.view.period, model.today, lastFullDay(model));
-  const value = row => places.length ? places.reduce((sum, raw) => sum + (row.s && row.s[raw] ? row.s[raw][0] : 0), 0) : row.t.on;
-  const points = history.filter(row => toDay(row.d) >= Math.min(range.from, range.to - 29) && toDay(row.d) <= range.to + 1).map(row => ({ label: dayLabel(toDay(row.d)), now: value(row), was: null, tip: tipText(dayLong(toDay(row.d)), [["الرصيد", value(row), "pcs"]]) }));
-  const others = Object.keys(app.view.filters).some(field => field !== "place" && app.view.filters[field].length);
-  if (others || points.length < 3) return html`<p class="iv-none">${others ? "تاريخ الرصيد محفوظ للشركة ولكل فرع، لا لكل صنف." : "يظهر تطوّر الرصيد هنا بعد أن تتجمع لقطات ثلاثة أيام."}</p>`;
+  const { model } = app, range = periodRange(app.view.period, model.today, lastFullDay(model));
+  const points = history.filter(row => toDay(row.d) >= Math.min(range.from, range.to - 29) && toDay(row.d) <= range.to + 1).map(row => ({ label: dayLabel(toDay(row.d)), now: row.t.on, was: null, tip: tipText(dayLong(toDay(row.d)), [["الرصيد", row.t.on, "pcs"]]) }));
+  if (points.length < 3) return html`<p class="iv-none">يظهر تطوّر الرصيد هنا بعد أن تتجمع لقطات ثلاثة أيام.</p>`;
   return lineChart(points, "pcs", roomInCard());
 }
 
 const waiting = () => html`<div class="iv-chart wait">${loadingLine("100%", "100%")}</div>`;
 
-/* ───────────── الفروع، أو أصناف الفرع لو كان واحداً ───────────── */
+/* ───────────── ماذا نفعل اليوم ───────────── */
 
-function ranking(app, id) {
-  const { state, view } = app, one = (view.filters.place || []).length === 1, field = one ? "item" : "place", unit = id === "amt" ? "sar" : "pcs", spec = { rows: [field], values: [id], sort: { by: 0, down: true }, compare: id === "on" ? "" : undefined };
-  const result = app.report(spec);
-  if (!result) return html`<div class="iv-rows">${Array.from({ length: SHOWN }, () => html`<div class="iv-rank">${loadingLine("100%")}</div>`)}</div>`;
-  const rows = result.rows.filter(row => row.v[0] > 0), shown = state.summary.all && !one ? rows : rows.slice(0, SHOWN), most = rows.length ? rows[0].v[0] : 1;
-  return html`
-    <div class="iv-rows">
-      ${shown.map(row => html`<button class="iv-rank" data-key="${row.ids[0]}" data-do="${one ? "app.item" : "summary.place"}" data-arg="${one ? app.model.codes.list[row.ids[0]] : app.model.places[row.ids[0]].raw}">
-        ${name(rowLabel(app.model, spec, row))}${barCell(row.v[0] / most)}<b>${bigText(row.v[0], unit).number} <small>${bigText(row.v[0], unit).word}</small></b><em>${row.was && delta(row.v[0], row.was[0])}</em></button>`)}
-      ${!rows.length && html`<p class="iv-none">لا بيع في هذه الفترة.</p>`}
-    </div>
-    ${one ? html`<button class="iv-link" data-do="app.page" data-arg="items">كل الأصناف</button>` : rows.length > SHOWN && html`<button class="iv-link" data-do="summary.all">${state.summary.all ? "عرض الأعلى فقط" : "كل الفروع (" + rows.length + ")"}</button>`}`;
+/** كل ما تقرؤه «ماذا نفعل اليوم». ما لم يصل بعد يبقى فارغاً، ويظهر سطره عند وصوله */
+function factsOf(app) {
+  const { model, rules } = app, view = wholeView(app), money = app.source.canMoney, last = lastFullDay(model), ask = (spec, other) => app.report(spec, other || view), of = (result, i) => result && result.total.v[i] || 0;
+  const needs = needsOf(model, rules), totals = totalsOf(needs, model.warehouseId), { shelf } = planOf(model, rules), ready = needs.filter(need => need.sources.length);
+  const slips = ask(readyReport("m-slip")), old = ask(readyReport("m-old")), aged = result => result ? result.rows.map(row => ({ qty: row.v[0], age: row.v[1] })) : [];
+  const facts = branchFacts(app), dead = ask(readyReport("b-dead")), worth = money ? ask({ rows: [], values: ["worth"], only: { cover: ["dead"] }, branches: true, compare: "" }) : null, hold = ask(readyReport("b-hold")), minus = ask({ rows: [], values: ["minus"], compare: "" }), hours = ask({ rows: ["hour"], values: ["bills"], compare: "" });
+  const sales = money ? ask({ rows: [], values: ["discount", "free", "ret", "retRate", "sold"] }) : null, plan = buying.buyingNow(app);
+  const lives = {}; FLAGS.forEach(flag => { lives[flag.id] = livesWith(model, rules, flag.id) });
+  return {
+    model, money, lives, last, buying: plan && plan.list, slips: aged(slips), old: aged(old),
+    needs: { ready: totals.fromWarehouse + totals.fromBranches, warehouse: totals.fromWarehouse, others: totals.fromBranches, places: new Set(ready.map(need => need.to)).size, lost: ready.reduce((sum, need) => sum + (need.have ? 0 : shelf.pace(need.sku, need.to) * MONTH), 0) },
+    branches: facts ? facts.list : [], peers: facts ? facts.peers : {}, versus: facts ? compareShort(facts.compare) : "", idle: { pieces: of(dead, 0), worth: of(worth, 0) }, hold: hold ? hold.found : 0, minus: of(minus, 0),
+    hours: hours && hours.rows.map(row => ({ hour: row.ids[0], bills: row.v[0] })),
+    sales: sales && { disc: sales.total.v[0], discWas: sales.total.was ? sales.total.was[0] : null, free: sales.total.v[1], freeShare: sales.total.v[4] > 0 ? sales.total.v[1] / sales.total.v[4] : 0, ret: sales.total.v[2], retRate: sales.total.v[3] }
+  };
 }
 
-/* ───────────── ما يحتاج قراراً ───────────── */
+function savedHat() { try { return localStorage.getItem(STORE) || "top" } catch (error) { return "top" } }
+const hatOf = app => { const hats = HATS.filter(hat => !hat.money || app.source.canMoney), wanted = app.state.summary.hat || savedHat(); return { hats, hat: hats.some(h => h.id === wanted) ? wanted : "top" } };
 
-const pieces = n => countWord(n, "قطعة واحدة", "قطعتان", "قطع", "قطعة");
-const branches = n => countWord(n, "فرع واحد", "فرعين", "فروع", "فرعاً");
-
-/** كل سطر: رقم، وجملة، والصفحة التي يُتخذ فيها القرار */
-function decisions(app) {
-  const list = [], needs = readyNeeds(app), totals = totalsOf(needs, app.model.warehouseId), ready = totals.fromWarehouse + totals.fromBranches, places = new Set(needs.filter(n => n.sources.length).map(n => n.to)).size, one = (app.view.filters.place || []).length === 1;
-  if (ready) list.push({ count: ready, text: "قطعة جاهزة للإرسال" + (one ? "" : " إلى " + branches(places)), note: comma(totals.fromWarehouse) + " من المستودع و" + comma(totals.fromBranches) + " من فروع عندها فائض", go: "needs" });
-  if (totals.buy) list.push({ count: totals.buy, text: "قطعة لا يغطيها المستودع ولا الفروع", note: "تحتاج شراء", report: "n-buy" });
-  const slips = app.report(specOf("m-slip"));
-  if (slips) {
-    const today = app.model.today, late = slips.rows.filter(row => today - row.ids[3] >= LATE_SLIP), count = new Set(late.map(row => row.ids[0])).size;
-    if (count) list.push({ count, text: count > 10 || count < 3 ? "سنداً لم يُستلم" : "سندات لم تُستلم", note: "مر عليها " + LATE_SLIP + " أيام أو أكثر، وفيها " + pieces(late.reduce((sum, row) => sum + row.v[0], 0)), report: "m-slip" });
-  }
-  const dead = app.report(specOf("b-dead"));
-  if (dead && dead.total.v[0] > 0) list.push({ count: dead.total.v[0], text: "قطعة راكدة في الفروع", note: "لم تُبع منذ 60 يوماً", report: "b-dead" });
-  return list;
+function sentenceOf(app) {
+  const { model, rules } = app, view = wholeView(app), id = app.source.canMoney ? "amt" : "sold", result = app.report({ rows: [], values: [id] }, view);
+  if (!result) return null;
+  return briefSentence({ amount: result.total.v[0], was: result.total.was && result.total.was[0], unit: id === "amt" ? "sar" : "pcs", period: "في " + periodText(view.period, periodRange(view.period, model.today, lastFullDay(model))), versus: view.compare ? compareShort(view.compare) : "", availability: companyAvailability(model, rules) });
 }
-const specOf = id => READY.find(x => x.id === id);
+
+/** عدد يُكتب بالفواصل، ونص (نسبة أو ساعة) كما هو */
+const countText = count => typeof count === "number" ? comma(count) : count;
 
 export function view(app) {
-  const chosen = NUMBERS.find(n => n.id === app.state.summary.number) || NUMBERS[0], numbers = NUMBERS.filter(n => !n.money || app.source.canMoney), one = (app.view.filters.place || []).length === 1, list = decisions(app);
+  const chosen = NUMBERS.find(n => n.id === app.state.summary.number && (!n.money || app.source.canMoney)) || NUMBERS.find(n => !n.money || app.source.canMoney), numbers = NUMBERS.filter(n => !n.money || app.source.canMoney), { hats, hat } = hatOf(app), list = findings(factsOf(app), hat), sentence = sentenceOf(app);
   return html`
-    <section class="iv-card">
-      <div class="iv-nums">${numbers.map(n => numberTile(app, n, n === chosen))}</div>
-      ${chosen.id === "on" ? stockTrend(app) : salesTrend(app, chosen.id)}
+    ${says(sentence || loadingLine("min(520px,70vw)", "20px"), "", app.state.asked)}
+    <section class="iv-card" data-key="today">
+      <header class="iv-today"><h2>ماذا نفعل اليوم</h2><div class="iv-hats" role="group" aria-label="القسم">${hats.map(h => html`<button aria-pressed="${h.id === hat}" data-do="summary.hat" data-arg="${h.id}">${h.text}</button>`)}</div></header>
+      <div class="iv-todo">${list.map(x => html`<button data-key="${x.id}" data-do="summary.go" data-arg="${x.go.join("|")}"><b>${countText(x.count)}</b><span>${x.text}<small>${rich(x.note)}</small></span>${arrow("next")}</button>`)}${!list.length && html`<p class="iv-none">لا شيء ينتظر قراراً الآن.</p>`}</div>
+      ${list.length > 0 && html`<footer><button class="iv-link" data-do="summary.copy">${icon("copy")}نسخ للإرسال</button></footer>`}
     </section>
-    <div class="iv-cols">
-      <section class="iv-card"><h2>${one ? html`${chosen.title}: أعلى أصناف الفرع` : html`${chosen.title} في كل فرع`}</h2>${ranking(app, chosen.id)}</section>
-      <section class="iv-card"><h2>يحتاج قراراً</h2>
-        <div class="iv-todo">${list.map(x => html`<button data-key="${x.report || x.go}" data-do="${x.go ? "app.page" : "reports.open"}" data-arg="${x.go || x.report}"><b>${comma(x.count)}</b><span>${x.text}<small>${x.note}</small></span>${arrow("next")}</button>`)}${!list.length && html`<p class="iv-none">لا شيء ينتظر قراراً الآن.</p>`}</div>
-      </section>
-    </div>`;
+    <section class="iv-card" data-key="sales">
+      <div class="iv-nums">${numbers.map(n => numberTile(app, n, n === chosen))}</div>
+      ${chosen.id === "on" ? stockTrend(app) : salesTrend(app, chosen.id, wholeView(app), roomInCard())}
+      ${chosen.id !== "on" && html`<footer><button class="iv-link" data-do="summary.why">لماذا تغيّرت المبيعات؟${arrow("next")}</button></footer>`}
+    </section>`;
 }
+
+/* ───────────── الأفعال ───────────── */
+
+const plain = text => String(text).replace(/[\u2068\u2069\u200e]/g, "");
 
 export const actions = {
   number(app, id) { app.state.summary.number = id; app.redraw() },
-  all(app) { app.state.summary.all = !app.state.summary.all; app.redraw() },
-  place(app, raw) { app.setFilter("place", [raw]); window.scrollTo({ top: 0, behavior: "smooth" }) }
+  hat(app, id) { app.state.summary.hat = id; try { localStorage.setItem(STORE, id) } catch (error) { /* متصفح بلا تخزين: الاختيار لهذه الزيارة */ } app.redraw() },
+  why(app) { app.open("why", { view: wholeView(app) }) },
+  go(app, arg) {
+    const [page, detail] = arg.split("|");
+    if (page === "report") app.openReport(readyReport(detail), { filters: {} });
+    else if (page === "items") app.open("items", { view: wholeView(app), items: items.start(detail) });
+    else if (page === "buying") app.open("buying", { view: wholeView(app), buying: Object.assign(buying.start(), { urgency: detail }) });
+    else if (page === "branches") app.open("branches", { branches: { by: detail, down: false } });
+    else app.go(page, {});
+  },
+  /** نص جاهز للواتساب: الجملة ثم السطور المعروضة */
+  copy(app) {
+    const { hat } = hatOf(app), lines = findings(factsOf(app), hat).map(x => "• " + countText(x.count) + " " + x.text + ". " + x.note + ".");
+    navigator.clipboard.writeText(plain([sentenceOf(app) || ""].concat(lines).join("\n"))).then(() => app.toast("نُسخ الملخص"), () => app.toast("تعذّر النسخ"));
+  }
 };
-

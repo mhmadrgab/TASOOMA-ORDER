@@ -16,11 +16,12 @@
   طبقات القسم (كل طبقة تعرف ما تحتها فقط):
     sheets · inv-pack · inv-files        قراءة الملفات والتخزين المضغوط
     inv-model · inv-rules · inv-query    البيانات في الذاكرة، وقواعد التزويد، ومحرك التقارير
+    inv-life · inv-branch-card · inv-why · inv-buying · inv-brief    التحليل: حال الصنف، وصحة الفرع، وأسباب التغيّر، وخطة الشراء، وما يستحق قراراً
     inv-report · inv-ask · inv-history   تعريف التقرير وجملته، وفهم السؤال، وتاريخ الرصيد
     inv-data · inv-lexicon               القاعدة: تحميل وتحديث وحفظ
     inv-ui · inv-chart · inv-picker      أدوات الرسم
     inv-filters · inv-search · inv-parts · inv-orders · inv-table    قطع مشتركة بين الصفحات
-    inv-summary · inv-needs · inv-items · inv-item · inv-reports · inv-alerts · inv-settings · inv-link    الصفحات
+    inv-summary · inv-why-page · inv-needs · inv-branches · inv-items · inv-item · inv-buying-page · inv-reports · inv-alerts · inv-settings · inv-link    الصفحات
 */
 
 import { Source } from "./inv-data.js";
@@ -33,7 +34,10 @@ import * as picker from "./inv-picker.js";
 import * as search from "./inv-search.js";
 import * as orders from "./inv-orders.js";
 import * as summary from "./inv-summary.js";
+import * as why from "./inv-why-page.js";
 import * as needs from "./inv-needs.js";
+import * as branches from "./inv-branches.js";
+import * as buying from "./inv-buying-page.js";
 import * as items from "./inv-items.js";
 import * as item from "./inv-item.js";
 import * as reports from "./inv-reports.js";
@@ -41,15 +45,17 @@ import * as alerts from "./inv-alerts.js";
 import * as settings from "./inv-settings.js";
 import * as link from "./inv-link.js";
 
-const TABS = [["summary", "الملخص"], ["needs", "النواقص"], ["items", "الأصناف"], ["reports", "التقارير"]];
-const VIEWS = { summary: summary.view, needs: needs.view, items: items.view, item: item.view, reports: reports.gallery, report: reports.view, alerts: alerts.view, settings: settings.view };
-const PARENT = { item: "items", report: "reports" };                    // صفحات داخلية لها زر رجوع
-const NO_FILTERS = { alerts: 1, settings: 1 }, TIMED = { summary: 1, items: 1, item: 1, report: 1 };      // صفحات أرقامها لفترة
+const TABS = [["summary", "الملخص"], ["needs", "النواقص"], ["branches", "الفروع"], ["items", "الأصناف"], ["buying", "الشراء"], ["reports", "التقارير"]];
+const VIEWS = { summary: summary.view, why: why.view, needs: needs.view, branches: branches.view, branch: branches.branchView, items: items.view, item: item.view, buying: buying.view, reports: reports.gallery, report: reports.view, alerts: alerts.view, settings: settings.view };
+const PARENT = { why: "summary", branch: "branches", item: "items", report: "reports" };                    // صفحات داخلية لها زر رجوع
+const NO_FILTERS = { alerts: 1, settings: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, report: 1 };      // صفحات أرقامها لفترة
 const EVERY = 60e3, CLOSED_EVERY = 10 * 60e3, REMEMBERED = 30, DATED = /\d{4}-\d\d$/;      // والقسم مقفول يكفي ذيبَ تحديثٌ كل عشر دقائق
 const PAGE_TIPS = {
-  summary: "الأرقام هنا تتبع الفترة والفرع المختارين في الشريط أعلى الصفحة.",
+  summary: "اختر قسمك في «ماذا نفعل اليوم»، فأعرض لك ما يخصك أولاً.",
   needs: "المستودع يرسل ما عنده أولاً، والباقي من فرع عنده أكثر من حاجته.",
+  branches: "كل فرع يُقارن بالفرع الأوسط. اضغط على الفرع لترى ما يحتاجه.",
   items: "اضغط على أي صنف لترى ألوانه ومقاساته في كل فرع.",
+  buying: "غيّر مدة وصول البضاعة ومدة التغطية، فتتغيّر الكميات أمامك.",
   reports: "اختر سؤالاً جاهزاً، أو ابنِ تقريرك بسحب الحقول."
 };
 
@@ -65,7 +71,7 @@ class App {
       page: "summary", asked: "",
       view: { period: DEFAULT_PERIOD, compare: "year", filters: {} },   // شريط الفلاتر: يبقى بين الصفحات
       own: null,                                                        // ما يخص التقرير المفتوح وحده ويزول معه
-      summary: { number: "sold", all: false },
+      summary: { number: "", hat: "" }, why: why.start(), branches: branches.start(), branch: "", buying: buying.start(), reports: { group: 0 },
       needs: { place: "", everything: false, buy: false, open: {}, edits: {} },
       items: items.start(), item: item.start(""), report: null,
       alerts: alerts.start(), settings: settings.start()
@@ -115,7 +121,7 @@ class App {
   /** صفحة جديدة. change يُدمج في الحالة، والمكان الحالي يُحفظ للرجوع */
   open(page, change) {
     const { state } = this;
-    if (this.host) this.trail = this.trail.concat({ scroll: window.scrollY, state: Object.assign({}, state) }).slice(-REMEMBERED);
+    if (this.host) this.trail = this.trail.concat({ scroll: window.scrollY, state: Object.assign({}, state), narrowed: !!(change && change.view) }).slice(-REMEMBERED);
     Object.assign(state, { page, own: null, asked: "" }, change);
     if (!PARENT[page]) this.trail = [];
     closeMenu();
@@ -124,11 +130,13 @@ class App {
     window.scrollTo(0, 0);
   }
   go(page, filtersNow) { this.open(page, filtersNow ? { view: Object.assign({}, this.state.view, { filters: filtersNow }) } : {}) }
+  openBranch(raw, change) { this.open("branch", Object.assign({ branch: raw }, change)) }
   openItem(code, change) { this.open("item", Object.assign({ item: item.start(String(code)) }, change)) }
   /** الباب الوحيد لفتح تقرير: من لا يرى الريال يفتحه بلا أرقامه، ولا يفتح تقريراً كله ريال */
   openReport(wanted, more) {
     const spec = allowedSpec(wanted, this.source.canMoney);
     if (!spec) { this.toast("هذا التقرير بالريال، ويحتاج صلاحية مبيعات الفروع بالريال"); return }
+    if (!reports.canShow(this, spec)) { this.toast("هذه البيانات لم تصل من برنامج الربط بعد"); return }
     const { filters: only, edit, saved, period, compare, asked } = more || {}, own = {};
     if (only) own.filters = only;
     if (spec.period || period) own.period = spec.period || period;
@@ -138,17 +146,23 @@ class App {
   back() {
     const last = this.trail.pop();
     if (!last) { this.go(PARENT[this.state.page] || "summary"); return }
-    const { view, items: list, needs: branch, settings: set, alerts: book } = this.state;
-    Object.assign(this.state, last.state, { view, items: list, needs: branch, settings: set, alerts: book });
+    const { view, items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book } = this.state;
+    Object.assign(this.state, last.state, { items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book });
+    /* ما اختاره المستخدم في الشريط يبقى، أما فلاتر فُتحت بها الصفحة الداخلية فتزول معها */
+    this.state.view = last.narrowed ? Object.assign({}, last.state.view, { period: view.period, compare: view.compare }) : view;
     this.redraw();
     window.scrollTo(0, last.scroll);
   }
 
   /** ما فهمه ذيب من السؤال ← الصفحة التي فيها الجواب */
-  answer({ page, view, code, spec }, question) {
+  answer({ page, view, code, spec, flag, note }, question) {
+    if (note) this.toast(note);                                                        // ما طلبه السؤال غير متاح، وهذا أقرب جواب
     const time = Object.assign({}, view.period && { period: view.period }, view.compare !== undefined && { compare: view.compare }), next = Object.assign({}, this.state.view, time, { filters: Object.assign({}, view.filters) });
     if (page === "report") this.openReport(spec, Object.assign({ filters: next.filters, asked: question }, time));
     else if (page === "item") { delete next.filters.item; this.openItem(code, { asked: question, view: next }) }
+    else if (page === "branch") { const raw = (next.filters.place || [])[0]; this.openBranch(raw, { asked: question, view: Object.assign({}, next, { filters: {} }) }) }
+    else if (page === "items") this.open(page, { asked: question, view: next, items: items.start(flag) });
+    else if (page === "buying") this.open(page, { asked: question, view: next, buying: buying.start() });
     else { const place = (next.filters.place || [])[0]; this.open(page, { asked: question, view: next, needs: Object.assign({}, this.state.needs, page === "needs" && place && { place }) }) }
   }
   ask(question) { search.ask(this, question) }
@@ -286,10 +300,10 @@ const ACTIONS = {
     reload(app) { app.source.start() },
     retry(app) { app.source.retryFailed() }
   },
-  filters: filters.actions, picker: picker.actions, search: search.actions, orders: orders.actions, summary: summary.actions, needs: needs.actions, items: items.actions, item: item.actions,
+  filters: filters.actions, picker: picker.actions, search: search.actions, orders: orders.actions, summary: summary.actions, why: why.actions, needs: needs.actions, branches: branches.actions, buying: buying.actions, items: items.actions, item: item.actions,
   reports: reports.actions, report: reports.reportActions, alerts: alerts.actions, settings: settings.actions, link: link.actions
 };
-const INPUTS = { filters: filters.inputs, picker: picker.inputs, search: search.inputs, needs: needs.inputs, report: reports.reportInputs, alerts: alerts.inputs, settings: settings.inputs, link: link.inputs };
+const INPUTS = { filters: filters.inputs, picker: picker.inputs, search: search.inputs, needs: needs.inputs, branches: branches.inputs, buying: buying.inputs, report: reports.reportInputs, alerts: alerts.inputs, settings: settings.inputs, link: link.inputs };
 
 /* ───────────── ملف الشكل ───────────── */
 

@@ -24,3 +24,6 @@ export const itemTitle = (app, codeId) => html`<span data-notr><b>${app.model.co
 export function says(text, pose, question) {
   return html`<div class="iv-says">${face(pose)}<div>${/\s/.test(question || "") && html`<small>${name(question)}</small>`}<h1>${typeof text === "string" ? rich(text) : text}</h1></div></div>`;
 }
+
+/** رسالة فشل الحفظ في إعدادات القسم المشتركة */
+export const saveError = (error, denied) => error && error.code === "permission-denied" ? denied : error && error.code === "full" ? "إعدادات القسم ممتلئة، أزل اسماً أو تقريراً محفوظاً أولاً" : "تعذّر الحفظ، حاول مرة أخرى";

@@ -9,7 +9,7 @@ import { parseCodes } from "./inv-data.js";
 import { readRules, buildPlan, matters, RULE_LIMITS, totalsOf } from "./inv-rules.js";
 import { comma } from "./inv-report.js";
 import { html, icon, name } from "./inv-ui.js";
-import { itemTitle, says } from "./inv-parts.js";
+import { itemTitle, saveError, says } from "./inv-parts.js";
 import * as link from "./inv-link.js";
 
 const SECTIONS = [["link", "الربط مع النظام"], ["rules", "قواعد التزويد"], ["codes", "الأكواد"], ["stores", "المخازن"], ["theeb", "ذيب"], ["upload", "الرفع اليدوي"]];
@@ -21,7 +21,9 @@ const RULES = [
   ["hi", "الفرع المُرسِل يحتفظ ببيع", "يوماً"],
   ["win", "معدل البيع من آخر", "يوماً"],
   ["safe", "أيام أمان فوق مدة وصول التحويل", "أيام"],
-  ["stale", "سند أقدم من هذا لا يُنتظر وصوله", "يوماً"]
+  ["stale", "سند أقدم من هذا لا يُنتظر وصوله", "يوماً"],
+  ["lead", "البضاعة تصل من المورد بعد", "يوماً"],
+  ["stock", "ما نشتريه يكفي الشركة", "يوماً"]
 ];
 const saved = (app, type) => app.source.settings.ov.find(o => o && o.t === type) || {};
 
@@ -131,25 +133,24 @@ export function view(app) {
 /** يحفظ ويقول النتيجة. يرجع true لو تم */
 async function save(app, job, text) {
   try { await job(); app.toast(text); return true }
-  catch (error) { app.toast(error && error.code === "permission-denied" ? "ليس لك صلاحية تعديل الإعدادات" : "تعذّر الحفظ، حاول مرة أخرى"); return false }
+  catch (error) { app.toast(saveError(error, "ليس لك صلاحية تعديل الإعدادات")); return false }
   finally { app.redraw() }
 }
-const withElement = (app, type, element) => app.source.settings.ov.filter(o => o && o.t !== type).concat(element ? [element] : []);
+const withElement = (type, element) => ({ ov }) => ({ ov: ov.filter(o => o && o.t !== type).concat(element) });
 
 export const actions = {
   section(app, id) { app.state.settings.section = id; app.redraw() },
 
   async saveRules(app) {
     const rules = readRules({ ov: [Object.assign({ t: "nd" }, rulesNow(app))] });
-    if (await save(app, () => app.source.saveSettings({ ov: withElement(app, "nd", Object.assign({ t: "nd" }, rules)) }), "حُفظت القواعد، وتغيّرت النواقص والتحويلات على أساسها")) { app.state.settings.rules = {}; app.redraw() }
+    if (await save(app, () => app.source.saveSettings(withElement("nd", Object.assign({ t: "nd" }, rules))), "حُفظت القواعد، وتغيّرت النواقص والتحويلات على أساسها")) { app.state.settings.rules = {}; app.redraw() }
   },
   undoRules(app) { app.state.settings.rules = {}; app.redraw() },
   resetRules(app) { const base = {}; Object.keys(RULE_LIMITS).forEach(id => { base[id] = RULE_LIMITS[id][0] }); app.state.settings.rules = base; app.redraw() },
 
   async saveSheet(app) {
-    const { sheet } = app.state.settings, change = {}, limit = (value, low, high) => Math.max(low, Math.min(high, Math.round(+value) || 0));
-    if (sheet.min !== undefined) change.min = limit(sheet.min, 1, 999);
-    if (sheet.cov !== undefined) change.ov = withElement(app, "cov", { t: "cov", k: "cov", min: limit(sheet.cov, 0, 365) });
+    const { sheet } = app.state.settings, limit = (value, low, high) => Math.max(low, Math.min(high, Math.round(+value) || 0));
+    const change = now => Object.assign({}, sheet.min !== undefined && { min: limit(sheet.min, 1, 999) }, sheet.cov !== undefined && withElement("cov", { t: "cov", k: "cov", min: limit(sheet.cov, 0, 365) })(now));
     if (await save(app, () => app.source.saveSettings(change), "حُفظ، ويظهر في ورقة الطلب مع وصول الرصيد القادم")) { app.state.settings.sheet = {}; app.redraw() }
   },
   undoSheet(app) { app.state.settings.sheet = {}; app.redraw() },
@@ -170,11 +171,11 @@ export const actions = {
   copyQuestions(app) { navigator.clipboard.writeText(app.lexicon.asked.map(q => q.q).join("\n")).then(() => app.toast("نُسخت الأسئلة"), () => app.toast("تعذّر النسخ")) },
   forget(app, word) { save(app, () => app.lexicon.forget(word), "نسي ذيب الكلمة") },
   addAlias(app) {
-    const { k, s } = app.state.settings.alias, ov = app.source.settings.ov.filter(o => !(o && o.t === "a" && o.k === k.trim()));
+    const { k, s } = app.state.settings.alias;
     app.state.settings.alias = { k: "", s: "" };
-    save(app, () => app.source.saveSettings({ ov: ov.concat({ t: "a", k: k.trim().slice(0, 40), s }) }), "أُضيف الاسم");
+    save(app, () => app.source.saveSettings(({ ov }) => ({ ov: ov.filter(o => !(o && o.t === "a" && o.k === k.trim())).concat({ t: "a", k: k.trim().slice(0, 40), s }) })), "أُضيف الاسم");
   },
-  dropAlias(app, k) { save(app, () => app.source.saveSettings({ ov: app.source.settings.ov.filter(o => !(o && o.t === "a" && o.k === k)) }), "حُذف الاسم") }
+  dropAlias(app, k) { save(app, () => app.source.saveSettings(({ ov }) => ({ ov: ov.filter(o => !(o && o.t === "a" && o.k === k)) })), "حُذف الاسم") }
 };
 
 const stores = app => app.state.settings.stores || (app.state.settings.stores = { wh: app.source.settings.wh, ex: app.source.settings.ex.slice() });

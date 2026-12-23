@@ -5,6 +5,7 @@
   والباقي يأتي من الفروع التي عندها أكثر مما تبيعه في 60 يوماً، وما لا مصدر له يحتاج شراء.
 
   المعدل اليومي لمقاس في فرع = بيع اللون في الفرع آخر 56 يوماً ÷ 56 × نصيب هذا المقاس من بيع اللون هذه السنة.
+  صنف نزل حديثاً: ÷ أيام بيعه الفعلية (salePaces).
 */
 
 import { toDay, toIso } from "./inv-model.js";
@@ -15,17 +16,22 @@ export const RULE_LIMITS = {
   cov: [30, 3, 120],      // ما يُرسل يكفي هذا العدد من الأيام على الأقل
   hi: [60, 7, 365],       // ما يحتفظ به الفرع المُرسِل من أيام بيعه
   safe: [3, 0, 30],       // أيام أمان تُضاف لدورة الفرع
-  stale: [14, 3, 90]      // سند أو طلب أقدم من هذا لا يُنتظر وصوله
+  stale: [14, 3, 90],     // سند أو طلب أقدم من هذا لا يُنتظر وصوله
+  lead: [30, 1, 180],     // من طلب البضاعة من المورد حتى وصولها
+  stock: [60, 15, 365]    // ما يُشترى يكفي الشركة هذا العدد من الأيام بعد وصوله
 };
 
 const MIN_TARGET = 2;     // أقل رصيد مستهدف لمقاس يُباع
 export const KEEP_PIECES = 3; // أقل ما يبقى عند الفرع المُرسِل
 const GONE_SOLD = 3;      // «نفد من فترة»: باع هذا العدد هذه السنة ثم توقف لأنه نفد
+const FADE_DAYS = 28, FADE_SAMPLE = 20;  // بيع هدأ: يُقاس على آخر أربعة أسابيع لصنف باع هذا العدد على الأقل
+const LAUNCH_DAYS = 90, LAUNCH_LEAST = 14;   // صنف أُضيف خلالها يُقسم بيعه على أيام بيعه الفعلية (14 على الأقل)، لا على نافذة لم يكن موجوداً في أولها
 const SHARE_SAMPLE = 3;   // أقل بيع في الفرع حتى يُعتمد توزيع مقاساته هو
 
 export const DEAD_DAYS = 60;     // راكد: لم يُبع خلالها
 export const NEW_DAYS = 30;      // وصل خلالها: يأخذ وقته قبل أن يُسمّى راكداً
 export const MONTH = 30;
+export const OLD_SLIP = 60;      // سند مر عليه أكثر من هذا بلا استلام ليس بضاعة في الطريق: معلّق في النظام ويحتاج إقفالاً
 
 export function readRules(settings) {
   const saved = ((settings && settings.ov) || []).find(o => o && o.t === "nd") || {}, rules = {};
@@ -37,6 +43,36 @@ export function readRules(settings) {
 }
 
 const above0 = n => n > 0 ? n : 0;
+
+/**
+ * سرعة بيع كل كود، وهي واحدة في كل الصفحات:
+ *   days = الأيام التي يُقسم عليها بيع النافذة: النافذة كلها، أو أيام البيع الفعلية لصنف نزل خلالها
+ *   fade = ما بقي من السرعة لصنف هدأ بيعه في آخر أربعة أسابيع (1 = كما هي، ولا يزيد عنها)
+ * البيع اليومي = بيع النافذة ÷ days × fade
+ */
+export function salePaces(model, rules) {
+  return model.memo("paces:" + rules.win, () => {
+    const { win } = rules, last = lastDayOf(model, model.today), size = model.codes.size, codeOf = model.sku.code, wh = model.warehouseId;
+    const sold = new Float64Array(size), late = new Float64Array(size), first = new Float64Array(size).fill(Infinity), days = new Float64Array(size).fill(win), fade = new Float64Array(size).fill(1);
+    for (const c of model.tables.sales) for (let i = 0; i < c.n; i++) {
+      const age = last - c.day[i], code = codeOf[c.sku[i]];
+      if (age < 0 || age >= win || c.place[i] === wh) continue;
+      sold[code] += c.qty[i];
+      if (age < FADE_DAYS) late[code] += c.qty[i];
+      if (c.qty[i] > 0 && c.day[i] < first[code]) first[code] = c.day[i];
+    }
+    for (let code = 0; code < size; code++) {
+      if (sold[code] < FADE_SAMPLE) continue;
+      const created = (model.info[code] || {}).created;
+      if (created && last - toDay(created.slice(0, 10)) < LAUNCH_DAYS) days[code] = Math.min(win, Math.max(LAUNCH_LEAST, last - first[code] + 1));
+      if (days[code] > FADE_DAYS) fade[code] = Math.min(1, above0(late[code]) / FADE_DAYS / (sold[code] / days[code]));
+    }
+    return { days, fade };
+  });
+}
+
+/** آخر يوم كامل المبيعات. بلا مبيعات محمّلة: أمس */
+export const lastDayOf = (model, today) => model.lastDay < 0 ? today - 1 : Math.min(model.lastDay, today - 1);
 
 /**
  * صورة كثيفة للمخزون: خانة لكل (صنف × مخزن)، فالقراءة بالرقم مباشرة.
@@ -51,8 +87,10 @@ class Shelf {
     this.count = model.skuText.length;
     this.branches = model.branchIds;
     this.warehouse = model.warehouseId;
-    this.lastDay = Math.min(model.lastDay, today - 1);
+    this.lastDay = lastDayOf(model, today);
+    this.paces = salePaces(model, rules);
     this.readStock();
+    this.fillEarlyYear();
     this.readSales();
     this.readIncoming(requests || []);
   }
@@ -81,6 +119,23 @@ class Shelf {
     this.yearDays = Math.max(1, this.lastDay - toDay(start) + 1);
   }
 
+  /**
+   * أول السنة «المباع هذه السنة» في لقطة الرصيد أيام قليلة، فيضيع توزيع المقاسات وما كان الفرع يبيعه.
+   * حتى تكتمل نافذة المعدل يُضاف إليه بيع أيام النافذة التي قبل بداية السنة.
+   */
+  fillEarlyYear() {
+    if (this.yearDays >= this.rules.win) return;
+    const first = this.lastDay - this.rules.win + 1, yearStart = this.lastDay - this.yearDays + 1, isBranch = new Set(this.branches);
+    for (const c of this.model.tables.sales) {
+      for (let i = 0; i < c.n; i++) {
+        if (c.day[i] < first || c.day[i] >= yearStart) continue;
+        this.ytd[this.at(c.sku[i], c.place[i])] += c.qty[i];
+        if (this.known[c.sku[i]] && isBranch.has(c.place[i])) this.soldAll[c.sku[i]] += c.qty[i];
+      }
+    }
+    this.yearDays = this.rules.win;
+  }
+
   /** بيع كل لون في كل مخزن آخر win يوماً */
   readSales() {
     const pairs = this.model.pair.code.length, from = this.lastDay - this.rules.win + 1, pairOf = this.model.sku.pair;
@@ -91,6 +146,12 @@ class Shelf {
     this.recentAll = new Float64Array(pairs);
     for (let pair = 0; pair < pairs; pair++) for (const b of this.branches) this.recentAll[pair] += above0(this.recent[pair * this.width + b]);
   }
+
+  /**
+   * البيع اليومي المتوقع من الآن: المعدل مع ما هدأ منه.
+   * صنف انتهى عرضه أو موسمه يبيع الآن أقل من متوسط النافذة: يدخل في البيع الضائع والشراء لا في كمية الإرسال.
+   */
+  pace(sku, place) { return this.rate(sku, place) * this.paces.fade[this.model.sku.code[sku]] }
 
   /**
    * القادم إلى كل فرع = الأكبر من: سندات النظام التي لم تُستلم، وطلبات المنصة المفتوحة.
@@ -147,7 +208,7 @@ class Shelf {
     let here = 0, all = 0;
     for (const size of sizes) { here += this.sold(size, place); all += this.soldAll[size] }
     const share = here >= SHARE_SAMPLE ? this.sold(sku, place) / here : all > 0 ? this.soldAll[sku] / all : 1 / sizes.length;
-    return recent / this.rules.win * share;
+    return recent / this.paces.days[this.model.sku.code[sku]] * share;
   }
 
   /** ما يحتفظ به الفرع المُرسِل */

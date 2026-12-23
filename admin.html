@@ -538,7 +538,7 @@ function start(){
   assign:async(id,dv,c)=>{const r=R.find(x=>x.id===id),u={asg:{drv:dv.id,drvn:dv.name,car:c.id,carn:c.name+(c.plate?" "+c.plate:"")},upd:Date.now()};if(r&&r.st==="new")u.st="prep";await updateDoc(doc(db,"requests",id),u);ping(auth,[id])}});
  // تبويب الموظفين: المدير بيشوف بس، والتعديل لمالك النظام فقط (والقواعد بتمنع غير كده)
  if(adm||ROLE.dm)initStaff({branches:()=>BR,dm:ROLE.dm||"",adm:!!adm,setPw:adminSetPw,tmpPw,db,toast,tab:()=>tab==="team"||(tab==="set"&&(sub==="perm"||sub==="pm"||sub==="lk"))?"stf":tab,redraw:draw,pw:()=>P,owner:ROLE.owner===true,root:ROLE.root===true,co:ROLE.co===true,lock:()=>ROLE.owner===true?LOCK:lkMine(),rootEmail:ADMIN_EMAIL,pm:ROLE.owner!==true&&!!(ROLE.p&&ROLE.p.pm),me:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),name:ROLE.name,test:to=>pushTest(auth,to)});
- {const inv=ro=>({db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},ro,sv:!ro||ROLE.p.sv===true,al:ROLE.p.sal===true,names:()=>catCodes(),branches:()=>BR.map(code),reqs:stockReqs,order:ro?null:stockOrder,xlsx:xlsxBlob,logo:LOGO1,theeb:theebSet});
+ {const inv=ro=>({db,fb:{doc,getDoc,setDoc,writeBatch},toast,me:{e:me,get n(){return ROLE.name||me}},ro,sv:!ro||ROLE.p.sv===true,al:ROLE.p.sal===true,names:()=>catCodes(),branches:()=>BR.map(code),reqs:stockReqs,seesReqs:!!(ROLE.admin||can("req")||can("fl")||ROLE.v),order:ro?null:stockOrder,xlsx:xlsxBlob,logo:LOGO1,theeb:theebSet});
   if(ROLE.owner===true)initStock(inv(false));else if(ROLE.p.stk===true)initStock(inv(true))}/* 📊 تحليل المخزون: المالك كاملاً، وصاحب صلاحيته مشاهدة وتحليل (v194)، والريال والتنبيهات العاجلة بصلاحيتيهما */
  initDash({redraw:draw});// لوحة الأداء أول تبويب الطلبات
  // النسخة الاحتياطية: لمالك النظام بس

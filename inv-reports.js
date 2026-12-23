@@ -2,7 +2,7 @@
   inv-reports.js — التقارير: أسئلة جاهزة تُضغط، وتقرير يُركَّب بالسحب أو الضغط، ويُحفظ باسم.
 
   حالة التقرير المفتوح: app.state.report = { spec, edit, sort, shown, saved }
-  التقارير المحفوظة تعريفات فقط (بلا أرقام) على هذا الجهاز.
+  التقارير المحفوظة تعريفات فقط (بلا أرقام): «تقاريري» على هذا الجهاز، و«تقارير الشركة» يحفظها المالك فيراها كل من له القسم.
 */
 
 import { canSplit, FIELDS, labelOf, lastFullDay, MEASURE_GROUPS, MEASURES } from "./inv-query.js";
@@ -11,19 +11,32 @@ import { toIso } from "./inv-model.js";
 import { html, icon, loadingLine, name, rich, roomInCard } from "./inv-ui.js";
 import { openFor, valuesOf } from "./inv-filters.js";
 import { printReport, reportChart, reportTable, saveExcel } from "./inv-table.js";
-import { says } from "./inv-parts.js";
+import { saveError, says } from "./inv-parts.js";
 
 const PAGE = 50, MOST_ROWS = 3, MOST_VALUES = 6, STORE = "inv_reports";
+
+/** جداول لا يرسلها برنامج الربط بعد: أرقامها وحقولها لا تُعرض، فلا يظهر صفر يُظن حقيقة */
+const SENT = { bills: "bills", adjusts: "adj" }, FROM = { hour: "bills", reason: "adjusts", perBill: "bills", avgBill: "bills" };
+const arrives = (app, id) => { const table = FROM[id] || (MEASURES[id] && MEASURES[id].table); return !SENT[table] || app.source.sends(SENT[table]) };
+export const canShow = (app, spec) => spec.rows.every(id => arrives(app, id)) && arrives(app, spec.values[0]);
 
 /* ───────────── المحفوظة ───────────── */
 
 function savedReports() {
-  try { const list = JSON.parse(localStorage.getItem(STORE) || "[]"); return Array.isArray(list) ? list.filter(r => r && r.id && r.spec && Array.isArray(r.spec.rows) && r.spec.rows.every(f => FIELDS[f]) && Array.isArray(r.spec.values) && r.spec.values.every(id => MEASURES[id])) : [] }
+  try { const list = JSON.parse(localStorage.getItem(STORE) || "[]"); return Array.isArray(list) ? list.filter(r => r && r.id && isSpec(r.spec)) : [] }
   catch (error) { return [] }
 }
 function storeReports(app, list) {
   try { localStorage.setItem(STORE, JSON.stringify(list.slice(0, 60))) } catch (error) { app.toast("تعذّر الحفظ على هذا الجهاز") }
 }
+
+/** تقارير الشركة في إعدادات القسم stk/cfg: { t: "rep", k: المعرّف، s: نص { name, spec, filters } } */
+const MOST_SHARED = 12;
+const isSpec = spec => !!spec && Array.isArray(spec.rows) && spec.rows.every(f => FIELDS[f]) && Array.isArray(spec.values) && spec.values.every(id => MEASURES[id]);
+function sharedReports(app) {
+  return app.source.settings.ov.filter(o => o && o.t === "rep").map(o => { try { return Object.assign(JSON.parse(o.s), { id: o.k, shared: true }) } catch (error) { return null } }).filter(r => r && isSpec(r.spec));
+}
+const saveShared = (app, id, report) => app.source.saveSettings(({ ov }) => ({ ov: ov.filter(o => o && !(o.t === "rep" && o.k === id)).concat(report ? [{ t: "rep", k: id, s: JSON.stringify(report) }] : []) }));
 
 /* ───────────── صفحة التقارير ───────────── */
 
@@ -34,11 +47,14 @@ function card(app, action, { id, title, only }, spec) {
 }
 
 export function gallery(app) {
-  const mine = savedReports(), money = app.source.canMoney;
+  const mine = savedReports(), shared = sharedReports(app), money = app.source.canMoney, groups = READY_GROUPS.map((title, id) => ({ id, title, list: READY.filter(r => r.group === id && canShow(app, r)).map(ready => ({ ready, spec: allowedSpec(ready, money) })).filter(x => x.spec) })).filter(g => g.list.length), chosen = groups.find(g => g.id === app.state.reports.group) || groups[0], own = (title, list) => list.length > 0 && html`<section class="iv-group" data-key="${title}"><h2>${title}</h2><div class="iv-cards">${list.map(r => { const spec = allowedSpec(r.spec, money); return spec && card(app, "mine", { id: r.id, title: r.name, only: r.filters || {} }, spec) })}</div></section>`;
   return html`
     <div class="iv-head"><h1>اختر سؤالاً، أو ابنِ تقريرك</h1><button class="iv-btn" data-do="reports.create">${icon("plus")}تقرير جديد</button></div>
-    ${mine.length > 0 && html`<section class="iv-group"><h2>تقاريري</h2><div class="iv-cards">${mine.map(r => { const spec = allowedSpec(r.spec, money); return spec && card(app, "mine", { id: r.id, title: r.name, only: r.filters || {} }, spec) })}</div></section>`}
-    ${READY_GROUPS.map((title, group) => html`<section class="iv-group" data-key="${"g" + group}"><h2>${title}</h2><div class="iv-cards">${READY.filter(r => r.group === group).map(r => { const spec = allowedSpec(r, money); return spec && card(app, "open", r, spec) })}</div></section>`)}`;
+    ${own("تقارير الشركة", shared)}${own("تقاريري", mine)}
+    <section class="iv-group" data-key="ready">
+      <div class="iv-row iv-flags" role="group" aria-label="موضوع التقرير">${groups.map(g => html`<button class="iv-chip" data-key="${g.id}" aria-pressed="${g === chosen}" data-do="reports.group" data-arg="${g.id}">${g.title}</button>`)}</div>
+      <div class="iv-cards">${chosen.list.map(({ ready, spec }) => card(app, "open", ready, spec))}</div>
+    </section>`;
 }
 
 /* ───────────── التقرير ───────────── */
@@ -84,7 +100,7 @@ export function view(app) {
   const { spec, edit, shown, naming } = app.state.report, sort = currentSort(app), sorted = Object.assign({}, spec, { sort }), filled = spec.rows.length > 0 && spec.values.length > 0, result = filled ? app.report(sorted) : null;
   return html`
     <div class="iv-title"><div><h1 class="small"${isOwnTitle(app) && html` data-notr`}>${titleOf(app)}</h1></div>${tools(app, result)}</div>
-    ${naming && html`<form class="iv-card iv-row" data-key="naming"><input type="text" id="inv-name" data-in="report.name" maxlength="60" value="${app.state.report.name}" placeholder="اسم التقرير" aria-label="اسم التقرير"><button class="iv-btn" type="button" data-do="report.save">احفظ في تقاريري</button><button class="iv-btn quiet" type="button" data-do="report.keep">إلغاء</button></form>`}
+    ${naming && html`<form class="iv-card iv-row" data-key="naming"><input type="text" id="inv-name" data-in="report.name" maxlength="60" value="${app.state.report.name}" placeholder="اسم التقرير" aria-label="اسم التقرير"><button class="iv-btn" type="button" data-do="report.save">احفظ في تقاريري</button>${app.source.canSend && html`<button class="iv-btn quiet" type="button" data-do="report.share">احفظه للشركة</button>`}<button class="iv-btn quiet" type="button" data-do="report.keep">إلغاء</button></form>`}
     ${filled && says(result ? headline(app.model, sorted, result) : loadingLine("60%", "20px"), result ? "05-found" : "04-search")}
     <div class="iv-split${edit ? " editing" : ""}">
       ${edit && editor(app)}
@@ -104,7 +120,7 @@ export function view(app) {
 
 /* ───────────── لوحة التعديل ───────────── */
 
-const FIELD_GROUPS = [["ماذا", ["item", "vendor", "dept", "cls", "tone", "color", "size", "cover"]], ["أين", ["place", "from", "to", "slip"]], ["متى", ["day", "week", "month", "year", "weekday"]]];
+const FIELD_GROUPS = [["ماذا", ["item", "vendor", "dept", "cls", "tone", "color", "size", "cover"]], ["أين", ["place", "from", "to", "slip", "reason"]], ["متى", ["day", "week", "month", "year", "weekday", "hour"]]];
 const SHAPES = [["bars", "أشرطة"], ["columns", "أعمدة"], ["line", "خط"], ["", "جدول"]];
 const LIMITS = [[0, "الكل"], [10, "أعلى 10"], [20, "أعلى 20"], [50, "أعلى 50"]];
 
@@ -118,7 +134,7 @@ const chosenChip = (zone, id, label) => html`<span class="iv-chip on" data-key="
 
 function editor(app) {
   const { spec } = app.state.report, money = app.source.canMoney, used = spec.rows.concat(spec.cols || [], spec.values);
-  const measures = Object.keys(MEASURE_GROUPS).map(group => [MEASURE_GROUPS[group], Object.keys(MEASURES).filter(id => MEASURES[id].group === group && !MEASURES[id].hidden && (money || !MEASURES[id].money))]);
+  const measures = Object.keys(MEASURE_GROUPS).map(group => [MEASURE_GROUPS[group], Object.keys(MEASURES).filter(id => MEASURES[id].group === group && !MEASURES[id].hidden && (money || !MEASURES[id].money) && arrives(app, id))]);
   const chip = (id, label, dim) => html`<button class="iv-chip${used.indexOf(id) >= 0 ? " on" : ""}${dim ? " dim" : ""}" data-drag="${id}" data-do="report.toggle" data-arg="${id}">${label}</button>`;
   return html`
     <aside class="iv-card iv-editor" data-key="editor">
@@ -131,7 +147,7 @@ function editor(app) {
       <div class="iv-seg" role="group" aria-label="عدد السطور">${LIMITS.map(([n, text]) => html`<button aria-pressed="${(spec.limit || 0) === n}" data-do="report.limit" data-arg="${n}">${text}</button>`)}</div>
       <hr>
       <p class="iv-cap">اضغط ليُضاف، أو اسحب إلى مكانه</p>
-      ${FIELD_GROUPS.map(([title, ids]) => html`<h3>${title}</h3><div class="iv-row">${ids.map(id => chip(id, FIELDS[id].name, !fits(spec, id)))}</div>`)}
+      ${FIELD_GROUPS.map(([title, ids]) => html`<h3>${title}</h3><div class="iv-row">${ids.filter(id => arrives(app, id)).map(id => chip(id, FIELDS[id].name, !fits(spec, id)))}</div>`)}
       ${measures.map(([title, ids]) => ids.length > 0 && html`<h3>${title}</h3><div class="iv-row">${ids.map(id => chip(id, MEASURES[id].short))}</div>`)}
     </aside>`;
 }
@@ -142,7 +158,7 @@ function editor(app) {
 function change(app, edit) {
   const report = app.state.report, spec = Object.assign({}, report.spec, { rows: report.spec.rows.slice(), values: report.spec.values.slice() });
   edit(spec);
-  delete spec.only; delete spec.having; delete spec.focus; delete spec.average; delete spec.absent; delete spec.id; delete spec.own;
+  delete spec.only; delete spec.having; delete spec.focus; delete spec.average; delete spec.absent; delete spec.id; delete spec.own; delete spec.branches; delete spec.money;
   spec.title = describe(spec); spec.sort = undefined;
   if (spec.rows.length && !FIELDS[spec.rows[0]].time && spec.chart === "line") spec.chart = "bars";
   Object.assign(report, { spec, sort: null, shown: PAGE, saved: "" });
@@ -170,7 +186,7 @@ export function drop(app, id, zone) {
 
 /* ───────────── النزول في سطر ───────────── */
 
-const NEXT = { place: "item", vendor: "item", dept: "item", cls: "item", tone: "item", color: "item", size: "item", cover: "item", from: "item", to: "item", slip: "item", month: "place", week: "place", day: "place", year: "month" };
+const NEXT = { place: "item", vendor: "item", dept: "item", cls: "item", tone: "item", color: "item", size: "item", cover: "item", from: "item", to: "item", slip: "item", month: "place", week: "place", day: "place", year: "month", hour: "place", reason: "item" };
 const IN_BAR = ["place", "vendor", "dept", "cls", "tone", "size", "cover"];
 
 /** الضغط على سطر: الصنف يفتح صفحته، وغيره يفتح تفصيله بنفس الأرقام */
@@ -178,12 +194,12 @@ function drill(app, ids) {
   const { spec } = app.state.report, { model } = app, itemAt = spec.rows.indexOf("item"), filters = {}, only = Object.assign({}, spec.only);
   let period = null;
   spec.rows.forEach((field, i) => {
-    if (field === "item" || field === "weekday") return;
+    if (field === "item" || field === "weekday" || field === "hour") return;
     if (FIELDS[field].time) period = spanOf(field, ids[i]);
     else if (IN_BAR.indexOf(field) >= 0) filters[field] = [textOf(model, field, ids[i])];
     else only[field] = [textOf(model, field, ids[i])];
   });
-  if (itemAt >= 0) return app.openItem(model.codes.list[ids[itemAt]], filters.place);
+  if (itemAt >= 0) return app.openItem(model.codes.list[ids[itemAt]], filters.place && { view: Object.assign({}, app.state.view, { filters: { place: filters.place } }) });
   const next = NEXT[spec.rows[0]];
   if (!next) return;
   const values = spec.values.filter(id => canSplit(id, next));
@@ -201,8 +217,9 @@ function spanOf(field, id) {
 /* ───────────── الأفعال ───────────── */
 
 export const actions = {
+  group(app, id) { app.state.reports.group = Number(id); app.redraw() },
   open(app, id) { app.openReport(READY.find(r => r.id === id)) },
-  mine(app, id) { const r = savedReports().find(x => x.id === id); if (r) app.openReport(r.spec, { saved: r.id, filters: r.filters }) },
+  mine(app, id) { const r = savedReports().concat(sharedReports(app)).find(x => x.id === id); if (r) app.openReport(r.spec, { saved: r.id, filters: r.filters }) },
   create(app) { app.openReport({ title: "", rows: ["place"], values: ["sold"], chart: "bars" }, { edit: true }) }
 };
 
@@ -219,19 +236,38 @@ export const reportActions = {
   print(app) { withResult(app, (spec, result) => printReport(app, titleOf(app), spec, result, aboutLines(app, result))) },
   keep(app) {
     const report = app.state.report;
+    if (report.saved && sharedReports(app).some(r => r.id === report.saved)) {
+      if (!app.source.canSend) { app.toast("تقارير الشركة يزيلها المالك"); return }
+      saveShared(app, report.saved, null).then(() => { report.saved = ""; app.toast("أُزيل من تقارير الشركة"); app.redraw() }, () => app.toast("تعذّر الحفظ، تحقق من الاتصال"));
+      return;
+    }
     if (report.saved) { storeReports(app, savedReports().filter(r => r.id !== report.saved)); report.saved = ""; app.toast("أُزيل من تقاريري"); app.redraw(); return }
     report.naming = !report.naming; report.name = titleOf(app);
     app.redraw();
     const input = document.getElementById("inv-name"); if (input) { input.focus(); input.select() }
   },
   save(app) {
-    const report = app.state.report, title = String(report.name || "").trim() || describe(report.spec), id = "r" + Date.now().toString(36), { spec } = report;
-    const saved = Object.assign({}, spec, { title, own: true, sort: currentSort(app), period: app.view.period, compare: undefined });
-    storeReports(app, [{ id, name: title, spec: saved, filters: app.view.filters }].concat(savedReports()));
-    Object.assign(report, { saved: id, naming: false, spec: Object.assign({}, spec, { title, own: true }) });
-    app.toast("حُفظ في تقاريري على هذا الجهاز"); app.redraw();
+    const { id, report } = toSave(app);
+    storeReports(app, [Object.assign({ id }, report)].concat(savedReports()));
+    kept(app, id, report, "حُفظ في تقاريري على هذا الجهاز");
+  },
+  share(app) {
+    const { id, report } = toSave(app);
+    if (sharedReports(app).length >= MOST_SHARED) { app.toast("تقارير الشركة 12 تقريراً على الأكثر، أزل واحداً منها أولاً"); return }
+    saveShared(app, id, report).then(() => kept(app, id, report, "حُفظ، ويراه كل من له قسم تحليل المخزون"), error => app.toast(saveError(error, "ليس لك صلاحية حفظ تقارير الشركة")));
   }
 };
+
+/** تعريف التقرير المفتوح كما يُحفظ: بفترته وفلاتره وترتيبه */
+function toSave(app) {
+  const { spec, name } = app.state.report, title = String(name || "").trim() || describe(spec);
+  return { id: "r" + Date.now().toString(36), report: { name: title, spec: Object.assign({}, spec, { title, own: true, sort: currentSort(app), period: app.view.period, compare: undefined, id: undefined }), filters: app.view.filters } };
+}
+function kept(app, id, { name: title }, text) {
+  const { report } = app.state;
+  if (report) Object.assign(report, { saved: id, naming: false, spec: Object.assign({}, report.spec, { title, own: true }) });
+  app.toast(text); app.redraw();
+}
 
 export const reportInputs = { name(app, value) { app.state.report.name = value } };
 

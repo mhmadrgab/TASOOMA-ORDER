@@ -205,6 +205,66 @@ html.iv-dragging .iv [data-drop].over{box-shadow:0 0 0 2px var(--iv-main);backgr
 .iv-todo span{color:var(--ink);font-weight:600}
 .iv-todo small{display:block}
 
+.iv-today{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:8px}
+.iv-today h2{font-size:16px;font-weight:700}
+.iv-hats{display:flex;gap:2px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.iv-hats button{min-height:34px;padding:0 12px;border-radius:10px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap}
+.iv-hats button:hover{color:var(--ink)}
+.iv-hats button[aria-pressed=true]{background:var(--iv-soft);color:var(--ink)}
+.iv-card>.iv-todo+footer{margin-top:6px}
+.iv-todo.plain button{grid-template-columns:22px minmax(0,1fr) auto}
+.iv-nums.four .iv-num>strong small{white-space:nowrap}
+
+/* ───────────── لماذا تغيّرت المبيعات ───────────── */
+
+.iv-cols.even{grid-template-columns:1fr 1fr}
+.iv-cols.even>:only-child{grid-column:1/-1}
+.iv-cols:empty{display:none}
+.iv-why{display:grid;grid-template-columns:minmax(96px,1.3fr) minmax(0,1.5fr) 82px 52px;align-items:center;gap:12px;min-height:40px;width:100%}
+.iv button.iv-why{padding:0 8px;margin:0 -8px;width:calc(100% + 16px);border-radius:10px}
+.iv button.iv-why:hover{background:var(--iv-wash)}
+.iv .iv-why>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iv-why>em{text-align:end;font-size:12px;color:var(--mut);direction:ltr}
+.iv-signed{font-weight:700;text-align:end;white-space:nowrap}
+.iv-signed small{color:inherit}
+.iv-gain{position:relative;display:block;height:10px;background:linear-gradient(var(--mut),var(--mut)) 50% 0/1px 100% no-repeat}
+.iv-gain>i{position:absolute;top:0;bottom:0;border-radius:3px}
+.iv-gain:not(.whole).more>i{left:50%}
+.iv-gain:not(.whole).less>i{right:50%}
+.iv-gain.whole{background:none}
+.iv-gain.whole>i{inset-inline-start:0}
+.iv-gain.more>i{background:var(--iv-ok)}
+.iv-gain.less>i{background:var(--iv-out)}
+.iv-why+.iv-note,.iv-rows+.iv-note{margin-top:10px}
+.iv-seg.wide{max-width:560px}
+
+/* ───────────── الفروع والشراء ───────────── */
+
+.iv-meter{width:170px}
+.iv-meter>.iv-bar{display:inline-block;width:90px;margin-inline-end:10px;vertical-align:middle;background:var(--field)}
+.iv-branches td:last-child{font-size:13px}
+.iv-branches td small{color:inherit;font-weight:400}
+.iv-lines{margin-bottom:4px}
+.iv button.iv-line{width:100%;min-height:52px;border-radius:0}
+.iv button.iv-line:hover .iv-name{text-decoration:underline;text-underline-offset:3px}
+.iv-lines>.iv-line:first-child{border-top:0}
+.iv-lines .iv-line>small{text-align:end}
+.iv-assume{color:var(--mut)}
+.iv .iv-assume select{height:34px;min-width:112px;font-weight:700}
+.iv-assume small{margin-inline-start:8px}
+.iv-bar-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.iv-bar-head .iv-seg button{padding:2px 14px;white-space:nowrap}
+.iv-card.flush .iv-foot{padding:10px 22px 14px;border-top:1px solid var(--line)}
+.iv-choose select{height:46px;min-width:0;padding-inline-start:0;background-color:transparent;font-size:22px;font-weight:700;cursor:pointer}
+.iv-buying .iv-name small,.iv-items .iv-name small{display:block;font-size:12px}
+.iv-buying tr[aria-expanded=true] td{border-bottom-color:transparent}
+.iv-more td{padding-top:4px}
+.iv-buy-color+.iv-buy-color{border-top:1px solid var(--line);padding-top:8px}
+.iv-buy-color>b{display:block;font-size:13px;margin-bottom:4px}
+.iv-pad{padding-inline:22px}
+.iv-under-table{padding:10px 22px 14px;border-top:1px solid var(--line)}
+.iv-ends{margin-top:12px}
+
 /* ───────────── الرسوم ───────────── */
 
 .iv-chart{direction:ltr;padding-top:10px}
@@ -372,7 +432,8 @@ html.tz-en .iv-switch input:checked+i::before{transform:translateX(15px)}
 /* ───────────── التقارير ───────────── */
 
 .iv-group>h2{font-size:14px;font-weight:700;color:var(--mut);margin-bottom:8px}
-.iv-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px}
+.iv-group>.iv-flags{margin-bottom:12px}
+.iv-cards{display:grid;align-content:start;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px}
 .iv button.iv-ask-card{display:grid;align-content:space-between;gap:8px;min-height:84px;padding:13px 16px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--line)}
 .iv button.iv-ask-card:hover{box-shadow:0 0 0 1.5px var(--iv-main)}
 .iv-ask-card b{font-weight:600}
@@ -434,7 +495,7 @@ html.tz-en .iv-switch input:checked+i::before{transform:translateX(15px)}
   .iv-tabs button{flex:1;padding:0 6px;text-align:center}
 }
 @media (max-width:860px){
-  .iv-cols,.iv-split,.iv-split.editing{grid-template-columns:minmax(0,1fr);gap:14px}
+  .iv-cols,.iv-cols.even,.iv-split,.iv-split.editing{grid-template-columns:minmax(0,1fr);gap:14px}
   .iv-side{position:static;display:flex;gap:6px;max-height:none;overflow-x:auto;margin:0 -14px;padding:2px 14px;scrollbar-width:none}
   .iv-side button{flex:none;background:var(--card);box-shadow:0 0 0 1px var(--line)}
   .iv-side button[aria-current=true]{box-shadow:none}
@@ -451,6 +512,23 @@ html.tz-en .iv-switch input:checked+i::before{transform:translateX(15px)}
   .iv-num>strong b{font-size:20px;line-height:30px}
   .iv-num>strong{min-height:30px;flex-wrap:wrap;gap:0 4px}
   .iv-num>strong small{font-size:12px}
+  .iv-tabs{overflow-x:auto;scrollbar-width:none}
+  .iv-tabs button{flex:1 0 auto;padding:0 7px;font-size:13px}
+  .iv .iv-assume select{min-width:0;width:94px;padding-inline-start:10px}
+  .iv-flags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}
+  .iv-flags>.iv-chip{flex:none}
+  .iv-nums.four{display:grid;grid-template-columns:1fr 1fr}
+  .iv-hats{flex-wrap:wrap}
+  .iv-more td{flex:1 1 100%;min-width:0;max-width:100%}
+  .iv-todo button{grid-template-columns:62px minmax(0,1fr) auto;gap:10px}
+  .iv-why{grid-template-columns:minmax(0,1fr) 74px 46px;gap:2px 10px;padding-block:7px!important}
+  .iv-why>.iv-gain{order:9;grid-column:1/-1;height:6px}
+  .iv-meter{width:auto}
+  .iv-meter>.iv-bar{width:60px;height:6px;margin-inline:6px}
+  .iv-bar-head{flex-wrap:wrap;padding:12px}
+  .iv-bar-head .iv-seg{flex:1 1 100%;overflow-x:auto}
+  .iv-bar-head .iv-seg button{flex:none;padding:2px 7px}
+  .iv-lines .iv-line>small{grid-column:1/-1;text-align:start}
   .iv-rank{grid-template-columns:minmax(76px,1fr) minmax(0,1.4fr) 66px 42px;gap:8px}
   .iv-plot{height:170px;margin-left:44px}
   .iv-xs{margin-left:44px}
@@ -508,4 +586,5 @@ html.tz-en .iv-switch input:checked+i::before{transform:translateX(15px)}
   .iv-num>span{grid-area:t}
   .iv-num>em{grid-area:e;min-height:0}
   .iv-num>strong{grid-area:n;flex-wrap:nowrap;justify-content:flex-end}
+  .iv-nums.four{grid-template-columns:minmax(0,1fr)}
 }

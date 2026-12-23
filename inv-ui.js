@@ -108,6 +108,7 @@ const ICONS = {
   line: "M4 16.5l5-5.5 4 3.5 7-8.5",
   table: "M4.5 5.5h15v13h-15v-13ZM4.5 10h15M10 10v8.5",
   refresh: "M19 12a7 7 0 1 1-2.2-5.1M19 4.5v4.2h-4.2",
+  copy: "M9 8.5h10.5v11H9v-11ZM15 8.5v-4H4.5v11H9",
   pin: "M9 4.5h6l-.8 6 3.3 3h-11l3.3-3L9 4.5ZM12 13.5v6"
 };
 
@@ -299,7 +300,9 @@ export function listen(handlers) {
     if (dragged) { dragged = false; return }
     if (menu && !menu.box.contains(e.target) && !menu.anchor.contains(e.target)) closeMenu();
     const el = e.target.closest(".iv [data-do]");
-    if (el && !el.disabled) handlers.act(el.getAttribute("data-do"), el.getAttribute("data-arg") || "", el, e);
+    if (!el || el.disabled) return;
+    handlers.act(el.getAttribute("data-do"), el.getAttribute("data-arg") || "", el, e);
+    if (!el.isConnected || !el.hasAttribute("data-tip")) hideTip();              // الضغطة غيّرت العنصر: تلميحه القديم لا يبقى فوق الصفحة
   });
   /* خانة الكتابة تُقرأ مع كل حرف (input). القائمة وخانة الاختيار والتاريخ والملف تُقرأ عند تغيّرها (change): متصفحات قديمة لا ترسل لها input */
   const settles = el => el.tagName === "SELECT" || /^(checkbox|radio|file|date)$/.test(el.type);

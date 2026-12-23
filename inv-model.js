@@ -9,15 +9,20 @@
     stock   الرصيد الآن              sku, place, on, ytd, rcv
     sales   المبيعات اليومية          sku, place, day, qty            (بعد خصم المرتجع)
     buys    المستلم من الموردين       sku, place, day, qty
-    money   المبيعات بالريال          pair, place, day, amt, gross, ret   (لا مقاس في مصدرها)
+    money   المبيعات بالريال          pair, place, day, amt, gross, ret, list, free   (لا مقاس في مصدرها)
     ins     وصل بالتحويلات            sku, place, from, day, qty
     outs    خرج بالتحويلات            sku, place, to, day, qty
     way     سندات في الطريق           sku, place, from, day, qty, slip
     orders  أوامر الشراء المفتوحة     sku, place, day, qty, po
+    bills   عدد الفواتير بالساعة       place, day, hour, bills, pieces     (لا صنف في مصدرها)
+    adjusts تسويات الكمية (جرد، تالف)  sku, place, day, reason, plus, minus
 */
 
 import { branchCode, branchName } from "./branch-names.js";
 import { eachRawRow } from "./inv-pack.js";
+
+/** إيجارات ورسوم مسجّلة في النظام كأنها أصناف (999991 إيجار مقر، 999998 رسوم مرافق…): ليست بضاعة، فلا تدخل في أي رقم */
+const NOT_GOODS = /^9999\d\d$/;
 
 /* ───────────── الأيام أرقام تبدأ من 1 يناير 2020 ───────────── */
 
@@ -81,7 +86,7 @@ export class Model {
 
     this.codes = new Dict(); this.colors = new Dict(); this.sizes = new Dict();
     this.vendors = new Dict(); this.depts = new Dict(); this.classes = new Dict();
-    this.slips = new Dict();
+    this.slips = new Dict(); this.reasons = new Dict();
 
     this.places = [];                  // { raw, code, name, kind: "wh" | "br" | "other" }
     this.placeIds = new Map();         // اسم المخزن ← رقمه، أو -1 لو خارج الحساب
@@ -94,8 +99,10 @@ export class Model {
     this.pairIds = new Map();
 
     this.info = [];                    // لكل كود: { name, vendor, dept, cls, price, created }
-    this.tables = { stock: [], sales: [], buys: [], money: [], ins: [], outs: [], way: [], orders: [] };
+    this.barcodes = new Map();         // صنف ← UPC
+    this.tables = { stock: [], sales: [], buys: [], money: [], ins: [], outs: [], way: [], orders: [], bills: [], adjusts: [] };
     this.loaded = {};                  // شهور كل نوع التي دخلت الذاكرة
+    this.prices = new Map(); this.ordered = new Map();
     this.lastDay = -1;                 // آخر يوم فيه مبيعات
     this.yearFrom = "";                // بداية «من أول السنة» في لقطة الرصيد
     this.version = 0;                  // يزيد مع كل تغيير، فتُلغى النتائج المحفوظة
@@ -177,7 +184,7 @@ export class Model {
   /** p = { nm, st, vn, k:[[كود، لون، مقاس، مورد]], r:[[صنف، (مخزن، رصيد، مباع، مورد)…]], rc:[صنف، مخزن، مستلم…] } */
   stockRows(p) {
     const places = p.st.map(name => this.placeId(name));
-    const skus = p.k.map(k => this.skuId(k[0], k[1], k[2], k[3] >= 0 ? p.vn[k[3]] : ""));
+    const goods = p.k.map(k => !NOT_GOODS.test(k[0])), skus = p.k.map((k, i) => goods[i] ? this.skuId(k[0], k[1], k[2], k[3] >= 0 ? p.vn[k[3]] : "") : -1);
     for (const code in p.nm || {}) { const id = this.codes.find(code); if (id >= 0 && p.nm[code]) this.infoOf(id).name = clean(p.nm[code]) }
 
     const received = new Map(), rc = p.rc || [];
@@ -185,6 +192,7 @@ export class Model {
 
     const rows = [];
     for (const line of p.r) {
+      if (!goods[line[0]]) continue;
       for (let j = 1; j + 3 < line.length + 1; j += 4) {
         const place = places[line[j]];
         if (place < 0) continue;
@@ -226,12 +234,12 @@ export class Model {
    * المستلم مشترياتٌ في الأيام التي يغطيها ملف المشتريات فقط (buyDays = [[من، إلى]]).
    */
   loadMonth(ym, p, buyDays) {
-    const places = p.st.map(name => this.placeId(name)), skus = p.k.map(k => this.skuId(k[0], k[1], k[2])), first = toDay(ym + "-01");
+    const places = p.st.map(name => this.placeId(name)), skus = p.k.map(k => NOT_GOODS.test(k[0]) ? -1 : this.skuId(k[0], k[1], k[2])), first = toDay(ym + "-01");
     const bought = day => (buyDays || []).some(range => day >= range[0] && day <= range[1]);
     const sales = [], buys = [], r = p.r;
     for (let i = 0; i + 4 < r.length; i += 5) {
       const place = places[r[i + 1]];
-      if (place < 0) continue;
+      if (place < 0 || skus[r[i]] < 0) continue;
       const day = first + r[i + 2] - 1;
       if (r[i + 3]) { sales.push([skus[r[i]], place, day, r[i + 3]]); if (day > this.lastDay) this.lastDay = day }
       if (r[i + 4] && bought(r[i + 2])) buys.push([skus[r[i]], place, day, r[i + 4]]);
@@ -240,16 +248,38 @@ export class Model {
     this.put("buys", ym, columns(buys, ["sku", "place", "day"], ["qty"]));
   }
 
+  /** list = المبلغ بالسعر الأصلي (شامل الضريبة) لما بيع بمقابل، free = قطع خرجت بلا مقابل (عرض «اشترِ واحدة») */
   loadMoney(ym, table) {
     const rows = [];
     eachRawRow(table, ({ num, text }) => {
       const place = this.placeId(text("store"));
-      if (place < 0) return;
+      if (place < 0 || NOT_GOODS.test(text("code"))) return;
       const day = toDay(text("day"));
       if (day > this.lastDay) this.lastDay = day;
-      rows.push([this.pairId(text("code"), text("color")), place, day, num("amt"), num("sold"), num("ret")]);
+      const amt = num("amt");
+      rows.push([this.pairId(text("code"), text("color")), place, day, amt, num("sold"), num("ret"), amt ? num("orig") : 0, amt ? 0 : num("sold")]);
     });
-    this.put("money", ym, columns(rows, ["pair", "place", "day"], ["amt", "gross", "ret"]));
+    this.put("money", ym, columns(rows, ["pair", "place", "day"], ["amt", "gross", "ret", "list", "free"]));
+  }
+
+  /** فواتير كل ساعة في كل فرع: عددها وقطعها */
+  loadBills(ym, table) {
+    const rows = [];
+    eachRawRow(table, ({ num, text }) => {
+      const place = this.placeId(text("store")), hour = parseInt(text("hour"), 10);
+      if (place >= 0 && hour >= 0 && hour < 24) rows.push([place, toDay(text("day")), hour, num("inv"), num("qty")]);
+    });
+    this.put("bills", ym, columns(rows, ["place", "day", "hour"], ["bills", "pieces"]));
+  }
+
+  /** تسويات المخزون: الزيادة والنقص كل واحد وحده، لأن الصافي يخفي الاثنين */
+  loadAdjusts(ym, table) {
+    const rows = [];
+    eachRawRow(table, ({ num, text }) => {
+      const place = this.placeId(text("store")), change = num("chg");
+      if (place >= 0 && change && !NOT_GOODS.test(text("code"))) rows.push([this.skuId(text("code"), text("color"), text("size")), place, toDay(text("day")), this.reasons.add(text("reason")), change > 0 ? change : 0, change < 0 ? -change : 0]);
+    });
+    this.put("adjusts", ym, columns(rows, ["sku", "place", "day", "reason"], ["plus", "minus"]));
   }
 
   /** تحويلات شهر الإرسال. حالة 4 = استُلم؛ المعلّق منها يظهر في way. sent = يوم الإرسال، أو -1 لو يوم الاستلام غير مسجّل */
@@ -274,10 +304,13 @@ export class Model {
     this.put("way", "now", columns(rows, ["sku", "place", "from", "day", "slip"], ["qty"]));
   }
 
+  /** أوامر شراء لم تصل. ordered = المطلوب بالفعل من كل مقاس في أوامر آخر 120 يوماً، لأي مخزن سُجّل الأمر */
   loadOrders(table) {
     const rows = [];
+    this.ordered = new Map();
     eachRawRow(table, ({ num, text }) => {
       const place = this.placeId(text("store")), left = num("ord") - num("rcvd");
+      if (left > 0 && this.today - toDay(text("day")) <= 120) { const sku = this.skuId(text("code"), text("color"), text("size"), text("vendor")); this.ordered.set(sku, (this.ordered.get(sku) || 0) + left) }
       if (place >= 0 && left > 0) rows.push([this.skuId(text("code"), text("color"), text("size"), text("vendor")), place, toDay(text("day")), this.slips.add("PO " + text("po")), left]);
     });
     this.put("orders", "now", columns(rows, ["sku", "place", "day", "slip"], ["qty"]));
@@ -286,7 +319,10 @@ export class Model {
   /** بطاقات الأصناف: القسم والفئة والسعر والمورد، والاسم لمن لا اسم له */
   loadItems(table) {
     eachRawRow(table, ({ num, text }) => {
-      const code = this.codes.add(text("code")), info = this.infoOf(code);
+      if (NOT_GOODS.test(text("code"))) return;
+      const code = this.codes.add(text("code")), info = this.infoOf(code), upc = text("upc"), sku = this.findSku(text("code"), text("color"), text("size"));
+      if (sku >= 0 && num("price") > 0 && !this.prices.has(sku)) this.prices.set(sku, num("price"));
+      if (sku >= 0 && upc && !this.barcodes.has(sku)) this.barcodes.set(sku, upc);
       if (!info.name) info.name = text("name");
       if (info.dept < 0 && text("dept")) info.dept = this.depts.add(text("dept"));
       if (info.cls < 0 && text("cls")) info.cls = this.classes.add(text("cls"));
@@ -298,6 +334,9 @@ export class Model {
     this.hasItems = true;
     this.touch();
   }
+
+  /** سعر البيع المكتوب في بطاقة المقاس، أو سعر الكود لو لا بطاقة له */
+  priceOf(sku) { return this.prices.get(sku) || (this.info[this.sku.code[sku]] || {}).price || 0 }
 
   vendorOf(codeId) {
     const list = this.memo("vendorByCode", () => {

@@ -15,7 +15,7 @@ const MOST_COLUMNS = 40, PRINTED = 600;
 function dimension(app, field, id, plain) {
   if (field === "item") return plain ? html`<span data-notr>${labelOf(app.model, field, id)} ${app.model.nameOf(id)}</span>` : html`<span class="iv-name">${photo(app, id)}${itemTitle(app, id)}</span>`;
   const text = labelOf(app.model, field, id);
-  return FIELDS[field].time || field === "cover" ? text : html`<span data-notr>${text}</span>`;
+  return FIELDS[field].time || FIELDS[field].said || field === "cover" ? text : html`<span data-notr>${text}</span>`;
 }
 
 function numberCell(measure, value, was) {
@@ -81,7 +81,7 @@ function crossTable(app, spec, result, { sort, shown, plain }) {
 export function reportChart(app, spec, result, room) {
   if (spec.cols || spec.rows.length !== 1 || (spec.chart !== "line" && spec.chart !== "columns") || result.rows.length < 2) return "";
   const field = spec.rows[0], id = spec.values[0], unit = MEASURES[id].unit, byId = new Map(result.rows.map(row => [row.ids[0], row])), known = result.rows.map(row => row.ids[0]), timed = FIELDS[field].time && field !== "weekday";
-  const ids = timed ? Array.from({ length: Math.max(...known) - Math.min(...known) + 1 }, (x, i) => Math.min(...known) + i) : field === "weekday" ? known.sort((a, b) => a - b) : known.slice(0, 24);
+  const ids = timed ? Array.from({ length: Math.max(...known) - Math.min(...known) + 1 }, (x, i) => Math.min(...known) + i) : field === "weekday" || field === "hour" ? known.sort((a, b) => a - b) : known.slice(0, 24);
   const compared = !!result.past && result.rows.some(row => row.was && row.was[0]), short = compared ? compareName(result.query.compare) : "";
   const finite = value => value === null || value === undefined || !isFinite(value) ? null : value;
   const points = ids.map(x => { const row = byId.get(x), now = row ? finite(row.v[0]) : hasData(app.model, id, field, x) ? 0 : null, was = compared ? row && row.was ? finite(row.was[0]) : 0 : null, label = labelOf(app.model, field, x); return { label, now, was, tip: tipText(label, [["", now, unit], [short, was, unit]]) } });

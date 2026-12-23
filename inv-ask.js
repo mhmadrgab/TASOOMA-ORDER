@@ -8,12 +8,14 @@
     ← { page: "report", view: { filters: { place: ["003-EL MALQA"] }, period: { unit: "month", back: 1 } },
         spec: { rows: ["item"], values: ["sold", …], limit: 5 }, unknown: [] }
 
-  الصفحات: report تقرير · item صفحة صنف · needs النواقص · summary الملخص بفلتر · "" لم يُفهم شيء.
+  الصفحات: report تقرير · item صفحة صنف · needs النواقص · why سبب تغيّر المبيعات · branch صفحة فرع · branches كل الفروع
+           items الأصناف (flag = حالة من inv-life.js) · buying الشراء · summary الملخص · "" لم يُفهم شيء.
 */
 
 import { BRANCH_NAMES } from "./branch-names.js";
 import { canSplit, FIELDS, MEASURES, TONES, toneOf } from "./inv-query.js";
-import { codesNamed, nameIndex, READY, wordRoot } from "./inv-report.js";
+import { codesNamed, nameIndex, periodRange, READY, wordRoot } from "./inv-report.js";
+import { toDay, toIso } from "./inv-model.js";
 import { plainArabic } from "./sheets.js";
 
 /* ───────────── القواميس ───────────── */
@@ -24,7 +26,7 @@ const words = pattern => new RegExp("^(?:" + pattern + ")$");
 /** ما يُسأل عنه: كلمة ← الرقم أو نوع السؤال. الترتيب مهم: الأخص أولاً */
 const MEANINGS = [
   ["measure", "bought", "اشتر" + A + "|مشتري" + A + "|مشتروات|شراء|استورد" + A + "|purchas(?:es?|ed)|bought"],
-  ["measure", "buy", "نشتري" + A + "|نطلبه?"],
+  ["measure", "buy", "[ان]شتري" + A + "|نطلبه?"],
   ["measure", "ret", "مرتجع" + A + "|مرجوع" + A + "|رجيع|رجع" + A + "|returns?"],
   ["measure", "sold", "(?:ب?[يتن])?(?:ت|ات|ان)?ب[اي]ع" + A + "|مبيع" + A + "|مباع" + A + "|بعن" + A + "|بعت" + A + "|sold|sales?|sell(?:ing|s)?"],
   ["measure", "amt", "(?:ال)?ريال" + A + "|فلوس|ايراد" + A + "|قيمه|مبلغ|دخل|بكام|بكم|sar|revenue|amount|money"],
@@ -38,16 +40,30 @@ const MEANINGS = [
   ["ask", "wish", "[ان]حتاج" + A + "|محتاج" + A],
   ["ask", "needs", "تحويل" + A + "|تحويلات|نحول" + A + "|transfers?"],
   ["ask", "dead", "م[ابيتن]*باع" + A + "ش|م[ابيتن]*تحرك" + A + "|راكد" + A + "|رواكد|ركود|واقف" + A + "|نايم" + A + "|stale|dead|idle"],
-  ["ask", "spread", "زا[يء]د" + A + "|زياده|فا[يء]ض" + A + "|توزيع" + A + "|موزع" + A + "|متوزع" + A + "|distribution"],
+  ["ask", "spread", "زياده|توزيع" + A + "|موزع" + A + "|متوزع" + A + "|distribution"],
   ["ask", "slips", "سند|سندات|معلق" + A + "|المعلقه"],
+  ["ask", "why", "لماذا|ليه|ليش|سبب|اسباب|why"],
+  ["ask", "over", "زا[يء]د" + A + "|فا[يء]ض" + A + "|مكدس" + A + "|متكدس" + A + "|تكدس|overstock(?:ed)?|excess"],
+  ["ask", "up", "صاعد" + A + "|زاد|زادت|[يت]زيد|ارتفع" + A + "|[يت]رتفع|طالع" + A + "|increas(?:e|ed|ing)|rising"],
+  ["ask", "falls", "هابط" + A + "|قل|قلت|[يت]قل|نزل|نزلت|نزول|[يت]نزل|انخفض" + A + "|[يت]نخفض|هبط|هبطت|نازل" + A + "|decreas(?:e|ed|ing)|falling|dropped"],
+  ["ask", "moved", "[يت]غير" + A + "|اتغير" + A + "|changed?"],
+  ["ask", "push", "اعلان" + A + "|[ان]علن|[يت]صلح" + A + "|ads?"],
+  ["ask", "state", "حال|حاله|وضع|اداء|صحه|performance"],
+  ["ask", "bill", "فاتوره|فواتير|bills?|invoices?"],
+  ["ask", "rush", "ذروه|peak"],
+  ["ask", "discount", "خصم|خصوم" + A + "|تخفيض" + A + "|discounts?"],
+  ["ask", "adjust", "تسويه|تسويات|عجز"],
   ["measure", "on", "رصيد" + A + "|ارصد" + A + "|مخزون" + A + "|عند(?:ه|ها|هم|نا|كم|ي)?|موجود" + A + "|متوفر" + A + "|متاح" + A + "|متواجد" + A + "|[يت]توفر|[يت]توافر|[يت]وجد|باقي|متبقي|stock|inventory|onhand"],
   ["rank", "down", "اكثر|اكتر|اعلي|افضل|احسن|اكبر|انجح|اقوي|ترتيب|رتب" + A + "|top|most|best|highest"],
   ["rank", "up", "اقل|اضعف|اسوا|اسوء|ادني|اصغر|افشل|least|lowest|worst|bottom"],
   ["mark", "compare", "قارن" + A + "|مقارن" + A + "|مقابل|ضد|vs|versus|compare"],
   ["mark", "average", "متوسط|معدل|average|avg"],
   ["mark", "who", "مين|وين|فين|اين|where|who|which|اي|انهي|اني"],
-  ["mark", "no", "لا|لم|مش|مو|غير|ولا|ليس|ليست|بدون|ما|مابي" + A + "|not"]
+  ["mark", "no", "لا|لم|مش|مو|غير|ولا|ليس|ليست|بدون|مفيش|مافيش|ما|مابي" + A + "|not"]
 ].map(([type, value, pattern]) => ({ type, value, test: words(pattern) }));
+
+const meaning = value => MEANINGS.find(m => m.value === value).test, SOLD = meaning("sold"), BOUGHT = meaning("bought");
+const RANKED = { test: form => MEANINGS.some(m => m.type === "rank" && m.test.test(form)) };
 
 /** بأي شيء يُقسم الجواب */
 const GROUPS = [
@@ -61,15 +77,26 @@ const GROUPS = [
   ["day", "يومي|يوميا|يوميه|daily"], ["week", "اسبوعي|اسبوعيا|اسبوعيه|weekly"], ["month", "شهري|شهريا|شهريه|monthly"]
 ].map(([field, pattern]) => ({ field, test: words(pattern) }));
 
+/** كلمة قبل رقم تجعله رقم فرع أو كود أو مقاس أو عدداً، لا يوماً في شهر */
+const NUMBERED = { test: form => RANKED.test(form) || ["place", "item", "size"].some(field => GROUPS.find(g => g.field === field).test.test(form)) };
+
 /** كلمات لا تغيّر معنى السؤال */
-const FILLER = words("كم|كام|ايه|ايش|وش|شنو|هل|ماذا|لماذا|ليه|ليش|هي|هو|هم|في|من|الي|علي|عن|مع|او|و|كل|جميع|كامل" + A + "|كافه|بس|فقط|لو|سمحت|عايز" + A + "|عاوز" + A + "|اريد|ابي|ابغي|نبي|نبغي|اعطني|اعطيني|هات" + A + "|اعرض" + A + "|وريني|شوف" + A + "|قول" + A + "|قلي|طلع" + A + "|جهز" + A + "|اعمل" + A + "|سوي" + A + "|اطبع" + A + "|طباعه|تقرير" + A + "|تقارير|كشف|قائمه|بيان|تحليل|تفصيل" + A + "|مفصل|احترافي|شامل|لي|لنا|لينا|يا|ذيب|لحد|حتي|لغايه|منذ|خلال|بين|هذا|هذه|ده|دي|دا|ذا|تلك|اللي|الذي|التي|الذين|يا|بها|به|فيها|فيه|فيهم|منه|منها|منهم|له|لها|لهم|عليه|عليها|قد|مره|قريب|قريبا|جدا|اوي|حسب|بحسب|بترتيب|حاليا|الان|دلوقتي|الحين|معرفه|معرفه|كميه|كميات|عدد|اجمالي|مجموع|صافي|اسم|رقم|ارقام|بدايه|اول|تم|كان|كانت|يكون|بتاع" + A + "|حق|حقت|بالظبط|فعلا|كيف|ازاي|ممكن|شغال|شغاله|حركه|بضاعه|بضائع|مثلا|اسال|عارف|شي|شيء|حاجه|حاجات|الحاجات|غيره|غيرها|the|in|of|at|for|from|to|and|how|many|much|is|are|has|have|show|me|what|all|by|with|on|hand|qty|quantity|report|list");
+const FILLER = words("ماهي|ماهو|ماهم|لكل|بكل|قطعه|قطع|حبه|حبات|شركه|لازم|اعرف|ملخص|مقترح|مقترحه|متي|سوا|كلها|كلهم|معا|كم|كام|ايه|ايش|وش|شنو|هل|ماذا|هي|هو|هم|في|من|الي|علي|عن|مع|او|و|كل|جميع|كامل" + A + "|كافه|بس|فقط|لو|سمحت|عايز" + A + "|عاوز" + A + "|اريد|ابي|ابغي|نبي|نبغي|اعطني|اعطيني|هات" + A + "|اعرض" + A + "|وريني|شوف" + A + "|قول" + A + "|قلي|طلع" + A + "|جهز" + A + "|اعمل" + A + "|سوي" + A + "|اطبع" + A + "|طباعه|تقرير" + A + "|تقارير|كشف|قائمه|بيان|تحليل|تفصيل" + A + "|مفصل|احترافي|شامل|لي|لنا|لينا|يا|ذيب|لحد|حتي|لغايه|منذ|خلال|بين|هذا|هذه|ده|دي|دا|ذا|تلك|اللي|الذي|التي|الذين|يا|بها|به|فيها|فيه|فيهم|منه|منها|منهم|له|لها|لهم|عليه|عليها|قد|مره|قريب|قريبا|جدا|اوي|حسب|بحسب|بترتيب|حاليا|الان|دلوقتي|الحين|معرفه|معرفه|كميه|كميات|عدد|اجمالي|مجموع|صافي|اسم|رقم|ارقام|بدايه|اول|تم|كان|كانت|يكون|بتاع" + A + "|حق|حقت|بالظبط|فعلا|كيف|ازاي|ممكن|شغال|شغاله|حركه|بضاعه|بضائع|مثلا|اسال|عارف|شي|شيء|حاجه|حاجات|الحاجات|غيره|غيرها|the|in|of|at|for|from|to|and|how|many|much|is|are|has|have|show|me|what|all|by|with|on|hand|qty|quantity|report|list");
 
 const MONTHS = ["يناير|january|jan", "فبراير|february|feb", "مارس|march|mar", "ابريل|april|apr", "مايو|may", "يونيو|june|jun", "يوليو|july|jul", "اغسطس|august|aug", "سبتمبر|september|sep", "اكتوبر|october|oct", "نوفمبر|november|nov", "ديسمبر|december|dec"].map(words);
 const UNITS = [["day", 1, "يوم|ايام|يوما|يومين|days?"], ["week", 7, "اسبوع|اسابيع|اسبوعين|weeks?"], ["month", 30, "شهر|شهور|اشهر|شهرين|months?"], ["year", 365, "سنه|سنين|سنوات|سنتين|عام|years?"]].map(([unit, days, pattern]) => ({ unit, days, test: words(pattern) }));
 const PAST = words("ماضي|ماضيه|فات|فاتت|سابق|سابقه|فايت|فايته|اللي"), CURRENT = words("هذا|هذه|ده|دي|دا|ذا|حالي|حاليه|جاري|جاريه|this|current"), LAST = words("اخر|last|past"), SINCE = words("بدايه|اول|start");
 
 /** من اثنين إلى عشرة مكتوبة بالحروف */
+const TENS = ["عشرين", "ثلاثين|تلاتين", "اربعين", "خمسين", "ستين", "سبعين", "ثمانين|تمانين", "تسعين", "ميه|مئه|مايه"].map(words);
 const NUMBERS = ["اثنين|اتنين", "ثلاث|ثلاثه|تلات|تلاته", "اربع|اربعه", "خمس|خمسه", "ست|سته", "سبع|سبعه", "ثمان|ثمانيه|تمن|تمانيه", "تسع|تسعه", "عشر|عشره"].map(words);
+
+/** «ما» قبل فعل أو «عنده» نفي، وغير ذلك سؤال: «ما هي»، «ما أكثر»، «ما إجمالي» */
+const DENIED = words("باع" + A + "|بيع" + A + "|بعن" + A + "|[اي]?[تن]باع" + A + "|[يتن]بيع" + A + "|عند" + A + "|في|فيه|فيها|فيش|[يت]وجد|[يت]توفر|[يت]توافر|استلم" + A + "|وصل" + A + "|[اي]?تحرك" + A + "|طلب" + A + "|نزل" + A + "|زال|زالت");
+/** «كل الفروع غير الأونلاين»: ما بعدها يُستبعد */
+const EXCEPT = words("غير|بدون|ماعدا|عدا|الا|باستثناء|استثناء|سوي|except|without|excluding");
+const WEEKDAYS = ["الاحد", "الاثنين", "الثلاثاء", "الاربعاء", "الخميس", "الجمعه", "السبت"];
+const REACH = /^(الي|لحد|حتي|لغايه|to|until)$/, AND = /^(و|او|and)$/;
 
 /* ───────────── الكلمات ───────────── */
 
@@ -87,7 +114,8 @@ function formsOf(word) {
 
 class Question {
   constructor(text) {
-    const cleaned = String(text || "").replace(/[،؛؟?!()«»"'`:[\]{}+,;]/g, " ").split(/\s+/).map(w => w.replace(/^[-–—/.]+|[-–—/.]+$/g, "")).filter(Boolean);
+    const cleaned = String(text || "").replace(/[،؛؟?!()«»"'`:[\]{}+,;]/g, " ").split(/\s+/).map(w => w.replace(/^[-–—/.]+|[-–—/.]+$/g, "")).filter(Boolean)
+      .reduce((list, raw) => list.concat(/^ه(?=ال[ء-ي]{3})/.test(plainArabic(raw)) ? ["هذا", raw.slice(1)] : [raw]), []);          // «هالشهر» = هذا الشهر
     this.words = cleaned.map(raw => { const plain = plainArabic(raw); return { raw, plain, forms: formsOf(plain), joined: /^و/.test(plain), used: false } });
   }
   at(i) { return this.words[i] || { plain: "", forms: [""], used: true } }
@@ -96,7 +124,8 @@ class Question {
   is(i, test) { return !!this.words[i] && this.words[i].forms.some(form => test.test(form)) }
   number(i) {
     const forms = this.at(i).forms, digits = forms.find(form => /^\d+$/.test(form)), spelled = NUMBERS.findIndex(list => forms.some(form => list.test(form)));
-    return digits !== undefined ? Number(digits) : spelled >= 0 ? spelled + 2 : NaN;
+    const tens = spelled < 0 ? TENS.findIndex(list => forms.some(form => list.test(form))) : -1;
+    return digits !== undefined ? Number(digits) : spelled >= 0 ? spelled + 2 : tens >= 0 ? (tens + 2) * 10 : NaN;
   }
   /** أطول عبارة أولاً. find(مفاتيح العبارة) ← نتيجة أو undefined. يرجع [{ i, n, hit }] */
   phrases(longest, find) {
@@ -135,13 +164,36 @@ function monthPeriod(month, year, today) {
   return back >= 0 ? { unit: "month", back } : { from: y + "-" + pad(month) + "-01", to: y + "-" + pad(month) + "-" + lastDate(y, month) };
 }
 
-/** كل الفترات المكتوبة بترتيبها */
-function readPeriods(q, today) {
-  const found = [], add = (i, n, period) => { q.use(i, n); found.push({ i, period }) }, year = i => /^20\d\d$/.test(q.at(i).plain) ? +q.at(i).plain : 0;
+/** كلمات السنة بعد الشهر: «نوفمبر العام الماضي»، «شهر 11 السنة اللي فاتت» ← [السنة، كم كلمة] */
+function yearAfter(q, i, today) {
+  if (/^20\d\d$/.test(q.at(i).plain)) return [+q.at(i).plain, 1];
+  const lead = /^(من|في|عام|سنه)$/.test(q.at(i).plain) ? 1 : 0, at = i + lead;
+  if (lead && /^20\d\d$/.test(q.at(at).plain)) return [+q.at(at).plain, 2];
+  if (!q.is(at, UNITS[3].test) || !/^ال/.test(q.at(at).plain)) return [0, 0];
+  const two = q.at(at + 1).plain === "اللي" ? 1 : 0;
+  if (q.is(at + 1, PAST)) return [+today.slice(0, 4) - 1, lead + 2 + two];
+  return q.is(at + 1, CURRENT) ? [+today.slice(0, 4), lead + 2] : [0, 0];
+}
+
+/** كل الفترات المكتوبة بترتيبها. فترتان متجاورتان أو «من … إلى» = مدى واحد. .by = تقسيم يناسبه، .lost = فترة لم تدخل في الجواب */
+function readPeriods(q, today, comparing) {
+  const found = [], add = (i, n, period) => { q.use(i, n); found.push({ i, n, period }) }, year = i => /^20\d\d$/.test(q.at(i).plain) ? +q.at(i).plain : 0;
   for (let i = 0; i < q.words.length; i++) {
     if (q.at(i).used) continue;
     const plain = q.at(i).plain, unit = UNITS.find(u => q.is(i, u.test)), date = readDate(q.at(i).forms.find(f => /^\d/.test(f)) || "", today);
-    if (date && !/^\d{1,2}[-/.]\d{1,2}$/.test(plain) || date && /^(من|الي|لحد|حتي|يوم|بتاريخ)$/.test(q.at(i - 1).plain)) { found.push({ i, date }); q.use(i); continue }
+    if (WEEKDAYS.indexOf(plain) >= 0 && q.at(i + 1).plain !== "مشيط" && (q.at(i - 1).plain === "يوم" || q.is(i - 1, SOLD))) {
+      const back = (new Date(today + "T00:00:00Z").getUTCDay() - WEEKDAYS.indexOf(plain) + 7) % 7 || 7, lead = q.at(i - 1).plain === "يوم" ? 1 : 0;
+      add(i - lead, 1 + lead, { unit: "day", back }); continue;
+    }
+    if (plain === "اليوم" && /^(الوطني|التاسيس)$/.test(q.at(i + 1).plain) || plain === "يوم" && /^(الوطني|التاسيس)$/.test(q.at(i + 1).plain)) {
+      const day = q.at(i + 1).plain === "الوطني" ? "-09-23" : "-02-22", now = +today.slice(0, 4), y = yearAfter(q, i + 2, today), at = (y[0] || (now + day > today ? now - 1 : now)) + day;
+      add(i, 2 + y[1], { from: at, to: at }); continue;
+    }
+    if (q.is(i, RANKED) && q.at(i + 1).plain === "من" && UNITS.some(u => q.is(i + 2, u.test)) && q.is(i + 3, PAST)) {      // «هل المبيعات أحسن من السنة الماضية»
+      const past = UNITS.find(u => q.is(i + 2, u.test)), tail = q.at(i + 3).plain === "اللي" ? 2 : 1;
+      add(i, 3 + tail, { unit: past.unit, back: 0 }); found.push({ i, n: 0, period: { unit: past.unit, back: 1 } }); found.versus = true; continue;
+    }
+    if (date && !/^\d{1,2}[-/.]\d{1,2}$/.test(plain) || date && /^(من|الي|لحد|حتي|يوم|بتاريخ)$/.test(q.at(i - 1).plain)) { const lead = /^(يوم|بتاريخ)$/.test(q.at(i - 1).plain) ? 1 : 0; q.use(i - lead, 1 + lead); found.push({ i: i - lead, n: 1 + lead, date }); continue }
     if (q.is(i, LAST)) {
       const n = q.number(i + 1), counted = UNITS.find(u => q.is(i + 2, u.test)), alone = UNITS.find(u => q.is(i + 1, u.test));
       if (n && counted) { add(i, 3, { days: Math.min(1100, n * counted.days) }); continue }
@@ -149,11 +201,20 @@ function readPeriods(q, today) {
     }
     const monthOnly = /^(\d{1,2})[-/](20\d\d)$/.exec(q.at(i + 1).plain);
     if (unit && unit.unit === "month" && monthOnly && +monthOnly[1] <= 12) { add(i, 2, monthPeriod(+monthOnly[1], +monthOnly[2], today)); continue }
-    if (unit && unit.unit === "month" && q.number(i + 1) >= 1 && q.number(i + 1) <= 12) { const y = year(i + 2); add(i, y ? 3 : 2, monthPeriod(q.number(i + 1), y, today)); continue }
+    if (unit && unit.unit === "month" && q.number(i + 1) >= 1 && q.number(i + 1) <= 12) { const [y, more] = comparing && !year(i + 2) ? [0, 0] : yearAfter(q, i + 2, today); add(i, 2 + more, monthPeriod(q.number(i + 1), y, today)); continue }
     const named = MONTHS.findIndex(test => q.is(i, test));
-    if (named >= 0) { const y = year(i + 1), lead = i && UNITS[2].test.test(stripThe(q.at(i - 1).plain)) ? 1 : 0; add(i - lead, (y ? 2 : 1) + lead, monthPeriod(named + 1, y, today)); continue }
+    if (named >= 0) {
+      const [y, more] = comparing && !year(i + 1) ? [0, 0] : yearAfter(q, i + 1, today), day = q.free(i - 1, 1) && /^\S?\S?\d{1,2}$/.test(q.at(i - 1).plain) ? q.number(i - 1) : 0;
+      if (day >= 1 && day <= 31 && !q.is(i - 2, NUMBERED)) {                                   // «5 ديسمبر»
+        const whole = readDate(day + "/" + (named + 1) + (y ? "/" + y : ""), today), lead = /^(يوم|بتاريخ)$/.test(q.at(i - 2).plain) ? 2 : 1;
+        if (whole) { q.use(i - lead, 1 + lead + more); found.push({ i: i - lead, n: 1 + lead + more, date: whole }); continue }
+      }
+      const lead = i && UNITS[2].test.test(stripThe(q.at(i - 1).plain)) ? 1 : 0; add(i - lead, 1 + more + lead, monthPeriod(named + 1, y, today)); continue;
+    }
     if (q.is(i, /^(اليوم|النهارده|انهارده|today)$/)) { add(i, 1, { unit: "day", back: 0 }); continue }
-    if (q.is(i, /^(امس|امبارح|البارح|البارحه|yesterday)$/)) { const before = q.at(i - 1).plain === "اول"; add(i - (before ? 1 : 0), before ? 2 : 1, { unit: "day", back: before ? 2 : 1 }); continue }
+    if (q.is(i, /^(امس|امبارح|البارح|البارحه|yesterday)$/)) { const before = q.at(i - 1).plain === "اول", after = q.at(i + 1).plain === "الاول"; add(i - (before ? 1 : 0), before || after ? 2 : 1, { unit: "day", back: before || after ? 2 : 1 }); continue }
+    if (unit && unit.unit === "year" && /^20\d\d$/.test(q.at(i + 1).plain)) { add(i, 2, { unit: "year", back: +today.slice(0, 4) - year(i + 1) }); continue }
+    if (unit && /ين$/.test(plain) && !/^ال/.test(plain) && unit.unit !== "day" && !/سنين$/.test(plain) && !(q.number(i - 1) > 0)) { add(i, 1, { days: unit.days * 2 }); continue }
     if (unit && (/^[وبلفك]*ال/.test(plain) || q.is(i - 1, CURRENT) || unit.unit === "year")) {
       const after = q.is(i + 1, PAST), now = q.is(i + 1, CURRENT), lead = q.is(i - 1, CURRENT) || q.is(i - 1, SINCE) ? 1 : 0;
       if (unit.unit === "day" && !after) continue;
@@ -162,11 +223,22 @@ function readPeriods(q, today) {
     }
     if (year(i) && !(i && MONTHS.some(test => q.is(i - 1, test)))) add(i, 1, { unit: "year", back: +today.slice(0, 4) - year(i) });
   }
+  found.sort((a, b) => a.i - b.i);
+  /* «نوفمبر وديسمبر»، «من شهر 9 لشهر 11»، «من 1 أكتوبر إلى نوفمبر» */
+  if (!comparing && !found.versus && found.length > 1) {
+    const day = f => f.date ? { from: toDay(f.date), to: toDay(f.date) } : periodRange(f.period, toDay(today), toDay(today)), months = found.every(f => f.period && (f.period.unit === "month" || /-01$/.test(f.period.from || "")));
+    const reach = found.some((f, i) => i && (REACH.test(q.at(f.i - 1).plain) || /^ل/.test(q.at(f.i).plain))), joined = found.every((f, i) => !i || AND.test(q.at(f.i - 1).plain) || /^و/.test(q.at(f.i).plain) || f.i === found[i - 1].i + found[i - 1].n);
+    const spans = found.map(day).sort((a, b) => a.from - b.from), touching = spans.every((s, i) => !i || s.from <= spans[i - 1].to + 1);
+    if ((reach || (joined && touching && !found.some(f => f.date))) && spans.every(s => isFinite(s.from) && isFinite(s.to))) {
+      const out = [{ from: toIso(spans[0].from), to: toIso(Math.max(...spans.map(s => s.to))) }]; if (months) out.by = "month"; return out;
+    }
+    if (found.filter(f => f.date).length !== 2 || found.length > 2) { const out = found.slice(0, 1).map(f => f.period || { from: f.date, to: f.date }); out.lost = found.slice(1).map(f => q.words.slice(f.i, f.i + f.n).map(w => w.raw).join(" ")); return out }
+  }
   // يومان مكتوبان = مدى، ويوم واحد بعد «من» = حتى الآن
   const dates = found.filter(f => f.date), periods = found.filter(f => f.period);
   if (dates.length >= 2) periods.unshift({ i: dates[0].i, period: { from: dates[0].date < dates[1].date ? dates[0].date : dates[1].date, to: dates[0].date < dates[1].date ? dates[1].date : dates[0].date } });
   else if (dates.length) periods.unshift({ i: dates[0].i, period: { from: dates[0].date, to: q.at(dates[0].i - 1).plain === "من" ? today : dates[0].date } });
-  return periods.map(f => f.period);
+  const out = periods.map(f => f.period); if (found.versus) out.versus = true; return out;
 }
 
 /* ───────────── الأسماء الموجودة في البيانات ───────────── */
@@ -196,7 +268,7 @@ function readVendors(q, model) {
     const rooted = list.map(v => ({ id: v.id, roots: v.words.map(wordRoot), bare: v.words.filter(w => !VENDOR_WORD.test(w)).length }));
     for (let n = Math.min(4, q.words.length - lead - 1); n >= 1; n--) {
       if (!q.free(lead + 1, n)) continue;
-      const asked = q.words.slice(lead + 1, lead + 1 + n).map(w => wordRoot(w.forms[w.forms.length - 1])), hits = rooted.filter(v => asked.every(root => v.roots.indexOf(root) >= 0));
+      const asked = q.words.slice(lead + 1, lead + 1 + n).map(w => w.forms.map(wordRoot)), hits = rooted.filter(v => asked.every(roots => roots.some(root => v.roots.indexOf(root) >= 0)));
       if (!hits.length) continue;
       const exact = hits.filter(v => v.bare === n);
       q.use(lead, n + 1);
@@ -204,6 +276,11 @@ function readVendors(q, model) {
     }
     return found;
   }
+  if (q.words.some((w, i) => q.is(i, BOUGHT))) q.words.forEach((w, i) => {                      // «مشتريات الياس»: أول الاسم يكفي لو لا مورد غيره يبدأ به
+    if (w.used || w.plain.length < 4) return;
+    const hits = list.filter(v => v.words.length > 1 && w.forms.indexOf(v.words[0]) >= 0);
+    if (hits.length === 1) { q.use(i, hits[0].words.every((x, j) => q.at(i + j).forms.indexOf(x) >= 0) ? hits[0].words.length : 1); found.push(hits[0].id) }
+  });
   q.phrases(4, key => { const v = list.find(x => x.words.join(" ") === key || (x.words.length > 2 && x.words.slice(1).join(" ") === key)); return v ? v.id : undefined }).forEach(h => found.push(h.hit));
   return found;
 }
@@ -234,33 +311,73 @@ export function applyTaught(text, taught) {
  */
 export function understand(model, text, options) {
   const o = options || {}, q = new Question(applyTaught(text, o.taught)), filters = {}, unknown = [];
-  const heard = { measures: [], by: "", rank: "", limit: 0, asks: {}, compare: false, average: false, who: false, no: false };
+  const heard = { measures: [], by: "", rank: "", limit: 0, bounds: [], asks: {}, compare: false, average: false, who: false, no: false };
   const add = (field, value) => { if (value && (filters[field] = filters[field] || []).indexOf(value) < 0) filters[field].push(value) };
 
   /* المقارنة تُقرأ قبل الفترات: «قارن نوفمبر بالعام الماضي» */
   const compareTest = MEANINGS.find(m => m.value === "compare").test;
   q.words.forEach((w, i) => { if (q.is(i, compareTest)) { heard.compare = true; q.use(i) } });
+  q.words.forEach((w, i) => {
+    if (w.plain === "ما" && !DENIED.test(q.at(i + 1).plain) && !EXCEPT.test("ما" + q.at(i + 1).plain)) q.use(i);                 // «ما هي مبيعات» سؤال لا نفي
+    if (/^(قل|نزل|نزلي|قلي)$/.test(w.plain) && (/ي$/.test(w.plain) || /^(لي|لنا|لينا)$/.test(q.at(i + 1).plain))) q.use(i);      // «قل لي»، «نزّل لي تقرير»
+    if (/^نزلت?$/.test(w.plain) && q.words.some(x => /^(ال)?(بضاعه|بضائع|اصناف)$/.test(x.plain))) { q.use(i); heard.measures.push("got") }
+    if (w.plain === "متي") heard.when = true;
+    if (w.plain === "دخل" && /^(ال)?(مستودع|مخزن)/.test(q.at(i + 1).plain)) { q.use(i); heard.measures.push("got") }
+  });
   heard.by = readRhythm(q);
   const averaged = q.words.some((w, i) => q.is(i, MEANINGS.find(m => m.value === "average").test));
   if (averaged) q.words.forEach((w, i) => { const unit = UNITS.find(u => q.is(i, u.test) && /ال|شهر|يوم|اسبوع/.test(w.plain)); if (unit && unit.unit !== "year" && !q.is(i + 1, PAST) && !q.is(i + 1, CURRENT) && !(q.number(i + 1) > 0) && !LAST.test(q.at(i - 1).plain) && !(q.number(i - 1) > 0) && !q.is(i - 1, CURRENT)) { heard.by = unit.unit; q.use(i) } });
-  const periods = readPeriods(q, o.today);
+  const periods = readPeriods(q, o.today, heard.compare);
+  if (periods.versus) heard.compare = true;
+  if (periods.by && !heard.by) heard.by = periods.by;
+  (periods.lost || []).forEach(word => unknown.push({ word, guesses: [] }));
+
+  /* «بدون العطور»، «غير الأونلاين»: فرع يُستبعد، وغيره يُسأل عنه ولا يُعكس معناه */
+  const outside = [], placeKey = placeNames(model, o.aliases);
+  q.words.forEach((w, i) => {
+    let at = i + 1;
+    if (w.used || !(EXCEPT.test(w.plain) || (w.plain === "ما" && q.at(at).plain === "عدا" && ++at))) return;
+    if (/^(من|فرع|في)$/.test(q.at(at).plain)) at++;
+    if (!q.words[at] || MEANINGS.some(m => m.type === "measure" && q.is(at, m.test))) return;                  // «غير المتوفرة»، «بدون مرتجع»: نفي عادي
+    let hit = false;
+    for (let more = true; more;) {
+      more = false;
+      for (let n = 3; n >= 1 && !more; n--) for (const form of q.at(at).forms) {
+        const ids = q.free(at, n) && placeKey.get([stripThe(form)].concat(q.words.slice(at + 1, at + n).map(x => stripThe(x.plain))).join(" "));
+        if (ids && ids.length === 1) { outside.push(ids[0]); q.use(i); q.use(at, n); at += n; if (AND.test(q.at(at).plain)) at++; more = hit = true; break }
+      }
+    }
+    if (!hit) { q.use(i, at - i + 1); unknown.push({ word: q.words.slice(i, at + 1).map(x => x.raw).join(" "), guesses: [] }) }
+  });
 
   /* الترتيب والعدد: «أكثر 10 أصناف»، «أفضل خمسة» */
   q.words.forEach((w, i) => {
     const rank = !w.used && MEANINGS.find(m => m.type === "rank" && q.is(i, m.test));
     if (!rank || heard.rank) return;
+    if (q.at(i + 1).plain === "من" && q.number(i + 2) >= 0) {                                                     // «أقل من 10 قطع»: شرط لا ترتيب
+      const n = q.number(i + 2), days = UNITS.some(u => q.is(i + 3, u.test));
+      q.use(i, days ? 4 : 3); heard.bounds.push({ i, days, min: rank.value === "down" ? n + 1 : undefined, max: rank.value === "down" ? undefined : n - 1 }); return;
+    }
     heard.rank = rank.value; q.use(i);
     for (const j of [i + 1, i + 2, i - 1]) if (q.free(j, 1) && q.number(j) >= 1 && q.number(j) <= 500 && !/^0/.test(q.at(j).plain) && !GROUPS.some(g => q.is(j - 1, g.test) && j - 1 !== i)) { heard.limit = q.number(j); q.use(j); break }
   });
 
   /* المخازن: بالاسم، أو «فرع 3» */
   const names = placeNames(model, o.aliases), branchWord = GROUPS[0].test;
-  q.words.forEach((w, i) => { const id = q.is(i - 1, branchWord) && q.free(i, 1) && q.number(i) < 1000 ? model.placeByCode.get(String(q.number(i)).padStart(3, "0")) : undefined; if (id !== undefined) { add("place", model.places[id].raw); q.use(i - 1, 2) } });
+  const seen = [], byCode = i => q.free(i, 1) && q.number(i) < 1000 ? model.placeByCode.get(String(q.number(i)).padStart(3, "0")) : undefined;
+  q.words.forEach((w, i) => { if (/^0\d\d$/.test(w.plain) && byCode(i) !== undefined && model.codes.find(w.raw) < 0 && !q.is(i - 1, GROUPS[1].test)) { add("place", model.places[byCode(i)].raw); q.use(i); if (q.is(i - 1, branchWord)) q.use(i - 1) } });
+  q.words.forEach((w, i) => { const id = q.is(i - 1, branchWord) && q.free(i, 1) && q.number(i) < 1000 ? model.placeByCode.get(String(q.number(i)).padStart(3, "0")) : undefined; if (id !== undefined) { add("place", model.places[id].raw); q.use(i - 1, 2); for (let j = i + 1; ;) { if (AND.test(q.at(j).plain)) j++; else if (!/^و\d/.test(q.at(j).plain)) break; if (byCode(j) === undefined) break; add("place", model.places[byCode(j)].raw); q.use(j - 1); q.use(j); j++ } } });
+  q.words.forEach((w, i) => { if (!w.used && w.forms.indexOf("رياض") >= 0) { q.use(i); unknown.push({ word: w.raw, guesses: [] }) } });      // مدينة فيها فروع كثيرة، وليست «رياضي»
   q.phrases(4, (key, i, n) => /^\d+$/.test(key) ? undefined : names.get(key)).forEach(({ i, hit }) => {
-    if (hit.length === 1) add("place", model.places[hit[0]].raw);
+    if (hit.length === 1) { add("place", model.places[hit[0]].raw); seen.push({ i, raw: model.places[hit[0]].raw }) }
     else unknown.push({ word: q.at(i).raw, guesses: hit.map(id => ({ text: model.places[id].name, word: model.places[id].name })) });
     if (i && q.is(i - 1, branchWord)) q.use(i - 1);
   });
+
+  if (outside.length) {
+    const kept = (filters.place || model.branchIds.map(id => model.places[id].raw)).filter(raw => outside.indexOf(model.placeId(raw)) < 0);
+    filters.place = kept;
+  }
 
   /* الأكواد: كاملة (وفيها «31001 - T» بمسافات)، أو بلا الأصفار الأولى، أو بدايتها */
   const itemWord = GROUPS[1].test, spaced = model.memo("spacedCodes", () => new Map(model.codes.list.filter(code => /\s/.test(code)).map(code => [plainArabic(code).replace(/[\s\-]+/g, " "), code])));
@@ -311,6 +428,9 @@ export function understand(model, text, options) {
   });
 
   /* المعاني، ثم أسماء الأصناف، ثم ما يُقسم به */
+  heard.bounds.forEach(b => { for (let j = b.i - 1; j >= 0 && !b.value; j--) { const m = MEANINGS.find(x => q.is(j, x.test)); if (m && m.type === "measure") b.value = m.value } });
+  const denied = q.words.findIndex((w, i) => !w.used && q.is(i, MEANINGS.find(m => m.value === "no").test));
+  heard.apart = denied >= 0 ? (seen.find(p => p.i > denied) || seen[seen.length - 1] || {}).raw || "" : "";
   q.words.forEach((w, i) => {
     if (w.used) return;
     const m = MEANINGS.find(x => q.is(i, x.test));
@@ -322,6 +442,11 @@ export function understand(model, text, options) {
   });
   if (/في الطريق|لم [يت]ستلم|ما استلم|on the way/.test(plainArabic(text))) { heard.asks.slips = true; q.words.forEach((w, i) => { if (w.plain === "الطريق") q.use(i) }) }
   if (/امر شراء|اوامر (ال)?شراء/.test(plainArabic(text))) { heard.asks.orders = true; q.words.forEach((w, i) => { if (/^(امر|اوامر)$/.test(w.plain)) q.use(i) }) }
+
+  if (/خطه (ال)?شراء/.test(plainArabic(text))) { heard.measures = ["buy"]; q.words.forEach((w, i) => { if (/^(ال)?خطه$/.test(w.plain)) q.use(i) }) }
+  if (heard.asks.rush) q.words.forEach((w, i) => { if (q.is(i, /^(ساعه|ساعات|وقت|اوقات|hours?)$/)) q.use(i) });
+  const fresh = q.words.findIndex((w, i) => !w.used && q.is(i, /^(جديد|جديده|جدد|new)$/) && q.words.some((x, j) => q.is(j, itemWord)));
+  if (fresh >= 0) { heard.asks.fresh = true; q.use(fresh) }
 
   const index = nameIndex(model);
   let phrase = [];
@@ -337,7 +462,7 @@ export function understand(model, text, options) {
   q.words.forEach((w, i) => { if (w.used) return; const g = GROUPS.find(x => q.is(i, x.test)); if (g) { if (!heard.by || heard.rank) heard.by = heard.by || g.field; q.use(i) } });
 
   /* ما بقي بلا معنى */
-  q.left().filter(w => !w.forms.some(form => FILLER.test(form)) && !/^\d{1,2}$/.test(w.plain)).forEach(w => unknown.push({ word: w.raw, guesses: nearNames(model, w, names) }));
+  q.left().filter(w => !w.forms.some(form => FILLER.test(form))).forEach(w => unknown.push({ word: w.raw, guesses: nearNames(model, w, names) }));
 
   return Object.assign(compose(model, heard, filters, periods, o), { text: String(text || "").trim(), unknown });
 }
@@ -350,12 +475,21 @@ const ready = id => Object.assign({}, READY.find(r => r.id === id));
 function compose(model, heard, filters, periods, o) {
   const asks = heard.asks;
   if (heard.measures.indexOf("amt") >= 0) heard.measures = ["amt"].concat(heard.measures.filter(id => id !== "amt"));   // «مبيعات بالريال» = الريال
+  let note = "";
+  if (heard.measures[0] === "amt" && heard.measures.indexOf("bought") >= 0) { heard.measures = heard.measures.filter(id => id !== "amt"); note = "قيمة المشتريات غير متاحة هنا، وهذه الكميات" }
+  if (heard.measures[0] === "amt" && heard.measures.indexOf("ret") >= 0 && heard.measures.indexOf("sold") < 0) { heard.measures = heard.measures.filter(id => id !== "amt"); note = "قيمة المرتجع غير متاحة هنا، وهذه الكميات" }
+  if (heard.measures.indexOf("through") >= 0) heard.average = false;                                                  // «معدل الدوران» اسم رقم، لا متوسط
+  if (heard.when && !heard.by && (heard.measures[0] === "got" || heard.measures[0] === "bought")) heard.by = "day";      // «متى وصل»
   if (asks.wish && !heard.measures.length) asks.needs = true;                                                         // «محتاج مبيعات الملقا» = أريدها
   if (heard.who && !heard.measures.length && !heard.rank) heard.measures = ["on"];                                    // «الفروات فين»
   const has = field => (filters[field] || []).length, items = has("item"), things = items + has("name") + has("vendor") + has("tone") + has("size") + has("dept") + has("cls");
   const view = { filters }, wants = heard.measures.filter(id => o.money !== false || !MEASURES[id].money), asked = wants.length || heard.rank || heard.by || heard.average || heard.compare;
   const code = items === 1 ? filters.item[0] : "", page = (name, more) => Object.assign({ page: name, view, code }, more);
-  const report = spec => page("report", { spec: fitted(spec, filters, o) });
+  const report = spec => {
+    const made = fitted(spec, filters, o), lost = wants[0] && spec.values.indexOf(wants[0]) >= 0 && made.values.indexOf(wants[0]) < 0 && MEASURES[wants[0]];
+    return page("report", { spec: made, note: note || (lost ? "«" + lost.name + "» لا يُحسب بهذا التقسيم، وهذا أقرب ما يفيد" : "") });
+  };
+  const depot = has("place") === 1 && !isBranch(model, filters.place[0]) && filters.place[0] === (model.places[model.warehouseId] || {}).raw;
 
   if (periods.length) view.period = periods[0];
   if (heard.compare) {
@@ -366,6 +500,46 @@ function compose(model, heard, filters, periods, o) {
 
   if (!things && !has("place") && !asked && !periods.length && !Object.keys(asks).length) return page("");
 
+  /* ما لا يوجد في مكان: «غير المتوفرة في الملقا»، «في المستودع وليس في الملقا»، «نفد من المستودع» */
+  const absentIn = place => {
+    const others = (filters.place || []).filter(raw => raw !== place); if (others.length) filters.place = others; else delete filters.place;
+    const from = others.length === 1 && others[0] === (model.places[model.warehouseId] || {}).raw;
+    return report(from ? { rows: ["item"], values: ["onWh", "sold"], absent: place, having: [{ value: "onWh", min: 1 }], chart: "" } : { rows: ["item"], values: ["sold", "onBr", "onWh"], absent: place, having: [{ value: "sold", min: 1 }], branches: true, chart: "" });
+  };
+  if (!items && heard.no && depot && heard.by === "place") { delete filters.place; return report(ready("b-hold")) }
+  if (!items && heard.no && wants[0] === "on" && wants.indexOf("sold") < 0) {
+    if (heard.apart && filters.place.indexOf(heard.apart) >= 0) return absentIn(heard.apart);
+    if (things && !has("place")) return report(ready("n-place"));
+  }
+  if (!items && asks.needs && depot) return absentIn(filters.place[0]);
+  if (depot && wants[0] === "got") { wants[0] = "bought"; delete filters.place; heard.by = heard.by || "item"; if (!view.period) view.period = { days: 30 } }
+  if (depot && wants[0] === "amt" && wants.indexOf("sold") < 0) return report(ready("f-worth"));
+  if (heard.bounds.length && !items) {
+    const list = heard.bounds.map(b => ({ value: b.value || (b.days ? "days" : wants[0] || "on"), min: b.min === undefined ? 1 : b.min, max: b.max })), first = list[0].value;
+    if (!asks.dead && !(heard.no && first === "sold")) {
+      const values = Array.from(new Set(list.map(b => b.value).concat(BESIDE[first] || []))), by = heard.by || "item";
+      return report({ rows: [by], values, having: list.map(b => Object.assign({ value: b.value, min: b.min }, b.max !== undefined && { max: b.max })), sort: { by: 0, down: heard.bounds[0].max === undefined }, chart: "", branches: !has("place") });
+    }
+  }
+  if (heard.compare && heard.by === "place" && has("place") === 1 && !periods.length) { const text = filters.place[0]; delete filters.place; return report({ rows: ["place"], values: ["sold", "share", "amt"], focus: { field: "place", text }, chart: "bars" }) }
+
+  /* لماذا زادت أو قلّت؟ «ليه» بلا بيع ولا حركة كلمة زائدة («ليه مفيش 41007 في الملقا») */
+  const moved = asks.up || asks.falls || asks.moved, selling = wants.indexOf("sold") >= 0 || wants.indexOf("amt") >= 0;
+  if (asks.fresh) return page("items", { flag: "new" });
+  if (asks.push) return page("items", { flag: "push" });
+  if (asks.over && !items) return page("items", { flag: "over" });
+  if ((asks.up || asks.falls) && heard.by === "item" && !asks.why) return page("items", { flag: asks.up ? "up" : "down" });
+  if ((moved && (selling || !wants.length)) || (asks.why && selling && !heard.no)) return page("why");
+  delete asks.why;
+  if (asks.rush) return report(ready("f-hour"));
+  if (asks.bill) return report(ready("f-bill"));
+  if (asks.discount) return report(ready("f-disc"));
+  if (asks.adjust) return report(ready("a-minus"));
+  const shop = has("place") === 1 && isBranch(model, filters.place[0]);
+  if (asks.state && !items && !Object.keys(asks).some(id => id !== "state") && !wants.length) return page(shop ? "branch" : "branches");
+  delete asks.state;
+  if (o.money !== false && wants.indexOf("amt") >= 0 && wants.indexOf("on") >= 0 && wants.indexOf("sold") < 0) return report(ready("f-worth"));
+
   /* أسئلة لها تقرير جاهز */
   if (asks.orders) return report(ready("p-open"));
   if (asks.slips) return report(ready("m-slip"));
@@ -374,16 +548,17 @@ function compose(model, heard, filters, periods, o) {
     return report(ready("b-dead"));
   }
   if (asks.low) return report(ready("b-low"));
-  if (wants.indexOf("buy") >= 0) return report(ready("n-buy"));
+  if (wants.indexOf("buy") >= 0) return has("place") || items ? report(ready("n-buy")) : page("buying");
   if (heard.no && wants.indexOf("sold") >= 0 && wants.indexOf("on") >= 0 && has("place") === 2) return absent(filters, report);
 
   /* صنف واحد: صفحته فيها كل شيء، إلا سؤال ترتيب أو زمن أو استلام */
   const timed = heard.by && FIELDS[heard.by].time;
   if (items === 1 && has("place") < 2 && !heard.rank && !timed && !heard.average && !wants.some(id => ["got", "bought", "ret", "share"].indexOf(id) >= 0)) return page("item");
+  if (asks.needs && has("place") && !filters.place.some(raw => isBranch(model, raw))) delete filters.place;                   // الصفحة للفروع وحدها
   if (asks.needs && !heard.rank && !(heard.by === "place" && !has("place"))) { delete view.period; return page("needs") }
   if (asks.needs) return report(ready(heard.by === "item" ? "n-item" : "n-place"));
   if (asks.spread && items !== 1) return report({ rows: ["item"], values: ["on", "onWh", "onBr", "placesOn", "sold"], chart: "" });
-  if (!asked && items < 2 && has("place") < 2) return page("summary");
+  if (!asked && items < 2 && has("place") < 2) return !things && !has("place") ? page("summary") : things ? page("items") : shop ? page("branch") : report(ready("b-dept"));
 
   /* تقرير يُركَّب من الكلمات */
   const by = heard.by || groupOf(filters, heard, wants), values = (wants.length ? wants : has("place") > 1 || items > 1 ? ["sold", "amt", "on", "days"] : ["sold"]).slice();
@@ -392,6 +567,12 @@ function compose(model, heard, filters, periods, o) {
     const unit = ["day", "week", "month"].indexOf(by) >= 0 ? by : "month";
     if (!view.period) view.period = unit === "month" ? { full: 12 } : { days: 90 };
     return report({ rows: [unit], values, average: true, chart: unit === "month" ? "columns" : "line", compare: "" });
+  }
+  if (wants.indexOf("share") >= 0 && wants.indexOf("ret") >= 0) return report({ rows: [heard.by || (has("place") === 1 ? "item" : "place")], values: ["retRate", "ret", "sold"], chart: "bars", branches: !has("place") });
+  if (wants.indexOf("share") >= 0 && has("name") === 1 && !/^\d+$/.test(filters.name[0]) && !["vendor", "place", "dept", "cls", "tone", "size", "item"].some(f => has(f))) {
+    const text = filters.name[0], same = [["dept", model.depts], ["cls", model.classes]].map(([field, dict]) => ({ field, text: dict.list.find(name => name && wordRoot(name) === wordRoot(text)) })).find(x => x.text);
+    delete filters.name;
+    return report({ rows: [same ? same.field : "item"], values: ["sold", "share", "amt"], focus: same || { field: "name", text }, chart: same ? "bars" : "" });
   }
   if (wants.indexOf("share") >= 0) {
     const field = ["vendor", "place", "dept", "cls", "tone", "size", "item"].find(f => has(f) === 1);
@@ -405,6 +586,8 @@ function compose(model, heard, filters, periods, o) {
   if (heard.rank && by === "place" && !has("place") && MEASURES[values[0]].group === "sales") spec.branches = true;
   return report(spec);
 }
+
+const isBranch = (model, raw) => { const id = model.placeIds.get(raw); return id !== undefined && model.places[id].kind === "br" };
 
 /** «يبيعه العقيق ولا يتوفر في الملقا»: الفرع الأول يبيع، والثاني بلا رصيد */
 function absent(filters, report) {
@@ -420,6 +603,7 @@ function groupOf(filters, heard, wants) {
   if (count("place") > 1) return "place";
   if (count("item") > 1) return "item";
   if (heard.who) return "place";
+  if (heard.rank && ["name", "dept", "cls", "tone", "size", "vendor"].some(count)) return "item";                           // «أفضل 5 أحذية»
   return count("place") ? "item" : "place";
 }
 

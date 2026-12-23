@@ -7,7 +7,7 @@
 import { suggest, understand } from "./inv-ask.js";
 import { valuesOf } from "./inv-filters.js";
 import { toIso } from "./inv-model.js";
-import { comma, countWord } from "./inv-report.js";
+import { comma, countWord, READY } from "./inv-report.js";
 import { html, icon, name } from "./inv-ui.js";
 
 const KINDS = { place: "فرع", vendor: "مورد", dept: "قسم", name: "أصناف" };
@@ -22,11 +22,11 @@ export const face = pose => html`<span class="iv-face" aria-hidden="true"><img s
 export function examples(app) {
   const places = valuesOf(app, "place").filter(x => app.model.places[x.id].kind === "br").sort((a, b) => b.sold - a.sold), items = valuesOf(app, "item"), at = i => places[i] ? places[i].label : "";
   return [
+    "لماذا تغيّرت المبيعات",
     items[0] && "أين يتوفر " + items[0].text,
-    at(1) && "نواقص " + at(1),
-    "أكثر 10 أصناف مبيعاً الشهر الماضي",
-    at(2) && "قارن " + at(1) + " و" + at(2),
-    at(3) && "الراكد في " + at(3)
+    "ماذا نشتري",
+    at(1) && "كيف حال " + at(1),
+    "الأصناف التي بيعها يزيد"
   ].filter(Boolean);
 }
 
@@ -112,7 +112,9 @@ function choose(app, row) {
   setText("");
   close(app);
   if (row.kind === "item") return app.openItem(row.value);
-  app.go(row.kind === "place" ? "summary" : "items", { [row.kind]: [row.value] });
+  if (row.kind === "place" && app.model.places[app.model.placeIds.get(row.value)].kind === "br") return app.openBranch(row.value);
+  if (row.kind === "place") return app.openReport(READY.find(r => r.id === "b-dept"), { filters: { place: [row.value] } });       // المستودع: ما فيه
+  app.go("items", { [row.kind]: [row.value] });
 }
 
 const replaceWord = (word, by) => search.text.split(/\s+/).map(w => w.replace(/[؟?،,.!]+$/, "") === word ? by : w).join(" ");
