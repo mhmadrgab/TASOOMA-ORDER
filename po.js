@@ -357,7 +357,7 @@ function listView(L){
  <div class="pq-x"><select id="po-fst" aria-label="حالة الأوامر">${cur?"":`<option value="" selected>حسب المرحلة</option>`}${ST.map(s=>`<option value="${s[0]}" ${cur===s[0]?"selected":""}>${s[1]}</option>`).join("")}</select>
  <select id="po-fs" aria-label="المورد"><option value="">كل الموردين</option>${sups.map(s=>`<option value="${E(s.id)}" ${F.sup===s.id?"selected":""}>${E(s.n)}</option>`).join("")}</select>
  <select id="po-fc" aria-label="الدولة"><option value="">كل الدول</option>${CTY.map(c=>`<option value="${c[0]}" ${F.cty===c[0]?"selected":""}>${c[1]}</option>`).join("")}</select>
- <select id="po-dk" data-st="1" aria-label="نوع التاريخ"><option value="dt"${F.dk!=="wh"?" selected":""}>حسب تاريخ الأمر</option><option value="wh"${F.dk==="wh"?" selected":""}>حسب تاريخ الاستلام</option></select><select id="po-dp" data-st="1" aria-label="الفترة"><option value="">كل الفترات</option>${FPRE.map(p=>`<option value="${p[0]}"${F.dp===p[0]?" selected":""}>${p[1]}</option>`).join("")}<option value="c"${F.dp==="c"?" selected":""}>فترة محددة</option></select><label class="pq-dd"><span>من</span><input type="date" id="po-df" data-st="1" value="${E(F.df)}"></label><label class="pq-dd"><span>إلى</span><input type="date" id="po-dt" data-st="1" value="${E(F.dt)}"></label></div></div>
+ <select id="po-fdk" data-st="1" aria-label="نوع التاريخ"><option value="dt"${F.dk!=="wh"?" selected":""}>حسب تاريخ الأمر</option><option value="wh"${F.dk==="wh"?" selected":""}>حسب تاريخ الاستلام</option></select><select id="po-fdp" data-st="1" aria-label="الفترة"><option value="">كل الفترات</option>${FPRE.map(p=>`<option value="${p[0]}"${F.dp===p[0]?" selected":""}>${p[1]}</option>`).join("")}<option value="c"${F.dp==="c"?" selected":""}>فترة محددة</option></select><label class="pq-dd"><span>من</span><input type="date" id="po-fdf" data-st="1" value="${E(F.df)}"></label><label class="pq-dd"><span>إلى</span><input type="date" id="po-fdt" data-st="1" value="${E(F.dt)}"></label></div></div>
  <div id="po-list">${listHtml(L)}</div>`;
 }
 function listHtml(L){const R=shown(L);if(R.length)return R.map(card).join("");
@@ -966,9 +966,9 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{if(!X)return;const t=e.target;
  if(t.id==="po-fst"){if(t.value){F.st=t.value;if(X.redraw)X.redraw()}}else if(t.id==="po-fs"){F.sup=t.value;if(X.redraw)X.redraw()}else if(t.id==="po-fc"){F.cty=t.value;if(X.redraw)X.redraw()}
- else if(t.id==="po-dk"){F.dk=t.value;if(X.redraw)X.redraw()}
- else if(t.id==="po-dp"){F.dp=t.value;if(t.value!=="c"){const r=fltRange(t.value);F.df=r[0];F.dt=r[1]}if(X.redraw)X.redraw()}
- else if(t.id==="po-df"||t.id==="po-dt"){F[t.id==="po-df"?"df":"dt"]=t.value;F.dp=F.df||F.dt?"c":"";if(F.df&&F.dt&&F.df>F.dt){const x=F.df;F.df=F.dt;F.dt=x}if(X.redraw)X.redraw()}});
+ else if(t.id==="po-fdk"){F.dk=t.value;if(X.redraw)X.redraw()}
+ else if(t.id==="po-fdp"){F.dp=t.value;if(t.value!=="c"){const r=fltRange(t.value);F.df=r[0];F.dt=r[1]}if(X.redraw)X.redraw()}
+ else if(t.id==="po-fdf"||t.id==="po-fdt"){F[t.id==="po-fdf"?"df":"dt"]=t.value;F.dp=F.df||F.dt?"c":"";if(F.df&&F.dt&&F.df>F.dt){const x=F.df;F.df=F.dt;F.dt=x}if(X.redraw)X.redraw()}});
 document.addEventListener("toggle",e=>{const d=e.target;if(!d||!d.dataset||!d.dataset.poH)return;if(d.open)openH.add(d.dataset.poH);else openH.delete(d.dataset.poH)},true);
 document.addEventListener("input",e=>{if(!X||e.target.id!=="po-q")return;F.q=e.target.value;const L=g("po-list");if(!L)return;
  // بحث فوري من غير إعادة رسم الصفحة (علشان الخانة ماتفقدش التركيز). في كل بيانات الأمر لا في نص الكارت
