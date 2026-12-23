@@ -332,10 +332,10 @@ function mk(o){const n=(lib.n||0)+1;lib.n=n;const x={id:"s"+Date.now().toString(
 let st=lib.sheets.find(x=>x.id===lib.cur)||lib.sheets[lib.sheets.length-1];
 if(!st){let old=null;try{old=JSON.parse(localStorage.getItem("form"))}catch(e){}st=mk(old);if(old&&old.rows)Object.assign(st,{dt:old.dt||st.dt,dr:old.dr||"",rows:old.rows})}
 lib.cur=st.id;
-const save=()=>{st.ts=Date.now();lib.cur=st.id;try{localStorage.setItem("lib",JSON.stringify(lib))}catch(e){}hist()};
+const save=()=>{st.ts=Date.now();lib.cur=st.id;try{localStorage.setItem("lib",JSON.stringify(lib))}catch(e){}hist();if(window.__sheetChg)window.__sheetChg()};
 // ✨ (v179) «الطلب المقترح» (brstock.js) يضيف أصنافاً للورقة: السطر الموجود بنفس الكود واللون والمقاس بلا كمية تُكتب كميته، وبكمية يُترك كما هو،
 // والجديد يملأ أول سطر فاضي ثم يُضاف آخر الورقة. يرجّع {a: أُضيف، u: حُدّثت كميته، s: موجود بكميته}
-window.__sheetAdd=list=>{let a=0,u=0,s=0;const L=x=>String(x||"").trim().toLowerCase();
+window.__sheetAdd=list=>{if(st.sent||st.ty==="tr"){st=mk({br:st.br,dr:st.dr,ty:"load"});lib.cur=st.id;save();loadUI()}/* (v545) ورقة أُرسلت من قبل أو ورقة تحويل: الإضافة في ورقة جديدة */let a=0,u=0,s=0;const L=x=>String(x||"").trim().toLowerCase();
  (Array.isArray(list)?list:[]).forEach(x=>{const k=String(x&&x.k||"").trim().slice(0,40),q=Math.max(1,Math.min(9999,Math.round(+x.q||0)));if(!k)return;
   const r=st.rows.find(r=>String(r.k||"").trim()===k&&L(r.c)===L(x.c)&&L(r.z)===L(x.z));
   if(r){if(+r.q>0)s++;else{r.q=String(q);u++}return}
@@ -520,16 +520,16 @@ import {initBChat,stopBChat,openBr,unreadTotal as bcUnread,rqBtn} from "./bchat.
 import {initNotes,stopNotes} from "./notes.js";// 🔔 (v179) سجل الإشعارات
 import {initTrack,stopTrack,trackBtn} from "./track.js";
 import {initSheet,stopSheet,refreshSheet} from "./brsheet.js";
-import {catLoad,catSheet} from "./cat.js";
+import {catLoad,catSheet,catUpc} from "./cat.js";
 import {initPimg,stopPimg} from "./pimg.js";import {zoomOpen} from "./zoom.js";// 🖼 (v221) صور الأصناف في الورقة وورقة الطلب
-import {initBrStock,stopBrStock} from "./brstock.js";// 📦 (v179) المتوفر في المستودع + الطلب المقترح
+import {initBrStock,stopBrStock,brStockNeed} from "./brstock.js";// 📦 (v179) المتوفر في المستودع + الطلب المقترح
 import {initCall,stopCall,earlyCall} from "./call.js";
 import {initBrNav,stopBrNav,brNavSec,brNavRefresh} from "./brnav.js";// 🧭 (v214) القائمة الجانبية
 import {initBCus,stopBCus} from "./bcus.js";// 💼 (v218) عهدة الفرع
 import {initHr,stopHr,hrOpen} from "./hr.js";// 🧑‍💼 (v332) خدمات الموظفين
 import {initTg,stopTg} from "./tg.js";// 🎯 (v349) تارجت الفرع (نسب فقط)
 import {initRce,stopRce} from "./rce.js";
-import {initBrMy,stopBrMy} from "./brmy.js";// 🧺 (v470) «مخزوني»: تحليل المخزون بقدر الفرع وحده + ذيب// 🏁 (v467) سباق الفروع (ريالات الفرع نفسه، والباقي نسب)
+import {initBrMy,stopBrMy,brMyRefresh} from "./brmy.js";// 🧺 (v470) «مخزوني»: تحليل المخزون بقدر الفرع وحده + ذيب// 🏁 (v467) سباق الفروع (ريالات الفرع نفسه، والباقي نسب)
 import {initEv,stopEv,evOpen} from "./ev.js";import {initCs,stopCs,csOpen} from "./cs.js";/* 📞 (v483) شكاوى العملاء */// ⭐ (v335) التقييمات وقرارات الجزاء
 import {initDay,stopDay} from "./bday.js";
 import {chain as bohChain,fam as bohFam,css as bohCss} from "./boh.js";import {init as dcvInit,open as dcvOpen,refresh as dcvRefresh} from "./docv.js";/* 🧾 (v519) شاشة السند */let DCVL=[];dcvInit({role:"br",list:()=>DCVL,logo:"icon-192.png"});document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dcvo]");if(b){e.preventDefault();dcvOpen(b.dataset.dcvo)}});// 📦 (v517) الباك أوردر على طريقة أودو// 🧾 (v241) يومية الفرع
@@ -538,6 +538,7 @@ earlyCall({db,auth,toast:(m,t)=>{try{toast(m,t)}catch(e){}}});// 📞 الصفح
 const LBL={new:"وصل المستودع",prep:"قيد التجهيز",done:"تم التسليم",recv:"تم الاستلام",go:"في الطريق إليك 🚚",cx:"ملغي 🚫"};
 const ST=x=>LBL[x]?x:"new";
 const g=id=>document.getElementById(id);
+let bmyT=0;window.__sheetChg=()=>{clearTimeout(bmyT);bmyT=setTimeout(brMyRefresh,400)};// 🧺 (v545) ما في ورقة الطلب لا يُقترح مرة ثانية
 let B=null,unsub=null,prev=null,tt,REQS={},paint=()=>{};const opn=new Set();
 // الوقت المتوقع لوصول السائق: عدّ تنازلي بيتحدّث كل دقيقة (تطبيق السائق بيحدّث eta وهو ماشي، وnear لما يقرب)
 const hmT=t=>new Date(t).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
@@ -632,7 +633,7 @@ function listen(){
   REQS={};rs.forEach(r=>REQS[r.id]=r);
   setBadge();
   prev={};rs.forEach(r=>prev[r.id]={st:r.st,eat:+r.eat||0,near:+r.near||0});
-  paint();
+  paint();brMyRefresh();
   refreshSheet();// ⚡ (v176) ورقة الطلب المفتوحة تتحدّث لايف (المراحل، الأصناف، التسليم)
  }
  // بنرسم القائمة لوحدها أيضاً لما المحادثة تتقفل (علشان رقم الرسائل الجديدة يتحدّث)
@@ -675,7 +676,7 @@ function enter(b){
  initCs({db,toast,mode:"branch",code:code(b),brn:b,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(b).slice(0,60)}});// 📞 (v483)
  initTg({db,toast,mode:"branch",code:code(b),brn:b,branches:()=>BR});// 🎯 (v349)
  initRce({db,toast,mode:"branch",code:code(b),brn:b,nav:()=>brNavRefresh(),go:k=>brNavSec(k)});
- initBrMy({db,toast,code:code(b),nav:()=>brNavRefresh()});// 🧺 (v470) القسم يظهر لما يصل ملف الفرع// 🏁 (v467) القسم يظهر لما يصل حدث مفعّل
+ initBrMy({db,toast,code:code(b),nav:()=>brNavRefresh(),go:k=>brNavSec(k),chat:()=>openBr(),reqs:()=>DCVL,sheet:()=>st.ty==="tr"||st.sent?[]:st.rows,upc:catUpc,need:brStockNeed});// 🧺 (v470) القسم يظهر لما يصل ملف الفرع// 🏁 (v467) القسم يظهر لما يصل حدث مفعّل
  initDay({db,toast,mode:"branch",code:code(b),brn:b,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[id]),me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:"فرع "+b}});// 🧾 (v241)
  initBrNav({who:()=>b,myCount:()=>Object.values(REQS).filter(r=>r.st==="done").length+(XF||[]).filter(r=>(r.st==="new"||r.st==="prep")&&!+r.rdy).length,chatCount:()=>bcUnread()});
  {const m=/[?&]hr=([A-Za-z0-9_-]{1,64})/.exec(location.search);if(m&&g("bhr")){brNavSec("hr");if(m[1]!=="1")hrOpen(m[1])}}// 🧑‍💼 (v332) إشعار طلب موظف

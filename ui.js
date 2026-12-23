@@ -697,7 +697,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
  const H=document.documentElement;
  const OV="#invm,.iv-menu,#dcv,#csm,#ivlm,#rcpm,#ndd,.nd-sl.open,#mkm,#msd,#hrm,#hfm,#evm,#tgxm,#btm,#tkm,#tzset,#pws,#prm,#mtm,#pov,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#bcpf,#bclkc,#bcpst,#bcsel,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
  const DRW=["bnv-open","tzn-open","tzn-more"];
- const deep=()=>document.querySelector("#inv.iv-deep");/* 📊 (v538) صفحة داخلية في تحليل المخزون (صنف أو تقرير): تُسجَّل خطوة رجوع مثل النافذة، والرجوع يعيدها لصفحتها الأم بحدث tzback */
+ const deep=()=>{const e=document.querySelector("#inv.iv-deep,#bmy.bmy-deep");return e&&(e.id==="inv"||e.getClientRects().length)?e:null};/* 📊 (v538) صفحة داخلية في تحليل المخزون (صنف أو تقرير): تُسجَّل خطوة رجوع مثل النافذة، والرجوع يعيدها لصفحتها الأم بحدث tzback */
  const STUCK=new WeakSet(),DIRTY=new WeakSet();
  let depth=0,skip=0,tm=0;
  const isOpen=el=>{if(!el.isConnected||el.classList.contains("is-closing")||STUCK.has(el)||!el.getClientRects().length)return false;

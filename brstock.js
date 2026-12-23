@@ -84,11 +84,13 @@ function sheetWire(){
   markAll();
 }
 // ---------- ✨ الطلب المقترح ----------
-let SEL=new Map(),SQ="";
+// (v545) «مخزوني» (brmy.js) هو من يحسب ما ينقص الفرع لو وصل ملفه: نفس الأصناف والكميات في المكانين، والزر يفتح قائمته. بلا ملف الفرع = المقترح المنشور كما كان
+let SEL=new Map(),SQ="",NEED=null;
+export function brStockNeed(n,open){NEED=open?{n:n,open:open}:null;if(X)paintBtn()}
 function paintBtn(){
-  const act=document.querySelector(".act"),add=g("add");let b=g("sgb");const n=SUG?SUG.l.length:0;
+  const act=document.querySelector(".act"),add=g("add");let b=g("sgb");const n=NEED?NEED.n:SUG?SUG.l.length:0;
   if(!n){if(b)b.remove();return}
-  if(!b&&act){b=document.createElement("button");b.className="b";b.id="sgb";b.type="button";b.onclick=openSug;act.insertBefore(b,add||null)}
+  if(!b&&act){b=document.createElement("button");b.className="b";b.id="sgb";b.type="button";b.onclick=()=>NEED?NEED.open():openSug();act.insertBefore(b,add||null)}
   if(b)b.innerHTML=`✨ الطلب المقترح <i>${n}</i>`;
 }
 function box(){let m=g("stsg");if(!m){m=document.createElement("div");m.id="stsg";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");m.setAttribute("aria-labelledby","stsg-h");document.body.appendChild(m);
@@ -130,5 +132,5 @@ export async function initBrStock(ctx){
   await Promise.all([loadAv(my),loadSug(my)]);if(my!==GEN)return;
   if(AV)sheetWire();paintBtn();
 }
-export function stopBrStock(){GEN++;X=null;AV=null;META=null;SUG=null;if(MO){MO.disconnect();MO=null}close();const b=g("sgb");if(b)b.remove();const n=g("stkn");if(n)n.remove();document.querySelectorAll("#rs .avb").forEach(x=>x.remove())}
+export function stopBrStock(){GEN++;X=null;NEED=null;AV=null;META=null;SUG=null;if(MO){MO.disconnect();MO=null}close();const b=g("sgb");if(b)b.remove();const n=g("stkn");if(n)n.remove();document.querySelectorAll("#rs .avb").forEach(x=>x.remove())}
 export const brStockState=()=>({av:!!AV,n:AV?AV.size:0,meta:META,sug:SUG?SUG.l.length:0});

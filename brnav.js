@@ -85,7 +85,7 @@ function items(){
  if(g("gfbtn"))fr.push({a:"gfbtn",t:"الهدايا والعينات",ic:"gift",n:cnt("gfbtn",".bd span")});
  if(g("mtbtn"))fr.push({a:"mtbtn",t:"طلبات الصيانة",ic:"mnt",n:cnt("mtbtn",".m-bd span")});
  if(g("bday"))fr.push({k:"dc",t:"اليومية",ic:"dc",n:+(g("bday").dataset.n||0)});// 🧾 (v241) يومية الفرع = قسم (الرقم = المرجّعة للتصحيح)
- if(g("bmy"))fr.unshift({k:"stk",t:"مخزوني",ic:"stk",n:0});// 🧺 (v470) مخزوني
+ if(g("bmy"))fr.unshift({k:"stk",t:"مخزوني",ic:"stk",n:+(g("bmy").dataset.n||0)});// 🧺 (v470) مخزوني، والرقم (v545) = مهام اليوم الباقية
  if(g("brce"))fr.unshift({k:"rce",t:"فعالية ديسمبر",ic:"rce",n:0});// 🏁 (v467) أول القسم
  if(g("btgt"))fr.push({k:"tgt",t:"التارجت",ic:"tgt",n:0});// 🎯 (v349)
  if(g("bcus"))fr.push({k:"cus",t:"العهدة",ic:"cus",n:0});// 💼 (v218) عهدة الفرع = قسم
