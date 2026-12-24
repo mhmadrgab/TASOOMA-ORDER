@@ -13452,6 +13452,8 @@ export default {
 "مفتوحة لكل حسابات الإدارة":"Open to all management accounts",
 "مقفولة: لك وحدك، ويظهر للباقين «قريباً»":"Locked: only you, others see “Coming soon”",
 "مقفولة: لك ولمالك النظام، ويظهر للباقين «قريباً»":"Locked: only you and the system owner, others see “Coming soon”",
+"شاهد دخلة البطولة":"Watch the tournament intro",
+"دخلة البطولة":"Tournament intro",
 "تجربة كأس ذيب":"Theeb Cup trial",
 "تجربة البطولة":"Tournament trial",
 "ارجع إلى التجربة":"Back to the trial",
