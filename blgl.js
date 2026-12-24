@@ -1,5 +1,6 @@
 // 🎱 (v549) بلياردو تاسومة: رسم الكرات وظلالها على كارت الشاشة (WebGL) بدل حسابها نقطة نقطة على المعالج في كل لقطة (كان سبب التهنيج).
 // make(canvas, cols, font) يرجع null لو الجهاز لا يدعم WebGL، فترسمها blgame.js بالطريقة العادية.
+import { WOLF } from "./blskin.js";
 const VS = "attribute vec2 a;uniform vec2 u_s;uniform vec4 u_p;varying vec2 v;varying vec2 w;void main(){v=a*u_p.w;w=u_p.xy+a*u_p.z*u_p.w;gl_Position=vec4(w.x/u_s.x*2.-1.,1.-w.y/u_s.y*2.,0.,1.);}";
 const PR = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n";
 // الظل: نقطة تلامس داكنة تحت الكرة + ظل ناعم ممدود بعيداً عن المصباح
@@ -17,7 +18,7 @@ void main(){float r=length(v);float al=1.-smoothstep(1.-u_k.w,1.+u_k.w*.4,r);if(
  else{float cap=abs(l.z);
   if(u_k.x>1.5)b=mix(u_c,ivory,smoothstep(.56-e,.56+e,abs(l.y)));else b=u_c;
   float ring=smoothstep(.856-e*.5,.856+e*.5,cap);b=mix(b,ivory,ring);
-  if(cap>.8){vec2 q=vec2(l.z>0.?-l.x:l.x,l.y)/.52;float id=u_k.y-1.;vec2 uv=(vec2(mod(id,4.),floor(id/4.+.01))+clamp(q*.5+.5,.02,.98))*.25;b=mix(b,vec3(.08,.063,.082),texture2D(u_x,uv).a*ring);}}
+  if(cap>.8){vec2 q=vec2(l.z>0.?-l.x:l.x,l.y)/.52;float id=u_k.y-1.;if(u_k.y>7.5&&u_k.y<8.5&&l.z>0.)id=15.;vec2 uv=(vec2(mod(id,4.),floor(id/4.+.01))+clamp(q*.5+.5,.02,.98))*.25;b=mix(b,vec3(.08,.063,.082),texture2D(u_x,uv).a*ring);}}
  // الإضاءة: مصباح طويل فوق الطاولة + ضوء الغرفة + انعكاس القماش من تحت
  vec3 L=normalize(vec3(-.32,-.42,.85));float d=dot(n,L);float df=smoothstep(-.35,1.,d);
  vec3 c=b*(.2+.92*df);float rim=pow(1.-z,2.2);c*=1.-.42*rim;c+=u_t*rim*(.18+.5*max(0.,v.y*.8+v.x*.35));
@@ -34,10 +35,11 @@ export function make(cv, cols) {
     const p = g.createProgram(); for (const [t, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, fs]]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); if (!g.getShaderParameter(h, g.COMPILE_STATUS) && !g.isContextLost()) throw new Error(g.getShaderInfoLog(h) || "shader"); g.attachShader(p, h) }
     g.bindAttribLocation(p, 0, "a"); g.linkProgram(p); if (!g.getProgramParameter(p, g.LINK_STATUS) && !g.isContextLost()) throw new Error("link"); const u = { pr: p }; un.forEach(n => { u[n] = g.getUniformLocation(p, "u_" + n) }); return u;
   }
-  // ورقة الأرقام 1–15 (تُرسم مرة، وتُعاد بعد تحميل الخط)
+  // ورقة الأرقام 1–15، والخانة 16 شعار الذيب للوجه الثاني من الكرة السوداء (v555) (تُرسم مرة، وتُعاد بعد تحميل الخط)
   function digits() {
     const n = 512, k = n / 4, d = document.createElement("canvas"); d.width = d.height = n; const c = d.getContext("2d"); c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#141015";
     for (let i = 0; i < 15; i++) { c.font = "800 " + Math.round(k * (i > 8 ? 0.58 : 0.68)) + "px Cairo,Tahoma,sans-serif"; c.fillText(String(i + 1), (i % 4 + 0.5) * k, (Math.floor(i / 4) + 0.54) * k); if (i === 5 || i === 8) c.fillRect((i % 4 + 0.34) * k, (Math.floor(i / 4) + 0.86) * k, k * 0.32, k * 0.06) }
+    c.save(); c.translate(3.5 * k, 3.5 * k); c.scale(k * 0.94 / 390, k * 0.94 / 390); c.translate(-256, -255); c.fill(new Path2D(WOLF)); c.restore();
     if (!tex) tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, tex); g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, d); g.generateMipmap(g.TEXTURE_2D); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR);
   }
   function init() {

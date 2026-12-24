@@ -96,7 +96,7 @@ function cuePat(c, q, L, w1, s) {
 // نقش القماش (داخل منطقة القماش) ونقش الإطار للطاولات
 function clothPat(c, T, W, H) {
   if (T.pat === "dun") { c.strokeStyle = T.hi; c.lineWidth = 2; for (let k = 0; k < 7; k++) { c.globalAlpha = 0.16; c.beginPath(); const y0 = 40 + k * 70; for (let x = 0; x <= W; x += 10) { const y = y0 + Math.sin(x / 120 + k * 0.9) * 16; if (!x) c.moveTo(x, y); else c.lineTo(x, y) } c.stroke() } }
-  else if (T.pat === "ngt") { const r = rnd(2024); c.fillStyle = "#fff1d6"; for (let i = 0; i < 90; i++) { c.globalAlpha = 0.08 + r() * 0.22; c.beginPath(); c.arc(r() * W, r() * H, 0.8 + r() * 1.6, 0, 7); c.fill() } c.globalAlpha = 0.34; c.fillStyle = T.tr; c.beginPath(); c.arc(W * 0.78, H * 0.26, 34, 0, 7); c.arc(W * 0.78 + 15, H * 0.26 - 7, 28, 0, 7, true); c.fill("evenodd") }
+  else if (T.pat === "ngt") { const r = rnd(2024); c.fillStyle = "#fff1d6"; for (let i = 0; i < 90; i++) { c.globalAlpha = 0.08 + r() * 0.22; c.beginPath(); c.arc(r() * W, r() * H, 0.8 + r() * 1.6, 0, 7); c.fill() } c.globalAlpha = 0.34; c.fillStyle = T.tr; c.beginPath(); c.arc(W * 0.78, H * 0.26, 34, 0, 7); c.save(); c.clip(); c.beginPath(); c.arc(W * 0.78, H * 0.26, 34, 0, 7); c.arc(W * 0.78 + 15, H * 0.26 - 7, 28, 0, 7, true); c.fill("evenodd"); c.restore() }
   else if (T.pat === "shm") { c.globalAlpha = 0.07; c.fillStyle = "#c4362b"; for (let x = 0; x < W; x += 40) for (let y = 0; y < H; y += 40) if (((x + y) / 40) % 2 === 0) c.fillRect(x + 10, y + 10, 20, 20) }
   else if (T.pat === "tas") { c.globalAlpha = 0.14; c.strokeStyle = T.r0; c.lineWidth = 2; c.beginPath(); c.arc(W / 2, H / 2, 105, 0, 7); c.stroke(); c.beginPath(); c.arc(W / 2, H / 2, 96, 0, 7); c.stroke() }
   c.globalAlpha = 1;
@@ -197,6 +197,18 @@ export function drawTable(c, T, K) {
   // علامات الإطار: معيّن صدفي بإطار معدني
   const dia = (x, y, v) => { const a = v ? 3.2 : 5, b = v ? 5 : 3.2, one = (k, f) => { c.beginPath(); c.moveTo(x, y - b * k); c.lineTo(x + a * k, y); c.lineTo(x, y + b * k); c.lineTo(x - a * k, y); c.closePath(); c.fillStyle = f; c.fill() }; one(1.35, "rgba(20,16,21,.55)"); one(1.2, T.tr); one(0.82, "#fffaf3"); if (!K.mini) { c.save(); c.globalAlpha = 0.5; c.beginPath(); c.moveTo(x, y - b * 0.82); c.lineTo(x + a * 0.82, y); c.lineTo(x, y + b * 0.82); c.closePath(); c.fillStyle = "#cfb1c8"; c.fill(); c.restore() } };
   const dy = -(M + CU) / 2 + 1; for (let i = 1; i < 8; i++) { if (i === 4) continue; dia(W * i / 8, dy, 0); dia(W * i / 8, H - dy, 0) } for (let i = 1; i < 4; i++) { dia(dy, H * i / 4, 1); dia(W - dy, H * i / 4, 1) }
+}
+// (v555) شعار الذيب الرسمي (نفس مسار ملف الشعار، إطاره 80..432 × 60..450)
+export const WOLF = "M139.5 87L142.5 88L175.5 130L129 212.5ZM370.5 87L373.5 87L374.5 94L384.5 211L383 213.5L336.5 130ZM197.5 135L314.5 135L314.5 138L249.5 219L250.5 273L259 275.5L262.5 270L262.5 221L269 214.5L305.5 306L290 344.5L267.5 334L281.5 318L282.5 307L268 292.5L262 289.5L247 290.5L230.5 305L230.5 318L244.5 334L225 343.5L222 343.5L219.5 340L206.5 305L242.5 217L247.5 199ZM327.5 141L330.5 143L352 184.5L320 171.5L297.5 179ZM183.5 142L188.5 145L215 179.5L192 171.5L160.5 184ZM192.5 185L233.5 201L232.5 209L211 261.5L201 257.5L175.5 240L154.5 202ZM315.5 186L327 187.5L357 200.5L357.5 203L335.5 242L303 262.5L299.5 259L278.5 202ZM192.5 203L199 202.5L205.5 213L212.5 230L209 237.5L202 236.5L173.5 217L173.5 212L177 208.5ZM312.5 203L326 204.5L335 208.5L339.5 215L334 221.5L320 230.5L308 237.5L304 237.5L300.5 235L299.5 230ZM144.5 213L150.5 219L164.5 244L164.5 248L128.5 308L126 308.5L125.5 247ZM365.5 213L368.5 213L386.5 246L386 308.5L347.5 248ZM174.5 256L205.5 275L194.5 302L194.5 311L214.5 358L249.5 387L249 425.5L165 374.5L127.5 333ZM334.5 257L340.5 259L384.5 334L345 376.5L263 425.5L262.5 387L299.5 356L318.5 309L307.5 274ZM254.5 343L281.5 355L257 375.5L231.5 356L232 353.5Z";
+// (v555) ما يُنسج في القماش ويُرسم على الإطار: يأخذه bltab.js كطبقة تحت الإضاءة
+export function drawDecal(c, T, K) {
+  const W = K.W, H = K.H;
+  c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); if (T.pat) clothPat(c, T, W, H);
+  // الشعار في وسط القماش، معتدل حسب وضع الجوال
+  c.save(); c.translate(W / 2, H / 2); if (K.dn && K.dn[0]) c.rotate(-Math.PI / 2); const s = 0.4; c.scale(s, s); c.translate(-256, -255); c.globalAlpha = T.pat === "tas" ? 0.42 : 0.055; c.fillStyle = T.pat === "tas" ? T.r0 : "#fffaf3"; if (T.pat !== "ngt") c.fill(new Path2D(WOLF)); c.restore();
+  c.globalAlpha = 1; c.strokeStyle = "rgba(255,250,243,.17)"; c.lineWidth = 1.5; c.beginPath(); c.moveTo(K.HEAD, 0); c.lineTo(K.HEAD, H); c.stroke(); c.beginPath(); c.arc(K.HEAD, H / 2, 74, Math.PI / 2, Math.PI * 1.5); c.stroke();
+  c.fillStyle = "rgba(255,250,243,.36)"; for (const [x, a] of [[K.FOOT, 3.4], [K.HEAD, 2.6]]) { c.beginPath(); c.arc(x, H / 2, a, 0, 7); c.fill() }
+  c.restore(); railPat(c, T, W, H, K.M, 15);
 }
 // عصا من الرأس (x,y) باتجاه (ux,uy) نحو المؤخرة، طولها L، s = بكسل لكل وحدة
 export function drawCue(c, x, y, ux, uy, L, s, q, al, flat) {

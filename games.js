@@ -9,17 +9,16 @@ const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;","
 const G=[
  {k:"xo",cfg:"xo",col:"xor",n:"إكس أو تاسومة",d:"ثلاثية الأبعاد: ضد الكمبيوتر، أو مع زميل أونلاين.",url:"./xo.html",img:"./xo-cover.jpg",alt:"لوحة إكس أو من جلد وخشب بقطع ذهبية وبيضاء",
   how:["نقاط لوحة الأبطال من مباريات الأونلاين فقط: الفوز 30 نقطة، والتعادل 10، والخاسر لا يأخذ شيئاً.","أول 10 جولات في اليوم مع الزميل نفسه بنقاط، وما بعدها للمتعة.","اللعب ضد الكمبيوتر أو على الجهاز نفسه للتدريب."]},
- {k:"bl",cfg:"main",col:"blr",n:"بلياردو تاسومة",d:"ضد الكمبيوتر، أو مع زميل أونلاين على العملات.",url:"./bl.html",img:"./bl-cover.jpg",alt:"طاولة بلياردو وعليها الكرات",
+ {k:"bl",cfg:"main",col:"blr",n:"بلياردو تاسومة",d:"ضد الكمبيوتر، أو مع زميل أونلاين على العملات.",url:"./bl.html",img:"./bl-cover.jpg",alt:"بلياردو تاسومة: الكرة السوداء بشعار الذيب على الطاولة",
   how:["الفوز على اللاعب المتوسط 25 نقطة، وعلى المحترف 40 نقطة، ومكافأة 10 نقاط للمباراة النظيفة (بلا أخطاء). الخاسر لا يأخذ شيئاً.","وأونلاين تلعب على العملات: يبدأ كل لاعب بـ 1000 عملة، ويختار صاحب الغرفة طاولة برهان 50 أو 100 أو 250 أو 500، فيدفع كل منكما الرهان ويأخذ الفائز الرهانين و60 نقطة وزيادة حسب الطاولة (حتى 40). وإن نفدت عملاتك فالفوز على الكمبيوتر يمنحك 25 أو 50 عملة.","النقاط ترفع مستواك (8 مستويات من «ناشئ» إلى «أسطورة») وتفتح عِصِيّاً وطاولات جديدة. مستوى المبتدئ واللعب على نفس الجهاز للتدريب فقط.","قواعد الضربة: المس كرة من مجموعتك أولاً، ثم تدخل كرة أو تلمس أي كرة حافة الطاولة، وإلا فالدور لخصمك والكرة البيضاء بيده. وفي الأونلاين 60 ثانية لكل ضربة.","الانسحاب من مباراة ضد الكمبيوتر أو تركها ساعتين يُحسب خسارة. وإن أُغلقت الصفحة تتابع المباراة من نفس الضربة."]}];
 const TOP=10;
 let X=null,UN=[],C={},R={},L={},WD={},B="xo",ALL=false,HOW=false,BUSY={},CT=null;
 const VFB=`<span role="img" aria-label="حساب موثّق" title="حساب موثّق"><svg class="gmz-vf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3d7cc9" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fffaf3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg></span>`;
 const CSS=`.gmz{display:grid;gap:16px}.gmz *{box-sizing:border-box}
 .gmz-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.gmz-c{position:relative;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:#141015;color:#fffaf3;text-decoration:none;isolation:isolate;min-height:340px;justify-content:flex-end}
-.gmz-c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;z-index:-2;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-.gmz-c::after{content:"";position:absolute;inset:48% 0 0;z-index:-1;background:linear-gradient(180deg,rgba(20,16,21,0),rgba(20,16,21,.95) 60%)}
-.gmz-x{padding:20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:end}
+.gmz-c{position:relative;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:#141015;color:#fffaf3;text-decoration:none;isolation:isolate;box-shadow:inset 0 0 0 1px rgba(246,199,112,.16)}
+.gmz-i{overflow:hidden;aspect-ratio:16/10;background:#1d1720}.gmz-c img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.gmz-x{padding:16px 20px 20px;flex:1;background:#1d1720;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:end}
 .gmz-x h2{margin:0;font-size:26px;line-height:1.35;font-weight:800;color:#fffaf3}.gmz-x p{margin:0;font-size:15px;line-height:1.7;color:#ebe0d1}
 .gmz-go{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border-radius:999px;background:#f6c770;color:#2a1d2c;font-size:17px;font-weight:800}
 .gmz-sn{background:rgba(255,250,243,.16);color:#fffaf3}
@@ -57,7 +56,7 @@ export function stopGames(){stopCup();UN.forEach(f=>{try{f()}catch(e){}});UN=[];
 // الترتيب: الأكثر نقاطاً، ثم الأكثر فوزاً، ثم الأقل خسارة، والمتساوون في مركز واحد
 const N=v=>Math.max(0,Math.floor(+v||0));
 export function rankList(rows){const a=(rows||[]).filter(r=>r&&r.e).map(r=>({e:String(r.e),nm:r.nm||String(r.e).split("@")[0],w:N(r.w),l:N(r.l),d:N(r.d),p:N(r.p),cn:r.cn!=null?N(r.cn):1000})).sort((x,y)=>y.p-x.p||y.w-x.w||x.l-y.l);let k=0;a.forEach((r,i)=>{const q=a[i-1];if(!q||r.p!==q.p||r.w!==q.w||r.l!==q.l)k=i+1;r.k=k;r.rk=rankOf(r.p)});return a}
-const card=x=>{const c=C[x.k],in1=`<img src="${x.img}" alt="${x.alt}" loading="lazy" decoding="async"><div class="gmz-x"><div><h2>${x.n}</h2><p>${x.d}</p></div>`;
+const card=x=>{const c=C[x.k],in1=`<div class="gmz-i"><img src="${x.img}" alt="${x.alt}" loading="lazy" decoding="async"></div><div class="gmz-x"><div><h2>${x.n}</h2><p>${x.d}</p></div>`;
  return open(x)?`<a class="gmz-c" href="${x.url}">${in1}<span class="gmz-go">العب الآن</span></div></a>`:`<div class="gmz-c">${in1}<span class="gmz-go gmz-sn">${!c?"لحظة…":c.er?"تعذّر الاتصال":"قريباً"}</span></div></div>`};
 const st=(t,v)=>`<span>${t}</span> <bdi dir="ltr" data-notr>${v}</bdi>`;
 const row=r=>{const w=WD[r.e]||{},nm=w.n&&w.n!=="المالك"?w.n:r.nm;return `<div class="gmz-r${r.e===X.me.e?" me":""}"><span class="gmz-k${r.k<=3?" m"+r.k:""}" data-notr>${r.k}</span><div><b><span data-notr>${E(nm)}</span>${w.vf===true?VFB:""}</b><small><span>${r.rk.name}</span> · ${st("فوز",r.w)}${B==="xo"?" · "+st("تعادل",r.d):""} · ${st("خسارة",r.l)}${B==="bl"?" · "+st("العملات",r.cn):""}</small></div><span class="gmz-p"><bdi dir="ltr" data-notr>${r.p}</bdi><small>نقطة</small></span></div>`};
