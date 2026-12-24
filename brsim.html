@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>/* 🧪 (v554) محاكي الفرع: القفل الأول. قبل أي شيء: المتصفح نفسه يمنع أي اتصال غير ملفات الموقع (لا قاعدة بيانات ولا سيرفر) */
+(function(){var o=new URL(location.href).origin;document.write('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src '+o+" 'unsafe-inline' https://cdnjs.cloudflare.com; style-src "+o+" 'unsafe-inline'; font-src "+o+"; img-src "+o+" data: blob: https://tile.openstreetmap.org https://api.tomtom.com; media-src "+o+" data: blob:; connect-src "+o+" data: blob:; frame-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'\">")})()</script>
+<meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محاكي الفرع</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#2a1d2c;color:#e3c8dd;font:600 16px/1.8 Arial,sans-serif;text-align:center;padding:20px;box-sizing:border-box}</style>
+</head>
+<body><p id="m">جارٍ فتح المحاكي…</p>
+<script>
+/* محاكي الفرع (v554، 24 ديسمبر 2026، طلب محمد: «شكل المنصة عند الفرع بكل اللي فيها ونتفاعل معاها ومتسمعش في أي فروع»)
+   يفتح index.html الحقيقي نفسه (نفس الملفات المرفوعة، فأي تحديث للفرع يظهر هنا وحده) داخل إطار معزول من لوحة المستودع،
+   مع استبدال مكتبة قاعدة البيانات sb-lib.js بقاعدة وهمية في الذاكرة (brsim-db.js). لا يعمل إلا داخل الإطار المعزول. */
+(function(){
+ var m=document.getElementById("m"),say=function(t){m.textContent=t};
+ if(window.top===window.self||self.origin!=="null"){say("يُفتح محاكي الفرع من لوحة المستودع فقط.");return}
+ if(!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports("importmap"))){say("هذا المتصفح قديم ولا يدعم المحاكي. حدّث المتصفح ثم أعد المحاولة.");return}
+ var csp=document.querySelector("meta[http-equiv]").outerHTML;
+ fetch("./index.html",{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(h){
+  var cut=function(re){h=h.replace(re,"")};
+  cut(/<meta http-equiv="Content-Security-Policy"[^>]*>/i);
+  cut(/<script>\/\* منع فتح المنصة داخل إطار[\s\S]*?<\/script>/);/* الإطار هنا مقصود، والملف الأصلي يبقى محمياً كما هو */
+  cut(/<script src="\.\/smode\.js"><\/script>/);
+  cut(/<link rel="(?:manifest|preconnect|apple-touch-startup-image)"[^>]*>/gi);
+  h=h.replace(/<link rel="stylesheet"/gi,'<link crossorigin rel="stylesheet"');/* بلا crossorigin يفشل import() النسبي داخل هذه الملفات في الإطار المعزول (ملف الترجمة) */ h=h.replace(/<script src="\.\//gi,'<script crossorigin src="./');
+  var top='<meta charset="utf-8">'+csp+'<style>@media (max-width:500px){html{scrollbar-width:none}}</style><script src="./brsim-env.js"><\/script><script type="importmap">{"imports":{"./sb-lib.js":"./brsim-db.js"}}<\/script>',i=h.search(/<head[^>]*>/i);
+  if(i<0||h.indexOf("fb.js")<0)throw 0;
+  h=h.replace(/<head[^>]*>/i,function(x){return x+top});
+  document.open();document.write(h);document.close();
+ }).catch(function(){say("تعذر فتح المحاكي. تحقق من الاتصال ثم اضغط «ابدأ من جديد».")});
+})();
+</script>
+</body>
+</html>
