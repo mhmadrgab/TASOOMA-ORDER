@@ -3,7 +3,8 @@
 // اللعبتان نفساهما في xo.html و bl.html. لعبة جديدة = سطر في GM + مستند إعدادها في القواعد.
 import {collection,doc,onSnapshot,setDoc,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {rankOf} from "./blskin.js";
-import {initCup,stopCup,cupView} from "./cupadm.js";// 🏆 (v550) كأس ذيب: المباريات الرسمية (الأدمن وحده)
+import {initCup,stopCup,cupView} from "./cupadm.js";// 🏆 (v550) كأس ذيب: الإدارة (الأدمن وحده)
+import {ball,whenTxt,meIx,nextOf} from "./cupcore.js";// (v551) صفحة الكأس نفسها: cup.html
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const G=[
  {k:"xo",cfg:"xo",col:"xor",n:"إكس أو تاسومة",d:"ثلاثية الأبعاد: ضد الكمبيوتر، أو مع زميل أونلاين.",url:"./xo.html",img:"./xo-cover.jpg",alt:"لوحة إكس أو من جلد وخشب بقطع ذهبية وبيضاء",
@@ -11,7 +12,7 @@ const G=[
  {k:"bl",cfg:"main",col:"blr",n:"بلياردو تاسومة",d:"ضد الكمبيوتر، أو مع زميل أونلاين على العملات.",url:"./bl.html",img:"./bl-cover.jpg",alt:"طاولة بلياردو وعليها الكرات",
   how:["الفوز على اللاعب المتوسط 25 نقطة، وعلى المحترف 40 نقطة، ومكافأة 10 نقاط للمباراة النظيفة (بلا أخطاء). الخاسر لا يأخذ شيئاً.","وأونلاين تلعب على العملات: يبدأ كل لاعب بـ 1000 عملة، ويختار صاحب الغرفة طاولة برهان 50 أو 100 أو 250 أو 500، فيدفع كل منكما الرهان ويأخذ الفائز الرهانين و60 نقطة وزيادة حسب الطاولة (حتى 40). وإن نفدت عملاتك فالفوز على الكمبيوتر يمنحك 25 أو 50 عملة.","النقاط ترفع مستواك (8 مستويات من «ناشئ» إلى «أسطورة») وتفتح عِصِيّاً وطاولات جديدة. مستوى المبتدئ واللعب على نفس الجهاز للتدريب فقط.","قواعد الضربة: المس كرة من مجموعتك أولاً، ثم تدخل كرة أو تلمس أي كرة حافة الطاولة، وإلا فالدور لخصمك والكرة البيضاء بيده. وفي الأونلاين 60 ثانية لكل ضربة.","الانسحاب من مباراة ضد الكمبيوتر أو تركها ساعتين يُحسب خسارة. وإن أُغلقت الصفحة تتابع المباراة من نفس الضربة."]}];
 const TOP=10;
-let X=null,UN=[],C={},R={},L={},WD={},B="xo",ALL=false,HOW=false,BUSY={};
+let X=null,UN=[],C={},R={},L={},WD={},B="xo",ALL=false,HOW=false,BUSY={},CT=null;
 const VFB=`<span role="img" aria-label="حساب موثّق" title="حساب موثّق"><svg class="gmz-vf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3d7cc9" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fffaf3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg></span>`;
 const CSS=`.gmz{display:grid;gap:16px}.gmz *{box-sizing:border-box}
 .gmz-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -37,19 +38,22 @@ a.gmz-c:focus-visible{outline:3px solid #d99a1c;outline-offset:3px}
 .gmz-m{display:flex;gap:8px 20px;flex-wrap:wrap;margin-top:8px}.gmz-m button{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:0;border:0;background:none;color:var(--acc);cursor:pointer;text-decoration:underline;text-underline-offset:5px}
 .gmz-w{margin:4px 0 0;padding-inline-start:20px;color:var(--mut);font-size:14.5px;line-height:1.85;max-width:76ch}
 .gmz-sw{display:flex;align-items:center;gap:12px;min-height:48px;font-size:16px;cursor:pointer}.gmz-sw input{width:22px;height:22px;accent-color:var(--acc);flex:none}.gmz-sw small{display:block;color:var(--mut);font-size:13.5px}
-@media (max-width:760px){.gmz-g{grid-template-columns:minmax(0,1fr)}.gmz-c{min-height:270px}.gmz-x{padding:16px}.gmz-x h2{font-size:23px}.gmz-sg{width:100%;grid-auto-columns:minmax(0,1fr)}}
+a.gmz-cup{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radius:24px;text-decoration:none;color:#fffaf3;background:radial-gradient(80% 160% at 12% 0,rgba(246,199,112,.22),transparent 70%),linear-gradient(120deg,#3f4a22,#262a1b);box-shadow:inset 0 0 0 1px rgba(246,199,112,.35)}.gmz-cup>div{flex:1;min-width:0}.gmz-cup h2{margin:0;font-size:22px;font-weight:900;color:#f6c770}.gmz-cup p{margin:0;font-size:16px;line-height:1.7;color:#fffaf3}a.gmz-cup:focus-visible{outline:3px solid #d99a1c;outline-offset:3px}
+.gmz-cup .ball{width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.9) 0 4%,rgba(255,255,255,.28) 12%,transparent 34%),radial-gradient(circle at 50% 40%,var(--c) 40%,#141015 130%)}.gmz-cup .ball i{width:52%;height:52%;border-radius:50%;background:#fffaf3;color:#141015;font:900 calc(var(--s)*.29)/1 Cairo;display:grid;place-items:center;direction:ltr}.gmz-cup .ball.st{background:radial-gradient(circle at 34% 24%,rgba(255,255,255,.9) 0 4%,rgba(255,255,255,.28) 12%,transparent 34%),linear-gradient(#fffaf3 20%,var(--c) 21% 79%,#e3d5c3 80%)}
+@media (max-width:760px){a.gmz-cup{flex-wrap:wrap;padding:16px;gap:12px}.gmz-cup .gmz-go{width:100%}.gmz-g{grid-template-columns:minmax(0,1fr)}.gmz-c{min-height:270px}.gmz-x{padding:16px}.gmz-x h2{font-size:23px}.gmz-sg{width:100%;grid-auto-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.gmz-c img{transition:none}a.gmz-c:hover img{transform:none}}`;
 const paint=()=>{if(X&&X.redraw&&X.active&&X.active())X.redraw()};
 const open=x=>!!(X&&X.root)||!!(C[x.k]&&C[x.k].pub===true);
 // ctx: {db, toast, root:bool (الأدمن وحده يفتح اللعبة ويقفلها), me:{e,n}, redraw, active}
 export function initGames(ctx){stopGames();X=ctx;const c=ctx;if(!document.getElementById("gmz-css")){const s=document.createElement("style");s.id="gmz-css";s.textContent=CSS;document.head.appendChild(s)}
- document.addEventListener("click",onClick);document.addEventListener("change",onChange);if(c.root)initCup({db:c.db,toast:c.toast,me:c.me,redraw:paint,people:()=>WD});
+ document.addEventListener("click",onClick);document.addEventListener("change",onChange);if(c.root)initCup({db:c.db,toast:c.toast,me:c.me,redraw:paint,people:()=>WD,pub:()=>!C.bl||C.bl.pub===true});
  G.forEach(x=>UN.push(onSnapshot(doc(c.db,"blc",x.cfg),s=>{if(X!==c)return;C[x.k]=s.exists()?s.data()||{}:{};board(c,x);paint()},()=>{if(X===c){C[x.k]={er:1};paint()}})))}
 // لوحة الأبطال تُقرأ فقط لمن يحق له اللعب (غيره ترفضه القاعدة)
 function board(c,x){if(R[x.k]||!open(x))return;R[x.k]=1;
+ if(x.k==="bl"&&!R.cup){R.cup=1;UN.push(onSnapshot(doc(c.db,"blt","main"),s=>{if(X!==c)return;CT=s.exists()?s.data()||null:null;paint()},()=>{R.cup=0}))}
  if(!R.wd){R.wd=1;UN.push(onSnapshot(collection(c.db,"whdir"),s=>{if(X!==c)return;const o={};s.docs.forEach(d=>{o[String(d.id).toLowerCase()]=d.data()||{}});WD=o;paint()},()=>{}))}
  UN.push(onSnapshot(collection(c.db,x.col),s=>{if(X!==c)return;L[x.k]=s.docs.map(d=>d.data()||{});paint()},()=>{if(X===c){L[x.k]="x";R[x.k]=0;paint()}}))}
-export function stopGames(){stopCup();UN.forEach(f=>{try{f()}catch(e){}});UN=[];document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);X=null;C={};R={};L={};WD={};B="xo";ALL=false;HOW=false;BUSY={}}
+export function stopGames(){stopCup();UN.forEach(f=>{try{f()}catch(e){}});UN=[];document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);X=null;C={};R={};L={};WD={};B="xo";ALL=false;HOW=false;BUSY={};CT=null}
 // الترتيب: الأكثر نقاطاً، ثم الأكثر فوزاً، ثم الأقل خسارة، والمتساوون في مركز واحد
 const N=v=>Math.max(0,Math.floor(+v||0));
 export function rankList(rows){const a=(rows||[]).filter(r=>r&&r.e).map(r=>({e:String(r.e),nm:r.nm||String(r.e).split("@")[0],w:N(r.w),l:N(r.l),d:N(r.d),p:N(r.p),cn:r.cn!=null?N(r.cn):1000})).sort((x,y)=>y.p-x.p||y.w-x.w||x.l-y.l);let k=0;a.forEach((r,i)=>{const q=a[i-1];if(!q||r.p!==q.p||r.w!==q.w||r.l!==q.l)k=i+1;r.k=k;r.rk=rankOf(r.p)});return a}
@@ -57,8 +61,14 @@ const card=x=>{const c=C[x.k],in1=`<img src="${x.img}" alt="${x.alt}" loading="l
  return open(x)?`<a class="gmz-c" href="${x.url}">${in1}<span class="gmz-go">العب الآن</span></div></a>`:`<div class="gmz-c">${in1}<span class="gmz-go gmz-sn">${!c?"لحظة…":c.er?"تعذّر الاتصال":"قريباً"}</span></div></div>`};
 const st=(t,v)=>`<span>${t}</span> <bdi dir="ltr" data-notr>${v}</bdi>`;
 const row=r=>{const w=WD[r.e]||{},nm=w.n&&w.n!=="المالك"?w.n:r.nm;return `<div class="gmz-r${r.e===X.me.e?" me":""}"><span class="gmz-k${r.k<=3?" m"+r.k:""}" data-notr>${r.k}</span><div><b><span data-notr>${E(nm)}</span>${w.vf===true?VFB:""}</b><small><span>${r.rk.name}</span> · ${st("فوز",r.w)}${B==="xo"?" · "+st("تعادل",r.d):""} · ${st("خسارة",r.l)}${B==="bl"?" · "+st("العملات",r.cn):""}</small></div><span class="gmz-p"><bdi dir="ltr" data-notr>${r.p}</bdi><small>نقطة</small></span></div>`};
+// 🏆 (v551) سطر واحد حسب الحالة: سجّل، أو مباراتك القادمة، أو البطل
+function cupBar(){const T=CT;if(!T||!T.pl||T.st==="off")return "";const i=meIx(T,X.me.e),en=!!(window.TZL&&window.TZL.lang==="en"),w=ms=>`<bdi data-notr>${E(whenTxt(ms,en,Date.now()))}</bdi>`,n=k=>`<span data-notr>${E((T.pl[k]||{}).n)}</span>`,nu=v=>`<bdi dir="ltr" data-notr>${v}</bdi>`;let t="",go="افتح الكأس",no=i>=0?T.pl[i].no:8;
+ if(T.st==="reg"){const op=Date.now()<T.rc;t=(i>=0?"<span>أنت في البطولة.</span> ":"")+(op?`<span>التسجيل مفتوح حتى</span> ${w(T.rc)} · <span>المسجّلون</span> ${nu(T.pl.length)} <span>من</span> ${nu(T.cap)}`:"<span>أُغلق التسجيل، والقرعة قريباً.</span>");if(i<0&&op&&T.pl.length<T.cap)go="سجّل الآن"}
+ else if(T.st==="done"){t=`<span>البطل:</span> ${n(T.ch)}`;no=8}
+ else{const m=i>=0?nextOf(T,i):null,a=m||nextOf(T,null);t=!a?"":m?`<span>${m.st==="play"?"مباراتك جارية ضد":"مباراتك القادمة ضد"}</span> ${n(m.a===i?m.b:m.a)}${m.st==="play"?"":" · "+w(m.at)}`:`<span>${a.st==="play"?"المباراة الجارية:":"المباراة القادمة:"}</span> ${n(a.a)} <span>ضد</span> ${n(a.b)}${a.st==="play"?"":" · "+w(a.at)}`}
+ return `<a class="gmz-cup" href="./cup.html">${ball(no,52)}<div><h2>كأس ذيب</h2><p>${t}</p></div><span class="gmz-go">${go}</span></a>`}
 export function gamesView(){if(!X)return "";const on=G.filter(open);
- let o=`<div class="gmz"><div class="gmz-g">${G.map(card).join("")}</div>`;
+ let o=`<div class="gmz">${open(G[1])?cupBar():""}<div class="gmz-g">${G.map(card).join("")}</div>`;
  if(on.length){if(!on.some(x=>x.k===B))B=on[0].k;const x=G.find(q=>q.k===B),q=L[B],a=Array.isArray(q)?rankList(q):[],S=ALL?a.slice(0,100):a.slice(0,TOP);
   o+=`<section class="gmz-b"><div class="gmz-h"><h3>لوحة الأبطال</h3>${on.length>1?`<div class="gmz-sg" role="group" aria-label="اختر اللعبة">${on.map(y=>`<button type="button" data-gmz="b:${y.k}" aria-pressed="${y.k===B}">${y.k==="xo"?"إكس أو":"البلياردو"}</button>`).join("")}</div>`:""}</div>`;
   o+=q==="x"?`<p class="gmz-e">تعذّرت قراءة لوحة الأبطال. تأكّد من الإنترنت ومن لصق القواعد الجديدة.</p>`:!q?`<p class="gmz-e">جاري التحميل…</p>`:a.length?S.map(row).join(""):`<p class="gmz-e">لا توجد نتائج بعد. كن أول من يفوز.</p>`;

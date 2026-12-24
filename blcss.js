@@ -313,7 +313,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .bl-hud.k .bl-nm{grid-column:1/-1}.bl-hud.k .bl-pl{grid-template-columns:auto minmax(0,1fr)}.bl-hud.k .bl-bs{grid-column:2;justify-content:flex-end;align-items:center}
 .bl-kup{display:grid;gap:4px;width:100%;margin:0 0 10px;padding:14px 16px;border:2px solid #f6c770;border-radius:18px;background:#261c28;color:#fffaf3;font:inherit;text-align:start;cursor:pointer}
 .bl-kup b{font-size:17px}.bl-kup small{color:#ebe0d1;font-size:14px}.bl-kup em{justify-self:start;margin-top:6px;padding:8px 20px;border-radius:999px;background:#f6c770;color:#2a1d2c;font-style:normal;font-weight:800;font-size:16px}
-.bl-kup:focus-visible{outline:3px solid #b48aab;outline-offset:2px}
+.bl-kal{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:0 6px 8px;padding:0 6px;border:0;background:none;color:#e3c8dd;font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:5px;cursor:pointer}.bl-kup:focus-visible{outline:3px solid #b48aab;outline-offset:2px}
 .bl-kbo{font-weight:700}.bl-ov .bl-card{scrollbar-width:thin;scrollbar-color:#382d3b transparent}
 .bl-krd{display:flex;align-items:center;gap:6px;padding:12px 16px;margin:0 0 8px;border-radius:14px;background:#261c28;border:1px solid #382d3b;font-size:17px;text-align:start}
 .bl-krd b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bl-krd small{margin-inline-start:auto;flex:none;color:#a498a7}.bl-krd.on small{color:#a4b46e;font-weight:700}

@@ -4,6 +4,7 @@
 // كل نص يظهر للمستخدم نص ثابت في DOM حتى يترجمه i18n.js؛ الأسماء عليها data-notr.
 import * as C from "./blcore.js";
 import { CSS } from "./blcss.js";
+import { whenTxt } from "./cupcore.js";
 import * as SK from "./blskin.js";
 import { make } from "./blgl.js";
 const { W, H, R } = C, D = document, $ = id => D.getElementById(id);
@@ -711,6 +712,7 @@ function onOv(e) {
     if (a === "cue" && SK.okItem(SK.CUES, i, lv, own)) { cueId = i; try { localStorage.setItem("bl_cue", String(i)) } catch (x) { } }
     else if (a === "tab" && SK.okItem(SK.TABLES, i, lv, own)) { tabId = i; try { localStorage.setItem("bl_tab", String(i)) } catch (x) { } resize() }
     shop() }
+  else if (a === "kall") { KALL = true; cupList() }
   else if (a === "cup") cupOpen(b.getAttribute("data-v"));
   else if (a === "kout") { const u = $("bl-bk").getAttribute("href"); menu(); if (b.hasAttribute("data-b")) location.href = u }
   else if (a === "kquit") cupQuitAsk();
@@ -841,7 +843,7 @@ function pump() {
 // الحقيقة الوحيدة هي مستند المباراة blk/{id} الذي يكتبه السيرفر الحكم (push-server/src/blref.js). الجهاز يرسل الضربة وينتظر حكم السيرفر، ثم يحرّكها الجهازان
 // بنفس المحرك من نفس الحالة، فلا يعرف الضارب نتيجة ضربته قبل أن تُحفظ (قطع الإنترنت أو تحديث الصفحة لا يمحو ضربة سيئة).
 // بعد أي انقطاع نقرأ المستند ونكمل من نفس الضربة. قناة البث هنا للشكل فقط: عصا المنافس والرسائل السريعة و«متصل الآن».
-let K = null, CUPS = [];
+let K = null, CUPS = [], KALL = false;
 const NT = () => mode === "net" || mode === "cup", nowS = () => P && P.cup ? P.cup.now() : Date.now();
 const kNm = (d, i) => clean(i ? d.bn : d.an), kVf = (d, i) => (i ? d.bv : d.av) === true ? VFB : "", kName = (d, i) => `<b data-notr>${E(kNm(d, i))}</b>${kVf(d, i)}`;
 const kNum = v => `<bdi dir="ltr" data-notr>${v}</bdi>`, kBo = bo => bo === 1 ? "<span>شوط واحد</span>" : `<span>الأفضل من</span> ${kNum(bo)}`;
@@ -952,8 +954,9 @@ function cupQuitAsk() { ov(card(`<h1>تأكيد الانسحاب</h1><p>يفوز
 async function cupQuit(b) { b.disabled = true; const r = await cupCall("quit"); if (!r && K) { ov(""); toast("لا يوجد اتصال الآن. لم يُسجَّل الانسحاب.") } }
 // مبارياتي الرسمية في القائمة
 function cupList() {
-  const el = $("bl-cups"); if (!el) return; const L = CUPS.filter(d => d.st === "wait" || d.st === "play").sort((a, b) => (a.st === "play" ? 0 : 1) - (b.st === "play" ? 0 : 1) || a.at - b.at);
-  el.innerHTML = L.map(d => { const s = d.a === P.cup.me ? 0 : 1; return `<button type="button" class="bl-kup" data-a="cup" data-v="${E(d.id)}"><b>كأس ذيب: مباراة رسمية</b><span><span>ضد</span> ${kName(d, 1 - s)}</span><small>${kBo(d.bo)}${d.st === "play" ? ` · <span>النتيجة الآن:</span> ${kNum(d.sc[s] + " – " + d.sc[1 - s])} · <span>${d.g && d.g.turn === s ? "دورك الآن" : "جارية الآن"}</span>` : ""}</small><em>${d.st === "play" ? "أكمل المباراة" : "ادخل المباراة"}</em></button>` }).join("");
+  const el = $("bl-cups"); if (!el) return; const L = CUPS.filter(d => d.st === "wait" || d.st === "play").sort((a, b) => (a.st === "play" ? 0 : 1) - (b.st === "play" ? 0 : 1) || (a.wt || a.at) - (b.wt || b.at)), more = L.length > 2 && !KALL;
+  const en = !!(window.TZL && window.TZL.lang === "en"), PHN = { g: "دور المجموعات", s: "نصف النهائي", f: "المباراة النهائية" };
+  el.innerHTML = (more ? L.slice(0, 1) : L).map(d => { const s = d.a === P.cup.me ? 0 : 1; return `<button type="button" class="bl-kup" data-a="cup" data-v="${E(d.id)}"><b>${d.tk ? `<span>كأس ذيب</span> · <span>${PHN[d.tk.charAt(0)] || ""}</span>` : "كأس ذيب: مباراة رسمية"}</b><span><span>ضد</span> ${kName(d, 1 - s)}</span><small>${d.wt && d.st === "wait" ? `<bdi data-notr>${E(whenTxt(d.wt, en, nowS()))}</bdi> · ` : ""}${kBo(d.bo)}${d.st === "play" ? ` · <span>النتيجة الآن:</span> ${kNum(d.sc[s] + " – " + d.sc[1 - s])} · <span>${d.g && d.g.turn === s ? "دورك الآن" : "جارية الآن"}</span>` : ""}</small><em>${d.st === "play" ? "أكمل المباراة" : "ادخل المباراة"}</em></button>` }).join("") + (more ? `<button type="button" class="bl-kal" data-a="kall"><span>كل مبارياتك في الكأس</span> ${kNum(L.length)}</button>` : "") + (CUPS.some(d => d.tk) ? `<a class="bl-kal" href="./cup.html">جدول الكأس والترتيب</a>` : "");
 }
 
 // ===== التشغيل =====
