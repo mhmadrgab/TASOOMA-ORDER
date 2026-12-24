@@ -17,18 +17,20 @@
     sheets · inv-pack · inv-files        قراءة الملفات والتخزين المضغوط
     inv-model · inv-rules · inv-query    البيانات في الذاكرة، وقواعد التزويد، ومحرك التقارير
     inv-life · inv-branch-card · inv-why · inv-buying · inv-brief    التحليل: حال الصنف، وصحة الفرع، وأسباب التغيّر، وخطة الشراء، وما يستحق قراراً
-    inv-report · inv-ask · inv-history   تعريف التقرير وجملته، وفهم السؤال، وتاريخ الرصيد
+    inv-report · inv-pivot · inv-ask · inv-history   تعريف التقرير وجملته، والجدول المحوري، وفهم السؤال، وتاريخ الرصيد
     inv-data · inv-lexicon               القاعدة: تحميل وتحديث وحفظ
     inv-ui · inv-chart · inv-picker      أدوات الرسم
     inv-filters · inv-search · inv-parts · inv-orders · inv-table    قطع مشتركة بين الصفحات
-    inv-summary · inv-why-page · inv-needs · inv-branches · inv-items · inv-item · inv-buying-page · inv-reports · inv-alerts · inv-settings · inv-link    الصفحات
+    inv-summary · inv-why-page · inv-needs · inv-branches · inv-items · inv-item · inv-buying-page · inv-alerts · inv-settings · inv-link    الصفحات
+    inv-pivot-page · inv-pivot-grid · inv-pivot-fields · inv-pivot-saved    صفحة الجدول المحوري
 */
 
 import { Source } from "./inv-data.js";
 import { Lexicon } from "./inv-lexicon.js";
 import { importantShort, lastFullDay, periodsNeeded } from "./inv-query.js";
 import { allowedSpec, DEFAULT_PERIOD, monthsText, periodRange, runReport, toQuery } from "./inv-report.js";
-import { arrow, closeMenu, closeSheet, draw, html, icon, listen, loadingLine, menuOpen, sheetOpen } from "./inv-ui.js";
+import { baseOf, Pivot } from "./inv-pivot.js";
+import { arrow, closeMenu, closeSheet, draw, html, icon, listen, loadingLine, menuOpen, redrawMenu, sheetOpen } from "./inv-ui.js";
 import * as filters from "./inv-filters.js";
 import * as picker from "./inv-picker.js";
 import * as search from "./inv-search.js";
@@ -40,15 +42,18 @@ import * as branches from "./inv-branches.js";
 import * as buying from "./inv-buying-page.js";
 import * as items from "./inv-items.js";
 import * as item from "./inv-item.js";
-import * as reports from "./inv-reports.js";
+import * as pivots from "./inv-pivot-page.js";
+import * as grid from "./inv-pivot-grid.js";
+import { remember } from "./inv-pivot-fields.js";
 import * as alerts from "./inv-alerts.js";
 import * as settings from "./inv-settings.js";
 import * as link from "./inv-link.js";
 
-const TABS = [["summary", "الملخص"], ["needs", "النواقص"], ["branches", "الفروع"], ["items", "الأصناف"], ["buying", "الشراء"], ["reports", "التقارير"]];
-const VIEWS = { summary: summary.view, why: why.view, needs: needs.view, branches: branches.view, branch: branches.branchView, items: items.view, item: item.view, buying: buying.view, order: buying.orderView, reports: reports.gallery, report: reports.view, alerts: alerts.view, settings: settings.view };
+const TABS = [["reports", "الجدول المحوري"], ["summary", "الملخص"], ["needs", "النواقص"], ["branches", "الفروع"], ["items", "الأصناف"], ["buying", "الشراء"]];
+const VIEWS = { summary: summary.view, why: why.view, needs: needs.view, branches: branches.view, branch: branches.branchView, items: items.view, item: item.view, buying: buying.view, order: buying.orderView, reports: pivots.view, report: pivots.view, alerts: alerts.view, settings: settings.view };
 const PARENT = { order: "buying", why: "summary", branch: "branches", item: "items", report: "reports" };                    // صفحات داخلية لها زر رجوع
-const NO_FILTERS = { alerts: 1, settings: 1 }, OWN_ITEMS = { order: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, report: 1 };      // صفحات أرقامها لفترة
+const NO_FILTERS = { alerts: 1, settings: 1 }, OWN_ITEMS = { order: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, reports: 1, report: 1 };      // صفحات أرقامها لفترة
+const PIVOTS = { reports: 1, report: 1 }, KEPT_PIVOTS = 6;
 const EVERY = 60e3, CLOSED_EVERY = 10 * 60e3, REMEMBERED = 30, DATED = /\d{4}-\d\d$/;      // والقسم مقفول يكفي ذيبَ تحديثٌ كل عشر دقائق
 const PAGE_TIPS = {
   summary: "اختر قسمك في «ماذا نفعل اليوم»، فأعرض لك ما يخصك أولاً.",
@@ -56,7 +61,7 @@ const PAGE_TIPS = {
   branches: "كل فرع يُقارن بالفرع الأوسط. اضغط على الفرع لترى ما يحتاجه.",
   items: "اضغط على أي صنف لترى ألوانه ومقاساته في كل فرع.",
   buying: "اضغط «راجع الطلب» لترى الكميات، ثم أنشئ منها أمر الشراء.",
-  reports: "اختر سؤالاً جاهزاً، أو ابنِ تقريرك بسحب الحقول."
+  reports: "اسحب حقلاً إلى الصفوف أو الأعمدة، أو ابدأ من «جداول جاهزة»."
 };
 
 class App {
@@ -66,12 +71,13 @@ class App {
     this.lexicon = new Lexicon(this.source);
     this.alerts = new alerts.AlertBook(this.source);
     this.trail = [];
-    this.waiting = [];                                                  // أجوبة كروت التقارير التي تُحسب وقت الفراغ
+    this.waiting = [];                                                  // أجوبة الجداول الجاهزة التي تُحسب وقت الفراغ
+    this.pivots = new Map();                                            // آخر الجداول المحسوبة
     this.state = {
-      page: "summary", asked: "",
+      page: "reports", asked: "",
       view: { period: DEFAULT_PERIOD, compare: "year", filters: {} },   // شريط الفلاتر: يبقى بين الصفحات
-      own: null,                                                        // ما يخص التقرير المفتوح وحده ويزول معه
-      summary: { number: "", hat: "" }, why: why.start(), branches: branches.start(), branch: "", buying: buying.start(), reports: { group: 0 },
+      own: null,                                                        // ما يخص الجدول المفتوح وحده ويزول معه
+      summary: { number: "", hat: "" }, why: why.start(), branches: branches.start(), branch: "", buying: buying.start(), pivot: { panel: "fields", search: "", group: 0, zone: "rows" }, table: null,
       needs: { place: "", everything: false, buy: false, open: {}, edits: {} },
       items: items.start(), item: item.start(""), report: null,
       alerts: alerts.start(), settings: settings.start()
@@ -80,7 +86,16 @@ class App {
 
   get model() { return this.source.model }
   get rules() { return this.source.rules }
-  /** الفلاتر السارية: الشريط، وفوقه ما يخص التقرير المفتوح */
+  get onPivot() { return !!PIVOTS[this.state.page] }
+  /** الجدول المحوري المفتوح (inv-pivot-page.js): جدول المستخدم، أو ما فُتح من سؤال أو صفحة أخرى */
+  get table() {
+    const { state } = this;
+    if (state.page === "report") return state.report;
+    if (!state.table) { state.table = pivots.begin(this); state.own = state.table.own }
+    return state.table;
+  }
+  keepTable() { const { table, state } = this; table.own = state.own; if (state.page === "reports") pivots.keep(table) }
+  /** الفلاتر السارية: الشريط، وفوقه ما يخص الجدول المفتوح */
   get view() { return Object.assign({}, this.state.view, this.state.own) }
   toast(text) { this.ctx.toast(text) }
 
@@ -93,7 +108,25 @@ class App {
     return model.memo(resultKey(spec, v), () => runReport(model, rules, spec, v));
   }
 
-  /** جواب كارت: من المحمّل فقط، ويُحسب واحداً بعد واحد وقت الفراغ حتى تُفتح الصفحة فوراً */
+  /** الجدول المفتوح محسوباً: { pivot, lay }، أو null وبياناته تُحمَّل. تغيير الترتيب أو فتح سطر لا يعيد الاستعلام */
+  pivot() {
+    const { table, model, rules, source, pivots: kept } = this, { spec } = table, view = this.view;
+    if (!spec.values.length) return null;
+    const query = toQuery(model, Object.assign({}, spec, { cols: "", values: spec.values.map(baseOf) }), view);
+    if (!source.ensure(source.documentsFor(periodsNeeded(query, rules, model.today)))) return null;
+    if (this.pivotsOf !== model.cache || this.pivotsAt !== model.version) { kept.clear(); this.pivotsOf = model.cache; this.pivotsAt = model.version }
+    const key = JSON.stringify([Object.assign({}, spec, { sort: null, title: "", own: undefined }), view.period, view.compare, view.filters]), sort = JSON.stringify(spec.sort || null);
+    let now = kept.get(key);
+    if (now) kept.delete(key); else now = { pivot: new Pivot(model, rules, spec, view), sort, shape: "", lay: null };
+    kept.set(key, now);
+    if (kept.size > KEPT_PIVOTS) kept.delete(kept.keys().next().value);
+    if (now.sort !== sort) { now.pivot.spec = spec; now.pivot.setSort(spec.sort); now.sort = sort; now.lay = null }
+    const shape = [table.level, Array.from(table.flips).join("\n"), Array.from(table.colFlips).join("\n")].join("\n\n");
+    if (!now.lay || now.shape !== shape) { now.lay = now.pivot.layout(table); now.shape = shape }
+    return now;
+  }
+
+  /** جواب جدول جاهز: من المحمّل فقط، ويُحسب واحداً بعد واحد وقت الفراغ حتى تُفتح الصفحة فوراً */
   peek(spec, filtersNow) {
     const { model, rules, source } = this, view = filtersNow ? Object.assign({}, this.view, { filters: filtersNow }) : this.view, key = resultKey(spec, view);
     if (model.cache.has(key)) return model.cache.get(key);
@@ -107,7 +140,7 @@ class App {
   fillAnswers() {
     const started = Date.now();
     while (this.waiting.length && Date.now() - started < 40) { const { key, spec, view } = this.waiting.shift(); this.model.memo(key, () => runReport(this.model, this.rules, spec, view)) }
-    if (this.waiting.length) setTimeout(() => this.fillAnswers()); else if (this.state.page === "reports") this.redraw();
+    if (this.waiting.length) setTimeout(() => this.fillAnswers()); else if (this.onPivot) { this.redraw(); if (menuOpen()) redrawMenu() }
   }
 
   /** لقطات الرصيد اليومية لكل الشركة، أو null وهي تُحمَّل */
@@ -123,6 +156,7 @@ class App {
     const { state } = this;
     if (this.host) this.trail = this.trail.concat({ scroll: window.scrollY, state: Object.assign({}, state), narrowed: !!(change && change.view) }).slice(-REMEMBERED);
     Object.assign(state, { page, own: null, asked: "" }, change);
+    if (page === "reports" && state.table) state.own = state.table.own;
     if (!PARENT[page]) this.trail = [];
     closeMenu();
     if (this.root && this.root.lastChild.contains(document.activeElement)) document.activeElement.blur();   // الرسم يعيد استعمال العناصر: لا يبقى التحديد على زر صار غيره
@@ -132,22 +166,19 @@ class App {
   go(page, filtersNow) { this.open(page, filtersNow ? { view: Object.assign({}, this.state.view, { filters: filtersNow }) } : {}) }
   openBranch(raw, change) { this.open("branch", Object.assign({ branch: raw }, change)) }
   openItem(code, change) { this.open("item", Object.assign({ item: item.start(String(code)) }, change)) }
-  /** الباب الوحيد لفتح تقرير: من لا يرى الريال يفتحه بلا أرقامه، ولا يفتح تقريراً كله ريال */
+  /** الباب الوحيد لفتح جدول من صفحة أخرى: من لا يرى الريال يفتحه بلا أرقامه، ولا يفتح جدولاً كله ريال */
   openReport(wanted, more) {
     const spec = allowedSpec(wanted, this.source.canMoney);
     if (!spec) { this.toast("هذا التقرير بالريال، ويحتاج صلاحية مبيعات الفروع بالريال"); return }
-    if (!reports.canShow(this, spec)) { this.toast("هذه البيانات لم تصل من برنامج الربط بعد"); return }
-    const { filters: only, edit, saved, period, compare, asked } = more || {}, own = {};
-    if (only) own.filters = only;
-    if (spec.period || period) own.period = spec.period || period;
-    if (compare !== undefined) own.compare = compare;
-    this.open("report", { report: reports.start(Object.assign({}, spec, { period: undefined }), { edit: !!edit, saved: saved || "" }), own: Object.keys(own).length ? own : null, asked: asked || "" });
+    if (!pivots.canShow(this, spec)) { this.toast("هذه البيانات لم تصل من برنامج الربط بعد"); return }
+    const table = pivots.start(this, spec, more);
+    this.open("report", { report: table, own: table.own, asked: (more && more.asked) || "" });
   }
   back() {
     const last = this.trail.pop();
-    if (!last) { this.go(PARENT[this.state.page] || "summary"); return }
-    const { view, items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book } = this.state;
-    Object.assign(this.state, last.state, { items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book });
+    if (!last) { this.go(PARENT[this.state.page] || "reports"); return }
+    const { view, items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table } = this.state;
+    Object.assign(this.state, last.state, { items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table });
     /* ما اختاره المستخدم في الشريط يبقى، أما فلاتر فُتحت بها الصفحة الداخلية فتزول معها */
     this.state.view = last.narrowed ? Object.assign({}, last.state.view, { period: view.period, compare: view.compare }) : view;
     this.redraw();
@@ -170,11 +201,13 @@ class App {
   /* ───────────── الفلاتر ───────────── */
 
   /** الشريط يعدّل ما يخص التقرير المفتوح لو له فلتر أو فترة تخصه، وإلا الفلاتر العامة */
-  change(part, value) {
+  change(part, value, quiet) {
     const { state } = this;
+    if (this.onPivot && !quiet) remember(this);
     if (state.own && state.own[part] !== undefined) state.own = Object.assign({}, state.own, { [part]: value });
     else state.view = Object.assign({}, state.view, { [part]: value });
     state.asked = ""; state.items.shown = items.start().shown;
+    if (this.onPivot) { Object.assign(this.table, { sel: null, top: 0 }); this.keepTable() }
   }
   setFilter(field, texts) {
     const next = Object.assign({}, this.view.filters, { [field]: texts });
@@ -195,7 +228,8 @@ class App {
     this.root.innerHTML = '<header class="iv-top"></header><div class="iv-page"></div>';
     this.root.addEventListener("tzback", () => this.back());
     host.appendChild(this.root);
-    this.off = listen({ act: (name, arg, el, e) => this.act(name, arg, el, e), input: (name, value, el, e) => this.input(name, value, el, e), drop: (id, zone) => reports.drop(this, id, zone), key: e => this.key(e) });
+    this.off = listen({ act: (name, arg, el, e) => this.act(name, arg, el, e), input: (name, value, el, e) => this.input(name, value, el, e), drop: (id, zone) => this.drop(id, zone), key: e => this.key(e) });
+    this.offGrid = grid.attach(this, pivots.actions);
     this.onFocus = e => search.onFocus(this, e.target);
     ["focusin", "pointerdown"].forEach(type => document.addEventListener(type, this.onFocus));
     this.onResize = () => { clearTimeout(this.resized); this.resized = setTimeout(() => this.redraw(), 180) };       // عدد أسماء المحور يتبع العرض
@@ -229,6 +263,14 @@ class App {
     this.redrawTop();
     draw(this.root.lastChild, this.page());
     this.root.classList.toggle("iv-deep", !!PARENT[this.state.page]);
+    if (this.onPivot && this.source.status === "ready") grid.afterDraw(this);
+  }
+  /** شريط الحالة تحت الجدول وحده: التحديد بالماوس لا يعيد رسم الصفحة */
+  redrawStatus() { const bar = this.root.querySelector(".ivp-status"); if (bar) draw(bar, pivots.status(this)) }
+  /** سحب حقل إلى مكانه في الجدول، أو إلى شريط الفلاتر */
+  drop(id, zone) {
+    if (zone === "filter") { filters.openFor(this, id.replace("+", "")); return }
+    if (this.onPivot) pivots.drop(this, id, zone);
   }
   /** الشريط العلوي وحده: الكتابة في البحث لا تعيد رسم الصفحة */
   redrawTop() { if (this.root && styled.done) draw(this.root.firstChild, this.top()) }
@@ -250,6 +292,7 @@ class App {
     if (status === "error") return html`<section class="iv-card iv-empty"><h2>تعذّر تحميل بيانات المخزون</h2><p>تحقق من الاتصال ثم أعد المحاولة.</p><button class="iv-btn" data-do="app.reload">أعد المحاولة</button></section>`;
     if (status === "empty") return html`<section class="iv-card iv-empty"><h2>لم تصل بيانات المخزون بعد</h2><p>تظهر هنا فور أن يرسلها برنامج الربط، أو بعد رفع ملف الكميات.</p><button class="iv-btn" data-do="app.page" data-arg="settings">الربط والرفع اليدوي</button></section>`;
     if (status !== "ready") return skeleton();
+    if (this.onPivot && !this.table) return "";
     const failed = this.source.failedIds().length, range = TIMED[page] && periodRange(this.view.period, this.model.today, lastFullDay(this.model)), missing = range ? this.source.missingMonths(range.from, range.to) : [];
     return html`
       ${!NO_FILTERS[page] && html`<div class="iv-row2">${PARENT[page] && html`<button class="iv-pick" data-do="app.back">${arrow("back")}<span>رجوع</span></button>`}${!OWN_ITEMS[page] && filters.filterBar(this)}</div>`}
@@ -270,6 +313,7 @@ class App {
   }
   key(e) {
     if (!this.shown) return;
+    if (this.onPivot && this.source.status === "ready" && grid.gridKey(this, e, pivots.actions)) return;
     search.onKey(this, e);
     if (e.key === "Escape" && !e.defaultPrevented && PARENT[this.state.page] && !menuOpen() && !sheetOpen() && !document.querySelector("#pom.on,#pov.on") && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) this.back();
   }
@@ -278,6 +322,7 @@ class App {
     this.source.stop();
     clearInterval(this.timer);
     if (this.off) this.off();
+    if (this.offGrid) this.offGrid();
     if (this.onResize) window.removeEventListener("resize", this.onResize);
     if (this.onFocus) ["focusin", "pointerdown"].forEach(type => document.removeEventListener(type, this.onFocus));
     if (this.root) this.root.remove();
@@ -301,9 +346,9 @@ const ACTIONS = {
     retry(app) { app.source.retryFailed() }
   },
   filters: filters.actions, picker: picker.actions, search: search.actions, orders: orders.actions, summary: summary.actions, why: why.actions, needs: needs.actions, branches: branches.actions, buying: buying.actions, items: items.actions, item: item.actions,
-  reports: reports.actions, report: reports.reportActions, alerts: alerts.actions, settings: settings.actions, link: link.actions
+  pivot: pivots.actions, alerts: alerts.actions, settings: settings.actions, link: link.actions
 };
-const INPUTS = { filters: filters.inputs, picker: picker.inputs, search: search.inputs, needs: needs.inputs, branches: branches.inputs, buying: buying.inputs, report: reports.reportInputs, alerts: alerts.inputs, settings: settings.inputs, link: link.inputs };
+const INPUTS = { filters: filters.inputs, picker: picker.inputs, search: search.inputs, needs: needs.inputs, branches: branches.inputs, buying: buying.inputs, pivot: pivots.inputs, alerts: alerts.inputs, settings: settings.inputs, link: link.inputs };
 
 /* ───────────── ملف الشكل ───────────── */
 

@@ -37,8 +37,8 @@ function grid(scale, unit) {
 const LABEL = 72;                                     // أوسع اسم على المحور، بالبكسل
 
 /** أسماء على المحور الأفقي بلا تزاحم: بقدر ما تتسع له المساحة، وآخر نقطة لها اسم دائماً */
-function shownLabels(count, room) {
-  const step = Math.max(1, Math.ceil(count * LABEL / room));
+function shownLabels(points, room) {
+  const count = points.length, widest = Math.max(...points.map(p => String(p.label).length)) * 6.4 + 16, step = Math.max(1, Math.ceil(count * Math.max(LABEL, widest > LABEL ? widest * 1.25 : 0) / room));      // اسم أول نقطة وآخر نقطة يمتد إلى الداخل كله
   return i => (count - 1 - i) % step === 0;
 }
 
@@ -50,7 +50,7 @@ export function lineChart(points, unit, room) {
   const scale = niceScale(Math.max(0, ...values)), last = Math.max(1, points.length - 1);
   const x = i => Number((i / last * 1000).toFixed(2)), y = v => Number((1000 - Math.max(0, v) / scale.top * 1000).toFixed(2));
   const path = key => { let open = false; return points.map((p, i) => { const v = p[key]; if (v === null || v === undefined) { open = false; return "" } const step = (open ? "L" : "M") + x(i) + " " + y(v); open = true; return step }).join("") };
-  const now = path("now"), solid = points.every(p => p.now !== null), show = shownLabels(points.length, room);
+  const now = path("now"), solid = points.every(p => p.now !== null), show = shownLabels(points, room);
   return html`
     <div class="iv-chart">
       <div class="iv-plot">
@@ -68,7 +68,7 @@ export function lineChart(points, unit, room) {
 /* ───────────── الأعمدة ───────────── */
 
 export function columnChart(points, unit, room) {
-  const scale = niceScale(Math.max(0, ...points.map(p => Math.max(p.now || 0, p.was || 0)))), height = v => percent(Math.max(0, v || 0) / scale.top * 100), show = shownLabels(points.length, room);
+  const scale = niceScale(Math.max(0, ...points.map(p => Math.max(p.now || 0, p.was || 0)))), height = v => percent(Math.max(0, v || 0) / scale.top * 100), show = shownLabels(points, room);
   return html`
     <div class="iv-chart">
       <div class="iv-plot">

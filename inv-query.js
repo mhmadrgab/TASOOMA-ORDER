@@ -2,7 +2,7 @@
   inv-query.js — أي تقرير = أرقام × أبعاد × فلاتر × فترة. نقي.
 
     runQuery(model, rules, {
-      rows: ["place"], cols: "month", values: ["sold", "amt"],
+      rows: ["place"], cols: "month" أو ["year", "month"], values: ["sold", "amt"],
       filters: { vendor: [3, 7] }, from: يوم, to: يوم, compare: "year" | "prev" | { from, to } | ""
     })
 
@@ -329,7 +329,7 @@ export function hasData(model, measure, field, id) {
  */
 export function runQuery(model, rules, query, choose) {
   const q = Object.assign({ rows: [], cols: "", filters: {}, compare: "" }, query);
-  const bases = basesOf(q.values), fields = q.cols ? q.rows.concat([q.cols]) : q.rows;
+  const bases = basesOf(q.values), across = [].concat(q.cols || []), fields = q.rows.concat(across);      // cols: حقل، أو قائمة حقول بعضها داخل بعض
   const before = q.compare ? comparePeriod(q.from, q.to, q.compare) : null;
   const compared = new Set(before ? bases.filter(id => MEASURES[id].period === "range" && isComplete(model, MEASURES[id].table, q.from, q.to) && isComplete(model, MEASURES[id].table, before.from, before.to)) : []);
   const past = compared.size ? before : null, hasWas = q.values.map(id => basesOf([id]).every(base => compared.has(base)));
@@ -366,7 +366,7 @@ export function runQuery(model, rules, query, choose) {
       if (!hasValue(cell)) return;
       const row = Object.assign({ key, ids: splitKey(key, sizes) }, read(cell));
       if (placeAt >= 0 && row.ids[placeAt] === model.warehouseId) row.v = row.v.map((value, i) => idle[i] ? null : value);
-      if (q.cols) { row.cells = new Map(); cell.cells.forEach((c, col) => { if (hasValue(c)) row.cells.set(col, read(c)) }) }
+      if (across.length) { row.cells = new Map(); cell.cells.forEach((c, col) => { if (hasValue(c)) row.cells.set(col, read(c)) }) }
       rows.push(row);
     });
     return rows;
@@ -376,9 +376,9 @@ export function runQuery(model, rules, query, choose) {
     const kept = choose(rows);
     if (kept.length < rows.length) { sheet = gather(new Set(kept.map(row => row.key))); rows = rowsOf(sheet) }
   }
-  const cols = [];
-  sheet.cols.forEach((cell, id) => { if (hasValue(cell)) cols.push(Object.assign({ id }, read(cell))) });
-  if (q.cols) cols.sort(byField(model, q.cols, c => c.id, (a, b) => (b.v[0] || 0) - (a.v[0] || 0)));
+  const cols = [], widths = across.map(f => FIELDS[f].size(model));
+  sheet.cols.forEach((cell, id) => { if (hasValue(cell)) cols.push(Object.assign({ id, ids: splitKey(id, widths) }, read(cell))) });
+  if (across.length === 1) cols.sort(byField(model, across[0], c => c.id, (a, b) => (b.v[0] || 0) - (a.v[0] || 0)));
 
   return { query: q, rows, cols, total: read(sheet.total), missing, past };
 }
@@ -428,8 +428,8 @@ function collect(model, rules, m, slot, q, fields, sheet, width, past, before, k
       let row = sheet.rows.get(key);
       if (!row) { row = new Cell(width, past); sheet.rows.set(key, row) }
       let cell = null, colCell = null;
-      if (q.cols) {
-        col = get[rowCount](i);
+      if (fields.length > rowCount) {
+        for (let f = rowCount; f < fields.length; f++) col = col * sizes[f] + get[f](i);
         if (!row.cells) row.cells = new Map();
         cell = row.cells.get(col); if (!cell) { cell = new Cell(width, past); row.cells.set(col, cell) }
         colCell = sheet.cols.get(col); if (!colCell) { colCell = new Cell(width, past); sheet.cols.set(col, colCell) }
@@ -472,6 +472,9 @@ function byField(model, field, idOf, otherwise) {
   if (f.order && field !== "place") return (a, b) => { const x = f.order(model, idOf(a)), y = f.order(model, idOf(b)); return x < y ? -1 : x > y ? 1 : 0 };
   return otherwise;
 }
+
+/** الترتيب الطبيعي لقيم حقل (الزمن، والمقاس، وحالة الرصيد)، أو null لما لا ترتيب له */
+export const inOrder = (model, field) => FIELDS[field].group === "where" ? null : byField(model, field, id => id, null);
 
 /** sort = { by: رقم العمود أو "name" (البُعد الأول) أو "last" (البُعد الأخير) أو "gain" (الفرق عن فترة المقارنة), down: من الأكبر }. بلا اختيار: الزمن بترتيبه، وغيره بأول رقم من الأكبر */
 export function sortRows(model, result, sort) {

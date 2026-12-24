@@ -13,6 +13,7 @@ import { openPicker, pickerView, showPicker } from "./inv-picker.js";
 
 /** ما يظهر في «إضافة فلتر»، بترتيب الاستعمال */
 const MORE = ["vendor", "dept", "cls", "item", "tone", "size", "cover"];
+const PROBE = { from: ["got"], to: ["gave"], slip: ["way"], reason: ["minus"], hour: ["bills"], weekday: ["sold"] };      // ما لا يُقسم به البيع والرصيد معاً
 const LONG = { item: 1, vendor: 1 };          // قوائم طويلة: البحث فيها أهم من عرضها كلها
 
 /* ───────────── قيم كل فلتر ───────────── */
@@ -22,9 +23,10 @@ export function valuesOf(app, field) {
   const { model, rules } = app;
   return model.memo("values:" + field, () => {
     if (field === "cover") return COVER.filter(c => c.id !== "none").map((c, id) => ({ text: c.id, label: c.text, sold: 0 }));
-    const last = lastFullDay(model), result = runQuery(model, rules, { rows: [field], values: ["sold", "on"], from: last - rules.win + 1, to: last });
+    const last = lastFullDay(model), result = runQuery(model, rules, { rows: [field], values: PROBE[field] || ["sold", "on"], from: last - rules.win + 1, to: last });
     const list = result.rows.map(row => ({ id: row.ids[0], text: textOf(model, field, row.ids[0]), label: labelOf(model, field, row.ids[0]), sub: field === "item" ? model.nameOf(row.ids[0]) : "", sold: row.v[0] })).filter(x => x.text);
     if (field === "size") return list.sort((a, b) => sizeOrder(a.text) - sizeOrder(b.text));
+    if (field === "weekday" || field === "hour") return list.sort((a, b) => a.id - b.id);
     if (field !== "place") return list.sort((a, b) => b.sold - a.sold);
     return list.filter(x => model.places[x.id].kind !== "other").sort((a, b) => rankPlace(model.places[b.id]) - rankPlace(model.places[a.id]) || b.sold - a.sold);
   });
@@ -34,17 +36,19 @@ const rankPlace = place => place.kind === "wh" ? 2 : place.code === "015" ? 1 : 
 
 /* ───────────── الشريط ───────────── */
 
+const said = field => FIELDS[field].time || FIELDS[field].said;      // كلمات تُترجم، لا أسماء من البيانات
+
 /** نص الفلتر المختار: اسم واحد، أو «3 فروع» */
 function chosenText(app, field, texts) {
   if (field === "name") return "كل ما اسمه «" + texts.join("» أو «") + "»";
-  const first = field === "cover" ? COVER.find(c => c.id === texts[0]).text : field === "place" ? labelOf(app.model, "place", filterIds(app.model, { place: [texts[0]] }).place[0]) : texts[0];
+  const first = field === "cover" ? COVER.find(c => c.id === texts[0]).text : field === "place" || field === "from" || field === "to" ? labelOf(app.model, "place", filterIds(app.model, { place: [texts[0]] }).place[0]) : said(field) ? labelOf(app.model, field, Number(texts[0])) : texts[0];
   return texts.length === 1 ? first : texts.length + " مختارة";
 }
 
-const SHOWS_PERIOD = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, report: 1 };
+const SHOWS_PERIOD = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, reports: 1, report: 1 };
 const TIME_ONLY = { summary: 1, branches: 1, branch: 1 };          // أرقام الشركة كلها، أو فرع اختير داخل الصفحة
 const ITEM_ONLY = { buying: ["vendor", "dept", "cls", "item"] };   // الشراء للشركة كلها: لا فرع ولا لون
-const offered = app => ITEM_ONLY[app.state.page] || MORE;
+const offered = app => ITEM_ONLY[app.state.page] || (app.onPivot ? MORE.concat(Object.keys(app.view.filters).filter(f => f !== "place" && f !== "name" && MORE.indexOf(f) < 0)) : MORE);      // الجدول المحوري يُصفَّى بأي حقل فيه
 
 export function filterBar(app) {
   const { model, view, state } = app, filters = view.filters, places = filters.place || [], range = periodRange(view.period, model.today, lastFullDay(model));
@@ -53,7 +57,7 @@ export function filterBar(app) {
     <div class="iv-filters" data-drop="filter">
       ${SHOWS_PERIOD[state.page] && html`<button class="iv-pick" data-key="period" data-do="filters.period">${icon("calendar")}<span>${periodText(view.period, range)}</span>${icon("down")}</button>`}
       ${!whole && !only && html`<button class="iv-pick${places.length ? " set" : ""}" data-key="place" data-do="filters.open" data-arg="place">${icon("store")}<span>${places.length ? chosenText(app, "place", places) : "كل الفروع"}</span>${icon("down")}</button>`}
-      ${chosen.map(field => html`<span class="iv-pick set" data-key="${"f-" + field}"><button data-do="filters.open" data-arg="${field}">${field !== "name" && html`<small>${FIELDS[field].name}</small>`}${field === "cover" ? chosenText(app, field, filters[field]) : name(chosenText(app, field, filters[field]))}</button><button data-do="filters.clear" data-arg="${field}" aria-label="إزالة الفلتر">${icon("close")}</button></span>`)}
+      ${chosen.map(field => html`<span class="iv-pick set" data-key="${"f-" + field}"><button data-do="filters.open" data-arg="${field}">${field !== "name" && html`<small>${FIELDS[field].name}</small>`}${field === "cover" || (field !== "name" && said(field)) ? chosenText(app, field, filters[field]) : name(chosenText(app, field, filters[field]))}</button><button data-do="filters.clear" data-arg="${field}" aria-label="إزالة الفلتر">${icon("close")}</button></span>`)}
       ${!whole && html`<button class="iv-pick add" data-key="add" data-do="filters.more">${icon("plus")}<span>فلتر</span></button>`}
       ${(chosen.length > 0 || (!whole && !only && places.length > 0)) && html`<button class="iv-link" data-key="reset" data-do="filters.reset">مسح الفلاتر</button>`}
       <span class="iv-fresh" data-key="fresh">${freshness(app)}</span>

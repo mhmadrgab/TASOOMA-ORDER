@@ -3,10 +3,12 @@
 
   التقرير (spec) كائن صغير يُحفظ ويُشارك كما هو:
     { title, rows: ["place"], cols: "", values: ["sold"], sort: { by: 0, down: true }, limit: 20, chart: "bars",
-      only: { cover: ["low"] }, having: [{ value: "onWh", min: 1 }], branches: true, absent: "003-EL MALQA", period: {…} }
+      then: "item", only: { cover: ["low"] }, having: [{ value: "onWh", min: 1 }], branches: true, absent: "003-EL MALQA", period: {…} }
 
-  only = فلتر ثابت في التقرير، having = شرط على الأرقام بعد جمعها، branches = الفروع وحدها بلا المستودع،
+  then = حقل يُفتح تحت كل سطر في الجدول، والجواب القصير بلا حاجة إليه. only = فلتر ثابت في التقرير، having = شرط على الأرقام بعد جمعها، branches = الفروع وحدها بلا المستودع،
   absent = أصناف لا رصيد لها في هذا الفرع، ended = يبقى ما كان يُباع في فترة المقارنة وتوقف، focus = سطر السؤال نفسه، average = الجواب متوسط الشهر أو الأسبوع أو اليوم.
+
+  والرقم قد يُكتب بطريقة عرض: "sold|rate" (inv-pivot.js). الجملة والجواب القصير يُحسبان من الرقم الأصلي: plainSpec.
 
   الفترة والفلاتر العامة لا تُكتب فيه: تأتي من شريط الفلاتر، فما يراه المستخدم في الشريط هو ما يُحسب.
 */
@@ -222,8 +224,8 @@ export function toQuery(model, spec, view) {
   return { rows: spec.rows, cols: spec.cols || "", values: spec.values, filters, from: range.from, to: range.to, compare: range.from > lastFullDay(model) ? "" : compareRange(spec.compare === undefined ? view.compare : spec.compare, period, range, model.today) };   // لا مقارنة قبل اكتمال يوم
 }
 
-export function runReport(model, rules, spec, view) {
-  const query = toQuery(model, spec, view);
+export function runReport(model, rules, wanted, view) {
+  const spec = plainSpec(wanted), query = toQuery(model, spec, view);
   /* شروط التقرير على السطور بعد جمعها. الإجمالي يُحسب لما بقي منها وحده */
   const choose = rows => {
     let list = rows;
@@ -242,12 +244,21 @@ export function runReport(model, rules, spec, view) {
   return result;
 }
 
+/** "sold|rate" ← "sold" */
+export const baseOf = token => String(token).split("|")[0];
+
+/** نفس التقرير بأرقامه الأصلية وعمود واحد، لجواب قصير بلا جدول */
+export function plainSpec(spec) {
+  const values = spec.values.map(baseOf).filter((id, i, all) => all.indexOf(id) === i), { sort } = spec;
+  return Object.assign({}, spec, { values, cols: [].concat(spec.cols || "")[0], sort: sort && typeof sort.by === "number" ? Object.assign({}, sort, { by: values.indexOf(baseOf(spec.values[sort.by])) }) : sort });
+}
+
 /* ───────────── جملة التلخيص ───────────── */
 
 function rowParts(model, spec, row) {
   return spec.rows.map((field, i) => {
     const label = labelOf(model, field, row.ids[i]);
-    return { field, lead: field === "size" ? "مقاس " : "", text: field === "item" ? [label, model.nameOf(row.ids[i])].filter(Boolean).join(" ") : label };
+    return { field, lead: field === "size" && !/^مقاس/.test(label) ? "مقاس " : "", text: field === "item" ? [label, model.nameOf(row.ids[i])].filter(Boolean).join(" ") : label };
   });
 }
 
@@ -278,6 +289,8 @@ export function withUnit(value, unit) {
 /** «+230 قطعة» */
 const gainText = (row, m) => { const gain = gainOf(row); return (gain < 0 ? MINUS : PLUS) + say(Math.abs(gain), m) };
 
+const hasPast = (result, by) => !!result.total.was && !!result.total.was[by];
+
 /** «المبيعات بالقطع 34,996 قطعة (+26% عن العام الماضي). الأعلى: الأونلاين (9,428 قطعة، 27%).» */
 export function headline(model, spec, result) {
   if (!result.rows.length) return "لا توجد بيانات بهذه الاختيارات.";
@@ -297,7 +310,8 @@ export function headline(model, spec, result) {
     parts.push((m.say || m.name) + " " + say(total, m) + (rate === null ? "" : " (" + changeText(rate) + " " + compareShort(result.query.compare) + ")") + ".");
   }
   const rows = result.rows.filter(r => r.v[by] !== null && isFinite(r.v[by]));
-  if (spec.sort && spec.sort.by === "gain" && rows.length) parts.push((spec.sort.down === false ? "أكثر ما قلّ: " : "أكثر ما زاد: ") + rowName(model, spec, rows[0]) + " (" + gainText(rows[0], m) + ").");
+  if (spec.sort && spec.sort.by === "gain" && !hasPast(result, by)) parts.push("لا توجد أرقام لفترة المقارنة، فلا يُعرف ما زاد وما قلّ.");
+  else if (spec.sort && spec.sort.by === "gain" && rows.length) parts.push((spec.sort.down === false ? "أكثر ما قلّ: " : "أكثر ما زاد: ") + rowName(model, spec, rows[0]) + " (" + gainText(rows[0], m) + ").");
   else if (rows.length > 1) {
     const up = ranked && spec.sort.down === false, best = rows.reduce((a, b) => (up ? b.v[by] < a.v[by] : b.v[by] > a.v[by]) ? b : a);
     if (!up && !(best.v[by] > 0)) return parts.join(" ");                                                                      // لا «أعلى» والكل صفر
@@ -316,6 +330,7 @@ export function shortAnswer(model, spec, result) {
     const rate = result.total.was ? change(result.total.v[by], result.total.was[by]) : null;
     return say(result.total.v[by], m) + (rate === null ? "" : " (" + changeText(rate) + ")");
   }
+  if (spec.sort && spec.sort.by === "gain" && !hasPast(result, by)) return "لا أرقام لفترة المقارنة";
   if (spec.sort && spec.sort.by === "gain") return rowName(model, spec, rows[0]) + "، " + gainText(rows[0], m);
   const up = ranked && spec.sort.down === false, best = rows.reduce((a, b) => (up ? b.v[by] < a.v[by] : b.v[by] > a.v[by]) ? b : a);
   return rowName(model, Object.assign({}, spec, { rows: spec.rows.slice(0, 2) }), best) + "، " + (m.unit === "days" ? "يكفي " : "") + say(best.v[by], m);
@@ -344,36 +359,36 @@ export const READY_GROUPS = ["المبيعات", "الرصيد", "النواقص
 
 /** title = السؤال كما يسأله الناس. الريال يُحذف من التقرير لمن لا يراه */
 export const READY = [
-  { id: "s-place", group: 0, title: "أي الفروع يبيع أكثر؟", rows: ["place"], values: ["amt", "sold", "share", "price"], chart: "bars" },
+  { id: "s-place", group: 0, title: "أي الفروع يبيع أكثر؟", rows: ["place"], then: "item", values: ["amt", "sold", "share", "price"], chart: "bars" },
   { id: "s-item", group: 0, title: "ما الأصناف الأكثر مبيعاً؟", rows: ["item"], values: ["sold", "amt", "on", "days"], chart: "bars" },
   { id: "s-day", group: 0, title: "كيف تتحرك المبيعات يوماً بيوم؟", rows: ["day"], values: ["amt", "sold"], chart: "line" },
   { id: "s-month", group: 0, title: "كم بعنا كل شهر؟", rows: ["month"], values: ["amt", "sold", "price"], chart: "columns", period: { unit: "year", back: 0 } },
   { id: "s-week", group: 0, title: "ما أقوى أيام الأسبوع؟", rows: ["weekday"], values: ["sold", "amt"], chart: "columns" },
-  { id: "s-vendor", group: 0, title: "أي الموردين يُباع أكثر؟", rows: ["vendor"], values: ["sold", "amt", "on", "through"], chart: "bars" },
+  { id: "s-vendor", group: 0, title: "أي الموردين يُباع أكثر؟", rows: ["vendor"], then: "item", values: ["sold", "amt", "on", "through"], chart: "bars" },
   { id: "s-size", group: 0, title: "ما المقاسات الأكثر طلباً؟", rows: ["size"], values: ["sold", "on", "onWh"], chart: "bars", sort: top },
-  { id: "s-color", group: 0, title: "ما الألوان الأكثر مبيعاً؟", rows: ["tone"], values: ["sold", "amt", "on"], chart: "bars" },
+  { id: "s-color", group: 0, title: "ما الألوان الأكثر مبيعاً؟", rows: ["tone"], then: "item", values: ["sold", "amt", "on"], chart: "bars" },
   { id: "s-cross", group: 0, title: "كل صنف كم باع كل فرع؟", rows: ["item"], cols: "place", values: ["sold"], chart: "" },
-  { id: "s-up", group: 0, title: "ما الأصناف التي زاد بيعها أكثر؟", rows: ["item"], values: ["sold", "on"], sort: gain, limit: 50, chart: "", compare: "prev" },
-  { id: "s-down", group: 0, title: "ما الأصناف التي قلّ بيعها أكثر؟", rows: ["item"], values: ["sold", "on"], sort: { by: "gain", down: false }, limit: 50, chart: "", compare: "prev", ended: true },
+  { id: "s-up", group: 0, title: "ما الأصناف التي زاد بيعها أكثر؟", rows: ["item"], values: ["sold", "sold|diff", "sold|rate", "on"], sort: gain, limit: 50, chart: "", compare: "prev" },
+  { id: "s-down", group: 0, title: "ما الأصناف التي قلّ بيعها أكثر؟", rows: ["item"], values: ["sold", "sold|diff", "sold|rate", "on"], sort: { by: "gain", down: false }, limit: 50, chart: "", compare: "prev", ended: true },
   { id: "s-ret", group: 0, title: "ما الأصناف الأكثر مرتجعاً؟", rows: ["item"], values: ["ret", "retRate", "sold"], chart: "bars", money: true },
 
-  { id: "b-place", group: 1, title: "كم الرصيد في كل فرع؟", rows: ["place"], values: ["on", "days", "way", "itemsOn"], chart: "bars", compare: "" },
+  { id: "b-place", group: 1, title: "كم الرصيد في كل فرع؟", rows: ["place"], then: "item", values: ["on", "days", "way", "itemsOn"], chart: "bars", compare: "" },
   { id: "b-dead", group: 1, title: "ما الراكد في الفروع؟", rows: ["item", "place"], values: ["on"], only: { cover: ["dead"] }, chart: "", compare: "", branches: true },
-  { id: "b-low", group: 1, title: "ما الذي سينفد خلال أسبوعين؟", rows: ["item", "place"], values: ["on", "days"], only: { cover: ["low"] }, sort: { by: 1, down: false }, chart: "", compare: "", branches: true },
-  { id: "b-cover", group: 1, title: "هل الرصيد متوازن مع البيع؟", rows: ["cover"], values: ["on", "itemsOn"], sort: { by: "name", down: false }, chart: "bars", compare: "" },
+  { id: "b-low", flat: true, group: 1, title: "ما الذي سينفد خلال أسبوعين؟", rows: ["item", "place"], values: ["on", "days"], only: { cover: ["low"] }, sort: { by: 1, down: false }, chart: "", compare: "", branches: true },
+  { id: "b-cover", group: 1, title: "هل الرصيد متوازن مع البيع؟", rows: ["cover"], then: "item", values: ["on", "itemsOn"], sort: { by: "name", down: false }, chart: "bars", compare: "" },
   { id: "b-hold", group: 1, title: "ما الموجود في المستودع ولم يوزَّع؟", rows: ["item"], values: ["onWh", "placesOn", "sold"], having: [{ value: "onWh", min: 10 }, { value: "placesOn", max: 5 }], chart: "", compare: "" },
   { id: "b-dept", group: 1, title: "كم الرصيد والمبيعات لكل قسم؟", rows: ["dept", "cls"], values: ["on", "sold", "through"], chart: "" },
 
-  { id: "n-place", group: 2, title: "أي الفروع تنقصه أصناف أكثر؟", rows: ["place"], values: ["short", "lost", "fromWh", "fromBr", "buy"], chart: "bars", compare: "" },
+  { id: "n-place", group: 2, title: "أي الفروع تنقصه أصناف أكثر؟", rows: ["place"], then: "item", values: ["short", "lost", "fromWh", "fromBr", "buy"], chart: "bars", compare: "" },
   { id: "n-buy", group: 2, title: "ما الذي ينقص الفروع ولا مصدر له؟", rows: ["item"], values: ["buy", "lost", "onWh", "po"], chart: "bars", compare: "", having: [{ value: "buy", min: 1 }] },
   { id: "n-item", group: 2, title: "ما الأصناف الناقصة في أكثر الفروع؟", rows: ["item"], values: ["short", "lost", "onWh", "onBr"], chart: "bars", compare: "", having: [{ value: "short", min: 1 }] },
 
   { id: "m-slip", group: 3, title: "ما السندات التي لم تُستلم؟", rows: ["slip", "from", "place", "day"], values: ["way", "age"], having: [{ value: "age", max: OLD_SLIP }], sort: { by: "last", down: false }, chart: "", compare: "" },
   { id: "m-old", group: 3, title: "ما السندات القديمة المعلّقة في النظام؟", rows: ["slip", "from", "place", "day"], values: ["way", "age"], having: [{ value: "age", min: OLD_SLIP + 1 }], sort: { by: "last", down: false }, chart: "", compare: "" },
-  { id: "m-got", group: 3, title: "ماذا استلم كل فرع؟", rows: ["place"], values: ["got", "gave", "sold"], chart: "bars" },
+  { id: "m-got", group: 3, title: "ماذا استلم كل فرع؟", rows: ["place"], then: "item", values: ["got", "gave", "sold"], chart: "bars" },
   { id: "m-from", group: 3, title: "من أين تأتي بضاعة الفروع؟", rows: ["from"], cols: "", values: ["got"], chart: "bars" },
 
-  { id: "p-vendor", group: 4, title: "كم اشترينا من كل مورد؟", rows: ["vendor"], values: ["bought", "sold", "on"], chart: "bars", period: { unit: "year", back: 0 } },
+  { id: "p-vendor", group: 4, title: "كم اشترينا من كل مورد؟", rows: ["vendor"], then: "item", values: ["bought", "sold", "on"], chart: "bars", period: { unit: "year", back: 0 } },
   { id: "p-item", group: 4, title: "ما الذي وصل من الموردين وكم بيع منه؟", rows: ["item"], values: ["bought", "sold", "through", "on"], chart: "", having: [{ value: "bought", min: 1 }], period: { days: 90 } },
   { id: "p-month", group: 4, title: "كم اشترينا كل شهر؟", rows: ["month"], values: ["bought", "sold"], chart: "columns", period: { unit: "year", back: 0 } },
   { id: "p-open", group: 4, title: "ما أوامر الشراء التي لم تصل؟", rows: ["slip", "vendor", "item"], values: ["po"], chart: "", compare: "" },
@@ -385,14 +400,14 @@ export const READY = [
   { id: "f-worth", group: 6, title: "كم قيمة الرصيد في كل فرع؟", rows: ["place"], values: ["worth", "on"], chart: "bars", compare: "", money: true },
   { id: "f-disc", group: 6, title: "كم الخصم في كل فرع؟", rows: ["place"], values: ["discount", "amt", "sold"], chart: "bars", branches: true, money: true },
   { id: "f-free", group: 6, title: "ما الذي خرج بلا مقابل؟", rows: ["item"], values: ["free", "sold", "discount"], chart: "", having: [{ value: "free", min: 1 }], money: true },
-  { id: "a-minus", group: 6, title: "ما الذي نقص بالتسويات؟", rows: ["item", "place"], values: ["minus", "plus"], chart: "", compare: "", having: [{ value: "minus", min: 1 }] },
+  { id: "a-minus", flat: true, group: 6, title: "ما الذي نقص بالتسويات؟", rows: ["item", "place"], values: ["minus", "plus"], chart: "", compare: "", having: [{ value: "minus", min: 1 }] },
   { id: "a-why", group: 6, title: "ما أسباب التسويات؟", rows: ["reason"], values: ["minus", "plus"], chart: "bars", compare: "" }
 ];
 
 /** نسخة من التقرير بلا أرقام الريال لمن لا يملك صلاحيتها، أو null لو لم يبق فيه شيء */
 export function allowedSpec(spec, seesMoney) {
   if (seesMoney) return spec;
-  const values = spec.values.filter(id => !MEASURES[id].money);
+  const values = spec.values.filter(id => !MEASURES[baseOf(id)].money);
   if (!values.length || spec.money) return null;
   if (values.length === spec.values.length) return spec;
   /* الترتيب برقم عمود، والأعمدة تغيّرت */
