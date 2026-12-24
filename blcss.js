@@ -305,6 +305,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #bl:not(.bl-tilt) .bl-spp{bottom:auto;top:-44px;left:58px}
 [dir=ltr] #bl:not(.bl-tilt) .bl-spp{left:auto;right:58px}
 }
+/* 👀 (v552) المشاهدة: لوحة ذيب */
+a.bl-btn{text-decoration:none}
+.bl-eye{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:#e3c8dd}.bl-eye[hidden],.bl-see[hidden]{display:none}
+@media (max-width:760px){.bl-eye span{display:none}}
+.bl-see{flex:none;height:252px;padding:6px 14px 12px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;min-width:0}
+.bl-see p{margin:0}.bl-sel{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}.bl-sel em{display:inline-flex;align-items:center;gap:7px;background:#c4362b;color:#fffaf3;border-radius:99px;padding:2px 14px;font-style:normal;font-weight:800;font-size:14px}.bl-sel em::before{content:"";width:8px;height:8px;border-radius:50%;background:#fffaf3}.bl-sel .n{margin-inline-start:auto;color:#cfb1c8;font-weight:700}
+.bl-set{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:18px;min-height:0}.bl-set img{height:100%;max-height:132px;width:auto;display:block}[dir=ltr] .bl-set img{transform:scaleX(-1)}
+.bl-seb{position:relative;align-self:center;background:#fffaf3;color:#2a1d2c;border-radius:18px;padding:12px 16px;font-size:15.5px;line-height:1.7;font-weight:600;overflow-wrap:anywhere}.bl-seb::after{content:"";position:absolute;inset-inline-end:-9px;top:50%;margin-top:-10px;border-block:10px solid transparent;border-inline-start:10px solid #fffaf3}
+.bl-sev p{display:flex;justify-content:space-between;gap:12px;font-size:15px}.bl-sev p>span{min-width:0;overflow-wrap:anywhere}.bl-sev .b{height:12px;border-radius:99px;background:#8a5a83;overflow:hidden;margin:4px 0}.bl-sev .b i{display:block;height:100%;background:#f6c770;border-inline-end:3px solid #141015}.bl-sev small{color:#cfb1c8;font-size:13.5px}
+@media (min-width:900px) and (min-height:521px){#bl.bl-sees:not(.bl-tilt){display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto auto auto minmax(0,1fr)}#bl.bl-sees .bl-top,#bl.bl-sees .bl-hud,#bl.bl-sees .bl-msg{grid-column:1/-1}#bl.bl-sees .bl-stage{grid-column:1}#bl.bl-sees .bl-see{grid-column:2;height:auto;align-self:center;grid-template-rows:auto auto auto;gap:22px;padding:10px 6px 24px 22px}#bl.bl-sees .bl-set{grid-template-columns:minmax(0,1fr);justify-items:center;gap:16px}#bl.bl-sees .bl-set img{height:min(300px,34vh);max-height:none}#bl.bl-sees .bl-seb{font-size:17px;width:100%;min-height:112px;display:flex;align-items:center}#bl.bl-sees .bl-seb::after{inset-inline-end:auto;inset-inline-start:50%;top:auto;bottom:-19px;margin:0;border:10px solid transparent;border-top-color:#fffaf3}}
+@media (max-height:520px){.bl-see{display:none}}
 /* 🏆 (v550) كأس ذيب: المباراة الرسمية */
 .bl-ks{flex:none;display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:10px;font-style:normal;font-size:19px;font-weight:800;line-height:1;background:#f6c770;color:#2a1d2c;font-variant-numeric:tabular-nums}
 .bl-ks[hidden],.bl-bkt[hidden]{display:none}
