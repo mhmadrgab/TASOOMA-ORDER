@@ -81,8 +81,8 @@ function rclCard(){if(!rclShow())return "";const A=rclRows();if(!A.length)return
  if(!br){const win=A.filter(x=>x.p!=null&&x.p>=100),nr=A.filter(x=>x.p!=null&&x.p>=80&&x.p<100),sq=A.reduce((s,x)=>s+x.q,0),st=A.reduce((s,x)=>s+x.t,0);
   h+=`<div class="rce-row rce-k4 rcl-k4">${[["🏆","rce-kg",NB(win.length)+" من "+NB(A.length),"حققوا العدد"],["⚡","rce-ky",NB(nr.length),"قريبون (80% فأكثر)"],["📦","rce-kb",NB(sq)+" / "+NB(st),"قطع كل الفروع"],["🥇","rce-kp2",BN(A[0].n),"المتصدّر "+pc(A[0].p)]].map(x=>`<div class="rce-c rce-kp"><span class="rce-ki ${x[1]}">${x[0]}</span><div><div class="rce-kv">${x[2]}</div><div class="rce-kl">${x[3]}</div></div></div>`).join("")}</div>`+podium(A.map(x=>({n:x.n,v:x.p,k:x.k})));
   if(win.length)h+=`<div class="rcl-wins"><b>🎉 حققوا العدد المطلوب:</b> ${win.map(x=>`<span class="rce-ch rce-hi">✅ ${BN(x.n)} · ${NB(x.q)}/${NB(x.t)}</span>`).join(" ")}</div>`}
- if(!br)h+=`<div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th>${br?"":"<th>القطع المباعة</th><th>العدد المطلوب</th>"}<th>الإنجاز</th>${RCL.pz?"<th>الجائزة</th>":""}<th></th></tr></thead><tbody>`+
-  A.map(x=>`<tr${x.p!=null&&x.p>=100?' class="rce-tr1"':""}><td>${NB(x.k)}</td><td class="rce-tn">${x.p!=null&&x.p>=100?"✅ ":""}${BN(x.n)}</td>${br?"":`<td>${NB(x.q)}</td><td>${NB(x.t)}</td>`}<td><span class="rce-ch rce-${cls(x.p)}">${pc(x.p)}</span></td>${RCL.pz?`<td>${x.z?`<b>${NB(x.z)} ريال</b> <span class="rce-mut">${hm12(x.w)}</span>`:"—"}</td>`:""}<td class="rce-tk2">${track(x.p)}</td></tr>`).join("")+`</tbody></table></div>`;
+ if(!br)h+=`<p class="rce-mut rcl-tip">اضغط على عدد القطع لعرض فواتير الفرع.</p><div class="rce-tbw"><table class="rce-tb"><thead><tr><th>#</th><th>الفرع</th>${br?"":"<th>القطع المباعة</th><th>العدد المطلوب</th>"}<th>الإنجاز</th>${RCL.pz?"<th>الجائزة</th>":""}<th></th></tr></thead><tbody>`+
+  A.map(x=>`<tr${x.p!=null&&x.p>=100?' class="rce-tr1"':""}><td>${NB(x.k)}</td><td class="rce-tn">${x.p!=null&&x.p>=100?"✅ ":""}${BN(x.n)}</td>${br?"":`<td><button type="button" class="rcl-q" data-rce="iv" data-k="${x.c}" title="اعرض فواتير الفرع">${NB(x.q)}</button></td><td>${NB(x.t)}</td>`}<td><span class="rce-ch rce-${cls(x.p)}">${pc(x.p)}</span></td>${RCL.pz?`<td>${x.z?`<b>${NB(x.z)} ريال</b> <span class="rce-mut">${hm12(x.w)}</span>`:"—"}</td>`:""}<td class="rce-tk2">${track(x.p)}</td></tr>`).join("")+`</tbody></table></div>`;
  if(!br)h+=RCL.pz?`<p class="rce-mut">العدد = القطع المباعة − المرتجعة من هذه الأصناف داخل وقت التحدي، من فواتير Prism كل دقيقة تقريباً. وقت تحقيق الهدف = وقت الفاتورة التي أوصلت الفرع إليه، وقد يتغيّر الترتيب لو حصل مرتجع. كل فرع يرى أرقامه وحده.</p>`:`<p class="rce-mut">العدد = قطع هذه الأكواد المباعة − المرتجعة منها في اليوم كله، من فواتير Prism كل 5 دقائق تقريباً. الترتيب بنسبة الإنجاز، ولا يظهر للفروع بعد انتهاء اليوم.</p>`;
  return h+`</div>`}
 // جملة الفرع: ماذا بقي له، وهل ما زالت المكافأة الإضافية متاحة (بلا أسماء فروع أخرى)
@@ -93,7 +93,7 @@ function rclSay(me,over){if(!RCL.pz||!RCL.at)return "";const lf=N(RCL.bn)-N(RCL.
 function rclMini(){if(!rclShow()||!isBr())return "";const A=rclRows(),me=A.find(x=>x.c===X.code);if(!me)return "";
  return `<button type="button" class="rce-mini rcl-mini" data-rce="open"><span class="rce-mf" aria-hidden="true">🏆</span><span class="rce-mt"><b data-notr>${E(RCL.nm)}</b><small>المباع <b>${NB(me.q)}</b> من <b>${NB(me.t)}</b> قطعة (${pc(me.p)})</small></span><span class="rce-go">افتح التحدي ←</span></button>`}
 /* ---- الرسم ---- */
-function paint(){if(!X)return;if(isBr())brPaint();else if(X.redraw&&X.active&&X.active())X.redraw()}
+function paint(){if(!X)return;if(IV)ivPaint();if(isBr())brPaint();else if(X.redraw&&X.active&&X.active())X.redraw()}
 const cur=M=>{const t=C.today();return t<M.fr?M.fr:t>M.to?M.to:t};
 // اليوم المعروض في الحلقة: اليوم نفسه لو وصلت مبيعاته (المرحلة 2)، وإلا آخر يوم وصل
 const shownOf=M=>{const c=cur(M);if(M.last&&M.last>=c)return c;return M.last&&M.last>=M.fr?M.last:""};
@@ -282,11 +282,41 @@ function onClick(e){
  if(a==="tog"){toggle();return}
  if(a==="ren"){rename();return}
  if(a==="del"){remove();return}
+ if(a==="iv"){ivOpen(t.getAttribute("data-k"));return}
+ if(a==="ivd"){ivItems(t.getAttribute("data-k"));return}
+ if(a==="ivx"){pClose();return}
  if(a==="pst"){poster(t.getAttribute("data-k"),t.getAttribute("data-d"));return}
 }
 // 🖼 (v471) نافذة البوستر: معاينة + تنزيل + مشاركة (الموبايل يفتح واتساب مباشرة). الصورة بالنسب فقط بلا ريالات
+// 🧾 (v564) فواتير الفرع في التحدي (الإدارة): من rcl/main.iv، وأصناف الفاتورة من «عرض الفاتورة» csinv (المالك فقط، 60 طلباً في اليوم) بلا جوال العميل
+let IV=null,IVD={};
+function ivOpen(c){if(!X||isBr()||!/^\d{3}$/.test(String(c))||!RCL)return;pClose();IV={c,o:"",d:RCL.d};
+ const m=document.createElement("div");m.id="rcpm";m.className="on rce";m.setAttribute("data-noico","");document.body.appendChild(m);
+ const esc=e=>{if(e.key==="Escape"&&g("rcpm")===m){e.preventDefault();pClose()}if(g("rcpm")!==m)document.removeEventListener("keydown",esc)};document.addEventListener("keydown",esc);
+ m.addEventListener("click",e=>{if(e.target===m)pClose()});ivPaint();const x=m.querySelector(".rcpm-x");if(x)x.focus()}
+function ivPaint(){const m=g("rcpm");if(!IV||!m||!RCL)return;const x=rclRows().find(z=>z.c===IV.c);if(!x||RCL.d!==IV.d){pClose();return}
+ const l=RCL.iv&&Array.isArray(RCL.iv[IV.c])?RCL.iv[IV.c]:[],own=X.own===true;let run=0,at=-1;const R=l.map((r,i)=>{const o=run;run+=N(r[2])-N(r[3]);if(run<x.t)at=-1;else if(o<x.t)at=i;return {no:String(r[0]),h:String(r[1]),s:N(r[2]),r:N(r[3]),run}});
+ const rows=R.map((r,i)=>`<tr class="${i===at?"rce-tr1":r.r&&!r.s?"rcl-rt":""}"><td>${own?`<button type="button" class="rcl-q" data-rce="ivd" data-k="${E(r.no)}" title="اعرض أصناف الفاتورة">${NB(r.no)}</button>`:NB(r.no)}</td><td>${hm12(r.h)}</td><td>${r.s?NB(r.s):"—"}</td><td>${r.r?NB(r.r):"—"}</td><td><b>${NB(r.run)}</b>${i===at?" 🎯":""}</td></tr>${IV.o===r.no?`<tr class="rcl-ir"><td colspan="5">${ivDet(r.no)}</td></tr>`:""}`).reverse().join("");
+ const b=m.querySelector(".rcl-ivs"),top=b?b.scrollTop:0;
+ m.innerHTML=`<div class="rcpm-b rcl-ivb" role="dialog" aria-modal="true" aria-label="فواتير الفرع"><div class="rcpm-h"><b>🧾 فواتير <span data-notr>${E(x.n)}</span></b><button type="button" class="rcpm-x" data-rce="ivx" aria-label="إغلاق">✕</button></div>`+
+  `<div class="rcl-pz"><span class="rce-ch rce-${cls(x.p)}">${NB(x.q)} من ${NB(x.t)} قطعة</span><span class="rce-ch rce-lo">عدد الفواتير: ${NB(R.length)}</span></div>`+
+  (R.length?`<div class="rcl-ivs"><table class="rce-tb"><thead><tr><th>رقم الفاتورة</th><th>الوقت</th><th>مباع</th><th>مرتجع</th><th>المجموع بعدها</th></tr></thead><tbody>${rows}</tbody></table></div><p class="rce-mut">القطع هنا من أصناف التحدي فقط، والأحدث أولاً.${at>=0?" 🎯 الفاتورة التي حقق بها الفرع الهدف.":""}${own?" اضغط على رقم الفاتورة لعرض أصنافها.":""}</p>`
+   :`<p class="rce-mut">${RCL.iv||!RCL.at?"لا توجد فواتير لهذا الفرع في وقت التحدي حتى الآن.":"تظهر الفواتير مع التحديث القادم للأرقام."}</p>`)+"</div>";
+ const n=m.querySelector(".rcl-ivs");if(n)n.scrollTop=top}
+function ivDet(no){const v=IVD[IV.c+"|"+no];if(!v||v.st==="w")return `<span class="rce-mut">⏳ جارٍ قراءة الفاتورة من النظام…</span>`;
+ if(v.st!=="ok")return `<span class="rce-mut">${v.st==="nf"?"لم تُوجد الفاتورة في هذا الفرع.":v.st==="er"?"تعذّر طلب الفاتورة (الحد 60 طلباً في اليوم). حاول لاحقاً.":"جهاز الربط لا يستجيب الآن (يجب أن يكون جهاز المدير شغّالاً). حاول بعد قليل."}</span>`;
+ return v.d.map(d=>`<div class="rcl-its">${d.l.map(z=>`<div><b>${NB(z[0])}</b> <span data-notr>${E([z[1],z[2],z[3]].filter(Boolean).join(" · "))}</span> <span class="rce-ch rce-${z[4]<0?"md":"hi"}">${NB(z[4])}</span></div>`).join("")}</div>`).join("")+`<span class="rce-mut">كل أصناف الفاتورة، ومنها ما ليس ضمن التحدي.</span>`}
+async function ivItems(no){if(!IV||!X||X.own!==true)return;if(IV.o===no){IV.o="";ivPaint();return}IV.o=no;const c=X,br=IV.c,k=br+"|"+no,v=IVD[k];
+ if(v&&(v.st==="ok"||v.st==="nf"||v.st==="w")){ivPaint();return}
+ if(!/^\d{1,12}$/.test(no)){IVD[k]={st:"nf"};ivPaint();return}
+ IVD[k]={st:"w"};ivPaint();let out={st:"to"};
+ try{const u=new Uint8Array(16);crypto.getRandomValues(u);const id=[...u].map(z=>(z%36).toString(36)).join("");await withTimeout(setDoc(doc(c.db,"csinv",id),{br,no,by:c.me.e,at:Date.now(),st:"w"}),15000);
+  const t0=Date.now();while(Date.now()-t0<150000){await new Promise(r=>setTimeout(r,3000));if(X!==c)return;let r=null;try{const s=await withTimeout(getDoc(doc(c.db,"csinv",id)),10000);if(s.exists())r=s.data()}catch(e){}
+   if(r&&r.st&&r.st!=="w"){out=r.st==="ok"?{st:"ok",d:((r.r&&r.r.d)||[]).filter(d=>String(d.dt||"").slice(0,10)===RCL.d).map(d=>({l:Array.isArray(d.l)?d.l:[]}))}:{st:r.st};if(out.st==="ok"&&!out.d.length)out={st:"nf"};break}}
+ }catch(e){out={st:"er"}}
+ if(X!==c)return;IVD[k]=out;ivPaint()}
 let PURL="";
-function pClose(){const m=g("rcpm");if(m)m.remove();if(PURL){try{URL.revokeObjectURL(PURL)}catch(e){}PURL=""}}
+function pClose(){IV=null;const m=g("rcpm");if(m)m.remove();if(PURL){try{URL.revokeObjectURL(PURL)}catch(e){}PURL=""}}
 async function poster(k,d){if(!X)return;const M=L.find(m=>m.id===SEL),I=M&&C.posterInfo(M,d);
  if(!I||(k==="d"?!I.day.length:!I.lead.length)){X.toast("لا توجد نتائج لهذا اليوم بعد","er");return}
  pClose();const m=document.createElement("div");m.id="rcpm";m.className="on";m.setAttribute("data-noico","");
@@ -310,7 +340,7 @@ function onChange(e){
 /* ---- التصميم (ألوان لوحة تاسومة فقط) ---- */
 function css(){if(g("rce-css"))return;const s=document.createElement("style");s.id="rce-css";s.textContent=CSS;document.head.appendChild(s)}
 const CSS=`
-.rcl{margin-bottom:14px}.rcl-hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.rcl-hd b{font-size:18px}.rcl-hd small{display:block;color:var(--mut);font-size:13px;font-weight:700}.rcl-ic{font-size:30px;line-height:1}.rcl-cd{margin:4px 0 10px;font-weight:700}.rcl-me{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0}.rcl-of{font-size:16px;font-style:normal;color:var(--mut)}.rcl-pk{display:flex;align-items:center;gap:10px;font-weight:700}.rcl-mini{margin-bottom:8px}.rcl-k4{margin:10px 0}.rcl-pz{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.rcl-pz .rce-ch{white-space:normal;line-height:1.7}.rcl-wins{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+.rcl{margin-bottom:14px}.rcl-hd{display:flex;align-items:center;gap:12px;margin-bottom:6px}.rcl-hd b{font-size:18px}.rcl-hd small{display:block;color:var(--mut);font-size:13px;font-weight:700}.rcl-ic{font-size:30px;line-height:1}.rcl-cd{margin:4px 0 10px;font-weight:700}.rcl-me{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0}.rcl-of{font-size:16px;font-style:normal;color:var(--mut)}.rcl-pk{display:flex;align-items:center;gap:10px;font-weight:700}.rcl-mini{margin-bottom:8px}.rcl-k4{margin:10px 0}.rcl-tip{margin:0 0 6px}.rcl-q{border:0;background:var(--mv);color:var(--plum);border-radius:9px;min-width:44px;padding:5px 10px;font:inherit;font-weight:900;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.rcl-q:hover{background:var(--plum4)}.rcl-ivb{max-width:620px}.rcl-ivs{overflow:auto;flex:1;min-height:0}.rcl-ivs .rce-tb th,.rcl-ivs .rce-tb td{white-space:nowrap;padding:7px 8px}.rcl-ivs .rcl-ir td{white-space:normal;text-align:start}.rcl-rt td{color:var(--bad)}.rcl-its{display:grid;gap:6px;margin-bottom:6px}.rcl-pz{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.rcl-pz .rce-ch{white-space:normal;line-height:1.7}.rcl-wins{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
 .rce{--ink:#2a1d2c;--plum:#5f3a59;--plum2:#8a5a83;--plum3:#b48aab;--plum4:#cfb1c8;--mv:#f2e5ee;--dk:#3d2b40;--dk2:#261c28;--dk3:#382d3b;
  --card:#fffaf3;--soft:#f6eee3;--line2:#ebe0d1;--mut:#74687a;--mut2:#a498a7;--ok:#6f7d45;--ok2:#a4b46e;--ok3:#d3dcae;--okbg:#e9ecd9;--okd:#3f4a22;--bad:#c4362b;--bad2:#ec8070;--badbg:#fdecea;
  --gold:#d99a1c;--gold2:#f6c770;--goldbg:#fff1d6;--gold3:#b8720f;--golddk:#3a2a08;--teal3:#8bd3e0;--wt:#fffaf3;color:var(--ink)}
