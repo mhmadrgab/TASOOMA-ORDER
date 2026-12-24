@@ -1,4 +1,5 @@
 // 🎱 (v432) بلياردو تاسومة: الواجهة (الرسم على canvas، التصويب بالماوس واللمس، الصوت، القوائم، اللعب أونلاين).
+// 🏆 (v550) المباراة الرسمية لكأس ذيب (mode = cup): قسم «كأس ذيب» قبل التشغيل، والحكم في السيرفر.
 // الفيزياء والقواعد والكمبيوتر في blcore.js (نقي)، التصميم في blcss.js، والربط بالمنصة في bllink.js (window.BLP).
 // كل نص يظهر للمستخدم نص ثابت في DOM حتى يترجمه i18n.js؛ الأسماء عليها data-notr.
 import * as C from "./blcore.js";
@@ -41,7 +42,7 @@ let spn = [0, 0];                                // (v461) الدوران الم
 function build() {
   const st = D.createElement("style"); st.textContent = CSS; D.head.appendChild(st);
   $("bl").innerHTML = `<div class="bl-top"><a class="bl-bk" id="bl-bk" href="./admin.html?tab=gmz">رجوع</a><b class="bl-tt">بلياردو تاسومة</b><span class="bl-sp"></span><button type="button" class="bl-ib" id="bl-chb" aria-label="رسائل المباراة" aria-expanded="false" aria-controls="bl-chp" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-4.6 3.5A.9.9 0 0 1 3 20.8V6a2 2 0 0 1 1-2zm3 6.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm5 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg><span>رسائل المباراة</span></button><button type="button" class="bl-ib" id="bl-menu" hidden>القائمة</button><button type="button" class="bl-ib" id="bl-snd" aria-pressed="true">الصوت</button><span id="bl-lang"></span></div>
-<div class="bl-hud" id="bl-hud" hidden><div class="bl-pl" id="bl-p0" tabindex="0" role="button" aria-label="بطاقة اللاعب"><span class="bl-nm"><em class="bl-lvb" id="bl-v0" data-notr hidden></em><b data-notr id="bl-n0"></b></span><small id="bl-g0"></small><div class="bl-bs" id="bl-b0"></div><i class="bl-clk" id="bl-k0" hidden></i></div><div class="bl-pl" id="bl-p1" tabindex="0" role="button" aria-label="بطاقة اللاعب"><span class="bl-nm"><em class="bl-lvb" id="bl-v1" data-notr hidden></em><b data-notr id="bl-n1"></b></span><small id="bl-g1"></small><div class="bl-bs" id="bl-b1"></div><i class="bl-clk" id="bl-k1" hidden></i></div><span class="bl-bub" id="bl-u0" aria-live="polite" hidden></span><span class="bl-bub" id="bl-u1" aria-live="polite" hidden></span></div>
+<div class="bl-hud" id="bl-hud" hidden><div class="bl-pl" id="bl-p0" tabindex="0" role="button" aria-label="بطاقة اللاعب"><span class="bl-nm"><em class="bl-ks" id="bl-s0" data-notr hidden></em><em class="bl-lvb" id="bl-v0" data-notr hidden></em><b data-notr id="bl-n0"></b><span class="bl-bkt" id="bl-t0" dir="ltr" data-notr hidden></span></span><small id="bl-g0"></small><div class="bl-bs" id="bl-b0"></div><i class="bl-clk" id="bl-k0" hidden></i></div><div class="bl-pl" id="bl-p1" tabindex="0" role="button" aria-label="بطاقة اللاعب"><span class="bl-nm"><em class="bl-ks" id="bl-s1" data-notr hidden></em><em class="bl-lvb" id="bl-v1" data-notr hidden></em><b data-notr id="bl-n1"></b><span class="bl-bkt" id="bl-t1" dir="ltr" data-notr hidden></span></span><small id="bl-g1"></small><div class="bl-bs" id="bl-b1"></div><i class="bl-clk" id="bl-k1" hidden></i></div><span class="bl-bub" id="bl-u0" aria-live="polite" hidden></span><span class="bl-bub" id="bl-u1" aria-live="polite" hidden></span></div>
 <div class="bl-msg" id="bl-msg" role="status" aria-live="polite"></div>
 <div class="bl-stage" id="bl-stage"><i class="bl-cone"></i><i class="bl-lamp"></i><div class="bl-tw" id="bl-tw"><canvas id="bl-tb" aria-hidden="true"></canvas><div class="bl-tube" id="bl-tube" aria-hidden="true"></div><canvas id="bl-gb" aria-hidden="true"></canvas><div class="bl-tubef" id="bl-tubef" aria-hidden="true"><i class="t"></i><i class="b"></i><i class="j"></i></div><canvas id="bl-cv" aria-label="طاولة البلياردو"></canvas></div></div>
 <div class="bl-ctl" id="bl-ctl" hidden><div class="bl-spw"><button type="button" class="bl-spb" id="bl-sp" aria-label="الدوران" aria-expanded="false" aria-controls="bl-spp"><i id="bl-spd"></i></button><div class="bl-spp" id="bl-spp" hidden><b>الدوران</b><div class="bl-spg" id="bl-spg" tabindex="0" role="group" aria-label="اختر مكان ضرب الكرة البيضاء"><em class="u">دفع</em><em class="d">سحب</em><em class="l">يسار</em><em class="r">يمين</em><i id="bl-spk"></i></div><small id="bl-spt">بلا دوران</small><button type="button" class="bl-btn s" id="bl-sp0">بلا دوران</button></div></div><button type="button" class="bl-fn" id="bl-l" aria-label="تصويب أدق عكس عقارب الساعة" data-notr>↺</button><div class="bl-pw" id="bl-pw" tabindex="0" role="slider" aria-label="القوة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="bl-pf"></i><span>اسحب للقوة ثم اترك للضرب</span></div><button type="button" class="bl-fn" id="bl-r" aria-label="تصويب أدق مع عقارب الساعة" data-notr>↻</button></div>
@@ -75,7 +76,7 @@ function hud() {
     $("bl-b" + i).innerHTML = (done ? [8] : L).map(id => `<i class="bl-b c${id > 8 ? id - 8 : id}${id > 8 ? " st" : ""}"></i>`).join("");
     $("bl-p" + i).classList.toggle("on", !G.over && G.turn === i);
   }
-  say();
+  kHud(); say();
 }
 // سطر الحالة: ملاحظة الخطأ (إن وُجدت) + الدور + التلميح
 function say() {
@@ -83,13 +84,47 @@ function say() {
   let t = "", h = "";
   if (G.over) t = "";
   else if (mode === "local") t = G.turn ? "دور اللاعب الثاني" : "دور اللاعب الأول";
+  else if (phase === "send") t = "جاري اعتماد الضربة…";
   else if (G.turn === seat) t = "دورك";
   else t = mode === "ai" ? "الكمبيوتر يفكّر…" : "دور المنافس";
   if (act()) h = G.brk ? "الكسر: ضع الكرة البيضاء خلف الخط ثم اضرب." : G.hand ? "الكرة بيدك: اسحب الكرة البيضاء إلى المكان الذي تريده." : "";
   if (act() && MOUSE && !G.brk && !G.hand) h = lock ? "التصويب مثبّت: اضغط على الطاولة واسحب للخلف ثم اترك للضرب، أو انقر لفكّ التثبيت." : drag === "pull" ? "اسحب للخلف لزيادة القوة، واترك للضرب. Esc للإلغاء." : "حرّك الماوس للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب.";
+  if (mode === "cup" && K && K.bad) h = "انقطع اتصالك بالمنصة. نعيد المحاولة، وتكمل من نفس الضربة."; else if (mode === "cup" && K && K.away && K.d.st === "play" && G.turn !== seat && !G.over) h = "منافسك غير متصل الآن، ووقته مستمر.";
   el.innerHTML = (note ? `<span class="${noteW ? "w" : ""}">${note}</span>` : "") + (t ? `<span>${t}</span>` : "") + (h ? `<span>${h}</span>` : "");
   $("bl-pw").classList.toggle("off", !act()); const sb = $("bl-sp"); if (sb) { sb.disabled = !act(); if (!act()) spOpen(false) }
 }
+// ===== 🕳 (v550) سقوط الكرة في الجيب بفيزياء حقيقية (للشكل فقط، بعد أن يحكم المحرك بدخولها) =====
+// الكرة تكمل بسرعتها: تميل على حافة القماش، تتسارع بالجاذبية، ترتد من جلد ظهر الجيب، ثم تنزل في العمق وتظلم حتى تختفي في الأسفل.
+// z العمق تحت مستوى القماش، e بُعد المركز عن حافة الحفرة. الحافة من جهة الطاولة نقطة تتدحرج فوقها الكرة، ومن الخلف جدار.
+const GRV = 1650, ZEND = 104;
+function dropAdd(e, o) {
+  const P = C.POCKETS[e.p], vx = e.vx || 0, vy = e.vy || 0, l = Math.sqrt(vx * vx + vy * vy), k = l > 900 ? 900 / l : 1; let ix = P[0] - o.x, iy = P[1] - o.y; const d = Math.sqrt(ix * ix + iy * iy) || 1; ix /= d; iy /= d;
+  const q = { id: e.id, k: e.p, x: o.x, y: o.y, z: 0, vx: vx * k, vy: vy * k, vz: 0, t: 0, n: 0, sx: vx * k, sy: vy * k, lt: performance.now(), end: false };
+  const w = q.vx * ix + q.vy * iy; if (w < 70) { q.vx += ix * (70 - w); q.vy += iy * (70 - w) } // كرة واقفة على الحافة: تميل إلى الداخل
+  LP[e.id] = null; DROP.push(q); need = true;
+}
+function dropStep(q, dt) {
+  const P = C.POCKETS[q.k], mx = W / 2 - P[0], my = H / 2 - P[1], ml = Math.sqrt(mx * mx + my * my), side = q.k === 1 || q.k === 4;
+  q.vz += GRV * dt; q.z += q.vz * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.t += dt;
+  let nx = q.x - P[0], ny = q.y - P[1]; const r = Math.sqrt(nx * nx + ny * ny); if (r < 0.001) return; nx /= r; ny /= r;
+  const e = P[2] - r, c = R - q.z, lip = (side ? ny * Math.sign(my) : (nx * mx + ny * my) / ml) > 0.1;
+  if (lip && c > 0) { // الميل فوق حافة القماش: الكرة كلها فوق نقطة الحافة، فتندفع إلى الداخل وتنزل
+    const s = Math.sqrt(e * e + c * c); if (s >= R || (e < 0 && s === 0)) return; const ax = -nx * e / s, ay = -ny * e / s, az = -c / s, p = R - s, v = q.vx * ax + q.vy * ay + q.vz * az;
+    q.x += ax * p; q.y += ay * p; q.z += az * p; if (v < 0) { q.vx -= ax * v; q.vy -= ay * v; q.vz -= az * v }
+  } else if (e < R) { const v = q.vx * nx + q.vy * ny; q.x -= nx * (R - e); q.y -= ny * (R - e); if (v > 0) { q.vx -= nx * v * 1.32; q.vy -= ny * v * 1.32; q.vx *= 0.86; q.vy *= 0.86; q.sx *= 0.6; q.sy *= 0.6; if (v > 90 && q.n++ < 2) { sndN = 0; snd("lea", v / 620) } } }
+}
+function dropTick(now) {
+  for (const q of DROP) { let dt = Math.min(0.05, (now - q.lt) / 1000); q.lt = now; const n = Math.max(1, Math.ceil(dt * 960)); dt /= n; for (let i = 0; i < n && !q.end; i++) { dropStep(q, dt); if (q.z > ZEND || q.t > 1.6) q.end = true }
+    q.sx += (q.vx - q.sx) * 0.12; q.sy += (q.vy - q.sy) * 0.12; LP[q.id] = [0, 0]; rollBall(q.id, q.sx * n * dt, q.sy * n * dt) }
+  DROP = DROP.filter(q => !q.end); if (DROP.length) need = true;
+}
+// ما يُرسم: المنظور (تصغر مع العمق)، والعتمة، والقص بحافة الحفرة بعد أن تنزل الكرة تحتها
+function dropView(q) {
+  const P = C.POCKETS[q.k], z = Math.max(0, q.z), m = 230 / (230 + z), s = toScr(P[0] + (q.x - P[0]) * m, P[1] + (q.y - P[1]) * m), h = toScr(P[0], P[1]), f = Math.min(1, z / (ZEND * 0.94)), dk = f * f * (3 - 2 * f);
+  return { id: q.id, x: s[0], y: s[1], h, hr: z < R ? 0 : P[2] * V.s, sc: m, dim: 1 - 0.97 * dk, sh: Math.max(0, 1 - z / (R * 0.8)) };
+}
+// كم تأخذ الكرة داخل المجرى تحت الطاولة حتى تصل إلى الماسورة (حسب بُعد الجيب عنها)
+function dropWay(k) { const p = toScr(C.POCKETS[k][0], C.POCKETS[k][1]), dx = V.tb.x - p[0], dy = V.tb.y0 - p[1]; return 300 + Math.min(900, Math.sqrt(dx * dx + dy * dy) / V.s * 0.8) }
 const act = () => !!G && phase === "aim" && !G.over && (mode === "local" || G.turn === seat);
 
 // ===== المقاسات والرسم =====
@@ -173,7 +208,7 @@ function ballShadow(r) {
 }
 // ===== (v549) الماسورة الشفافة: كل كرة تدخل جيباً تنزل فيها وتتراكم بالترتيب =====
 // y بوحدة قطر الكرة من القاع. الرقم يواجهك عندما تستقر الكرة
-function tubeAdd(id, now) { if (id < 1 || TUBE.some(q => q.id === id)) return; TUBE.push({ id, y: now ? TUBE.length : 1e3, v: 0, at: now ? 0 : performance.now() + 380, still: !!now, tl: (id * 37 % 7 - 3) * 0.05, sp: null }); need = true }
+function tubeAdd(id, now, k) { if (id < 1 || TUBE.some(q => q.id === id)) return; TUBE.push({ id, y: now ? TUBE.length : 1e3, v: 0, at: now ? 0 : Math.max(performance.now() + (k >= 0 ? dropWay(k) : 380), TUBE.length ? TUBE[TUBE.length - 1].at + 150 : 0), still: !!now, tl: (id * 37 % 7 - 3) * 0.05, sp: null }); need = true }
 // يطابق الماسورة مع الكرات الخارجة فعلاً (بعد كل ضربة أو تحميل لقطة)
 function tubeSync() { if (!G) return; TUBE = TUBE.filter(q => !G.b[q.id].on); for (let i = 1; i < 16; i++) if (!G.b[i].on) tubeAdd(i, true); TUBE.forEach((q, i) => { if (q.still && q.y !== i) q.still = false }) }
 function tubeTick(dt) {
@@ -204,7 +239,7 @@ function showTick(t) {
   const dt = Z.lt ? (t - Z.lt) / 1000 : 0.016; Z.lt = t; let n, moving = true;
   if (dt > 0.5) n = 1e6; else { Z.acc += dt; n = Math.floor(Z.acc / C.DT); Z.acc -= n * C.DT; if (n > 16) n = 16 }
   for (let i = 0; i < n && moving; i++) { if (i === n - 1) keep(Z.s.b); moving = C.tick(Z.s) }
-  sndN = 0; for (; Z.ei < Z.s.ev.length; Z.ei++) { const e = Z.s.ev[Z.ei]; if (e.k === "pot") { snd("pot", 0.7); const o = Z.s.b[e.id]; if (o) DROP.push({ id: e.id, x: o.x, y: o.y, k: e.p, t0: performance.now() }) } else if (e.s > 60) snd(e.k, e.s / 1800) }
+  sndN = 0; for (; Z.ei < Z.s.ev.length; Z.ei++) { const e = Z.s.ev[Z.ei]; if (e.k === "pot") { snd("pot", 0.7); const o = Z.s.b[e.id]; if (o) dropAdd(e, o) } else if (e.s > 60) snd(e.k, e.s / 1800) }
   if (!moving || Z.s.t > 240 * 30) { Z.done = true; Z.acc = 0 } need = true;
 }
 function showDraw() { ballsDraw(SHOW.s ? SHOW.s.b : SHOW.g.b, SHOW.s && !SHOW.done ? SHOW.acc / C.DT : -1) }
@@ -220,16 +255,15 @@ function intro() {
 }
 // (v549) تنعيم: نرسم الكرة بين موضعها في الخطوة السابقة والحالية (بلا تجاوز للحافة أو للكرة الأخرى)
 function keep(B) { for (let i = 0; i < 16; i++) { const o = B[i], q = PRV[i] || (PRV[i] = [0, 0]); q[0] = o.x; q[1] = o.y } }
-const DRT = 300;
 function ballsDraw(B, k) {
-  const now = performance.now(), d = V.dpr, r = R * V.s, X = []; DROP = DROP.filter(q => now - q.t0 < DRT); if (DROP.length) need = true;
+  const now = performance.now(), d = V.dpr, r = R * V.s, X = []; if (DROP.length) dropTick(now);
   for (let i = 0; i < 16; i++) { const o = B[i]; if (!o.on) { LP[i] = null; X.push(null); continue } let x = o.x, y = o.y; const p = PRV[i]; if (k >= 0 && p) { const dx = x - p[0], dy = y - p[1]; if (dx * dx + dy * dy < 900) { x = p[0] + dx * k; y = p[1] + dy * k } } rollBall(i, x, y); X.push(toScr(x, y)) }
-  // الكرة الساقطة: تنزل تحت حافة الجيب وتظلم
-  const F = DROP.map(q => { const a = (now - q.t0) / DRT, e = a * a * (3 - 2 * a), P = C.POCKETS[q.k], h = toScr(P[0], P[1]), s0 = toScr(q.x + (P[0] - q.x) * e, q.y + (P[1] - q.y) * e); return { id: q.id, x: s0[0], y: s0[1], h, hr: (P[2] + R * Math.max(0, 1 - a * 2.4)) * V.s, sc: 1 - 0.24 * e, dim: 1 - 0.86 * e } });
+  const F = DROP.map(dropView);
   const T = V.tb, U = phase === "menu" && !G ? [] : TUBE.map((q, i) => ({ q, i, y: T.base - T.d * (q.y + 0.5) })).filter(u => now >= u.q.at && u.y > T.y0 - T.d * 0.4);
   if (GLB) {
     if (GLB.dead) return; GLB.begin();
     for (let i = 0; i < 16; i++) if (X[i]) GLB.shadow(X[i][0] * d, X[i][1] * d, r * d, 1);
+    F.forEach(q => { if (q.sh > 0) GLB.shadow(q.x * d, q.y * d, r * d, q.sh) });
     F.forEach(q => GLB.ball({ x: q.x * d, y: q.y * d, r: r * q.sc * d, id: q.id, m: ROT[q.id], port: V.port, dim: q.dim, hx: q.h[0] * d, hy: q.h[1] * d, hr: q.hr * d }));
     for (let i = 0; i < 16; i++) if (X[i]) GLB.ball({ x: X[i][0] * d, y: X[i][1] * d, r: r * d, id: i, m: ROT[i], port: V.port });
     U.forEach(u => GLB.ball({ x: T.x * d, y: u.y * d, r: T.d * 0.495 * d, id: u.q.id, m: tubeRot(u.q, u.i), port: false, dim: 0.94 })); return;
@@ -237,7 +271,7 @@ function ballsDraw(B, k) {
   const c = GCV.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, GCV.width, GCV.height); c.setTransform(d, 0, 0, d, 0, 0);
   if (!SHD || SHD.r !== r) SHD = ballShadow(r); // (3D)
   for (let i = 0; i < 16; i++) if (X[i]) c.drawImage(SHD.c, X[i][0] - SHD.n / 2, X[i][1] - SHD.n / 2, SHD.n, SHD.n);
-  F.forEach(q => { const z = spr[q.id]; if (!z || !z.width) return; const n = z.width / d * q.sc; c.save(); c.beginPath(); c.arc(q.h[0], q.h[1], q.hr, 0, 7); c.clip(); c.globalAlpha = q.dim; c.drawImage(z, q.x - n / 2, q.y - n / 2, n, n); c.restore() });
+  F.forEach(q => { const z = spr[q.id]; if (!z || !z.width) return; const n = z.width / d * q.sc; c.save(); if (q.hr) { c.beginPath(); c.arc(q.h[0], q.h[1], q.hr, 0, 7); c.clip() } c.globalAlpha = q.dim; c.drawImage(z, q.x - n / 2, q.y - n / 2, n, n); c.restore() });
   for (let i = 0; i < 16; i++) if (X[i]) { if (DIRTY[i]) paintBall(i); const n = spr[i].width / d; c.drawImage(spr[i], X[i][0] - n / 2, X[i][1] - n / 2, n, n) }
   U.forEach(u => { if (!u.q.sp) { const id = u.q.id, m = ROT[id]; ROT[id] = [1, 0, 0, 0, 1, 0, 0, 0, 1]; const pt = V.port; V.port = false; paintBall(id); V.port = pt; const z = D.createElement("canvas"); z.width = z.height = spr[id].width; z.getContext("2d").drawImage(spr[id], 0, 0); u.q.sp = z; ROT[id] = m; DIRTY[id] = true } c.drawImage(u.q.sp, T.x - T.d / 2, u.y - T.d / 2, T.d, T.d) });
 }
@@ -245,7 +279,7 @@ let CPK = "", CPV = [];                          // (v549) مسار البيضا
 function draw() {
   const cv = $("bl-cv"), c = cv.getContext("2d"), d = V.dpr;
   if (!G) { if (!OVC) { c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); OVC = true } if (SHOW && phase === "menu") showDraw(); return }
-  const B = S ? S.b : G.b, r = R * V.s, aiming = phase === "aim" || phase === "wait"; ballsDraw(B, phase === "sim" && S ? acc / C.DT : -1);
+  const B = S ? S.b : G.b, r = R * V.s, aiming = phase === "aim" || phase === "wait" || phase === "send"; ballsDraw(B, phase === "sim" && S ? acc / C.DT : -1);
   if (!aiming && OVC) return; // أثناء الحركة لا شيء يُرسم في طبقة التصويب
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); OVC = !aiming; if (!aiming) return;
   c.setTransform(d, 0, 0, d, 0, 0);
@@ -253,7 +287,7 @@ function draw() {
   if (act() && G.hand && G.kit) { const a = toScr(0, 0), b = toScr(C.HEAD, H); c.fillStyle = "rgba(255,250,243,.09)"; c.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) }
   if (act() && G.hand) { const a = toScr(B[0].x, B[0].y); c.strokeStyle = "rgba(246,199,112,.9)"; c.lineWidth = 2; c.setLineDash([5, 5]); c.beginPath(); c.arc(a[0], a[1], r * 1.75, 0, 7); c.stroke(); c.setLineDash([]) }
   // خط التصويب (الطبقة فوق الكرات، فالخطوط تبدأ من حافة الكرة). في التدريب أطول، وفي المباريات المحسوبة أقصر
-  if (B[0].on && !G.over && (act() || phase === "wait" || mode === "net")) {
+  if (B[0].on && !G.over && (act() || phase === "wait" || NT())) {
     const dx = Math.cos(ang), dy = Math.sin(ang), p = C.predict(G, dx, dy), gl = Math.sqrt((p.x - B[0].x) * (p.x - B[0].x) + (p.y - B[0].y) * (p.y - B[0].y)), g = toScr(p.x, p.y), bad = p.ball > 0 && C.legal(G).indexOf(p.ball) < 0, aid = mode === "local" || (mode === "ai" && !level) ? 1 : 0.6;
     if (gl > R * 2.05) { const a = toScr(B[0].x + dx * R * 1.1, B[0].y + dy * R * 1.1), e = toScr(p.x - dx * R, p.y - dy * R); c.lineCap = "round"; c.strokeStyle = "rgba(255,250,243,.85)"; c.lineWidth = 1.6; c.setLineDash([2, 7]); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke(); c.setLineDash([]) }
     const red = bad || p.pk >= 0; c.fillStyle = red ? "rgba(236,128,112,.18)" : "rgba(255,250,243,.14)"; c.beginPath(); c.arc(g[0], g[1], r - 0.8, 0, 7); c.fill(); // (v461) كرة شبح خفيفة مكان اللمس
@@ -266,7 +300,7 @@ function draw() {
       const P = CPV; if (P.length > 1) { c.strokeStyle = spun ? "#f6c770" : "rgba(255,250,243,.6)"; c.lineWidth = spun ? 2 : 1.6; c.setLineDash([4, 6]); c.beginPath(); let q = toScr(P[0][0], P[0][1]); c.moveTo(q[0], q[1]); for (let i = 1; i < P.length; i++) { q = toScr(P[i][0], P[i][1]); c.lineTo(q[0], q[1]) } c.stroke(); c.setLineDash([]) } }
   }
   // العصا
-  if (B[0].on && !G.over && cueShow > 0 && (act() || phase === "wait" || (mode === "net" && G.turn !== seat))) {
+  if (B[0].on && !G.over && cueShow > 0 && (act() || phase === "wait" || phase === "send" || (NT() && G.turn !== seat))) {
     const q0 = toScr(B[0].x, B[0].y), dx = Math.cos(ang), dy = Math.sin(ang), sx = V.port ? -dy : dx, sy = V.port ? dx : dy, a0 = r + (7 + pw * 95) * V.s;
     const mine = mode === "local" || G.turn === seat, q = SK.CUES[mine ? cueId : mode === "ai" ? AICUE[level] || 0 : oppCue] || SK.CUES[0];
     SK.drawCue(c, q0[0] - sx * a0, q0[1] - sy * a0, -sx, -sy, 380 * V.s, V.s, q, cueShow);
@@ -277,12 +311,12 @@ function draw() {
 function snd(kind, v) {
   if (!sndOn || sndN > 3) return; sndN++;
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
-    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), K = { hit: ["triangle", 1900, 800, 0.05, 0.3], rail: ["sine", 240, 110, 0.09, 0.3], pot: ["sine", 150, 55, 0.28, 0.45], cue: ["triangle", 750, 280, 0.07, 0.35], up: ["sine", 520, 1100, 0.4, 0.3] }[kind];
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(), K = { hit: ["triangle", 1900, 800, 0.05, 0.3], rail: ["sine", 240, 110, 0.09, 0.3], pot: ["sine", 150, 55, 0.28, 0.45], cue: ["triangle", 750, 280, 0.07, 0.35], up: ["sine", 520, 1100, 0.4, 0.3], lea: ["triangle", 210, 70, 0.12, 0.4], way: ["sine", 74, 58, 0.75, 0.11] }[kind];
     o.type = K[0]; o.frequency.setValueAtTime(K[1], t); o.frequency.exponentialRampToValueAtTime(K[2], t + K[3]);
     g.gain.setValueAtTime(Math.max(0.02, Math.min(1, v)) * K[4], t); g.gain.exponentialRampToValueAtTime(0.0008, t + K[3]);
     o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + K[3] + 0.02) } catch (e) { }
 }
-function sounds() { sndN = 0; for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "pot") { snd("pot", 1); const o = S.b[e.id]; if (!(G.brk && e.id === 8)) tubeAdd(e.id); if (o) DROP.push({ id: e.id, x: o.x, y: o.y, k: e.p, t0: performance.now() }) } else if (e.s > 40) snd(e.k, e.s / 1400) } }
+function sounds() { sndN = 0; for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "pot") { snd("pot", 1); const o = S.b[e.id]; if (e.id && !(G.brk && e.id === 8)) { tubeAdd(e.id, false, e.p); snd("way", 1) } if (o) dropAdd(e, o) } else if (e.s > 40) snd(e.k, e.s / 1400) } }
 
 // ===== سير اللعب =====
 function start(m, o) {
@@ -301,6 +335,7 @@ function begin(dx, dy, p, sp, sd) { lock = false; spOpen(false); S = C.startShot
 function shoot() {
   if (!act() || pw < 0.04) { pw = 0; setPw(0); need = true; return }
   const dx = Math.cos(ang), dy = Math.sin(ang), p = pw, sd = spn[0], sp = spn[1];
+  if (mode === "cup") { cupShoot(dx, dy, p, sp, sd); return }
   if (mode === "net") tx({ k: "shot", n: G.n, dx, dy, p, sp, sd, x: G.b[0].x, y: G.b[0].y });
   spSet(0, 0); spOpen(false); begin(dx, dy, p, sp, sd);
 }
@@ -313,7 +348,9 @@ function finish() {
     if (mover === seat) tx({ k: "st", n: n0, s: C.snap(G) });
     else if (stash[n0]) { if (!C.same(G, stash[n0])) C.load(G, stash[n0]); delete stash[n0] }
   }
+  if (mode === "cup" && K && K.d && K.d.fr === K.fr && K.d.g.n === G.n) C.load(G, K.d.g); // السيرفر هو المرجع
   tubeSync(); aimDefault(); hud(); need = true; clkSet(); recState();
+  if (mode === "cup") { cupStep(); return }
   if (G.over) { over(); return }
   if (mode === "ai" && G.turn === 1) aiTurn(); else if (mode === "net") pump();
 }
@@ -421,12 +458,13 @@ function hist() { if (HST) return; try { history.pushState({ bl: 1 }, ""); HST =
 window.addEventListener("popstate", () => { HST = false; const live = G && !G.over && phase !== "menu"; if (!live) { if (phase !== "menu") menu(); return } hist(); exitAsk() });
 // يسأل حسب نوع المباراة. back = الرجوع للوحة
 function exitAsk(back) {
-  if (mode === "net" && mid) quitAsk(back); else if (counted()) leaveAsk(back); else ov(card(`<h1>إنهاء المباراة؟</h1><p>هذه المباراة لا تُحسب في لوحة الأبطال.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="menu">إنهاء والعودة للقائمة</button>`));
+  if (mode === "cup") cupAsk(back); else if (mode === "net" && mid) quitAsk(back); else if (counted()) leaveAsk(back); else ov(card(`<h1>إنهاء المباراة؟</h1><p>هذه المباراة لا تُحسب في لوحة الأبطال.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="menu">إنهاء والعودة للقائمة</button>`));
 }
 // ===== (v549) ساعة الضربة أونلاين: 60 ثانية، ثم تُضرب الكرة بالتصويب الحالي (حتى لا يعطّل أحد مباراة خاسرة) =====
 const CLK = 60; let clkT = 0;
 function clkSet() { clkT = mode === "net" && G && !G.over && phase !== "sim" ? Date.now() : 0; clkTick() }
 function clkTick() {
+  if (mode === "cup") { kClk(); return }
   for (let i = 0; i < 2; i++) { const e = $("bl-k" + i); if (!e) continue; const on = clkT && G && !G.over && G.turn === i && phase === "aim"; e.hidden = !on; if (on) { const l = Math.max(0, CLK - (Date.now() - clkT) / 1000); e.style.width = (l / CLK * 100).toFixed(1) + "%"; e.classList.toggle("w", l < 15) } }
   if (clkT && act() && Date.now() - clkT > CLK * 1000) { drag = ""; if (pw < 0.04) pw = 0.35; toast("انتهى وقت الضربة."); shoot() }
 }
@@ -494,7 +532,7 @@ function spOpen(v) { const p = $("bl-spp"), b = $("bl-sp"); if (!p || !b) return
 
 // ===== الإدخال =====
 function setPw(v) { const f = $("bl-pf"); if (f) f.style.setProperty("--p", v.toFixed(3)); const b = $("bl-pw"); if (b) b.setAttribute("aria-valuenow", String(Math.round(v * 100))) }
-function sendAim(force) { if (mode !== "net" || !act()) return; const t = Date.now(); if (!force && t - aimAt < 110) return; aimAt = t; tx({ k: "aim", n: G.n, a: ang, p: pw, x: G.b[0].x, y: G.b[0].y }) }
+function sendAim(force) { if (!NT() || !act()) return; const t = Date.now(); if (!force && t - aimAt < 110) return; aimAt = t; tx({ k: "aim", n: G.n, a: ang, p: pw, x: G.b[0].x, y: G.b[0].y }) }
 function bind() {
   const cv = $("bl-cv");
   const pos = e => { const r = cv.getBoundingClientRect(); return toTab(e.clientX - r.left, e.clientY - r.top) };
@@ -562,7 +600,7 @@ function bind() {
   D.addEventListener("pointerdown", e => { const t = e.target; if (!t.closest) return; if (!$("bl-pc").hidden && !t.closest("#bl-pc") && !t.closest(".bl-pl") && !t.closest("[data-a=me]")) pcClose(); if (!$("bl-chp").hidden && !t.closest("#bl-chp") && !t.closest("#bl-chb")) chOpen(false) });
   window.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("bl-pc").hidden) pcClose(); if (!$("bl-chp").hidden) { chOpen(false); try { $("bl-chb").focus() } catch (x) { } } } });
   // 🪙 الرجوع للوحة أثناء مباراة رهان = نفس سؤال الانسحاب
-  $("bl-bk").addEventListener("click", e => { if (G && !G.over && ((mode === "net" && mid) || counted())) { e.preventDefault(); exitAsk(true) } });
+  $("bl-bk").addEventListener("click", e => { if (G && !G.over && ((mode === "net" && mid) || mode === "cup" || counted())) { e.preventDefault(); exitAsk(true) } });
   $("bl-ov").addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "bl-code") { e.preventDefault(); join() } });
   window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(resize).observe($("bl-stage"));
   window.addEventListener("pagehide", () => { if (net) tx({ k: "bye" }) });
@@ -575,8 +613,8 @@ function bubOff() { for (let i = 0; i < 2; i++) { const b = $("bl-u" + i); if (b
 function chOpen(on) { const p = $("bl-chp"), b = $("bl-chb"); if (!p) return; if (on) { p.innerHTML = SK.SAYS.map((t, i) => `<button type="button" data-s="${i}">${t}</button>`).join(""); pcClose() } p.hidden = !on; b.setAttribute("aria-expanded", on ? "true" : "false"); if (on) { const f = p.querySelector("button"); if (f) try { f.focus({ preventScroll: true }) } catch (e) { } } }
 function chSend(i) {
   if (!G || !SK.sayOk(i)) return; const t = Date.now(); chOpen(false); if (t < chT || chN >= 40) return; chT = t + 1500; chN++;
-  const mine = mode === "net" ? seat : 0; bub(mine, SK.SAYS[i]);
-  if (mode === "net") tx({ k: "say", i });
+  const mine = NT() ? seat : 0; bub(mine, SK.SAYS[i]);
+  if (NT()) tx({ k: "say", i });
   else if (mode === "ai" && SK.AIREPLY[i] && Math.random() < 0.75) setTimeout(() => { if (G && mode === "ai") bub(1, SK.aiSay(SK.AIREPLY[i], Math.random)) }, 1100);
 }
 function pcClose() { const p = $("bl-pc"); if (p && !p.hidden) { p.hidden = true; p.innerHTML = "" } }
@@ -607,9 +645,9 @@ function pcard(i) {
 function ov(h) { const o = $("bl-ov"); o.innerHTML = h; o.classList.toggle("on", !!h); /* (صالة) */ $("bl").classList.toggle("bl-tilt", !!h && phase === "menu" && !G); if (h) { const b = o.querySelector("button,input"); if (b) try { b.focus({ preventScroll: true }) } catch (e) { } } }
 const RULES = "أدخل كرات مجموعتك السبع (سادة أو مخططة) ثم الكرة السوداء لتفوز. إدخال السوداء قبل وقتها خسارة.";
 function menu() {
-  netClose(); stake = 0; pend = null; agreed = false; clearTimeout(aiT); aiA = null; AIJ = null; REC = null; G = null; S = null; clkT = 0; TUBE = []; phase = "menu"; if (!SHOW || SHOW.old) showNew(); mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; $("bl-chb").hidden = true; chOpen(false); pcClose(); bubOff(); // (v465)
+  cupClose(); netClose(); stake = 0; pend = null; agreed = false; clearTimeout(aiT); aiA = null; AIJ = null; REC = null; G = null; S = null; clkT = 0; TUBE = []; phase = "menu"; if (!SHOW || SHOW.old) showNew(); mode = ""; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; $("bl-menu").hidden = true; $("bl-chb").hidden = true; chOpen(false); pcClose(); bubOff(); // (v465)
   say(); need = true;
-  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${LOSTM ? `<p class="bl-note" role="status">خرجت من مباراة ضد الكمبيوتر قبل نهايتها، فحُسبت خسارة.</p>` : ""}${P && P.nm ? `<div class="bl-pf" data-a="me" role="button" tabindex="0"><b data-notr>${E(P.nm)}${P.vf ? VFB : ""}</b><span class="bl-pfc"><span>بطاقتي</span> ‹</span>${xpBox()}${cnBox()}</div>` : `<p>${RULES}</p>`}<button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات والمتجر</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب، والعجلة تضبطه بدقة. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اضغط على المكان الذي تريد التصويب إليه، واسحب ببطء للضبط الدقيق، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة، والخاسر لا يأخذ شيئاً. وأونلاين تلعب على العملات: الفائز يأخذ الرهانين.</small></div>`); LOSTM = false;
+  ov(`<div class="bl-card"><h1>بلياردو تاسومة</h1>${LOSTM ? `<p class="bl-note" role="status">خرجت من مباراة ضد الكمبيوتر قبل نهايتها، فحُسبت خسارة.</p>` : ""}${P && P.nm ? `<div class="bl-pf" data-a="me" role="button" tabindex="0"><b data-notr>${E(P.nm)}${P.vf ? VFB : ""}</b><span class="bl-pfc"><span>بطاقتي</span> ‹</span>${xpBox()}${cnBox()}</div>` : `<p>${RULES}</p>`}<div id="bl-cups"></div><button type="button" class="bl-btn" data-a="ai">ضد الكمبيوتر</button><button type="button" class="bl-btn s" data-a="local">لاعبان على هذا الجهاز</button><button type="button" class="bl-btn s" data-a="net">أونلاين مع زميل</button><button type="button" class="bl-btn s" data-a="shop">العِصِيّ والطاولات والمتجر</button><small>${RULES}</small><small>${MOUSE ? "بالماوس: حرّك للتصويب، ثم اضغط على الطاولة واسحب للخلف واترك للضرب. نقرة واحدة تثبّت التصويب، والعجلة تضبطه بدقة. وبالكيبورد: الأسهم للتصويب والمسطرة مطوّلاً للقوة." : "اضغط على المكان الذي تريد التصويب إليه، واسحب ببطء للضبط الدقيق، ثم اسحب الشريط للقوة واتركه للضرب."}</small><small>الفوز يمنحك نقاطاً ترفع مستواك وتفتح عِصِيّاً وطاولات جديدة، والخاسر لا يأخذ شيئاً. وأونلاين تلعب على العملات: الفائز يأخذ الرهانين.</small></div>`); LOSTM = false; cupList();
 }
 // الخزانة: العِصِيّ والطاولات (تُفتح بالمستوى، والاختيار يُحفظ على هذا الجهاز)
 function shop(note) {
@@ -673,6 +711,10 @@ function onOv(e) {
     if (a === "cue" && SK.okItem(SK.CUES, i, lv, own)) { cueId = i; try { localStorage.setItem("bl_cue", String(i)) } catch (x) { } }
     else if (a === "tab" && SK.okItem(SK.TABLES, i, lv, own)) { tabId = i; try { localStorage.setItem("bl_tab", String(i)) } catch (x) { } resize() }
     shop() }
+  else if (a === "cup") cupOpen(b.getAttribute("data-v"));
+  else if (a === "kout") { const u = $("bl-bk").getAttribute("href"); menu(); if (b.hasAttribute("data-b")) location.href = u }
+  else if (a === "kquit") cupQuitAsk();
+  else if (a === "kquit2") cupQuit(b);
   else if (a === "again") { if (mode === "net") { if (host) rematch(); else { tx({ k: "again" }); const s = $("bl-sv"); if (s) s.textContent = "في انتظار المنافس…" } } else if (mode === "ai" && level) { G = null; phase = "menu"; pickLevel(level) } else start(mode, { level }) }
 }
 
@@ -714,7 +756,7 @@ const goMsg = (seed, first) => ({ k: "go", v: C.VER, to: peer, seed, first, st: 
 function startNet(o) { start("net", o); showVS() }
 function showVS() {
   const pl = i => `<div class="bl-vsp${i ? " b" : ""}"><em class="bl-lvb" data-notr${lvs[i] ? "" : " hidden"}>${lvs[i] || ""}</em><b data-notr>${E(names[i])}${vfOf(names[i]) ? VFB : ""}</b>${i === seat ? `<small>أنت</small>` : ""}</div>`;
-  ov(`<div class="bl-vs" data-a="vs" role="button" tabindex="0" aria-label="ابدأ">${pl(0)}<i class="bl-vsx">ضد</i>${pl(1)}<div class="bl-vsm">${stake ? `<span class="bl-vspot">${COIN}<bdi dir="ltr" data-notr>${stake * 2}</bdi></span><b>${TBN[stake]}</b><small>الفائز يأخذ الجائزة كاملة</small>` : `<b>مباراة ودية</b>`}</div></div>`);
+  ov(`<div class="bl-vs" data-a="vs" role="button" tabindex="0" aria-label="ابدأ">${pl(0)}<i class="bl-vsx">ضد</i>${pl(1)}<div class="bl-vsm">${mode === "cup" && K ? `<b>كأس ذيب: مباراة رسمية</b><small>${kBo(K.d.bo)} · <span>قرعة الكسر:</span> ${kName(K.d, G.turn)}</small>` : stake ? `<span class="bl-vspot">${COIN}<bdi dir="ltr" data-notr>${stake * 2}</bdi></span><b>${TBN[stake]}</b><small>الفائز يأخذ الجائزة كاملة</small>` : `<b>مباراة ودية</b>`}</div></div>`);
   snd("up", 0.6); setTimeout(() => { if ($("bl-ov").querySelector(".bl-vs")) ov("") }, 2800);
 }
 function hostRoom(st) {
@@ -760,6 +802,7 @@ function oldVer() { clearInterval(hiT); if (net) tx({ k: "bye" }); netClose(); o
 const fin = v => typeof v === "number" && isFinite(v);
 function onMsg(m) {
   if (!m || typeof m !== "object" || !m.f || m.f === myId) return;
+  if (K) { kMsg(m); return }
   // (v549) نسختان مختلفتان من اللعبة = نفس الضربة بنتيجتين، فلا تبدأ المباراة
   if ((m.k === "hi" || m.k === "go") && m.v !== C.VER) { if (m.k === "hi" ? host && !peer : !host && m.to === myId && !G) oldVer(); return }
   if (m.k === "hi") { if (!host) return; if (!peer) { peer = String(m.f).slice(0, 20); names = ["", clean(m.nm)]; oppLv = ci(m.lv, 1, SK.RANKS.length); oppCue = ci(m.cue, 0, SK.CUES.length - 1); lastSeen = Date.now(); rematch() } else if (m.f === peer && pend && pend.wait) tx(goMsg(pend.seed, pend.first)); else if (m.f === peer && G && G.n === 0 && !S) tx(goMsg(G.seed, G.turn)); return }
@@ -794,6 +837,125 @@ function pump() {
     const cl = v => fin(v) ? Math.max(-1, Math.min(1, v)) : 0; ang = Math.atan2(m.dy, m.dx); begin(m.dx, m.dy, m.p, cl(m.sp), cl(m.sd)); return }
 }
 
+// ===== 🏆 (v550) كأس ذيب: المباراة الرسمية =====
+// الحقيقة الوحيدة هي مستند المباراة blk/{id} الذي يكتبه السيرفر الحكم (push-server/src/blref.js). الجهاز يرسل الضربة وينتظر حكم السيرفر، ثم يحرّكها الجهازان
+// بنفس المحرك من نفس الحالة، فلا يعرف الضارب نتيجة ضربته قبل أن تُحفظ (قطع الإنترنت أو تحديث الصفحة لا يمحو ضربة سيئة).
+// بعد أي انقطاع نقرأ المستند ونكمل من نفس الضربة. قناة البث هنا للشكل فقط: عصا المنافس والرسائل السريعة و«متصل الآن».
+let K = null, CUPS = [];
+const NT = () => mode === "net" || mode === "cup", nowS = () => P && P.cup ? P.cup.now() : Date.now();
+const kNm = (d, i) => clean(i ? d.bn : d.an), kVf = (d, i) => (i ? d.bv : d.av) === true ? VFB : "", kName = (d, i) => `<b data-notr>${E(kNm(d, i))}</b>${kVf(d, i)}`;
+const kNum = v => `<bdi dir="ltr" data-notr>${v}</bdi>`, kBo = bo => bo === 1 ? "<span>شوط واحد</span>" : `<span>الأفضل من</span> ${kNum(bo)}`;
+const kScore = d => `<div class="bl-ksc"><span>${kName(d, 0)}</span><b dir="ltr" data-notr>${d.sc[0]}</b><i>–</i><b dir="ltr" data-notr>${d.sc[1]}</b><span>${kName(d, 1)}</span></div>`;
+const kTime = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") };
+const KRULE = "60 ثانية لكل ضربة، ومعك 5 دقائق وقت إضافي للمباراة كلها، تُخصم منها أي زيادة سواء للتفكير أو لانقطاع الإنترنت. إن انقطع اتصالك أو أُغلقت الصفحة، ارجع إلى المباراة من القائمة وأكمل من نفس الضربة.";
+function cupOpen(id) {
+  if (!P || !P.cup || !/^[a-z0-9]{10}$/.test(id || "")) return; menu(); mode = "";
+  const k = K = { id, d: null, fr: 0, seat: -1, send: null, wire: false, tx: 0, ok: Date.now(), poll: Date.now(), inn: 0, ping: 0, seen: 0, clm: 0, bad: false, hold: false, ex: -1, vw: "", off: null, iv: 0 };
+  ov(card(`<h1>جاري الدخول إلى المباراة…</h1><button type="button" class="bl-btn s" data-a="menu">القائمة</button>`));
+  k.off = P.cup.watch(id, d => { if (K === k) { k.ok = Date.now(); cupDoc(d) } }); cupIn(); k.iv = setInterval(cupTick, 500);
+}
+function cupClose() { const k = K; K = null; if (!k) return; clearInterval(k.iv); if (k.off) try { k.off() } catch (e) { } const t = D.querySelector(".bl-tt"); if (t) t.textContent = "بلياردو تاسومة" }
+function cupStop(h, p) { cupClose(); netClose(); G = null; S = null; mode = ""; phase = "menu"; $("bl-hud").hidden = true; $("bl-ctl").hidden = true; ov(card(`<h1>${h}</h1><p>${p}</p><button type="button" class="bl-btn" data-a="menu">القائمة</button>`)) }
+async function cupCall(op, o) {
+  const k = K; if (!k) return null; const r = await P.cup.call(op, Object.assign({ id: k.id, v: C.VER }, o || {})); if (K !== k) return null;
+  if (!r || r.why === "server" || r.why === "rate" || r.why === "busy" || r.why === "login") return null; // نعيد المحاولة
+  k.ok = Date.now(); if (k.bad) { k.bad = false; say() }
+  if (r.why === "ver") { cupStop("حدّث الصفحة", "هذه الصفحة تستخدم نسخة أقدم من اللعبة. أغلقها وافتحها من جديد ثم ارجع إلى المباراة."); return null }
+  if (r.why === "gone" || r.why === "who") { cupStop("المباراة غير متاحة", "لم نجد هذه المباراة، أو أنك لست طرفاً فيها."); return null }
+  if (r.d) cupDoc(r.d); return r;
+}
+function cupIn() { if (K) { K.inn = Date.now(); cupCall("in") } }
+// نسخة أحدث من المباراة (من الاستماع أو رد السيرفر أو القراءة الدورية)
+function cupDoc(d) {
+  const k = K; if (!k || !d || typeof d.r !== "number" || (k.d && d.r <= k.d.r)) return; k.d = d;
+  if (k.seat < 0) k.seat = d.a === P.cup.me ? 0 : 1;
+  if (!net && P.net) { net = P.net(d.rc); if (net) net.on(onMsg) }
+  if (k.send && (d.st !== "play" || d.fr !== k.send.fr || d.g.n > k.send.n)) k.send = null;
+  cupStep();
+}
+// يطابق الشاشة مع المستند: يحرّك الضربة التالية، أو ينتقل للشوط التالي، أو يحمّل الحالة، أو يعلن النهاية
+function cupStep() {
+  const k = K, d = k && k.d; if (!d || phase === "sim" || k.hold) return;
+  if (d.st === "void") { cupStop("أُلغيت المباراة", "ألغى المشرف هذه المباراة، ولن تُحسب نتيجتها."); return }
+  if (d.st === "wait") { cupWait(); return }
+  if (!G || mode !== "cup") { if (d.st === "done" || !d.g) cupOver(); else cupLoad(true); return }
+  if (phase === "over" && d.st === "play") { cupLoad(true); return } // أعاد المشرف فتحها
+  const s = G.over ? null : (d.lq || []).filter(x => x.fr === k.fr && x.n >= G.n)[0];
+  if (s && s.n === G.n) { G.b[0].x = s.x; G.b[0].y = s.y; drag = ""; ang = Math.atan2(s.dy, s.dx); phase = "aim"; begin(s.dx, s.dy, s.p, s.sp, s.sd); return }
+  if (d.fr !== k.fr) { if (G.over) cupBreak(); else cupLoad(false); return }
+  if (G.n !== d.g.n) { cupLoad(false); if (d.st === "play") return }
+  if (d.st === "done") { cupOver(); return }
+  if (phase === "send" && !k.send) { phase = "aim"; pw = 0; setPw(0) }
+  hud(); need = true;
+}
+function cupLoad(first) {
+  const k = K, d = k.d; start("cup", { seat: k.seat, seed: d.sd, names: [kNm(d, 0), kNm(d, 1)] }); k.fr = d.fr; k.vw = ""; if (first) { k.seen = Date.now(); k.away = false } C.load(G, d.g); tubeSync(); aimDefault(); hud(); need = true;
+  if (d.st !== "play") return;
+  if (d.g.n === 0 && d.fr === 1) showVS(); else if (first) toast("عدت إلى المباراة من نفس الضربة.");
+}
+// شاشة الانتظار قبل البداية
+function cupWait() {
+  const k = K, d = k.d, on = i => i === k.seat || nowS() - d.rd[i] < 45000, vw = "w" + on(0) + on(1) + d.r; if (k.vw === vw.replace(/\d+$/, "")) return; k.vw = vw.replace(/\d+$/, "");
+  const pl = i => `<div class="bl-krd${on(i) ? " on" : ""}">${kName(d, i)}<small>${on(i) ? "جاهز" : "لم يدخل بعد"}</small></div>`;
+  phase = "menu"; ov(card(`<h1>كأس ذيب</h1><p class="bl-kbo"><span>مباراة رسمية</span> · ${kBo(d.bo)}</p>${pl(0)}${pl(1)}<p>تبدأ المباراة وحدها عندما يكون الاثنان هنا.</p><small>${KRULE}</small><button type="button" class="bl-btn s" data-a="menu">القائمة</button>`));
+}
+// بين الأشواط
+function cupBreak() {
+  const k = K, d = k.d, b = d.bd[k.fr - 1]; k.hold = true; phase = "over"; snd("up", 0.8);
+  ov(card(`<h1><span>انتهى الشوط</span> ${kNum(k.fr)}</h1><p>${b ? `<span>الفائز بالشوط:</span> ${kName(d, b.w)}` : ""}</p>${kScore(d)}<p><span>يكسر الشوط التالي:</span> ${kName(d, (d.f1 + d.fr - 1) % 2)}</p>`));
+  setTimeout(() => { if (K !== k) return; k.hold = false; cupLoad(false); if (k.d.g.n > 0 || k.d.st !== "play") cupStep() }, 4200);
+}
+function cupOver() {
+  const k = K, d = k.d, me1 = d.wn === k.seat; phase = "over"; pw = 0; setPw(0); if (G) hud(); snd(me1 ? "up" : "pot", 1); $("bl-chb").hidden = true;
+  const why = { time: me1 ? "انتهى الوقت الكامل لمنافسك." : "انتهى وقتك الكامل.", quit: me1 ? "انسحب منافسك من المباراة." : "انسحبت من المباراة.", admin: "حسم المشرف نتيجة المباراة." }[d.why] || "";
+  const fr = (d.bd || []).map((b, i) => `<li><span>الشوط رقم</span> ${kNum(i + 1)}: ${kName(d, b.w)} <small><span>الكرات الباقية للمنافس:</span> ${kNum(b.lf[1 - b.w])}</small></li>`).join("");
+  ov(card(`<h1 class="bl-win">${me1 ? "فزت بالمباراة" : "خسرت المباراة"}</h1>${why ? `<p>${why}</p>` : ""}${kScore(d)}${fr ? `<ul class="bl-kfr">${fr}</ul>` : ""}<small>النتيجة محفوظة في المنصة، ولا يلزم أي إجراء منك.</small><button type="button" class="bl-btn" data-a="menu">القائمة</button>`));
+}
+// الضربة: تُرسل أولاً، وتتحرك الكرات عندما يعتمدها السيرفر
+function cupShoot(dx, dy, p, sp, sd) {
+  let key = "k"; for (let i = 0; i < 11; i++) key += "abcdefghijkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 32)];
+  K.send = { fr: K.fr, n: G.n, k: key, dx, dy, p, sp, sd, x: G.b[0].x, y: G.b[0].y }; phase = "send"; lock = false; spSet(0, 0); spOpen(false); say(); need = true; cupSend();
+}
+async function cupSend() {
+  const k = K, s = k && k.send; if (!s || k.wire) return; k.wire = true; k.tx = Date.now(); const r = await cupCall("shot", s); k.wire = false;
+  if (K !== k || k.send !== s || !r) return; // بلا رد: cupTick يعيد نفس الضربة بنفس رقمها، فلا تُحسب مرتين
+  k.send = null; if (!r.ok) toast(r.why === "place" ? "لا يمكن وضع الكرة البيضاء هنا. اختر مكاناً آخر." : "لم تُقبل الضربة، فأعدها.");
+  if (phase === "send") { phase = "aim"; pw = 0; setPw(0) } cupStep(); say(); need = true;
+}
+function cupTick() {
+  const k = K, t = Date.now(); if (!k) return; const d = k.d;
+  if (k.send && !k.wire && t - k.tx > 1500) cupSend();
+  if ((!d || d.st === "wait") && t - k.inn > (d ? 15000 : 4000)) cupIn();
+  if (t - k.poll > 5000) { k.poll = t; P.cup.get(k.id).then(x => { if (K !== k || !x) return; k.ok = Date.now(); if (k.bad) { k.bad = false; say() } cupDoc(x) }, () => { }) }
+  if (!k.bad && t - k.ok > 11000) { k.bad = true; say() }
+  if (!d) return; if (d.st === "wait") { cupWait(); return } if (d.st !== "play") return;
+  if (t - k.ping > 3000) { k.ping = t; tx({ k: "ping" }); const o = t - k.seen > 12000; if (o !== k.away) { k.away = o; say() } }
+  kClk(); const i = d.g.turn; if (i !== k.seat && nowS() - d.t0 > CLK * 1000 + d.bk[i] + 2600 && t - k.clm > 4000) { k.clm = t; cupCall("time") }
+}
+// الساعة: دقيقة الضربة ثم الوقت الإضافي (بساعة القاعدة)
+function kClk() {
+  const k = K, d = k && k.d; if (!d || !G || mode !== "cup") return; const run = d.st === "play" && phase !== "sim" && !G.over && k.fr === d.fr && G.n === d.g.n, l = CLK * 1000 - Math.max(0, nowS() - d.t0);
+  for (let i = 0; i < 2; i++) { const e = $("bl-k" + i), b = $("bl-t" + i), on = run && d.g.turn === i, left = d.bk[i] + (on && l < 0 ? l : 0); e.hidden = !on; if (on) { e.style.width = Math.max(0, l / CLK / 10).toFixed(1) + "%"; e.classList.toggle("w", l < 15000) } b.hidden = false; b.textContent = kTime(left); b.classList.toggle("w", (on && l < 0) || left < 60000) }
+  if (run && d.g.turn === k.seat && l < 0 && k.ex !== d.r && d.bk[k.seat] + l > 0) { k.ex = d.r; toast("انتهت دقيقة الضربة، وبدأ الخصم من وقتك الإضافي.") }
+}
+function kHud() {
+  const on = mode === "cup" && K && K.d, d = on && K.d; for (let i = 0; i < 2; i++) { const s = $("bl-s" + i); s.hidden = !on; if (on) s.textContent = String(d.bd.slice(0, Math.max(0, K.fr - (G.over ? 0 : 1))).filter(b => b.w === i).length); if (!on) $("bl-t" + i).hidden = true }
+  $("bl-hud").classList.toggle("k", !!on); if (!on) return; D.querySelector(".bl-tt").innerHTML = d.bo === 1 ? "كأس ذيب" : `<span>كأس ذيب</span> · <span>الشوط رقم</span> ${kNum(K.fr)} <span>من</span> ${kNum(d.bo)}`; kClk();
+}
+function kMsg(m) {
+  K.seen = Date.now(); if (K.away) { K.away = false; say() } if (!G || mode !== "cup") return;
+  if (m.k === "say") { const t = Date.now(); if (SK.sayOk(m.i) && t - chR > 1000) { chR = t; bub(1 - seat, SK.SAYS[m.i]) } }
+  else if (m.k === "aim" && phase === "aim" && G.turn !== seat && m.n === G.n && fin(m.a) && fin(m.p)) { ang = m.a; pw = Math.max(0, Math.min(1, m.p)); if (G.hand && fin(m.x) && fin(m.y)) C.place(G, m.x, m.y); need = true }
+}
+function cupAsk(back) { const b = back ? ' data-b="1"' : ""; ov(card(`<h1>الخروج من المباراة الرسمية؟</h1><p>المباراة محفوظة وترجع إليها من القائمة، لكن وقتك مستمر أثناء غيابك. أما الانسحاب فيُحسب خسارة نهائية.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="kout"${b}>خروج مؤقت</button><button type="button" class="bl-btn s" data-a="kquit"${b}>انسحاب نهائي</button>`)) }
+function cupQuitAsk() { ov(card(`<h1>تأكيد الانسحاب</h1><p>يفوز منافسك بالمباراة الرسمية فوراً، ولا يمكنك التراجع.</p><button type="button" class="bl-btn" data-a="close">متابعة اللعب</button><button type="button" class="bl-btn s" data-a="kquit2">أنسحب من المباراة</button>`)) }
+async function cupQuit(b) { b.disabled = true; const r = await cupCall("quit"); if (!r && K) { ov(""); toast("لا يوجد اتصال الآن. لم يُسجَّل الانسحاب.") } }
+// مبارياتي الرسمية في القائمة
+function cupList() {
+  const el = $("bl-cups"); if (!el) return; const L = CUPS.filter(d => d.st === "wait" || d.st === "play").sort((a, b) => (a.st === "play" ? 0 : 1) - (b.st === "play" ? 0 : 1) || a.at - b.at);
+  el.innerHTML = L.map(d => { const s = d.a === P.cup.me ? 0 : 1; return `<button type="button" class="bl-kup" data-a="cup" data-v="${E(d.id)}"><b>كأس ذيب: مباراة رسمية</b><span><span>ضد</span> ${kName(d, 1 - s)}</span><small>${kBo(d.bo)}${d.st === "play" ? ` · <span>النتيجة الآن:</span> ${kNum(d.sc[s] + " – " + d.sc[1 - s])} · <span>${d.g && d.g.turn === s ? "دورك الآن" : "جارية الآن"}</span>` : ""}</small><em>${d.st === "play" ? "أكمل المباراة" : "ادخل المباراة"}</em></button>` }).join("");
+}
+
 // ===== التشغيل =====
 try { QL = Math.max(0.5, Math.min(1, +sessionStorage.getItem("bl_ql") || 1)) } catch (e) { }
 build(); gfx(); bind(); resize(); intro(); showNew(); requestAnimationFrame(frame);
@@ -806,10 +968,13 @@ Promise.resolve(window.BLP).then(api => {
   if (P.me) me = { w: +P.me.w || 0, l: +P.me.l || 0, p: +P.me.p || 0, cn: SK.cnOf(P.me.cn) };
   if (Array.isArray(P.own)) own = P.own.filter(z => typeof z === "string");
   prefs(); resize();
+  // 🏆 (v550) مبارياتي الرسمية تظهر أول القائمة، ورابط المباراة يفتحها مباشرة
+  if (P.cup) P.cup.mine(a => { CUPS = a; if (phase === "menu" && !G) cupList() });
+  const kq = /[?&]cup=([a-z0-9]{10})(?:&|$)/.exec(location.search); if (kq && P.cup) { cupOpen(kq[1]); return }
   // (v549) مباراة مفتوحة من قبل: نتابعها أو تُحسب خسارة
   if (P.ai && (P.open || svGet())) recCheck().then(r => { if (phase !== "menu" || G) return; if (r && !r.go && r.sv.s) resumeAsk(r.sv); else menu() }, menu); else menu();
 });
 // للاختبار الآلي فقط (لا يغيّر شيئاً في المنصة)
-window.__bl = { get G() { return G }, get phase() { return phase }, get aim() { return { ang, pw, lock, drag } }, get mode() { return mode }, get seat() { return seat }, get view() { return V }, get names() { return names }, get code() { return code }, get me() { return me }, get bet() { return { stake, mid, pend, agreed } }, get skin() { return [cueId, tabId, oppCue] }, toScr, C, SK,
+window.__bl = { get G() { return G }, get phase() { return phase }, get aim() { return { ang, pw, lock, drag } }, get mode() { return mode }, get seat() { return seat }, get view() { return V }, get names() { return names }, get cup() { return K }, get code() { return code }, get me() { return me }, get bet() { return { stake, mid, pend, agreed } }, get skin() { return [cueId, tabId, oppCue] }, toScr, C, SK,
   look(c, t) { cueId = c; tabId = t; resize() },
-  shot(a, p) { if (!act()) return false; ang = a; pw = p; shoot(); return true }, place(x, y) { return act() && C.place(G, x, y) }, end() { if (S) { while (C.tick(S)) { } sounds(); finish() } }, get gl() { return !!GLB }, get tube() { return TUBE }, get rec() { return REC }, syncT() { tubeSync() }, get ql() { return QL }, set clk(v) { clkT = Date.now() - v }, frame(n) { const t = []; for (let i = 0; i < (n || 60); i++) { const a = performance.now(); need = true; draw(); t.push(performance.now() - a) } return t }, win(w) { if (G && !G.over) { G.over = true; G.win = w; G.why = "eight"; over() } } };
+  shot(a, p) { if (!act()) return false; ang = a; pw = p; shoot(); return true }, place(x, y) { return act() && C.place(G, x, y) }, end() { if (S) { while (C.tick(S)) { } sounds(); finish() } }, get gl() { return !!GLB }, get tube() { return TUBE }, get drop() { return DROP }, get view() { return V }, get rec() { return REC }, syncT() { tubeSync() }, get ql() { return QL }, set clk(v) { clkT = Date.now() - v }, frame(n) { const t = []; for (let i = 0; i < (n || 60); i++) { const a = performance.now(); need = true; draw(); t.push(performance.now() - a) } return t }, win(w) { if (G && !G.over) { G.over = true; G.win = w; G.why = "eight"; over() } } };

@@ -3,6 +3,7 @@
 // اللعبتان نفساهما في xo.html و bl.html. لعبة جديدة = سطر في GM + مستند إعدادها في القواعد.
 import {collection,doc,onSnapshot,setDoc,withTimeout,failReason,FAIL_MSG} from "./fb.js";
 import {rankOf} from "./blskin.js";
+import {initCup,stopCup,cupView} from "./cupadm.js";// 🏆 (v550) كأس ذيب: المباريات الرسمية (الأدمن وحده)
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const G=[
  {k:"xo",cfg:"xo",col:"xor",n:"إكس أو تاسومة",d:"ثلاثية الأبعاد: ضد الكمبيوتر، أو مع زميل أونلاين.",url:"./xo.html",img:"./xo-cover.jpg",alt:"لوحة إكس أو من جلد وخشب بقطع ذهبية وبيضاء",
@@ -42,13 +43,13 @@ const paint=()=>{if(X&&X.redraw&&X.active&&X.active())X.redraw()};
 const open=x=>!!(X&&X.root)||!!(C[x.k]&&C[x.k].pub===true);
 // ctx: {db, toast, root:bool (الأدمن وحده يفتح اللعبة ويقفلها), me:{e,n}, redraw, active}
 export function initGames(ctx){stopGames();X=ctx;const c=ctx;if(!document.getElementById("gmz-css")){const s=document.createElement("style");s.id="gmz-css";s.textContent=CSS;document.head.appendChild(s)}
- document.addEventListener("click",onClick);document.addEventListener("change",onChange);
+ document.addEventListener("click",onClick);document.addEventListener("change",onChange);if(c.root)initCup({db:c.db,toast:c.toast,me:c.me,redraw:paint,people:()=>WD});
  G.forEach(x=>UN.push(onSnapshot(doc(c.db,"blc",x.cfg),s=>{if(X!==c)return;C[x.k]=s.exists()?s.data()||{}:{};board(c,x);paint()},()=>{if(X===c){C[x.k]={er:1};paint()}})))}
 // لوحة الأبطال تُقرأ فقط لمن يحق له اللعب (غيره ترفضه القاعدة)
 function board(c,x){if(R[x.k]||!open(x))return;R[x.k]=1;
  if(!R.wd){R.wd=1;UN.push(onSnapshot(collection(c.db,"whdir"),s=>{if(X!==c)return;const o={};s.docs.forEach(d=>{o[String(d.id).toLowerCase()]=d.data()||{}});WD=o;paint()},()=>{}))}
  UN.push(onSnapshot(collection(c.db,x.col),s=>{if(X!==c)return;L[x.k]=s.docs.map(d=>d.data()||{});paint()},()=>{if(X===c){L[x.k]="x";R[x.k]=0;paint()}}))}
-export function stopGames(){UN.forEach(f=>{try{f()}catch(e){}});UN=[];document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);X=null;C={};R={};L={};WD={};B="xo";ALL=false;HOW=false;BUSY={}}
+export function stopGames(){stopCup();UN.forEach(f=>{try{f()}catch(e){}});UN=[];document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);X=null;C={};R={};L={};WD={};B="xo";ALL=false;HOW=false;BUSY={}}
 // الترتيب: الأكثر نقاطاً، ثم الأكثر فوزاً، ثم الأقل خسارة، والمتساوون في مركز واحد
 const N=v=>Math.max(0,Math.floor(+v||0));
 export function rankList(rows){const a=(rows||[]).filter(r=>r&&r.e).map(r=>({e:String(r.e),nm:r.nm||String(r.e).split("@")[0],w:N(r.w),l:N(r.l),d:N(r.d),p:N(r.p),cn:r.cn!=null?N(r.cn):1000})).sort((x,y)=>y.p-x.p||y.w-x.w||x.l-y.l);let k=0;a.forEach((r,i)=>{const q=a[i-1];if(!q||r.p!==q.p||r.w!==q.w||r.l!==q.l)k=i+1;r.k=k;r.rk=rankOf(r.p)});return a}
@@ -62,6 +63,7 @@ export function gamesView(){if(!X)return "";const on=G.filter(open);
   o+=`<section class="gmz-b"><div class="gmz-h"><h3>لوحة الأبطال</h3>${on.length>1?`<div class="gmz-sg" role="group" aria-label="اختر اللعبة">${on.map(y=>`<button type="button" data-gmz="b:${y.k}" aria-pressed="${y.k===B}">${y.k==="xo"?"إكس أو":"البلياردو"}</button>`).join("")}</div>`:""}</div>`;
   o+=q==="x"?`<p class="gmz-e">تعذّرت قراءة لوحة الأبطال. تأكّد من الإنترنت ومن لصق القواعد الجديدة.</p>`:!q?`<p class="gmz-e">جاري التحميل…</p>`:a.length?S.map(row).join(""):`<p class="gmz-e">لا توجد نتائج بعد. كن أول من يفوز.</p>`;
   o+=`<div class="gmz-m">${a.length>TOP&&!ALL?`<button type="button" data-gmz="all">عرض كل اللاعبين</button>`:""}<button type="button" data-gmz="how" aria-expanded="${HOW}">كيف تُحسب النقاط</button></div>${HOW?`<ul class="gmz-w">${x.how.map(h=>`<li>${h}</li>`).join("")}</ul>`:""}</section>`}
+ if(X.root)o+=cupView();
  if(X.root)o+=`<section class="gmz-b"><h3>من يرى الألعاب</h3>${G.map(x=>{const p=!!(C[x.k]&&C[x.k].pub===true);return `<label class="gmz-sw"><input type="checkbox" data-gmzp="${x.k}"${p?" checked":""}${BUSY[x.k]||!C[x.k]?" disabled":""}><span><span>${x.n}</span><small>${p?"مفتوحة لكل حسابات الإدارة":"مقفولة: لك وحدك، ويظهر للباقين «قريباً»"}</small></span></label>`}).join("")}</section>`;
  return o+`</div>`}
 function onClick(e){const b=e.target.closest&&e.target.closest("[data-gmz]");if(!b||!X)return;const v=b.getAttribute("data-gmz");

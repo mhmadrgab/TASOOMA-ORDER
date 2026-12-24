@@ -2,7 +2,7 @@
 // يُنشئ window.BLP (وعد) تقرؤه blgame.js: {block?} أو {nm, me:{w,l,p,cn}, own (v461), buy(k) (v461), back, net(code), save(win,pts,gift), ai(op,o) (v549), open, lost, join(id,st), done(id,win,clean), watch(id,cb)}
 // 🪙 (v450) العملات والرهان: الرصيد blr.cn لا تكتبه الصفحة؛ الدخول في مباراة رهان والبلاغ بنتيجتها بالدالتين bl_join و bl_done في القاعدة (blm/{الغرفة-البذرة})
 // القواعد (002_rules.sql قسم v432): blc/main = {pub} يكتبه الأدمن وحده · blr/{البريد} = {e,nm,w,l,p,at} مباراة واحدة في المرة تكتبه دوال القاعدة وحدها (v549: bl_ai لمباراة الكمبيوتر) · قناة tz-bl:{رمز} لمن يحق له اللعب فقط.
-import {makeFb,ADMIN_EMAIL,withTimeout,doc,getDoc,getDocs,setDoc,collection,onSnapshot,onAuthStateChanged} from "./fb.js";
+import {PUSH_URL,query,where,makeFb,ADMIN_EMAIL,withTimeout,doc,getDoc,getDocs,setDoc,collection,onSnapshot,onAuthStateChanged} from "./fb.js";
 const {db,auth}=makeFb("admin"),BACK="./admin.html?tab=gmz";
 let res=window.__blr||null;if(!window.BLP||!res)window.BLP=new Promise(r=>{res=r});
 const done=v=>{if(res){res(v);res=null}};
@@ -64,6 +64,13 @@ onAuthStateChanged(auth,async u=>{
   const chk=await ai("check");if(chk&&chk.cn!=null){me.cn=+chk.cn||0;me.w=+chk.w||0;me.l=+chk.l||0;me.p=+chk.p||0}
   // 🪪 (v465) بطاقة اللاعب: سجلات blr مرة واحدة (الاسم والفوز والخسارة والنقاط والعملات فقط، بلا البريد)
   const board=()=>withTimeout(getDocs(collection(db,"blr")),9000).then(s=>s.docs.map(d=>{const x=d.data()||{};return {nm:String(x.nm||"").slice(0,60),w:+x.w||0,l:+x.l||0,p:+x.p||0,cn:x.cn!=null?Math.max(0,Math.floor(+x.cn)||0):1000}}),()=>null);
-  done({nm,vf,board,vfOf:n=>!!VFN[String(n||"").slice(0,40)],me,own,buy,back:BACK,net:blNet,save,ai,open:!!(chk&&chk.open),lost:chk&&+chk.lost||0,join,done:fin,watch});
+  // 🏆 (v550) كأس ذيب: القراءة من blk (الطرفان فقط)، وكل فعل يمر بالسيرفر الحكم /blk. بلا رد = null (تعيده الصفحة بنفس رقم الضربة)
+  const kd=s=>s&&s.exists()?Object.assign({},s.data(),{id:s.id}):null;
+  const cup={me:e,now,
+   call:async(op,o)=>{const ctl=window.AbortController?new AbortController():null,tm=setTimeout(()=>{if(ctl)ctl.abort()},12000);try{const t=await auth.currentUser.getIdToken(),t0=Date.now(),r=await fetch(PUSH_URL+"/blk",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(Object.assign({op},o)),signal:ctl?ctl.signal:undefined}),j=await r.json();if(j&&j.now)off=+j.now+(Date.now()-t0)/2-Date.now();return j&&typeof j==="object"?j:null}catch(x){return null}finally{clearTimeout(tm)}},
+   get:id=>withTimeout(getDoc(doc(db,"blk",id)),8000).then(kd),
+   watch:(id,cb)=>{try{return onSnapshot(doc(db,"blk",id),s=>{const d=kd(s);if(d)cb(d)},()=>{})}catch(x){return ()=>{}}},
+   mine:cb=>{const m={};["a","b"].forEach(f=>{try{onSnapshot(query(collection(db,"blk"),where(f,"==",e)),s=>{m[f]=s.docs.map(kd);cb((m.a||[]).concat(m.b||[]))},()=>{})}catch(x){}})}};
+  done({nm,vf,board,cup,vfOf:n=>!!VFN[String(n||"").slice(0,40)],me,own,buy,back:BACK,net:blNet,save,ai,open:!!(chk&&chk.open),lost:chk&&+chk.lost||0,join,done:fin,watch});
  }catch(x){done({block:"تعذّر الاتصال بالمنصة. تأكّد من الإنترنت ثم أعد المحاولة.",back:BACK})}
 });

@@ -305,4 +305,22 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #bl:not(.bl-tilt) .bl-spp{bottom:auto;top:-44px;left:58px}
 [dir=ltr] #bl:not(.bl-tilt) .bl-spp{left:auto;right:58px}
 }
+/* 🏆 (v550) كأس ذيب: المباراة الرسمية */
+.bl-ks{flex:none;display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:10px;font-style:normal;font-size:19px;font-weight:800;line-height:1;background:#f6c770;color:#2a1d2c;font-variant-numeric:tabular-nums}
+.bl-ks[hidden],.bl-bkt[hidden]{display:none}
+.bl-bkt{flex:none;font-size:14px;font-weight:700;color:#a498a7;font-variant-numeric:tabular-nums;margin-inline-start:auto}
+.bl-bkt.w{color:#ec8070}
+.bl-hud.k .bl-nm{grid-column:1/-1}.bl-hud.k .bl-pl{grid-template-columns:auto minmax(0,1fr)}.bl-hud.k .bl-bs{grid-column:2;justify-content:flex-end;align-items:center}
+.bl-kup{display:grid;gap:4px;width:100%;margin:0 0 10px;padding:14px 16px;border:2px solid #f6c770;border-radius:18px;background:#261c28;color:#fffaf3;font:inherit;text-align:start;cursor:pointer}
+.bl-kup b{font-size:17px}.bl-kup small{color:#ebe0d1;font-size:14px}.bl-kup em{justify-self:start;margin-top:6px;padding:8px 20px;border-radius:999px;background:#f6c770;color:#2a1d2c;font-style:normal;font-weight:800;font-size:16px}
+.bl-kup:focus-visible{outline:3px solid #b48aab;outline-offset:2px}
+.bl-kbo{font-weight:700}.bl-ov .bl-card{scrollbar-width:thin;scrollbar-color:#382d3b transparent}
+.bl-krd{display:flex;align-items:center;gap:6px;padding:12px 16px;margin:0 0 8px;border-radius:14px;background:#261c28;border:1px solid #382d3b;font-size:17px;text-align:start}
+.bl-krd b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bl-krd small{margin-inline-start:auto;flex:none;color:#a498a7}.bl-krd.on small{color:#a4b46e;font-weight:700}
+.bl-ksc{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;gap:10px;margin:14px 0}
+.bl-ksc>span{min-width:0;overflow-wrap:anywhere;font-size:16px}.bl-ksc>b{font-size:46px;line-height:1;font-weight:800;color:#f6c770;font-variant-numeric:tabular-nums}.bl-ksc>i{font-style:normal;color:#a498a7;font-size:24px}
+.bl-kfr{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px;font-size:15px}.bl-kfr small{color:#a498a7;margin-inline-start:6px}
+.bl-card .bl-krd small{margin-block:0}
+@media (max-width:520px){.bl-hud.k .bl-nm{gap:5px}.bl-ks{min-width:24px;height:24px;font-size:16px;border-radius:8px}.bl-bkt{font-size:12.5px}}
+@media (max-height:520px){.bl-hud.k .bl-nm{grid-column:auto}.bl-hud.k .bl-pl{grid-template-columns:minmax(0,1fr) auto}.bl-hud.k .bl-pl small{display:none}.bl-ks{min-width:24px;height:24px;font-size:16px}}
 `;

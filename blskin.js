@@ -151,10 +151,10 @@ export function drawTable(c, T, K) {
   c.save(); c.globalAlpha = 0.9; rr(c, -M + 6.5, -M + 6.5, W + 2 * M - 13, H + 2 * M - 13, RO - 6); c.strokeStyle = T.tr; c.lineWidth = 1.3; c.stroke(); c.globalAlpha = 0.35; rr(c, -M + 7.6, -M + 7.6, W + 2 * M - 15.2, H + 2 * M - 15.2, RO - 7); c.strokeStyle = "#141015"; c.lineWidth = 0.8; c.stroke(); c.restore();
   // إطار الجيوب المعدني فوق الخشب
   for (let k = 0; k < 6; k++) {
-    const p = K.POCKETS[k], x = p[0], y = p[1], R0 = p[2], ro = R0 + (k === 1 || k === 4 ? 6 : 8);
+    const p = K.POCKETS[k], x = p[0], y = p[1], R0 = p[2], ro = R0 + (k === 1 || k === 4 ? 5 : 6);
     c.save(); c.shadowColor = "rgba(0,0,0,.6)"; c.shadowBlur = 5 * px; c.shadowOffsetX = 0; c.shadowOffsetY = 2 * px; c.beginPath(); c.arc(x, y, ro, 0, 7); c.fillStyle = T.tr; c.fill(); c.restore();
     let g = c.createLinearGradient(x - SD[0] * ro, y - SD[1] * ro, x + SD[0] * ro, y + SD[1] * ro); g.addColorStop(0, "rgba(255,250,243,.75)"); g.addColorStop(0.3, "rgba(255,250,243,.1)"); g.addColorStop(0.55, "rgba(20,16,21,.18)"); g.addColorStop(0.8, "rgba(20,16,21,.55)"); g.addColorStop(1, "rgba(255,250,243,.25)");
-    c.beginPath(); c.arc(x, y, ro, 0, 7); c.fillStyle = g; c.fill(); c.beginPath(); c.arc(x, y, R0 + 2.6, 0, 7); c.fillStyle = "#141015"; c.fill();
+    c.beginPath(); c.arc(x, y, ro, 0, 7); c.fillStyle = g; c.fill(); c.beginPath(); c.arc(x, y, R0 + 1.8, 0, 7); c.fillStyle = "#141015"; c.fill();
   }
   // القماش (ومعه رف الجيب بين الفكّين)
   const bed = () => { c.beginPath(); c.rect(0, 0, W, H); const Q = K.CUSH, N = (a, i) => [a[i], a[i + 1]], sh = (p, q, s, t) => { const V = [p, q, s, t]; let a = 0; for (let i = 0; i < 4; i++) { const u = V[i], v = V[(i + 1) % 4]; a += u[0] * v[1] - v[0] * u[1] } if (a < 0) V.reverse(); V.forEach((u, i) => i ? c.lineTo(u[0], u[1]) : c.moveTo(u[0], u[1])); c.closePath() }; // نفس اتجاه المستطيل وإلا يُفرَّغ التداخل
