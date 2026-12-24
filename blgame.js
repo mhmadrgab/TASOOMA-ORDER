@@ -99,35 +99,49 @@ function say() {
   if (tk !== TIPK) { TIPK = tk; tp.innerHTML = n1 + h1; tp.classList.toggle("on", !!(n1 || h1)); clearTimeout(TIPT); if (!(K && (K.bad || K.away))) TIPT = setTimeout(() => tp.classList.remove("on"), 4500) }
   $("bl-pw").classList.toggle("off", !act()); const sb = $("bl-sp"); if (sb) { sb.disabled = !act(); if (!act()) spOpen(false) }
 }
-// ===== 🕳 (v550) سقوط الكرة في الجيب بفيزياء حقيقية (للشكل فقط، بعد أن يحكم المحرك بدخولها) =====
-// الكرة تكمل بسرعتها: تميل على حافة القماش، تتسارع بالجاذبية، ترتد من جلد ظهر الجيب، ثم تنزل في العمق وتظلم حتى تختفي في الأسفل.
-// z العمق تحت مستوى القماش، e بُعد المركز عن حافة الحفرة. الحافة من جهة الطاولة نقطة تتدحرج فوقها الكرة، ومن الخلف جدار.
-const GRV = 1650, ZEND = 104;
+// ===== 🕳 (v550، v566) سقوط الكرة في الجيب بفيزياء جسم صلب (للشكل فقط، بعد أن يحكم المحرك بدخولها) =====
+// جسم صلب كامل (موضع وسرعة ولفّ) بنصف قطر 1: x,z المركز بالنسبة لمركز الحفرة، y ارتفاعه (1 = راقدة على القماش)، w اللف.
+// حافة القماش نقطة تتدحرج فوقها الكرة وتميل، وظهر الجيب جلد يرتدّ منه ويغيّر لفّها. m = اتجاه منتصف الطاولة من الحفرة.
+function fallHit(q, nx, ny, nz, e, mu) {
+  const vn = q.v[0] * nx + q.v[1] * ny + q.v[2] * nz; if (vn >= 0) return 0;
+  const j = -(1 + (vn < -3 ? e : 0)) * vn, v = q.v, w = q.w; v[0] += nx * j; v[1] += ny * j; v[2] += nz * j;
+  // سرعة نقطة اللمس = v + w × (−n)، والاحتكاك يقاومها فيدير الكرة
+  let tx = v[0] - (w[1] * nz - w[2] * ny), ty = v[1] - (w[2] * nx - w[0] * nz), tz = v[2] - (w[0] * ny - w[1] * nx); const k = tx * nx + ty * ny + tz * nz; tx -= nx * k; ty -= ny * k; tz -= nz * k;
+  const s = Math.sqrt(tx * tx + ty * ty + tz * tz); if (s > 1e-6) { const f = Math.min(mu * j, s * 2 / 7) / s; tx *= -f; ty *= -f; tz *= -f; v[0] += tx; v[1] += ty; v[2] += tz; w[0] -= 2.5 * (ny * tz - nz * ty); w[1] -= 2.5 * (nz * tx - nx * tz); w[2] -= 2.5 * (nx * ty - ny * tx) }
+  return -vn;
+}
+function fallStep(q, dt, g, h, mx, mz) {
+  const p = q.p, v = q.v; v[1] -= g * dt; p[0] += v[0] * dt; p[1] += v[1] * dt; p[2] += v[2] * dt;
+  const r = Math.sqrt(p[0] * p[0] + p[2] * p[2]) || 1e-6, nx = p[0] / r, nz = p[2] / r, lip = nx * mx + nz * mz > 0.1;
+  if (lip && r >= h && p[1] > 0) { if (p[1] < 1) { p[1] = 1; fallHit(q, 0, 1, 0, 0, 0.3) } return 0 }
+  if (lip && p[1] > 0) { const a = r - h, s = Math.sqrt(a * a + p[1] * p[1]); if (s < 1 && s > 0) { const n = a / s, u = p[1] / s; p[0] += nx * n * (1 - s); p[2] += nz * n * (1 - s); p[1] += u * (1 - s); fallHit(q, nx * n, u, nz * n, 0, 0.5) } return 0 }
+  if (r > h - 1) { p[0] -= nx * (r - h + 1); p[2] -= nz * (r - h + 1); const t = p[1] > -0.6 ? 0.34 : 0, k = Math.sqrt(1 - t * t); return fallHit(q, -nx * k, -t, -nz * k, p[1] > -0.6 ? 0.1 : 0.28, p[1] > -0.6 ? 0.1 : 0.3) } // فوق: جلد مايل يمتص الخبطة ويدفع لأسفل، وتحت: جدار البئر
+  return 0;
+}
+const GRV = 118, ZEND = 104; // الجاذبية بأنصاف أقطار الكرة، والعمق (بوحدات الطاولة) الذي تختفي عنده
 function dropAdd(e, o) {
-  const P = C.POCKETS[e.p], vx = e.vx || 0, vy = e.vy || 0, l = Math.sqrt(vx * vx + vy * vy), k = l > 900 ? 900 / l : 1; let ix = P[0] - o.x, iy = P[1] - o.y; const d = Math.sqrt(ix * ix + iy * iy) || 1; ix /= d; iy /= d;
-  const q = { id: e.id, k: e.p, x: o.x, y: o.y, z: 0, vx: vx * k, vy: vy * k, vz: 0, t: 0, n: 0, sx: vx * k, sy: vy * k, lt: performance.now(), end: false };
-  const w = q.vx * ix + q.vy * iy; if (w < 70) { q.vx += ix * (70 - w); q.vy += iy * (70 - w) } // كرة واقفة على الحافة: تميل إلى الداخل
+  const P = C.POCKETS[e.p], vx = e.vx || 0, vy = e.vy || 0, l = Math.sqrt(vx * vx + vy * vy), k = (l > 800 ? 800 / l : 1) / R, mx = W / 2 - P[0], my = H / 2 - P[1], ml = Math.sqrt(mx * mx + my * my), side = e.p === 1 || e.p === 4;
+  const q = { id: e.id, k: e.p, h: P[2] / R, mx: side ? 0 : mx / ml, mz: side ? Math.sign(my) : my / ml, p: [(o.x - P[0]) / R, 1, (o.y - P[1]) / R], v: [vx * k, 0, vy * k], w: [vy * k, 0, -vx * k], x: o.x, y: o.y, z: 0, t: 0, n: 0, lt: performance.now(), end: false };
+  const d = Math.sqrt(q.p[0] * q.p[0] + q.p[2] * q.p[2]) || 1, ix = -q.p[0] / d, iz = -q.p[2] / d, w = q.v[0] * ix + q.v[2] * iz; if (w < 4) { q.v[0] += ix * (4 - w); q.v[2] += iz * (4 - w) } // كرة واقفة على الحافة: تميل إلى الداخل
   LP[e.id] = null; DROP.push(q); need = true;
 }
-function dropStep(q, dt) {
-  const P = C.POCKETS[q.k], mx = W / 2 - P[0], my = H / 2 - P[1], ml = Math.sqrt(mx * mx + my * my), side = q.k === 1 || q.k === 4;
-  q.vz += GRV * dt; q.z += q.vz * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.t += dt;
-  let nx = q.x - P[0], ny = q.y - P[1]; const r = Math.sqrt(nx * nx + ny * ny); if (r < 0.001) return; nx /= r; ny /= r;
-  const e = P[2] - r, c = R - q.z, lip = (side ? ny * Math.sign(my) : (nx * mx + ny * my) / ml) > 0.1;
-  if (lip && c > 0) { // الميل فوق حافة القماش: الكرة كلها فوق نقطة الحافة، فتندفع إلى الداخل وتنزل
-    const s = Math.sqrt(e * e + c * c); if (s >= R || (e < 0 && s === 0)) return; const ax = -nx * e / s, ay = -ny * e / s, az = -c / s, p = R - s, v = q.vx * ax + q.vy * ay + q.vz * az;
-    q.x += ax * p; q.y += ay * p; q.z += az * p; if (v < 0) { q.vx -= ax * v; q.vy -= ay * v; q.vz -= az * v }
-  } else if (e < R) { const v = q.vx * nx + q.vy * ny; q.x -= nx * (R - e); q.y -= ny * (R - e); if (v > 0) { q.vx -= nx * v * 1.32; q.vy -= ny * v * 1.32; q.vx *= 0.86; q.vy *= 0.86; q.sx *= 0.6; q.sy *= 0.6; if (v > 90 && q.n++ < 2) { sndN = 0; snd("lea", v / 620) } } }
-}
 function dropTick(now) {
-  for (const q of DROP) { let dt = Math.min(0.05, (now - q.lt) / 1000); q.lt = now; const n = Math.max(1, Math.ceil(dt * 960)); dt /= n; for (let i = 0; i < n && !q.end; i++) { dropStep(q, dt); if (q.z > ZEND || q.t > 1.6) q.end = true }
-    q.sx += (q.vx - q.sx) * 0.12; q.sy += (q.vy - q.sy) * 0.12; LP[q.id] = [0, 0]; rollBall(q.id, q.sx * n * dt, q.sy * n * dt) }
+  for (const q of DROP) {
+    let dt = Math.min(0.05, (now - q.lt) / 1000); q.lt = now; const n = Math.max(1, Math.ceil(dt * 1920)); dt /= n; let a = 0, b = 0, c = 0;
+    for (let i = 0; i < n && !q.end; i++) {
+      const s = fallStep(q, dt, GRV, q.h, q.mx, q.mz), d = Math.sqrt(q.p[0] * q.p[0] + q.p[2] * q.p[2]), o = (q.v[0] * q.p[0] + q.v[2] * q.p[2]) / (d || 1), f = 1 - 2.2 * dt; q.t += dt; q.v[0] *= f; q.v[2] *= f;
+      if (d > q.h - 0.12 && o > 0) { q.v[0] -= q.p[0] / d * o; q.v[2] -= q.p[2] / d * o } // المحرك حكم بدخولها: لا تعود إلى القماش
+      a += q.w[0] * dt; b += q.w[2] * dt; c -= q.w[1] * dt; if (s > 5 && q.n++ < 3) { sndN = 0; snd("lea", Math.min(1, s / 48)) }
+      q.z = (1 - q.p[1]) * R; if (q.z > ZEND || q.t > 1.6) q.end = true
+    }
+    const P = C.POCKETS[q.k], th = Math.sqrt(a * a + b * b + c * c); q.x = P[0] + q.p[0] * R; q.y = P[1] + q.p[2] * R; if (th > 1e-5) spinBall(q.id, a / th, b / th, c / th, th)
+  }
   DROP = DROP.filter(q => !q.end); if (DROP.length) need = true;
 }
-// ما يُرسم: المنظور (تصغر مع العمق)، والعتمة، والقص بحافة الحفرة بعد أن تنزل الكرة تحتها
+// ما يُرسم: المنظور (تصغر وتقترب من مركز الجيب مع العمق)، وعتمة تزيد كلما نزلت، والقص بحافة الحفرة بعد أن تنزل الكرة تحتها
 function dropView(q) {
-  const P = C.POCKETS[q.k], z = Math.max(0, q.z), m = 230 / (230 + z), s = toScr(P[0] + (q.x - P[0]) * m, P[1] + (q.y - P[1]) * m), h = toScr(P[0], P[1]), f = Math.min(1, z / (ZEND * 0.94)), dk = f * f * (3 - 2 * f);
-  return { id: q.id, x: s[0], y: s[1], h, hr: z < R ? 0 : P[2] * V.s, sc: m, dim: 1 - 0.97 * dk, sh: Math.max(0, 1 - z / (R * 0.8)) };
+  const P = C.POCKETS[q.k], z = Math.max(0, q.z), m = 175 / (175 + z), s = toScr(P[0] + (q.x - P[0]) * m, P[1] + (q.y - P[1]) * m), h = toScr(P[0], P[1]), f = Math.min(1, z / (ZEND * 0.96)), dk = 1 - Math.pow(1 - f, 1.35);
+  return { id: q.id, x: s[0], y: s[1], h, hr: z < R ? 0 : P[2] * V.s, sc: m, dim: 1 - 0.98 * dk, sh: Math.max(0, 1 - z / (R * 0.8)) };
 }
 // كم تأخذ الكرة داخل المجرى تحت الطاولة حتى تصل إلى الماسورة (حسب بُعد الجيب عنها)
 function dropWay(k) { const p = toScr(C.POCKETS[k][0], C.POCKETS[k][1]), dx = V.tb.x - p[0], dy = V.tb.y0 - p[1]; return 300 + Math.min(900, Math.sqrt(dx * dx + dy * dy) / V.s * 0.8) }
@@ -251,8 +265,12 @@ function rollBall(i, x, y) {
   const lp = LP[i]; LP[i] = [x, y]; if (!lp) return;
   const dx = x - lp[0], dy = y - lp[1], dl = Math.sqrt(dx * dx + dy * dy); if (dl < 0.02) return;
   if (dl > 3 * R) return;                                                       // انتقال (وضع باليد/إعادة) بلا لف
-  const th = dl / R, ax = dy / dl, ay = -dx / dl, cs = Math.cos(th), sn = Math.sin(th), t = 1 - cs, M = ROT[i];
-  const Q = [t * ax * ax + cs, t * ax * ay, sn * ay, t * ax * ay, t * ay * ay + cs, -sn * ax, -sn * ay, sn * ax, cs], N = new Array(9);
+  spinBall(i, dy / dl, -dx / dl, 0, dl / R)
+}
+// لفّ الكرة زاوية th حول محور (يمين، أسفل، إلى الداخل)
+function spinBall(i, ax, ay, az, th) {
+  const cs = Math.cos(th), sn = Math.sin(th), t = 1 - cs, M = ROT[i];
+  const Q = [t * ax * ax + cs, t * ax * ay - sn * az, t * ax * az + sn * ay, t * ax * ay + sn * az, t * ay * ay + cs, t * ay * az - sn * ax, t * ax * az - sn * ay, t * ay * az + sn * ax, t * az * az + cs], N = new Array(9);
   for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) N[r * 3 + k] = Q[r * 3] * M[k] + Q[r * 3 + 1] * M[3 + k] + Q[r * 3 + 2] * M[6 + k];
   // إعادة تعامد خفيفة حتى لا تتراكم أخطاء التقريب
   for (let k = 0; k < 3; k++) { const l = Math.sqrt(N[k] * N[k] + N[3 + k] * N[3 + k] + N[6 + k] * N[6 + k]) || 1; N[k] /= l; N[3 + k] /= l; N[6 + k] /= l }
