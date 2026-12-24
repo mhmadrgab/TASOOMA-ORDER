@@ -61,7 +61,7 @@ export function flags(d,L){
 export function payees(L){const m=new Map();L.slice().sort((a,b)=>N(b.ts)-N(a.ts)).forEach(d=>{if(d.st==="no")return;const k=accOf(d)+"|"+nrm(d.bn);if(!m.has(k))m.set(k,d)});return [...m.values()]}
 export const STEP={new:"رفع الطلب",ok:"عمّد الطلب",pr:"رفع الطلب للبنك (معالجة)",no:"رفض الطلب",paid:"سجّل التحويل",x:"سحب الطلب",un:"تراجع عن الخطوة السابقة"};
 // إلى أين يعود الطلب عند التراجع (نفس القاعدة). ⚙️ (v386) قيد المعالجة ← معمّد، وتم التحويل ← قيد المعالجة لو مرّ بها (وإلا معمّد)
-export const undoTo=x=>{const st=typeof x==="string"?x:x&&x.st;if(st==="paid"){if(x&&typeof x==="object"){const o=eff(x.h),p=o[o.length-2];if(p&&p.s==="pr")return "pr"}return "ok"}return st==="pr"?"ok":st==="ok"||st==="no"?"wait":""};
+export const undoTo=x=>{const st=typeof x==="string"?x:x&&x.st;if(st==="no"&&isC(x))return "";/* 💳 (v553) رفض كشف البطاقة أعاد عملياته لصاحبها */if(st==="paid"){if(x&&typeof x==="object"){const o=eff(x.h),p=o[o.length-2];if(p&&p.s==="pr")return "pr"}return "ok"}return st==="pr"?"ok":st==="ok"||st==="no"?"wait":""};
 // السجل الساري: كل «un» يلغي الخطوة السابقة له
 export function eff(h){const o=[];(h||[]).forEach(x=>{if(x.s==="un")o.pop();else o.push(x)});return o}
 // آخر خطوة سارية بهذا النوع (كل «un» يلغي ما قبله)
@@ -77,9 +77,14 @@ export const PSV={"الجوازات":["تجديد إقامة","تأشيرة خر
 export const snN=s=>digits(s).toUpperCase().replace(/[^0-9A-Z-]/g,"").slice(0,30);
 export const snOk=s=>/^[0-9A-Z-]{3,30}$/.test(snN(s))&&/[0-9]/.test(snN(s));
 // اسم الطرف الآخر في القوائم: المستفيد أو الجهة
-export const toOf=d=>isP(d)?d.bl:d.bn;
+export const toOf=d=>isC(d)?String(d.by&&d.by.n||""):isP(d)?d.bl:d.bn;
+// ---------- 💳 (v553) كشف بطاقة الشركة: طلب في btr بـ t:"c"، وعملياته L كما أُرسلت [{i,dt,c,m,w,a}] ----------
+export const isC=d=>!!d&&d.t==="c";
+export const opSum=L=>Math.round((L||[]).reduce((s,o)=>s+N(o.a),0)*100)/100;
+// مجموع كل نوع، الأكبر أولاً: [[النوع، المجموع]]
+export const opCats=L=>{const m={};(L||[]).forEach(o=>{m[o.c]=(m[o.c]||0)+N(o.a)});return Object.keys(m).map(k=>[k,Math.round(m[k]*100)/100]).sort((a,b)=>b[1]-a[1])};
 // الحالة بحسب النوع: «تم السداد» للمدفوعات
-export const stOf=d=>isP(d)&&d.st==="paid"?"تم السداد":isP(d)&&d.st==="ok"?"معمّد لم يُسدَّد":ST[d.st]||"";
+export const stOf=d=>(isP(d)||isC(d))&&d.st==="paid"?"تم السداد":(isP(d)||isC(d))&&d.st==="ok"?"معمّد لم يُسدَّد":ST[d.st]||"";
 const pkey=d=>nrm(d.bl)+"|"+snN(d.sn);
 // تنبيهات المراجعة للمدفوعات: نفس الرقم ونفس المبلغ خلال 30 يوماً، نفس الرقم عن نفس الفترة، وعدد مرات السداد السابقة
 export function flagsP(d,L){
