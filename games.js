@@ -12,7 +12,7 @@ const G=[
  {k:"bl",cfg:"main",col:"blr",n:"بلياردو تاسومة",d:"ضد الكمبيوتر، أو مع زميل أونلاين على العملات.",url:"./bl.html",img:"./bl-cover.jpg",alt:"بلياردو تاسومة: الكرة السوداء بشعار الذيب على الطاولة",
   how:["الفوز على اللاعب المتوسط 25 نقطة، وعلى المحترف 40 نقطة، ومكافأة 10 نقاط للمباراة النظيفة (بلا أخطاء). الخاسر لا يأخذ شيئاً.","وأونلاين تلعب على العملات: يبدأ كل لاعب بـ 1000 عملة، ويختار صاحب الغرفة طاولة برهان 50 أو 100 أو 250 أو 500، فيدفع كل منكما الرهان ويأخذ الفائز الرهانين و60 نقطة وزيادة حسب الطاولة (حتى 40). وإن نفدت عملاتك فالفوز على الكمبيوتر يمنحك 25 أو 50 عملة.","النقاط ترفع مستواك (8 مستويات من «ناشئ» إلى «أسطورة») وتفتح عِصِيّاً وطاولات جديدة. مستوى المبتدئ واللعب على نفس الجهاز للتدريب فقط.","قواعد الضربة: المس كرة من مجموعتك أولاً، ثم تدخل كرة أو تلمس أي كرة حافة الطاولة، وإلا فالدور لخصمك والكرة البيضاء بيده. وفي الأونلاين 60 ثانية لكل ضربة.","الانسحاب من مباراة ضد الكمبيوتر أو تركها ساعتين يُحسب خسارة. وإن أُغلقت الصفحة تتابع المباراة من نفس الضربة."]}];
 const TOP=10;
-let X=null,UN=[],C={},R={},L={},WD={},B="xo",ALL=false,HOW=false,BUSY={},CT=null;
+let X=null,UN=[],C={},R={},L={},WD={},B="xo",ALL=false,HOW=false,BUSY={},CT=null,TR=null;
 const VFB=`<span role="img" aria-label="حساب موثّق" title="حساب موثّق"><svg class="gmz-vf" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3d7cc9" d="M12 1.6l2.4 1.9 3-.3 1.2 2.8 2.8 1.2-.3 3L23 12l-1.9 2.4.3 3-2.8 1.2-1.2 2.8-3-.3L12 23l-2.4-1.9-3 .3-1.2-2.8-2.8-1.2.3-3L1 12l1.9-2.4-.3-3 2.8-1.2 1.2-2.8 3 .3z"/><path fill="none" stroke="#fffaf3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M7.6 12.3l3 3 5.8-6.2"/></svg></span>`;
 const CSS=`.gmz{display:grid;gap:16px}.gmz *{box-sizing:border-box}
 .gmz-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
@@ -42,17 +42,18 @@ a.gmz-cup{display:flex;align-items:center;gap:18px;padding:18px 22px;border-radi
 @media (max-width:760px){a.gmz-cup{flex-wrap:wrap;padding:16px;gap:12px}.gmz-cup .gmz-go{width:100%}.gmz-g{grid-template-columns:minmax(0,1fr)}.gmz-c{min-height:270px}.gmz-x{padding:16px}.gmz-x h2{font-size:23px}.gmz-sg{width:100%;grid-auto-columns:minmax(0,1fr)}}
 @media (prefers-reduced-motion:reduce){.gmz-c img{transition:none}a.gmz-c:hover img{transform:none}}`;
 const paint=()=>{if(X&&X.redraw&&X.active&&X.active())X.redraw()};
-const open=x=>!!(X&&X.root)||!!(C[x.k]&&C[x.k].pub===true);
-// ctx: {db, toast, root:bool (الأدمن وحده يفتح اللعبة ويقفلها), me:{e,n}, redraw, active}
+const own=()=>!!(X&&(X.root||X.co));// (v560) مالك النظام يرى كأس ذيب ويديره مثل الأدمن، قبل فتح البلياردو للإدارة
+const open=x=>!!(X&&X.root)||x.k==="bl"&&own()||!!(C[x.k]&&C[x.k].pub===true);
+// ctx: {db, toast, root:bool (الأدمن وحده يفتح اللعبة ويقفلها), co:bool (مالك النظام), me:{e,n}, redraw, active}
 export function initGames(ctx){stopGames();X=ctx;const c=ctx;if(!document.getElementById("gmz-css")){const s=document.createElement("style");s.id="gmz-css";s.textContent=CSS;document.head.appendChild(s)}
- document.addEventListener("click",onClick);document.addEventListener("change",onChange);if(c.root)initCup({db:c.db,toast:c.toast,me:c.me,redraw:paint,people:()=>WD,pub:()=>!C.bl||C.bl.pub===true});
+ document.addEventListener("click",onClick);document.addEventListener("change",onChange);if(own())initCup({db:c.db,toast:c.toast,root:!!c.root,me:c.me,redraw:paint,people:()=>WD,pub:()=>!C.bl||C.bl.pub===true});
  G.forEach(x=>UN.push(onSnapshot(doc(c.db,"blc",x.cfg),s=>{if(X!==c)return;C[x.k]=s.exists()?s.data()||{}:{};board(c,x);paint()},()=>{if(X===c){C[x.k]={er:1};paint()}})))}
 // لوحة الأبطال تُقرأ فقط لمن يحق له اللعب (غيره ترفضه القاعدة)
 function board(c,x){if(R[x.k]||!open(x))return;R[x.k]=1;
- if(x.k==="bl"&&!R.cup){R.cup=1;UN.push(onSnapshot(doc(c.db,"blt","main"),s=>{if(X!==c)return;CT=s.exists()?s.data()||null:null;paint()},()=>{R.cup=0}))}
+ if(x.k==="bl"&&!R.cup){R.cup=1;UN.push(onSnapshot(doc(c.db,"blt","main"),s=>{if(X!==c)return;CT=s.exists()?s.data()||null:null;paint()},()=>{R.cup=0}));UN.push(onSnapshot(doc(c.db,"blt","try"),s=>{if(X!==c)return;TR=s.exists()?s.data()||null:null;paint()},()=>{}))}
  if(!R.wd){R.wd=1;UN.push(onSnapshot(collection(c.db,"whdir"),s=>{if(X!==c)return;const o={};s.docs.forEach(d=>{o[String(d.id).toLowerCase()]=d.data()||{}});WD=o;paint()},()=>{}))}
  UN.push(onSnapshot(collection(c.db,x.col),s=>{if(X!==c)return;L[x.k]=s.docs.map(d=>d.data()||{});paint()},()=>{if(X===c){L[x.k]="x";R[x.k]=0;paint()}}))}
-export function stopGames(){stopCup();UN.forEach(f=>{try{f()}catch(e){}});UN=[];document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);X=null;C={};R={};L={};WD={};B="xo";ALL=false;HOW=false;BUSY={};CT=null}
+export function stopGames(){stopCup();UN.forEach(f=>{try{f()}catch(e){}});UN=[];document.removeEventListener("click",onClick);document.removeEventListener("change",onChange);X=null;C={};R={};L={};WD={};B="xo";ALL=false;HOW=false;BUSY={};CT=TR=null}
 // الترتيب: الأكثر نقاطاً، ثم الأكثر فوزاً، ثم الأقل خسارة، والمتساوون في مركز واحد
 const N=v=>Math.max(0,Math.floor(+v||0));
 export function rankList(rows){const a=(rows||[]).filter(r=>r&&r.e).map(r=>({e:String(r.e),nm:r.nm||String(r.e).split("@")[0],w:N(r.w),l:N(r.l),d:N(r.d),p:N(r.p),cn:r.cn!=null?N(r.cn):1000})).sort((x,y)=>y.p-x.p||y.w-x.w||x.l-y.l);let k=0;a.forEach((r,i)=>{const q=a[i-1];if(!q||r.p!==q.p||r.w!==q.w||r.l!==q.l)k=i+1;r.k=k;r.rk=rankOf(r.p)});return a}
@@ -66,14 +67,17 @@ function cupBar(){const T=CT;if(!T||!T.pl||T.st==="off")return "";const i=meIx(T
  else if(T.st==="done"){t=`<span>البطل:</span> ${n(T.ch)}`;no=8}
  else{const m=i>=0?nextOf(T,i):null,a=m||nextOf(T,null);if(!m&&a&&a.st==="play"){go="شاهد المباراة";url="./bl.html?see="+E(a.id)}t=!a?"":m?`<span>${m.st==="play"?"مباراتك جارية ضد":"مباراتك القادمة ضد"}</span> ${n(m.a===i?m.b:m.a)}${m.st==="play"?"":" · "+w(m.at)}`:`<span>${a.st==="play"?"المباراة الجارية:":"المباراة القادمة:"}</span> ${n(a.a)} <span>ضد</span> ${n(a.b)}${a.st==="play"?"":" · "+w(a.at)}`}
  return `<a class="gmz-cup" href="${url}">${ball(no,52)}<div><h2>كأس ذيب</h2><p>${t}</p></div><span class="gmz-go">${go}</span></a>`}
+// 🧪 (v560) تجربة البطولة: تظهر لطرفيها فقط
+function tryBar(){const T=TR;if(!T||T.st==="off"||!(T.who||[]).includes(X.me.e))return "";const p=T.pl.find(q=>q.e===X.me.e),m=T.st==="on"?nextOf(T,meIx(T,X.me.e)):null,t=T.st==="reg"?p?"بانتظار أن يختار زميلك كرته، ثم تبدأ القرعة وحدها.":"اختر كرتك لتبدأ التجربة بينك وبين زميلك.":T.st==="done"?"اكتملت التجربة. شاهد التتويج.":m&&m.st==="play"?"مباراتك التجريبية جارية الآن.":m&&m.ph==="f"?"النهائي التجريبي جاهز.":"مباراتك التجريبية جاهزة.";
+ return `<a class="gmz-cup" href="./cup.html?try=1">${ball(p?p.no:1,52)}<div><h2>تجربة كأس ذيب</h2><p>${t}</p></div><span class="gmz-go">ادخل التجربة</span></a>`}
 export function gamesView(){if(!X)return "";const on=G.filter(open);
- let o=`<div class="gmz">${open(G[1])?cupBar():""}<div class="gmz-g">${G.map(card).join("")}</div>`;
+ let o=`<div class="gmz">${open(G[1])?tryBar()+cupBar():""}<div class="gmz-g">${G.map(card).join("")}</div>`;
  if(on.length){if(!on.some(x=>x.k===B))B=on[0].k;const x=G.find(q=>q.k===B),q=L[B],a=Array.isArray(q)?rankList(q):[],S=ALL?a.slice(0,100):a.slice(0,TOP);
   o+=`<section class="gmz-b"><div class="gmz-h"><h3>لوحة الأبطال</h3>${on.length>1?`<div class="gmz-sg" role="group" aria-label="اختر اللعبة">${on.map(y=>`<button type="button" data-gmz="b:${y.k}" aria-pressed="${y.k===B}">${y.k==="xo"?"إكس أو":"البلياردو"}</button>`).join("")}</div>`:""}</div>`;
   o+=q==="x"?`<p class="gmz-e">تعذّرت قراءة لوحة الأبطال. تأكّد من الإنترنت ومن لصق القواعد الجديدة.</p>`:!q?`<p class="gmz-e">جاري التحميل…</p>`:a.length?S.map(row).join(""):`<p class="gmz-e">لا توجد نتائج بعد. كن أول من يفوز.</p>`;
   o+=`<div class="gmz-m">${a.length>TOP&&!ALL?`<button type="button" data-gmz="all">عرض كل اللاعبين</button>`:""}<button type="button" data-gmz="how" aria-expanded="${HOW}">كيف تُحسب النقاط</button></div>${HOW?`<ul class="gmz-w">${x.how.map(h=>`<li>${h}</li>`).join("")}</ul>`:""}</section>`}
- if(X.root)o+=cupView();
- if(X.root)o+=`<section class="gmz-b"><h3>من يرى الألعاب</h3>${G.map(x=>{const p=!!(C[x.k]&&C[x.k].pub===true);return `<label class="gmz-sw"><input type="checkbox" data-gmzp="${x.k}"${p?" checked":""}${BUSY[x.k]||!C[x.k]?" disabled":""}><span><span>${x.n}</span><small>${p?"مفتوحة لكل حسابات الإدارة":"مقفولة: لك وحدك، ويظهر للباقين «قريباً»"}</small></span></label>`}).join("")}</section>`;
+ if(own())o+=cupView();
+ if(X.root)o+=`<section class="gmz-b"><h3>من يرى الألعاب</h3>${G.map(x=>{const p=!!(C[x.k]&&C[x.k].pub===true);return `<label class="gmz-sw"><input type="checkbox" data-gmzp="${x.k}"${p?" checked":""}${BUSY[x.k]||!C[x.k]?" disabled":""}><span><span>${x.n}</span><small>${p?"مفتوحة لكل حسابات الإدارة":x.k==="bl"?"مقفولة: لك ولمالك النظام، ويظهر للباقين «قريباً»":"مقفولة: لك وحدك، ويظهر للباقين «قريباً»"}</small></span></label>`}).join("")}</section>`;
  return o+`</div>`}
 function onClick(e){const b=e.target.closest&&e.target.closest("[data-gmz]");if(!b||!X)return;const v=b.getAttribute("data-gmz");
  if(v==="all")ALL=true;else if(v==="how")HOW=!HOW;else if(v==="b:xo"||v==="b:bl"){B=v.slice(2);ALL=false}paint();

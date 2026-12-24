@@ -31,9 +31,9 @@ onAuthStateChanged(auth,async u=>{
   await sync();
   const [sd,cd,wdd]=await Promise.all([withTimeout(getDoc(doc(db,"staff",e)),9000).catch(()=>null),withTimeout(getDoc(doc(db,"blc","main")),9000),withTimeout(getDoc(doc(db,"whdir",e)),9000).catch(()=>null)]);
   const wd=wdd&&wdd.exists()?wdd.data()||{}:null;
-  const sf=sd&&sd.exists()?sd.data():null,root=e===ADMIN_EMAIL;
+  const sf=sd&&sd.exists()?sd.data():null,root=e===ADMIN_EMAIL,co=!!(sf&&sf.enabled!==false&&sf.admin===true&&sf.co===true&&sf.v!==true);
   if(!root&&(!sf||sf.enabled===false)){done({block:"حسابك غير مفعّل في المنصة.",back:BACK});return}
-  if(!root&&!(cd.exists()&&cd.data().pub===true)){done({block:"البلياردو قريباً.",back:BACK});return}// للأدمن وحده حتى يفتحها
+  if(!root&&!co&&!(cd.exists()&&cd.data().pub===true)){done({block:"البلياردو قريباً.",back:BACK});return}// للأدمن ومالك النظام (v560) حتى تُفتح للإدارة
   const nm=String(root?((wd&&wd.n&&wd.n!=="المالك")?wd.n:OWNER_NM):((sf&&sf.name)||(wd&&wd.n)||e.split("@")[0])).slice(0,60),vf=!!(wd&&wd.vf===true);vfWatch();
   let busy=null;
   // سجل اللاعب الحالي (للمستوى في القائمة). لو تعذّر يبدأ من صفر ويُقرأ من جديد عند التسجيل

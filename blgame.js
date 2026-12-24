@@ -922,7 +922,7 @@ function cupLoad(first) {
 function cupWait() {
   const k = K, d = k.d, on = i => i === k.seat || nowS() - d.rd[i] < 45000, vw = "w" + on(0) + on(1) + d.r; if (k.vw === vw.replace(/\d+$/, "")) return; k.vw = vw.replace(/\d+$/, "");
   const pl = i => `<div class="bl-krd${on(i) ? " on" : ""}">${kName(d, i)}<small>${on(i) ? "جاهز" : "لم يدخل بعد"}</small></div>`;
-  phase = "menu"; ov(card(`<h1>كأس ذيب</h1><p class="bl-kbo"><span>مباراة رسمية</span> · ${kBo(d.bo)}</p>${pl(0)}${pl(1)}${k.see ? `<p>تبدأ المشاهدة وحدها عندما يدخل اللاعبان.</p>${kBack}` : `<p>تبدأ المباراة وحدها عندما يكون الاثنان هنا.</p><small>${KRULE}</small><button type="button" class="bl-btn s" data-a="menu">القائمة</button>`}`));
+  phase = "menu"; ov(card(`<h1>كأس ذيب</h1><p class="bl-kbo"><span>${d.ty ? "تجربة البطولة" : "مباراة رسمية"}</span> · ${kBo(d.bo)}</p>${pl(0)}${pl(1)}${k.see ? `<p>تبدأ المشاهدة وحدها عندما يدخل اللاعبان.</p>${kBack}` : `<p>تبدأ المباراة وحدها عندما يكون الاثنان هنا.</p><small>${KRULE}</small><button type="button" class="bl-btn s" data-a="menu">القائمة</button>`}`));
 }
 // بين الأشواط
 function cupBreak() {
@@ -934,7 +934,7 @@ function cupOver() {
   const k = K, d = k.d, me1 = d.wn === k.seat; phase = "over"; pw = 0; setPw(0); if (G) hud(); snd(me1 ? "up" : "pot", 1); $("bl-chb").hidden = true;
   const why = k.see ? { time: "انتهى الوقت الكامل للخاسر.", quit: "انسحب الخاسر من المباراة.", admin: "حسم المشرف نتيجة المباراة." }[d.why] || "" : { time: me1 ? "انتهى الوقت الكامل لمنافسك." : "انتهى وقتك الكامل.", quit: me1 ? "انسحب منافسك من المباراة." : "انسحبت من المباراة.", admin: "حسم المشرف نتيجة المباراة." }[d.why] || "";
   const fr = (d.bd || []).map((b, i) => `<li><span>الشوط رقم</span> ${kNum(i + 1)}: ${kName(d, b.w)} <small><span>الكرات الباقية للمنافس:</span> ${kNum(b.lf[1 - b.w])}</small></li>`).join("");
-  ov(card(`<h1 class="bl-win">${k.see ? "انتهت المباراة" : me1 ? "فزت بالمباراة" : "خسرت المباراة"}</h1>${k.see ? `<p><span>الفائز:</span> ${kName(d, d.wn)}</p>` : ""}${why ? `<p>${why}</p>` : ""}${kScore(d)}${fr ? `<ul class="bl-kfr">${fr}</ul>` : ""}${k.see ? kBack : `<small>النتيجة محفوظة في المنصة، ولا يلزم أي إجراء منك.</small><button type="button" class="bl-btn" data-a="menu">القائمة</button>`}`));
+  ov(card(`<h1 class="bl-win">${k.see ? "انتهت المباراة" : me1 ? "فزت بالمباراة" : "خسرت المباراة"}</h1>${k.see ? `<p><span>الفائز:</span> ${kName(d, d.wn)}</p>` : ""}${why ? `<p>${why}</p>` : ""}${kScore(d)}${fr ? `<ul class="bl-kfr">${fr}</ul>` : ""}${k.see ? kBack : d.ty ? `<a class="bl-btn" href="./cup.html?try=1">ارجع إلى التجربة</a><button type="button" class="bl-btn s" data-a="menu">القائمة</button>` : `<small>النتيجة محفوظة في المنصة، ولا يلزم أي إجراء منك.</small><button type="button" class="bl-btn" data-a="menu">القائمة</button>`}`));
 }
 // الضربة: تُرسل أولاً، وتتحرك الكرات عندما يعتمدها السيرفر
 function cupShoot(dx, dy, p, sp, sd) {
@@ -1000,7 +1000,7 @@ async function cupQuit(b) { b.disabled = true; const r = await cupCall("quit"); 
 function cupList() {
   const el = $("bl-cups"); if (!el) return; const L = CUPS.filter(d => d.st === "wait" || d.st === "play").sort((a, b) => (a.st === "play" ? 0 : 1) - (b.st === "play" ? 0 : 1) || (a.wt || a.at) - (b.wt || b.at)), more = L.length > 2 && !KALL;
   const en = !!(window.TZL && window.TZL.lang === "en"), PHN = { g: "دور المجموعات", s: "نصف النهائي", f: "المباراة النهائية" };
-  el.innerHTML = (more ? L.slice(0, 1) : L).map(d => { const s = d.a === P.cup.me ? 0 : 1; return `<button type="button" class="bl-kup" data-a="cup" data-v="${E(d.id)}"><b>${d.tk ? `<span>كأس ذيب</span> · <span>${PHN[d.tk.charAt(0)] || ""}</span>` : "كأس ذيب: مباراة رسمية"}</b><span><span>ضد</span> ${kName(d, 1 - s)}</span><small>${d.wt && d.st === "wait" ? `<bdi data-notr>${E(whenTxt(d.wt, en, nowS()))}</bdi> · ` : ""}${kBo(d.bo)}${d.st === "play" ? ` · <span>النتيجة الآن:</span> ${kNum(d.sc[s] + " – " + d.sc[1 - s])} · <span>${d.g && d.g.turn === s ? "دورك الآن" : "جارية الآن"}</span>` : ""}</small><em>${d.st === "play" ? "أكمل المباراة" : "ادخل المباراة"}</em></button>` }).join("") + (more ? `<button type="button" class="bl-kal" data-a="kall"><span>كل مبارياتك في الكأس</span> ${kNum(L.length)}</button>` : "") + (CUPS.some(d => d.tk) ? `<a class="bl-kal" href="./cup.html">جدول الكأس والترتيب</a>` : "");
+  el.innerHTML = (more ? L.slice(0, 1) : L).map(d => { const s = d.a === P.cup.me ? 0 : 1; return `<button type="button" class="bl-kup" data-a="cup" data-v="${E(d.id)}"><b>${d.tk ? `<span>${d.ty ? "تجربة البطولة" : "كأس ذيب"}</span> · <span>${PHN[d.tk.charAt(0)] || ""}</span>` : "كأس ذيب: مباراة رسمية"}</b><span><span>ضد</span> ${kName(d, 1 - s)}</span><small>${d.wt && d.st === "wait" ? `<bdi data-notr>${E(whenTxt(d.wt, en, nowS()))}</bdi> · ` : ""}${kBo(d.bo)}${d.st === "play" ? ` · <span>النتيجة الآن:</span> ${kNum(d.sc[s] + " – " + d.sc[1 - s])} · <span>${d.g && d.g.turn === s ? "دورك الآن" : "جارية الآن"}</span>` : ""}</small><em>${d.st === "play" ? "أكمل المباراة" : "ادخل المباراة"}</em></button>` }).join("") + (more ? `<button type="button" class="bl-kal" data-a="kall"><span>كل مبارياتك في الكأس</span> ${kNum(L.length)}</button>` : "") + (CUPS.some(d => d.tk) ? `<a class="bl-kal" href="./cup.html">جدول الكأس والترتيب</a>` : "");
 }
 
 // ===== التشغيل =====
