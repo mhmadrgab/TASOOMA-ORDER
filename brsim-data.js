@@ -1,4 +1,4 @@
-// 🧪 (v554) محاكي الفرع: البيانات التجريبية. كلها مخترعة هنا (أسماء وأكواد وأرقام غير حقيقية) وتُبنى في الذاكرة عند فتح المحاكي،
+// 🧪 (v554) المحاكي: البيانات التجريبية للفرع (وباقي الأقسام في brsim-data2.js). كلها مخترعة هنا (أسماء وأكواد وأرقام غير حقيقية) وتُبنى في الذاكرة عند فتح المحاكي،
 // بتواريخ محسوبة من وقت الفتح. لا تُقرأ من قاعدة البيانات ولا تُكتب فيها. seed(كود الفرع، أسماء الفروع) ← {مسار المستند: محتواه}.
 const D = 864e5, H = 36e5, p2 = v => String(v).padStart(2, "0");
 const dt = t => { const d = new Date(t); return d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate()) };
@@ -19,9 +19,12 @@ export const ITEMS = [
 export const PEOPLE = {
   wh: { e: "wh@sim.test", n: "موظف المستودع" }, req: { e: "orders@sim.test", n: "مسؤول الطلبات" }, acc: { e: "acc@sim.test", n: "محاسب الفروع" },
   sup: { e: "sup@sim.test", n: "مشرف الفروع" }, hr: { e: "hr@sim.test", n: "الموارد البشرية" }, eng: { e: "eng@sim.test", n: "مهندس الصيانة" },
-  cs: { e: "cs@sim.test", n: "خدمة العملاء" }, adm: { e: "admin@sim.test", n: "الإدارة" }
+  cs: { e: "cs@sim.test", n: "خدمة العملاء" }, adm: { e: "admin@sim.test", n: "الإدارة" },
+  // (v557) باقي حسابات اللوحة
+  vw: { e: "viewer@sim.test", n: "المتابع" }, fl: { e: "fleet@sim.test", n: "مسؤول السيارات" }, fin: { e: "fin@sim.test", n: "المالية" }, card: { e: "card@sim.test", n: "حامل البطاقة" },
+  gm: { e: "gm@sim.test", n: "مدير التسويق" }, mkt: { e: "mkt@sim.test", n: "فريق التسويق" }, pur: { e: "pur@sim.test", n: "مسؤول المشتريات" }, stk: { e: "stk@sim.test", n: "محلل المخزون" }
 };
-export const DRV = { drv: "drvsim", drvn: "سائق تجريبي", car: "csim", carn: "سيارة 1" };
+export const DRV = { drv: "drv1", drvn: "سائق تجريبي", car: "simCar1", carn: "سيارة 1" };
 // صورة تجريبية صغيرة (مستند بخطوط) مكان الفواتير وصور التسليم
 export function pic(label) {
   try {
