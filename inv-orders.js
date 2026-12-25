@@ -57,7 +57,7 @@ function sheetView(app) {
   const total = orders.reduce((sum, o) => sum + pieces(o.lines), 0), title = state !== "done" ? "إرسال " + ordersText(orders.length) : failed ? "لم تُرسل كل الطلبات" : orders.length === 1 ? "أُرسل الطلب" : "أُرسلت الطلبات";
   return html`
     <header><h2>${title}</h2>${state !== "sending" && html`<button class="iv-icon" data-do="orders.close" aria-label="إغلاق">${icon("close")}</button>`}</header>
-    <p class="iv-lead">${piecesText(total)} من ${itemsText(codes.size)}${state !== "done" && html`<small>يصل إلى الفرع إشعار، ويظهر الطلب في قسم الطلبات.</small>`}</p>
+    <p class="iv-lead">${itemsText(codes.size)} · ${piecesText(total)}${state !== "done" && html`<small>يصل إلى الفرع إشعار، ويظهر الطلب في قسم الطلبات.</small>`}</p>
     <ul class="iv-routes">${orders.map(o => routeLine(app, o))}</ul>
     <footer>
       ${state === "ask" && html`<button class="iv-btn" data-focus data-do="orders.send">${icon("truck")}إرسال</button><button class="iv-btn quiet" data-do="orders.close">إلغاء</button>`}

@@ -7,6 +7,7 @@
 
 import { Model, monthOf, monthsBetween, toDay } from "./inv-model.js";
 import { DEAD_DAYS, readRules, buildPlan } from "./inv-rules.js";
+import { deskRules, DESK_LIMITS } from "./inv-desk.js";
 import { compress, expand, splitParts } from "./inv-pack.js";
 import { historyDay, addHistoryDay, addHistoryCodes, thinHistory } from "./inv-history.js";
 import { mergeMonth, mergeMoneyYear, monthInfo, monthsOf, snapshotOf } from "./inv-files.js";
@@ -40,6 +41,8 @@ export class Source {
     this.model = null;
     this.settings = Object.assign({}, DEFAULT_SETTINGS);
     this.rules = readRules(this.settings);
+    this.desk = deskRules(this.settings, this.rules.stale);     // قواعد صفحات القرار: حد النقص وما يتبعه
+    this.gone = new Set(); this.goneZ = "";                    // «غير موجود في المستودع»: مفاتيح goneKey
     this.meta = null; this.extra = {}; this.moneyMeta = {};
     this.live = null;                  // آخر العمليات: { at, count, base }
     this.status = "idle";              // idle ← loading ← ready | empty | error
@@ -102,6 +105,7 @@ export class Source {
   async loadAll() {
     const [meta, settings, extra, moneyMeta, schedule] = await Promise.all([this.read("stk", "meta"), this.read("stk", "cfg"), this.read("stk", "xmeta"), this.canMoney ? this.read("stkv", "xmeta") : null, this.read("stk", "sched")]);
     this.useSettings(settings);
+    await this.loadGone();
     this.meta = meta; this.schedule = schedule;
     this.extra = (extra && extra.k) || {}; this.moneyMeta = (moneyMeta && moneyMeta.k) || {};
     if (!meta || !meta.q || !number(meta.q.at)) { this.model = null; return }
@@ -115,6 +119,7 @@ export class Source {
     this.building = model;
     await Promise.all(this.baseIds(model).map(id => this.need(id)));
     this.building = null;
+    model.gone = this.gone;
     this.model = model;
     await Promise.all([this.applyLive(), this.readSent()]);
     this.syncRequests();
@@ -346,6 +351,44 @@ export class Source {
     if (!Array.isArray(this.settings.ex)) this.settings.ex = DEFAULT_SETTINGS.ex;
     if (!Array.isArray(this.settings.ov)) this.settings.ov = [];
     this.rules = readRules(this.settings);
+    this.desk = deskRules(this.settings, this.rules.stale);
+  }
+
+  /* ── قواعد النواقص وقائمة «غير موجود» ── */
+
+  /** يحفظ قواعد صفحات القرار: { lim, fill, cov, hot, pile } */
+  saveDesk(values) {
+    const entry = { t: "sx", k: "sx" };
+    for (const name in DESK_LIMITS) if (values[name] !== undefined && values[name] !== "") entry[name] = number(values[name]);
+    return this.saveSettings(({ ov }) => ({ ov: ov.filter(o => o && o.t !== "sx").concat([entry]) }));
+  }
+
+  /** القائمة محفوظة مضغوطة داخل الإعدادات. تُفكّ مرة لكل نسخة منها */
+  async loadGone() {
+    const saved = this.settings.ov.find(o => o && o.t === "gone"), z = saved ? String(saved.z || "") : "";
+    if (z === this.goneZ) return false;
+    let list = [];
+    if (z) try { list = await expand(z) } catch (error) { list = [] }
+    this.goneZ = z; this.gone = new Set(Array.isArray(list) ? list.map(String) : []);
+    if (this.model) { this.model.gone = this.gone; this.model.touch(); this.onChange() }
+    return true;
+  }
+
+  /** edit(set) يضيف ويحذف من آخر قائمة محفوظة، فلا يضيع ما علّمه شخص آخر قبلنا بلحظة */
+  saveGone(edit) {
+    this.saves++;
+    const job = this.saveQueue.then(async () => {
+      const latest = await this.read("stk", "cfg"), kept = ((latest && latest.ov) || this.settings.ov).find(o => o && o.t === "gone");
+      let list = [];
+      if (kept && kept.z) try { list = await expand(kept.z) } catch (error) { list = Array.from(this.gone) }
+      const set = new Set(list.map(String));
+      edit(set);
+      const z = set.size ? await compress(Array.from(set).sort()) : "";
+      await this.saveNow(now => ({ ov: now.ov.filter(o => o && o.t !== "gone").concat(z ? [{ t: "gone", k: "gone", z }] : []) }));
+      await this.loadGone();
+    });
+    this.saveQueue = job.catch(() => {});
+    return job;
   }
 
   /** قوائم الأكواد في الإعدادات: hid مخفية، imp مهمة. تُحفظ نصاً واحداً بفواصل */
@@ -379,7 +422,9 @@ export class Source {
     if (!this.model) return;
     this.model.hidden = new Set(this.listOf("hid").map(c => String(c).toUpperCase()));
     this.model.important = new Set(this.listOf("imp").map(c => String(c).toUpperCase()));
+    this.model.gone = this.gone;
     this.model.touch();
+    this.loadGone().catch(() => {});
     this.ensure(this.baseIds(this.model));                                  // نافذة معدل أطول تحتاج شهوراً أقدم: تُحمَّل الآن ويُعاد الرسم عند وصولها
   }
 

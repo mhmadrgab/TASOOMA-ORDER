@@ -14,7 +14,6 @@ import { comma, countWord } from "./inv-report.js";
 import { closeSheet, html, icon, name, openSheet, redrawSheet } from "./inv-ui.js";
 import { valuesOf } from "./inv-filters.js";
 import { openPicker } from "./inv-picker.js";
-import { confirmOrders } from "./inv-orders.js";
 import { itemTitle, says } from "./inv-parts.js";
 import { hourText } from "./inv-link.js";
 
@@ -127,19 +126,6 @@ const placesText = n => countWord(n, "مكان واحد", "مكانين", "أم�
 
 /* ───────────── الصفحة ───────────── */
 
-/** سطور المقترح التي لها صنف محدد ← طلبات. تنبيه «الكود كله» لا يعرف المقاس، فيُفتح الصنف بدلاً من الإرسال */
-function ordersOf(app, hits) {
-  const { model } = app, routes = new Map();
-  for (const hit of hits) {
-    const sku = hit.size === undefined ? -1 : model.findSku(hit.code, hit.color, hit.size), from = model.placeIds.get(hit.from), to = model.placeIds.get(hit.store);
-    if (sku < 0 || !(hit.qty > 0) || !(from >= 0) || !(to >= 0) || model.places[to].kind !== "br") continue;
-    const key = from + "|" + to;
-    if (!routes.has(key)) routes.set(key, { from, to, lines: [] });
-    routes.get(key).lines.push({ sku, qty: hit.qty });
-  }
-  return Array.from(routes.values());
-}
-
 function itemCell(app, hit) {
   const id = app.model.codes.find(hit.code);
   return html`<button class="iv-name" data-do="app.item" data-arg="${hit.code}">${id < 0 ? name(hit.code) : itemTitle(app, id)}${hit.size !== undefined && html`<small data-notr>${[hit.color, hit.size].filter(Boolean).join(" · ")}</small>`}</button>`;
@@ -154,21 +140,20 @@ function hitRow(app, alert, hit) {
       <td class="n" data-label="قبل">${number(hit.before)}</td>
       <td class="n strong${hit.now > 0 ? "" : " iv-bad"}" data-label="الآن">${number(hit.now)}</td>
       <td class="n" data-label="المستودع">${number(hit.wh)}</td>
-      <td class="iv-do" data-label="المقترح">${hit.qty > 0 ? html`${comma(hit.qty)} من ${name(placeName(app, hit.from))}` : hit.wh === null ? "" : html`<span class="iv-nil">لا يوجد مصدر</span>`}</td>
+      <td class="iv-do" data-label="متوفر عند">${hit.qty > 0 ? name(placeName(app, hit.from)) : hit.wh === null ? "" : html`<span class="iv-nil">لا يوجد مصدر</span>`}</td>
     </tr>`;
 }
 
 function firingCard(app, { alert, hits }) {
-  const { open, focus } = app.state.alerts, shown = open[alert.id] ? hits : hits.slice(0, SHOWN), orders = app.source.canSend ? ordersOf(app, hits) : [], total = orders.reduce((sum, o) => sum + o.lines.reduce((n, line) => n + line.qty, 0), 0);
+  const { open, focus } = app.state.alerts, shown = open[alert.id] ? hits : hits.slice(0, SHOWN);
   return html`
     <section class="iv-card iv-order${focus === alert.id ? " iv-focus" : ""}" data-key="${alert.id}" id="${"inv-alert-" + alert.id}">
       <header>
         <h2>${alert.nm ? name(alert.nm) : describe(app, alert)}<small>${alert.nm && html`${describe(app, alert)}. `}ينطبق على ${placesText(hits.length)}</small></h2>
-        ${total > 0 && html`<button class="iv-btn" data-do="alerts.send" data-arg="${alert.id}">${icon("truck")}أرسل المقترح (${comma(total)})</button>`}
         <button class="iv-icon" data-do="alerts.edit" data-arg="${alert.id}" aria-label="تعديل التنبيه" data-tip="تعديل التنبيه">${icon("edit")}</button>
       </header>
       <table class="iv-table iv-stack">
-        <thead><tr><th>الفرع</th><th>الصنف</th>${alert.k === "sold" ? html`<th class="n">باع اليوم</th>` : html`<th class="n">قبل</th><th class="n">الآن</th><th class="n">المستودع</th><th>المقترح</th>`}</tr></thead>
+        <thead><tr><th>الفرع</th><th>الصنف</th>${alert.k === "sold" ? html`<th class="n">باع اليوم</th>` : html`<th class="n">قبل</th><th class="n">الآن</th><th class="n">المستودع</th><th>متوفر عند</th>`}</tr></thead>
         <tbody>${shown.map(hit => hitRow(app, alert, hit))}</tbody>
       </table>
       ${hits.length > shown.length && html`<button class="iv-link" data-do="alerts.more" data-arg="${alert.id}">عرض الباقي (${hits.length - shown.length})</button>`}
@@ -284,7 +269,6 @@ export const actions = {
   forItem(app, code) { if (!isFull(app)) openForm(app, code) },
   edit(app, id) { openForm(app, "", app.alerts.list.find(a => a.id === id)) },
   more(app, id) { app.state.alerts.open[id] = true; app.redraw() },
-  send(app, id) { const alert = app.alerts.list.find(a => a.id === id); confirmOrders(app, ordersOf(app, hitsOf(app, alert))) },
   close() { closeSheet() },
 
   kind(app, k) { change(f => { f.k = k }) },

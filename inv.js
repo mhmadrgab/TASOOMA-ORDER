@@ -35,6 +35,14 @@ import * as filters from "./inv-filters.js";
 import * as picker from "./inv-picker.js";
 import * as search from "./inv-search.js";
 import * as orders from "./inv-orders.js";
+import * as home from "./inv-home.js";
+import * as short from "./inv-short.js";
+import { shortGroups, shortSummary } from "./inv-desk.js";
+import * as piles from "./inv-piles.js";
+import * as move from "./inv-move.js";
+import * as sales from "./inv-sales.js";
+import * as purch from "./inv-purch.js";
+import * as desk from "./inv-desk-settings.js";
 import * as summary from "./inv-summary.js";
 import * as why from "./inv-why-page.js";
 import * as needs from "./inv-needs.js";
@@ -49,13 +57,21 @@ import * as alerts from "./inv-alerts.js";
 import * as settings from "./inv-settings.js";
 import * as link from "./inv-link.js";
 
-const TABS = [["reports", "الجدول المحوري"], ["summary", "الملخص"], ["needs", "النواقص"], ["branches", "الفروع"], ["items", "الأصناف"], ["buying", "الشراء"]];
-const VIEWS = { summary: summary.view, why: why.view, needs: needs.view, branches: branches.view, branch: branches.branchView, items: items.view, item: item.view, buying: buying.view, order: buying.orderView, reports: pivots.view, report: pivots.view, alerts: alerts.view, settings: settings.view };
-const PARENT = { order: "buying", why: "summary", branch: "branches", item: "items", report: "reports" };                    // صفحات داخلية لها زر رجوع
-const NO_FILTERS = { alerts: 1, settings: 1 }, OWN_ITEMS = { order: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, reports: 1, report: 1 };      // صفحات أرقامها لفترة
+const TABS = [["home", "اللوحة", "home"], ["short", "نواقص الفروع", "store"], ["piles", "تكدّس المستودع", "boxes"], ["move", "حركة الأصناف", "swap"], ["sales", "المبيعات", "line"], ["purch", "المشتريات", "truck"]];
+const VIEWS = { home: home.view, short: short.view, piles: piles.view, move: move.view, sales: sales.view, purch: purch.view, summary: summary.view, why: why.view, needs: needs.view, branches: branches.view, branch: branches.branchView, items: items.view, item: item.view, buying: buying.view, order: buying.orderView, reports: pivots.view, report: pivots.view, alerts: alerts.view, settings: settings.view };
+const PARENT = { order: "buying", why: "sales", branch: "short", item: "move", report: "home", reports: "home", buying: "purch", items: "move", needs: "short", summary: "home", branches: "short" };                    // صفحات داخلية لها زر رجوع
+/** القسم الذي تتبعه الصفحة في الشريط */
+const rootOf = page => { let tab = page; while (PARENT[tab]) tab = PARENT[tab]; return tab };
+const NO_FILTERS = { alerts: 1, settings: 1, home: 1, short: 1, piles: 1, move: 1, sales: 1, purch: 1 }, OWN_ITEMS = { order: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, reports: 1, report: 1 };      // صفحات أرقامها لفترة
 const PIVOTS = { reports: 1, report: 1 }, KEPT_PIVOTS = 6;
 const EVERY = 60e3, CLOSED_EVERY = 10 * 60e3, REMEMBERED = 30, DATED = /\d{4}-\d\d$/;      // والقسم مقفول يكفي ذيبَ تحديثٌ كل عشر دقائق
 const PAGE_TIPS = {
+  home: "كل بطاقة تفتح صفحتها. ابدأ بالفروع التي ينقصها الأكثر مبيعاً.",
+  short: "اختر الفرع، حدّد الأصناف، ثم راجع الطلب قبل اعتماده.",
+  piles: "اضغط على المورد لترى أصنافه، والنقاط تبيّن أي الفروع ليس عنده الصنف.",
+  move: "ابحث عن صنف لترى من استلمه ومن باعه ومن ليس عنده.",
+  sales: "اضغط على فرع أو اكتب صنفاً لترى مبيعاته يوماً بيوم.",
+  purch: "اضغط على المورد لترى أصنافه: ما اشتريناه، وما وصل الفروع، وما بيع، وما بقي.",
   summary: "اختر قسمك في «ماذا نفعل اليوم»، فأعرض لك ما يخصك أولاً.",
   needs: "المستودع يرسل ما عنده أولاً، والباقي من فرع عنده أكثر من حاجته.",
   branches: "كل فرع يُقارن بالفرع الأوسط. اضغط على الفرع لترى ما يحتاجه.",
@@ -74,7 +90,8 @@ class App {
     this.waiting = [];                                                  // أجوبة الجداول الجاهزة التي تُحسب وقت الفراغ
     this.pivots = new Map();                                            // آخر الجداول المحسوبة
     this.state = {
-      page: "reports", asked: "",
+      page: "home", asked: "",
+      home: home.start(), short: short.start(), piles: piles.start(), move: move.start(""), sales: sales.start(), purch: purch.start(),
       view: { period: DEFAULT_PERIOD, compare: "year", filters: {} },   // شريط الفلاتر: يبقى بين الصفحات
       own: null,                                                        // ما يخص الجدول المفتوح وحده ويزول معه
       summary: { number: "", hat: "" }, why: why.start(), branches: branches.start(), branch: "", buying: buying.start(), pivot: { panel: "fields", search: "", group: 0, zone: "rows" }, table: null,
@@ -86,6 +103,8 @@ class App {
 
   get model() { return this.source.model }
   get rules() { return this.source.rules }
+  /** قواعد صفحات القرار: حد النقص وما يتبعه (inv-desk.js) */
+  get desk() { return this.source.desk }
   get onPivot() { return !!PIVOTS[this.state.page] }
   /** الجدول المحوري المفتوح (inv-pivot-page.js): جدول المستخدم، أو ما فُتح من سؤال أو صفحة أخرى */
   get table() {
@@ -152,20 +171,28 @@ class App {
   /* ───────────── التنقّل ───────────── */
 
   /** صفحة جديدة. change يُدمج في الحالة، والمكان الحالي يُحفظ للرجوع */
-  open(page, change) {
+  open(page, change, keep) {
     const { state } = this;
+    if (page === "needs") {                                                         // صفحة الطلبات المقترحة أُلغيت: النواقص تُرى في «نواقص الفروع» والكمية يكتبها المستخدم
+      const filters = (change && change.view && change.view.filters) || {}, place = (change && change.needs && change.needs.place) || (filters.place || [])[0], codes = filters.item || [];
+      page = "short";
+      change = Object.assign({}, change, { short: Object.assign(short.start(), place && { place }, codes.length === 1 && { q: String(codes[0]) }) });
+      delete change.view; delete change.needs;
+    }
     if (this.host) this.trail = this.trail.concat({ scroll: window.scrollY, state: Object.assign({}, state), narrowed: !!(change && change.view) }).slice(-REMEMBERED);
     Object.assign(state, { page, own: null, asked: "" }, change);
     if (page === "reports" && state.table) state.own = state.table.own;
-    if (!PARENT[page]) this.trail = [];
+    if (!PARENT[page] && !keep) this.trail = [];                                  // keep: صفحة الصنف داخل «حركة الأصناف» يُرجع منها لما قبلها
     closeMenu();
     if (this.root && this.root.lastChild.contains(document.activeElement)) document.activeElement.blur();   // الرسم يعيد استعمال العناصر: لا يبقى التحديد على زر صار غيره
     this.redraw();
     window.scrollTo(0, 0);
   }
   go(page, filtersNow) { this.open(page, filtersNow ? { view: Object.assign({}, this.state.view, { filters: filtersNow }) } : {}) }
-  openBranch(raw, change) { this.open("branch", Object.assign({ branch: raw }, change)) }
-  openItem(code, change) { this.open("item", Object.assign({ item: item.start(String(code)) }, change)) }
+  openBranch(raw, change) { this.open("short", Object.assign({ short: Object.assign(short.start(), { place: raw }) }, change)) }
+  openItem(code, change) { this.open("move", Object.assign({ move: move.start(String(code)) }, change), true) }
+  /** عرض داخلي في صفحة من الشريط: صنف مفتوح في «حركة الأصناف»، أو مورد مفتوح في «المشتريات». له زر رجوع مثل الصفحات الداخلية */
+  inner() { const { page, move: m, purch: p } = this.state; return (page === "move" && !!(m && m.code)) || (page === "purch" && !!(p && p.vendor)) }
   /** الباب الوحيد لفتح جدول من صفحة أخرى: من لا يرى الريال يفتحه بلا أرقامه، ولا يفتح جدولاً كله ريال */
   openReport(wanted, more) {
     const spec = allowedSpec(wanted, this.source.canMoney);
@@ -176,9 +203,12 @@ class App {
   }
   back() {
     const last = this.trail.pop();
-    if (!last) { this.go(PARENT[this.state.page] || "reports"); return }
-    const { view, items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table } = this.state;
-    Object.assign(this.state, last.state, { items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table });
+    if (!last) {
+      if (this.inner()) { if (this.state.page === "move") Object.assign(this.state.move, { code: "", color: "", size: "", place: "" }); else this.state.purch.vendor = ""; this.redraw(); window.scrollTo(0, 0); return }
+      this.go(PARENT[this.state.page] || "home"); return;
+    }
+    const { view, items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table, short: basket } = this.state;
+    Object.assign(this.state, last.state, { items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table, short: Object.assign({}, last.state.short, { picked: basket.picked, edits: basket.edits }) });
     /* ما اختاره المستخدم في الشريط يبقى، أما فلاتر فُتحت بها الصفحة الداخلية فتزول معها */
     this.state.view = last.narrowed ? Object.assign({}, last.state.view, { period: view.period, compare: view.compare }) : view;
     this.redraw();
@@ -189,9 +219,14 @@ class App {
   answer({ page, view, code, spec, flag, note }, question) {
     if (note) this.toast(note);                                                        // ما طلبه السؤال غير متاح، وهذا أقرب جواب
     const time = Object.assign({}, view.period && { period: view.period }, view.compare !== undefined && { compare: view.compare }), next = Object.assign({}, this.state.view, time, { filters: Object.assign({}, view.filters) });
+    /* سؤال فيه فترة أو فرع يُجاب في صفحة الجواب (جملة الجواب وأرقام الفترة والفرع المسؤول عنه)، واسم صنف أو فرع وحده يفتح صفحة القرار */
+    const asked = !!view.period || view.compare !== undefined;
     if (page === "report") this.openReport(spec, Object.assign({ filters: next.filters, asked: question }, time));
-    else if (page === "item") { delete next.filters.item; this.openItem(code, { asked: question, view: next }) }
-    else if (page === "branch") { const raw = (next.filters.place || [])[0]; this.openBranch(raw, { asked: question, view: Object.assign({}, next, { filters: {} }) }) }
+    else if (page === "item" && !asked && !(next.filters.place || []).length) this.openItem(code, { asked: question });
+    else if (page === "branch" && !asked) this.openBranch((next.filters.place || [])[0], { asked: question });
+    else if (page === "item") { delete next.filters.item; this.open("item", { item: item.start(String(code)), asked: question, view: next }) }
+    else if (page === "branch") { const raw = (next.filters.place || [])[0]; this.open("branch", { branch: raw, asked: question, view: Object.assign({}, next, { filters: {} }) }) }
+    else if (page === "needs" && (next.filters.place || []).length === 1 && !next.filters.item) this.openBranch((next.filters.place || [])[0], { asked: question });
     else if (page === "items") this.open(page, { asked: question, view: next, items: items.start(flag) });
     else if (page === "buying") this.open(page, { asked: question, view: next, buying: buying.start() });
     else { const place = (next.filters.place || [])[0]; this.open(page, { asked: question, view: next, needs: Object.assign({}, this.state.needs, page === "needs" && place && { place }) }) }
@@ -262,7 +297,8 @@ class App {
     if (!this.shown || !styled.done) return;
     this.redrawTop();
     draw(this.root.lastChild, this.page());
-    this.root.classList.toggle("iv-deep", !!PARENT[this.state.page]);
+    this.root.classList.toggle("iv-deep", !!PARENT[this.state.page] || this.inner());
+    this.root.setAttribute("data-page", this.state.page);
     if (this.onPivot && this.source.status === "ready") grid.afterDraw(this);
   }
   /** شريط الحالة تحت الجدول وحده: التحديد بالماوس لا يعيد رسم الصفحة */
@@ -273,14 +309,20 @@ class App {
     if (this.onPivot) pivots.drop(this, id, zone);
   }
   /** الشريط العلوي وحده: الكتابة في البحث لا تعيد رسم الصفحة */
-  redrawTop() { if (this.root && styled.done) draw(this.root.firstChild, this.top()) }
+  redrawTop() {
+    if (!this.root || !styled.done) return;
+    draw(this.root.firstChild, this.top());
+    const tab = this.root.querySelector(".iv-tabs [aria-current=true]"), bar = tab && tab.parentNode;           // في الجوال الشريط يُسحب: القسم المفتوح يبقى ظاهراً
+    if (bar && bar.scrollWidth > bar.clientWidth && this.tabShown !== tab.getAttribute("data-arg")) { this.tabShown = tab.getAttribute("data-arg"); bar.scrollLeft += tab.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - tab.offsetWidth) / 2 }
+  }
 
   top() {
-    const { page } = this.state, tab = PARENT[page] || page, firing = this.model && this.alerts.allowed ? alerts.firingCount(this) : 0;
+    const { page } = this.state, tab = rootOf(page), firing = this.model && this.alerts.allowed ? alerts.firingCount(this) : 0;
     return html`
-      <nav class="iv-tabs" aria-label="أقسام تحليل المخزون">${TABS.map(([id, text]) => html`<button data-do="app.page" data-arg="${id}" aria-current="${id === tab}">${text}</button>`)}</nav>
+      <nav class="iv-tabs" aria-label="أقسام تحليل المخزون">${TABS.map(([id, text, mark]) => html`<button data-do="app.page" data-arg="${id}" aria-current="${id === tab}">${icon(mark)}<span>${text}</span></button>`)}</nav>
       ${search.searchBox(this)}
       <div class="iv-side-tools">
+        <button class="iv-icon" data-do="app.page" data-arg="reports" aria-current="${page === "reports" || page === "report"}" aria-label="الجدول المحوري" data-tip="الجدول المحوري">${icon("table")}</button>
         ${this.alerts.allowed && html`<button class="iv-icon" data-do="app.page" data-arg="alerts" aria-current="${page === "alerts"}" aria-label="التنبيهات العاجلة" data-tip="التنبيهات العاجلة">${icon("bell")}${firing > 0 && html`<b>${firing}</b>`}</button>`}
         <button class="iv-icon" data-do="app.page" data-arg="settings" aria-current="${page === "settings"}" aria-label="الإعدادات والربط" data-tip="الإعدادات والربط">${icon("tune")}</button>
       </div>`;
@@ -345,10 +387,10 @@ const ACTIONS = {
     reload(app) { app.source.start() },
     retry(app) { app.source.retryFailed() }
   },
-  filters: filters.actions, picker: picker.actions, search: search.actions, orders: orders.actions, summary: summary.actions, why: why.actions, needs: needs.actions, branches: branches.actions, buying: buying.actions, items: items.actions, item: item.actions,
+  filters: filters.actions, picker: picker.actions, search: search.actions, orders: orders.actions, home: home.actions, desk: desk.actions, short: short.actions, piles: piles.actions, move: move.actions, sales: sales.actions, purch: purch.actions, summary: summary.actions, why: why.actions, needs: needs.actions, branches: branches.actions, buying: buying.actions, items: items.actions, item: item.actions,
   pivot: pivots.actions, alerts: alerts.actions, settings: settings.actions, link: link.actions
 };
-const INPUTS = { filters: filters.inputs, picker: picker.inputs, search: search.inputs, needs: needs.inputs, branches: branches.inputs, buying: buying.inputs, pivot: pivots.inputs, alerts: alerts.inputs, settings: settings.inputs, link: link.inputs };
+const INPUTS = { filters: filters.inputs, picker: picker.inputs, search: search.inputs, desk: desk.inputs, short: short.inputs, piles: piles.inputs, move: move.inputs, sales: sales.inputs, purch: purch.inputs, needs: needs.inputs, branches: branches.inputs, buying: buying.inputs, pivot: pivots.inputs, alerts: alerts.inputs, settings: settings.inputs, link: link.inputs };
 
 /* ───────────── ملف الشكل ───────────── */
 
@@ -400,7 +442,14 @@ export function invAlerts() {
   return [["stkout", "أصناف مهمة نفدت من فروع تبيعها", out], ["stksoon", "أصناف مهمة ستنفد قريباً", soon]].filter(row => row[2].length).map(([k, x, codes]) => ({ k, t: "stk", x, n: codes.length, codes }));
 }
 
-export function showNeeds(codes) { whenReady(app => app.go("needs", { item: codes })) }
+/** تنبيه ذيب عن أصناف مهمة: يفتح «نواقص الفروع» على أكثر فرع ينقصه منها، ومفلترة على الكود إن كان واحداً */
+export function showNeeds(codes) {
+  whenReady(app => {
+    const ids = new Set((codes || []).map(code => app.model.codes.find(String(code)))); let best = "", top = 0;
+    shortSummary(app.model, app.desk).forEach(s => { const n = shortGroups(app.model, app.desk, s.place, false).filter(group => ids.has(group.code)).length; if (n > top) { top = n; best = app.model.places[s.place].raw } });
+    app.open("short", { short: Object.assign(short.start(), best && { place: best }, (codes || []).length === 1 && { q: String(codes[0]) }) });
+  });
+}
 
 /** رأي ذيب في أصناف نموذج أمر الشراء ({ lines, supplier, except }): { list } أو { wait: true } والبيانات تُحمَّل، أو null لا بيانات */
 export function invOpinions(order) {

@@ -7,7 +7,7 @@
 import { dayLabel, lastFullDay, needsOf, planOf, sizeOrder } from "./inv-query.js";
 import { change, changeText, cellText, comma, compareShort, countWord, periodRange, periodText } from "./inv-report.js";
 import { html, icon, isolate, loadingLine, name, roomInCard } from "./inv-ui.js";
-import { confirmOrders, piecesText } from "./inv-orders.js";
+import { piecesText } from "./inv-orders.js";
 import { photo, says } from "./inv-parts.js";
 import { spreadOrder } from "./inv-items.js";
 import { FLAGS, itemLives } from "./inv-life.js";
@@ -56,7 +56,7 @@ function verdict(app, matrix, sold) {
   const branches = matrix.rows.filter(row => row.place.kind === "br"), have = branches.filter(row => row.on > 0).length, short = branches.filter(row => row.gets || row.buy), gets = short.reduce((sum, row) => sum + row.gets, 0), buy = short.reduce((sum, row) => sum + row.buy, 0), wh = matrix.rows.find(row => row.place.kind === "wh");
   const where = have === branches.length ? "موجود في كل الفروع" : have ? "موجود في " + have + " من " + branches.length + " فرعاً" : wh && wh.on ? "في المستودع فقط، ولا رصيد له في أي فرع" : "لا رصيد له في أي مكان";
   const worst = short.slice(0, 3).map(row => isolate(row.place.name)).join(" و"), lack = short.length ? "، وينقص " + (short.length > 3 ? countWord(short.length, "فرعاً واحداً", "فرعين", "فروع", "فرعاً") + " أولها " + isolate(short[0].place.name) : worst) : sold > 0 ? "، ولا ينقص أي فرع" : "";
-  const plan = gets ? " " + piecesText(gets) + " جاهزة للإرسال" + (buy ? "، و" + comma(buy) + " تحتاج شراء." : ".") : buy ? " " + piecesText(buy) + " تحتاج شراء." : "";
+  const plan = gets ? " المستودع أو فروع أخرى عندها منه." : buy ? " لا مصدر له إلا الشراء." : "";
   return where + lack + "." + plan;
 }
 
@@ -68,8 +68,8 @@ function placesLine(app, rows, numbers) {
   const sold = rows.reduce((sum, row) => sum + ((numbers.get(row.id) || {}).sold || 0), 0), on = total("on"), gets = total("gets"), gives = total("gives"), buy = total("buy");
   const during = periodText(view.period, periodRange(view.period, model.today, lastFullDay(model))), days = one ? (numbers.get(rows[0].id) || {}).days : null;
   const steps = [
-    gets > 0 && html`${one ? "يصله" : "يصلها"} ${piecesText(gets)}`,
-    gives > 0 && html`${one ? "يحوّل لفروع أخرى" : "تحوّل لفروع أخرى"} ${piecesText(gives)}`,
+    gets > 0 && html`${one ? "ينقصه منه" : "ينقصها منه"}`,
+    gives > 0 && html`${one ? "عنده منه زيادة" : "عندها منه زيادة"}`,
     buy > 0 && html`${piecesText(buy)} تحتاج شراء`
   ].filter(Boolean);
   return html`${one ? name(rows[0].place.name) : "الفروع المختارة"} ${sold > 0
@@ -88,8 +88,8 @@ function cellView(cell, isBranch) {
 
 /** قرار الفرع في الصنف */
 function decision(row) {
-  if (row.place.kind === "wh") return row.gives ? html`يرسل ${comma(row.gives)}` : "";
-  return html`<span class="iv-acts">${row.gets > 0 && html`<b class="iv-good">يصله ${comma(row.gets)}</b>`}${row.gives > 0 && html`<b class="iv-over">يحوّل ${comma(row.gives)}</b>`}${row.buy > 0 && html`<span>شراء ${comma(row.buy)}</span>`}</span>`;
+  if (row.place.kind === "wh") return "";
+  return html`<span class="iv-acts">${row.gets > 0 && html`<b class="iv-good">ناقص</b>`}${row.gives > 0 && html`<b class="iv-over">عنده زيادة</b>`}${row.buy > 0 && !row.gets && html`<span>يحتاج شراء</span>`}</span>`;
 }
 
 function matrixTable(app, matrix, numbers) {
@@ -97,7 +97,7 @@ function matrixTable(app, matrix, numbers) {
   const visible = matrix.rows.filter(row => row.place.kind === "wh" || app.state.item.all || row.on || row.gets || row.buy || (numbers.get(row.id) || {}).sold), hidden = matrix.rows.length - visible.length;
   return html`
     <div class="iv-scroll"><table class="iv-table iv-matrix">
-      <thead><tr><th>الفرع</th>${most && matrix.sizes.map(size => html`<th class="n" data-notr>${model.sizes.list[size] || "—"}</th>`)}<th class="n">الرصيد</th><th class="n">المباع</th><th class="n">يكفي (يوم)</th><th>المقترح</th></tr></thead>
+      <thead><tr><th>الفرع</th>${most && matrix.sizes.map(size => html`<th class="n" data-notr>${model.sizes.list[size] || "—"}</th>`)}<th class="n">الرصيد</th><th class="n">المباع</th><th class="n">يكفي (يوم)</th><th>الحالة</th></tr></thead>
       <tbody>${visible.map(row => { const n = numbers.get(row.id) || {}; return html`
         <tr data-key="${row.id}" class="${row.place.kind === "wh" ? "wh" : ""}${only.indexOf(row.place.raw) >= 0 ? " on" : ""}">
           <td>${name(row.place.name)}${row.coming > 0 && html`<small>في الطريق ${comma(row.coming)}</small>`}<span class="iv-under">${decision(row)}</span></td>
@@ -149,7 +149,6 @@ export function view(app) {
       <div><h1 data-notr><b>${model.codes.list[codeId]}</b> ${info.name}</h1><p>${[info.vendor >= 0 && html`${name(model.vendors.list[info.vendor])}`, info.price > 0 && app.source.canMoney && html`السعر ${prices(model, codeId)} ريال`].filter(Boolean).map((part, i) => html`${i > 0 && "، "}${part}`)}</p></div>
       ${flags.map(flag => html`<span class="iv-chip" data-key="${flag.id}" tabindex="0" data-tip="${flag.about}">${flag.text}</span>`)}
       ${app.alerts.allowed && html`<button class="iv-icon wide" data-do="alerts.forItem" data-arg="${model.codes.list[codeId]}">${icon("bell")}<span>نبّهني</span></button>`}
-      ${app.source.canSend && gets > 0 && html`<button class="iv-btn" data-do="item.send">${icon("truck")}أرسل المقترح (${comma(gets)})</button>`}
     </div>
     ${says(picked.length && byPlace ? placesLine(app, picked, numbers) : verdict(app, matrix, sold), gets ? "09-point" : "05-found", app.state.asked)}
     <section class="iv-card">
@@ -180,16 +179,7 @@ const REPORTS = {
 export const actions = {
   color(app, id) { app.state.item.color = Number(id); app.redraw() },
   all(app) { app.state.item.all = !app.state.item.all; app.redraw() },
-  report(app, id) { app.openReport(REPORTS[id], { filters: { item: [app.state.item.code] } }) },
-  send(app) {
-    const { model } = app, codeId = model.codes.find(app.state.item.code), color = app.state.item.color, routes = new Map();
-    for (const need of matrixOf(app, codeId, color === undefined ? -1 : color).plan) for (const s of need.sources) {
-      const key = s.from + "|" + need.to;
-      if (!routes.has(key)) routes.set(key, { from: s.from, to: need.to, lines: [] });
-      routes.get(key).lines.push({ sku: need.sku, qty: s.qty });
-    }
-    confirmOrders(app, Array.from(routes.values()));
-  }
+  report(app, id) { app.openReport(REPORTS[id], { filters: { item: [app.state.item.code] } }) }
 };
 
 export const start = code => ({ code, color: -1, all: false });

@@ -9,15 +9,16 @@ import { parseCodes } from "./inv-data.js";
 import { readRules, buildPlan, matters, RULE_LIMITS, totalsOf } from "./inv-rules.js";
 import { comma } from "./inv-report.js";
 import { html, icon, name } from "./inv-ui.js";
-import { itemTitle, saveError, says } from "./inv-parts.js";
+import { itemTitle, saveError } from "./inv-parts.js";
 import * as link from "./inv-link.js";
+import { goneView, photosView, rulesCard } from "./inv-desk-settings.js";
 
-const SECTIONS = [["link", "الربط مع النظام"], ["rules", "قواعد التزويد"], ["codes", "الأكواد"], ["stores", "المخازن"], ["theeb", "ذيب"], ["upload", "الرفع اليدوي"]];
+const SECTIONS = [["link", "الربط مع النظام"], ["rules", "قواعد النواقص"], ["gone", "أصناف غير موجودة"], ["alerts", "التنبيهات العاجلة"], ["photos", "صور المنتجات"], ["codes", "الأكواد"], ["stores", "المخازن"], ["theeb", "ذيب"], ["upload", "الرفع اليدوي"]];
 
 /* ───────────── قواعد التزويد ───────────── */
 
 const RULES = [
-  ["cov", "ما يُرسل يكفي الفرع", "يوماً"],
+  ["cov", "حاجة الفرع تُحسب لمدة", "يوماً"],
   ["hi", "الفرع المُرسِل يحتفظ ببيع", "يوماً"],
   ["win", "معدل البيع من آخر", "يوماً"],
   ["safe", "أيام أمان فوق مدة وصول التحويل", "أيام"],
@@ -50,7 +51,8 @@ function rulesView(app) {
   const line = (id, title, unit, value, low, high, field) => html`<label class="iv-set"><div><b>${title}</b><small>من ${low} إلى ${high}</small></div><span class="iv-row"><input type="text" inputmode="numeric" maxlength="4" data-in="settings.${field}" data-id="${id}" value="${value}"${!can && html` disabled`}><span class="iv-unit">${unit}</span></span></label>`;
   const sheet = app.state.settings.sheet, min = sheet.min === undefined ? app.source.settings.min : sheet.min, days = sheet.cov === undefined ? saved(app, "cov").min === undefined ? 14 : saved(app, "cov").min : sheet.cov;
   return html`
-    ${says("كل فرع يحتاج ما يكفيه من كل مقاس يبيعه. المستودع يرسل ما عنده، والباقي من فرع عنده أكثر من حاجته، وما لا مصدر له يحتاج شراء.")}
+    ${rulesCard(app)}
+    <details class="ivd-more-rules"${app.state.settings.more && html` open`}><summary data-do="settings.more">قواعد خطة الشراء والجدول المحوري وورقة طلب الفرع</summary>
     <section class="iv-card">
       ${RULES.map(([id, title, unit]) => line(id, title, unit, values[id], RULE_LIMITS[id][1], RULE_LIMITS[id][2], "rule"))}
       ${changed && effect(app, draft)}
@@ -60,7 +62,8 @@ function rulesView(app) {
       ${line("min", "يُقترح الصنف إذا كان رصيد الفرع أقل من", "قطعة", min, 1, 999, "sheet")}
       ${line("cov", "والكمية تكفي", "يوماً", days, 0, 365, "sheet")}
       ${Object.keys(sheet).length > 0 && html`<footer><button class="iv-btn" data-do="settings.saveSheet">احفظ</button><button class="iv-btn quiet" data-do="settings.undoSheet">تراجع</button></footer>`}
-    </section>`;
+    </section>
+    </details>`;
 }
 
 /* ───────────── الأكواد المهمة والمخفية ───────────── */
@@ -117,7 +120,7 @@ function theebView(app) {
 
 /* ───────────── الصفحة ───────────── */
 
-const VIEWS = { link: link.view, rules: rulesView, codes: codesView, stores: storesView, theeb: theebView, upload: link.uploadView };
+const VIEWS = { link: link.view, gone: goneView, photos: photosView, rules: rulesView, codes: codesView, stores: storesView, theeb: theebView, upload: link.uploadView };
 
 export function view(app) {
   const { section } = app.state.settings, ready = !!app.model, list = ready ? SECTIONS : SECTIONS.filter(([id]) => id === "link" || id === "upload"), open = list.some(([id]) => id === section) ? section : "link";
@@ -139,8 +142,10 @@ async function save(app, job, text) {
 const withElement = (type, element) => ({ ov }) => ({ ov: ov.filter(o => o && o.t !== type).concat(element) });
 
 export const actions = {
-  section(app, id) { app.state.settings.section = id; app.redraw() },
+  section(app, id) { if (id === "alerts") { app.go("alerts"); return } app.state.settings.section = id; app.redraw() },
 
+  /* القواعد المطوية تبقى كما تركها المستخدم بعد كل إعادة رسم (الضغطة تسبق الفتح، فالحالة الجديدة عكس الحالية) */
+  more(app, arg, el) { app.state.settings.more = !el.parentNode.open },
   async saveRules(app) {
     const rules = readRules({ ov: [Object.assign({ t: "nd" }, rulesNow(app))] });
     if (await save(app, () => app.source.saveSettings(withElement("nd", Object.assign({ t: "nd" }, rules))), "حُفظت القواعد، وتغيّرت النواقص والتحويلات على أساسها")) { app.state.settings.rules = {}; app.redraw() }
@@ -181,8 +186,8 @@ export const actions = {
 const stores = app => app.state.settings.stores || (app.state.settings.stores = { wh: app.source.settings.wh, ex: app.source.settings.ex.slice() });
 
 export const inputs = {
-  rule(app, value, el) { app.state.settings.rules[el.getAttribute("data-id")] = value; app.redraw() },
-  sheet(app, value, el) { app.state.settings.sheet[el.getAttribute("data-id")] = value; app.redraw() },
+  rule(app, value, el) { app.state.settings.rules[el.getAttribute("data-id")] = value; app.state.settings.more = true; app.redraw() },
+  sheet(app, value, el) { app.state.settings.sheet[el.getAttribute("data-id")] = value; app.state.settings.more = true; app.redraw() },
   codes(app, value, el) { app.state.settings.codes[el.getAttribute("data-id")] = value; app.redraw() },
   alias(app, value, el) { app.state.settings.alias[el.getAttribute("data-id")] = value; app.redraw() },
   warehouse(app, value) { stores(app).wh = value; app.redraw() },

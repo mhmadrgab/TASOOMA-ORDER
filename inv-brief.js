@@ -46,7 +46,7 @@ const first = (n, title) => (n === 1 ? "" : "أبرز" + its(n) + " ") + title;
 const FINDERS = {
   send({ needs }) {
     if (!needs.ready) return null;
-    return { count: needs.ready, text: "قطعة جاهزة للإرسال إلى " + countWord(needs.places, "فرع واحد", "فرعين", "فروع", "فرعاً"), note: comma(needs.warehouse) + " من المستودع و" + comma(needs.others) + " من فروع عندها فائض" + (needs.lost >= 1 ? "، ونقصها يضيّع بيع نحو " + pieces(needs.lost) + " في الشهر" : ""), go: ["needs"] };
+    return { count: needs.places, text: countWord(needs.places, "فرع ينقصه ما هو موجود في المستودع", "فرعان ينقصهما ما هو موجود في المستودع", "فروع ينقصها ما هو موجود في المستودع", "فرعاً ينقصها ما هو موجود في المستودع").replace(/^[\d,]+\s*/, ""), note: needs.lost >= 1 ? "ونقصها يضيّع بيع نحو " + pieces(needs.lost) + " في الشهر" : "", go: ["needs"] };
   },
   now({ model, buying }) {
     const list = (buying || []).filter(x => x.urgency === "now"), n = list.length;
