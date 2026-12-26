@@ -55,6 +55,7 @@ export function summary(R) {
   return { L, T };
 }
 // المسابقة: لكل مجموعة ترتيب فروعها بالعدد (البيع − المرتجع − المجزّأ الزائد لو xs). التعادل = نفس المركز، والأعلى مبلغ بيع أولاً للعرض فقط.
+export const BIG = 500;
 export function board(R, groups, xs, mode) {
   const S5 = mode === "s5", Q = mode === "q" || S5;// 🏷 (v541، طلب محمد) s5 = مسابقة الأكواد: مجموع قطع الفرع (البيع − المرتجع)، والأعلى يفوز بحد أدنى 5 قطع
  // (v494c) المعيار: q = القطع (البيع − المرتجع)، غير كده = عدد الفواتير
@@ -62,8 +63,11 @@ export function board(R, groups, xs, mode) {
   // 🛍 (v531، طلب محمد 21 ديسمبر) m3 = عدد الفواتير اللي فيها 3 قطع أو أكتر (القطع الصافية: البيع − المرتجع، أي صنف) من قائمة الفواتير
   const M3 = mode === "m3", m3 = {};
   if (M3) for (const r of (R && R.d) || []) { const x = rowOf(r); if (x.t !== 2 && x.sq - x.rq >= 3) m3[x.br] = (m3[x.br] || 0) + 1 }
+  // 💰 (v572، طلب محمد 26 ديسمبر) a5 = عدد الفواتير اللي إجماليها 500 ريال أو أكتر (بيع أو استبدال، شامل الضريبة كما في الفاتورة). مرتجع بنفس القيمة يظهر بجانب الفرع ولا يُطرح
+  const A5 = mode === "a5", a5 = {}, a5r = {};
+  if (A5) for (const r of (R && R.d) || []) { const x = rowOf(r); if (x.tot == null) continue; if (x.t === 2) { if (Math.abs(x.tot) >= BIG) a5r[x.br] = (a5r[x.br] || 0) + 1 } else if (x.tot >= BIG) a5[x.br] = (a5[x.br] || 0) + 1 }
   return (groups || []).map(G => {
-    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), sc = M3 ? (m3[br] || 0) : Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], sc } })
+    const L = (G.b || []).map(br => { const x = (b[br] || [0, 0, 0, 0, 0, 0, 0, 0]).map(N), sc = A5 ? (a5[br] || 0) : M3 ? (m3[br] || 0) : Q ? x[3] - x[4] : x[0] - x[1] - (xs ? x[7] : 0); return { br, s: x[0], r: x[1], x: x[2], g: x[7], sq: x[3], rq: x[4], sa: x[5], br5: a5r[br] || 0, sc } })
       .sort((p, q) => q.sc - p.sc || q.sa - p.sa || (p.br < q.br ? -1 : 1));
     let rk = 0, last = null; L.forEach((z, i) => { if (z.sc !== last) { rk = i + 1; last = z.sc } z.rk = rk });
     const top = L.length && L[0].sc >= (S5 ? 5 : 1) ? L.filter(z => z.rk === 1) : [];
