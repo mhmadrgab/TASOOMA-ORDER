@@ -57,7 +57,33 @@ export const catSizes=(c,cl)=>{const o=catCode(c);return o?sizesFor(o,cl).sort(z
 export const catUpc=u=>CAT?CAT.upc.get(String(u==null?"":u).trim())||null:null;
 export const catColorKey=(c,cl)=>colorKey(catCode(c),String(cl||"").trim());
 // (v261) 🔖 UPC صنف (كود، لون، مقاس) لتصدير أمر الشراء لسيستم الشركة. اللون والمقاس بدون فرق كابيتال ومسافات الأطراف. مش موجود = ""
-export const catUpcOf=(c,cl,z)=>{if(!CAT||!CAT.ku)return "";return CAT.ku.get(kuKey(String(c||"").trim(),String(cl||"").trim(),String(z||"").trim()))||""};
+//   (v571) مش موجود بالحرف ← نفس الكود بمطابقة أوسع (upcNear) لاختلاف الكتابة فقط: K_2 = K2 = K.2، كريمى = كريمي، 52/5 = 52.5، F/0 لصنف بلا مقاسات
+export const catUpcOf=(c,cl,z)=>{if(!CAT||!CAT.ku)return "";const k=String(c||"").trim(),l=String(cl||"").trim(),s=String(z||"").trim();return CAT.ku.get(kuKey(k,l,s))||upcNear(k,l,s).u};
+const arx=s=>lc(s).replace(/[\u064b-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const nCl=s=>arx(s).replace(/(\d)[^a-z0-9\u0621-\u064a]+(?=\d)/g,"$1~").replace(/[^a-z0-9~\u0621-\u064a]+/g,"");// اللون: حروف وأرقام فقط، والفاصل بين رقمين يبقى (1-1 ليست 11)
+const nZ=s=>{const v=arx(s).replace(/(\d)[\s_-]+(?=\d)/g,"$1.").replace(/[\s_-]+/g,"").replace(/[\/,،]/g,".").replace(/^\.+|\.+$/g,"");return v==="xxl"?"2xl":v==="xxxl"?"3xl":v};
+const noZ=v=>v===""||v==="0"||v==="f"||v==="free"||v==="os"||v==="onesize";// كتابات «بلا مقاس»
+// مطابقة أوسع داخل نفس الكود: {u, why}. لا تخمّن: لو احتملت أكثر من صنف ترجع u:"" (UPC غلط أسوأ من بلا UPC). why = k الكود · c اللون · z المقاس · n بلا UPC في النظام · 2 أكثر من احتمال
+function upcNear(c,cl,z){
+ const o=catCode(c);if(!o)return {u:"",why:"k"};
+ if(!o.vr){o.vr=[];CAT.raw.r.forEach(a=>{const p=CAT.codes.get(nk(a[0]));if(p){if(!p.vr)p.vr=[];p.vr.push([nCl(a[1]||""),nZ(a[2]||""),String(a[3]||""),String(a[1]||"")])}})}
+ const l=nCl(cl),s=nZ(z);let L=o.vr.filter(v=>v[0]===l);
+ if(!L.length&&!l&&o.cols.size===1)L=o.vr;// اللون فاضي والكود لون واحد
+ if(!L.length&&l&&!o.cols.size)L=o.vr;// الكود بلا ألوان في النظام
+ if(!L.length)return {u:"",why:"c"};
+ if(new Set(L.map(v=>lc(v[3])).filter(Boolean)).size>1)return {u:"",why:"2"};// لونان مختلفان في النظام بنفس الحروف
+ let M=L.filter(v=>v[1]===s);
+ if(!M.length&&noZ(s)&&new Set(L.map(v=>v[1])).size===1&&noZ(L[0][1]))M=L;// صنف بلا مقاسات
+ if(!M.length)return {u:"",why:"z"};
+ const u=M.find(v=>v[2]);return u?{u:u[2],why:""}:{u:"",why:"n"}}
+// أسباب السطور بلا UPC: سطر لكل كود ولون (حتى 10)، ومعها المكتوب في النظام
+function upcWhy(L){
+ const S=new Map();L.forEach(x=>{const c=String(x.k||"").trim(),l=String(x.c||"").trim(),z=String(x.z||"").trim(),w=upcNear(c,l,z).why,k=w==="k"?"k|"+nk(c):w+"|"+nk(c)+"|"+lc(l);
+  if(!S.has(k))S.set(k,{c,l,w,z:[]});if(z&&S.get(k).z.indexOf(z)<0)S.get(k).z.push(z)});
+ const cut=A=>A.slice(0,8).join("، ")+(A.length>8?"…":"");
+ const T=[...S.values()].map(x=>"• "+x.c+(x.w!=="k"&&x.l?" "+x.l:"")+": "+(x.w==="k"?"الكود غير موجود في نظام الشركة":x.w==="c"?(x.l?"اللون غير مسجّل لهذا الكود":"اللون غير مكتوب")+" (المسجّل: "+(cut(catColors(x.c)||[])||"بلا ألوان")+")":x.w==="z"?(x.z.length?"المقاس غير مسجّل لهذا اللون "+cut(x.z):"المقاس غير مكتوب")+" (المسجّل: "+(cut(catSizes(x.c,x.l)||[])||"بلا مقاسات")+")":x.w==="2"?"اللون يطابق أكثر من لون في النظام":"مسجّل في النظام بلا UPC"));
+ return T.slice(0,10).join("\n")+(T.length>10?"\n… وسطور أخرى مثلها: "+(T.length-10):"")}
+const say=m=>setTimeout(()=>{try{alert(m)}catch(e){}},300);
 export const catName=c=>{const o=catCode(c);return o?o.n:""};
 // 📄 (v535) ملف نصي لسيستم الشركة: سطر لكل UPC «UPC,الكمية» (CRLF). rows=[{k,c,z,q}] · نفس الـ UPC يتجمّع في سطر · الكمية صفر لا تدخل ·
 //   السطر بلا UPC لا يدخل ويتعدّ في الرسالة · بلا كتالوج أو بلا أي UPC لا ينزل ملف. الشكل هنا وحده لكل المديولات
@@ -66,11 +92,12 @@ export async function catTxt(db,rows,name,toast){
  if(!L.length){T("لا توجد أصناف للتصدير","er");return null}
  try{if(db)await catLoad(db,true)}catch(e){}
  if(!CAT){T("⚠️ لم يُنزّل الملف النصي: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)","er");return null}
- const M=new Map();let miss=0,pcs=0;L.forEach(x=>{const u=catUpcOf(x.k,x.c,x.z),q=N(x.q);if(!u){miss++;return}M.set(u,(M.get(u)||0)+q);pcs+=q});
- if(!M.size){T("⚠️ لم يُنزّل الملف النصي: لا يوجد أي سطر بـ UPC","er");return null}
+ const M=new Map(),NO=[];let miss=0,pcs=0;L.forEach(x=>{const u=catUpcOf(x.k,x.c,x.z),q=N(x.q);if(!u){miss++;NO.push(x);return}M.set(u,(M.get(u)||0)+q);pcs+=q});
+ if(!M.size){T("⚠️ لم يُنزّل الملف النصي: لا يوجد أي سطر بـ UPC","er");say("لم يُنزّل الملف: لا يوجد أي سطر بـ UPC. السبب:\n\n"+upcWhy(NO));return null}
  const b=new Blob([[...M].map(x=>x[0]+","+x[1]).join("\r\n")+"\r\n"],{type:"text/plain"}),a=document.createElement("a");
  a.href=URL.createObjectURL(b);a.download=(String(name||"").replace(/[^\w\-]+/g,"_")||"items")+".txt";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
  T(miss?`📄 نُزّل الملف · ⚠️ ${miss} من ${L.length} سطر بلا UPC لم يدخل الملف (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${M.size} سطر · ${pcs.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,miss?"er":undefined);
+ if(miss)say("نُزّل الملف، وهذه السطور لم تدخله لأنها بلا UPC ("+miss+" من "+L.length+"):\n\n"+upcWhy(NO));
  return {lines:M.size,pcs,miss}}
 export const catCodes=()=>CAT?[...CAT.codes.values()].map(o=>[o.c,o.n]):[];
 // تحقق سطر: {k:مش موجود, c:اللون مش من ألوان الكود, z:المقاس مش من مقاساته}
