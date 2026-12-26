@@ -224,12 +224,34 @@ const LBL={new:"جديد",prep:"قيد التجهيز",done:"تم التسليم
 /* 🧾 (v518) السند الملغي لا يُحذف: يخرج من R (فلا يدخل أي عدّاد أو رحلة أو تحليل) ويبقى في RX ويُعرض تحت شريحة «ملغي» */
 /* 🧾 (v519) شاشة السند: الأزرار نفس أزرار الكارت (تُنادى بضغطة على زر مؤقت فيمر بنفس المستمع والقواعد)، والسجل من rpc doc_log */
 let DCV0=false;
-const docActs=r=>{const a=[];if(r.st==="cx")return a;if(r.st==="new"&&!r.tr)a.push(["بدء التجهيز","prep","p"]);if(r.st==="prep"&&!r.tr&&!NUM(r.pdn))a.push(["✅ تم التجهيز","pdn","p"]);if(!isDn(r))a.push(["تم التسليم","done",""]);if(isDn(r)&&r.st!=="recv"){if(r.br===WHC&&r.st==="done"&&can("req"))a.push(["✅ استلمه المستودع","whrcv","p"]);a.push(["إعادة فتح","new",""])}a.push(["✏️ تعديل","edit",""]);if(r.st!=="new"&&!r.tr&&hasWorkers())a.push(["👷 من الذي جهّز؟","wk",""]);if(ROLE.admin&&r.st!=="recv")a.push([r.bo?"✕ إلغاء الباك أوردر":"✕ إلغاء السند","del","d"]);return a};
+const docActs=r=>{const a=[];if(r.st==="cx"){/* 📄 (v569) الملغي يُستنسخ: سند جديد برقم جديد بنفس الأصناف */if(ROLE.admin||can("req"))a.push(["📄 استنساخ السند","cp","p"]);return a}if(r.st==="new"&&!r.tr)a.push(["بدء التجهيز","prep","p"]);if(r.st==="prep"&&!r.tr&&!NUM(r.pdn))a.push(["✅ تم التجهيز","pdn","p"]);if(!isDn(r))a.push(["تم التسليم","done",""]);if(isDn(r)&&r.st!=="recv"){if(r.br===WHC&&r.st==="done"&&can("req"))a.push(["✅ استلمه المستودع","whrcv","p"]);a.push(["إعادة فتح","new",""])}a.push(["✏️ تعديل","edit",""]);if(r.st!=="new"&&!r.tr&&hasWorkers())a.push(["👷 من الذي جهّز؟","wk",""]);if(ROLE.admin&&r.st!=="recv")a.push([r.bo?"✕ إلغاء الباك أوردر":"✕ إلغاء السند","del","d"]);return a};
 function docOpen(id){if(!DCV0){DCV0=true;dcvInit({role:"wh",list:()=>R.concat(RX),logo:LOGO1,ship:br=>typeof SH[br]==="string"?SH[br]:"",acts:docActs,bar:r=>r.st==="cx"?"":rqBtn(r,"dcv-b"),extra:r=>podHtml(r),xl:{db,mk:xlsxBlob,toast,cat:{catLoad,catNow,catUpcOf,catName,catTxt}},
   act:(a,i,close)=>{if(a==="edit")close();const b=document.createElement("button");b.hidden=true;b.dataset.a=a;b.dataset.id=i;document.body.appendChild(b);b.click();b.remove()},
   log:async i=>{const c=db&&db.c;if(!c||!c.rpc)return null;const r=await withTimeout(c.rpc("doc_log",{p_c:"requests",p_id:i}),15000);return r&&!r.error&&Array.isArray(r.data)?r.data:null}})}
  dcvOpen(id)}
 const realNo=async(ref,fb)=>{try{const s=await getDoc(ref);return (s.exists()&&s.data().no)||fb}catch(e){return fb}};
+/* 📄 (v569) استنساخ سند ملغي: طلب جديد من المستودع (by:"wh") بنفس الفرع والأصناف والكميات، والرقم التالي تعطيه القاعدة كأي سند جديد.
+   الأصل الملغي لا يُلمس. السطر «غير متوفر» يدخل النسخة كسطر عادي (سند جديد يُراجَع من أوله). */
+let CPB=false;
+async function cpReq(r){if(CPB||!r||r.st!=="cx"||!(ROLE.admin||can("req")))return;
+ const rows=(Array.isArray(r.rows)?r.rows:[]).filter(x=>x&&String(x.k||"").trim()&&NUM(x.q)>0).map(x=>({k:String(x.k).trim().slice(0,40),c:String(x.c||"").trim().slice(0,40),z:String(x.z||"").trim().slice(0,20),q:Math.min(99999,Math.round(NUM(x.q))),n:String(x.n||"").trim().slice(0,200)})).filter(x=>x.q>0).slice(0,400);
+ if(!rows.length){toast("هذا السند بلا أصناف فلا يمكن استنساخه");return}
+ if(!/^[0-9]{3}$/.test(String(r.br||""))||String(r.brn||"").indexOf(r.br+"-")!==0){toast("تعذر استنساخ هذا السند: بيانات الفرع غير مكتملة");return}
+ const what=r.tr?"التحويل":"الطلب",pcs=rows.reduce((a,x)=>a+x.q,0),codes=new Set(rows.map(x=>x.k)).size;
+ if(!confirm(`استنساخ ${what} الملغي ${r.no}\n\nسيُنشأ سند جديد برقم جديد بنفس الأصناف (${pcs} قطعة) لـ ${r.brn}، ويصل الفرع إشعار.\nالسند الملغي يبقى كما هو.`))return;
+ CPB=true;
+ try{const ref=doc(collection(db,"requests")),t=new Date(),p=n=>String(n).padStart(2,"0"),tr=r.tr&&/^[0-9]{3}$/.test(String(r.tr.fr||""))&&r.tr.fr!==r.br?{fr:r.tr.fr,frn:String(r.tr.frn||"").slice(0,40)}:null;
+  const no0=`${tr?"TR-"+tr.fr+"-":""}${r.br}-${p(t.getMonth()+1)}${p(t.getDate())}-${p(t.getHours())}${p(t.getMinutes())}`;
+  const g0=String(r.gn||"").replace(/^نسخة من (?:السند|الطلب|الأمر) الملغي \S+(?: · )?/,"");
+  const gn=(`نسخة من السند الملغي ${r.no}`+(g0?" · "+g0:"")).slice(0,1000);
+  await withTimeout(setDoc(ref,{br:r.br,brn:String(r.brn).slice(0,40),no:no0,dt:t.toLocaleDateString("en-CA"),dr:String(r.dr||"").slice(0,100),gn,rows,codes,pcs,st:"new",ts:Date.now(),by:"wh",byn:String(ROLE.name||"المستودع").slice(0,60),...(tr?{tr}:{})}),20000);
+  ping(auth,[ref.id]);const no=await realNo(ref,no0);
+  toast(`✅ أُنشئ السند ${no} نسخةً من ${r.no}`);
+  /* نفتح السند الجديد حين يصل للقائمة (التحديث اللحظي)، وإلا يبقى الملغي مفتوحاً والجديد تحت «جديد» */
+  for(let i=0;i<25&&!R.some(x=>x.id===ref.id);i++)await new Promise(z=>setTimeout(z,200));
+  if(R.some(x=>x.id===ref.id))docOpen(ref.id);
+ }catch(x){toast(x&&x.code==="permission-denied"?"غير مسموح: تأكد من نشر القواعد (Rules) الجديدة":"تعذر الاستنساخ. تأكد من الإنترنت واضغط مجدداً")}
+ CPB=false}
 async function cxAsk(r,what){const why=String(prompt(`إلغاء ${what} ${r.no}\n\nالسند لا يُحذف: يبقى محفوظاً برقمه بحالة «ملغي» ولا يمكن التراجع.\nاكتب سبب الإلغاء:`)||"").trim().slice(0,200);if(why.length<3){if(why)toast("اكتب سبب الإلغاء (3 أحرف على الأقل)");return null}return why}
 const cxCard=r=>`<article class="rq rqcx" data-tzi="rq:${E(r.id)}" data-tzs="cx" data-tzt="${NUM(r.ts)}"><div class="rh"><div><b>${r.tr?trHead(r):E(r.brn)}</b><small>${r.tr?"تحويل":"طلب"} <bdi dir="ltr">${E(r.no)}</bdi> · ${ago(NUM(r.ts))}</small></div><span class="chp">🚫 ملغي</span></div><div class="kp"><span><b>${NUM(r.codes)}</b> صنف</span><span><b>${NUM(r.pcs)}</b> قطعة</span></div><div class="rqcx-w">سبب الإلغاء: <b data-notr>${E(r.cx&&r.cx.why||"")}</b><small>ألغاه <span data-notr>${E(r.cx&&r.cx.n||"")}</span>${r.cx&&NUM(r.cx.at)?" · "+ago(NUM(r.cx.at)):""} · السند محفوظ برقمه ولا يُحذف</small></div>${inFam(r)?(bohCss(),bohBlock(R.concat(RX),r,false)):""}<details data-id="${E(r.id)}"><summary>تفاصيل الطلب</summary>${r.gn?`<div class="gn">ملاحظات: ${E(r.gn)}</div>`:""}<div class="grp">${gHtml(r.rows)}</div></details><div class="rf"><button class="bt" data-a="doc" data-id="${E(r.id)}">🧾 السند</button><button class="bt" data-a="print" data-id="${E(r.id)}">🖨 طباعة</button></div></article>`;
 // الفروع اللي خارج الرياض (ship/main = {c:{كود: اسم شركة الشحن}}): السائق بيسلّم لشركة الشحن مش للفرع
@@ -963,8 +985,9 @@ document.addEventListener("click",async e=>{
   if(okTab(t.dataset.t)){tab=t.dataset.t;draw()}}
  else if(t.dataset.s){fs=t.dataset.s;draw()}
  else if(t.id==="logout"){await signOut(auth)}
- else if(t.dataset.a){const r=R.find(x=>x.id===t.dataset.id)||(t.dataset.a==="print"||t.dataset.a==="doc"?RX.find(x=>x.id===t.dataset.id):null),a=t.dataset.a;if(!r)return;
+ else if(t.dataset.a){const r=R.find(x=>x.id===t.dataset.id)||(t.dataset.a==="print"||t.dataset.a==="doc"||t.dataset.a==="cp"?RX.find(x=>x.id===t.dataset.id):null),a=t.dataset.a;if(!r)return;
   if(a==="doc")docOpen(r.id);
+  else if(a==="cp")cpReq(r);
   else if(a==="print")printReq(r);
   else if(a==="edit")openEdit(r);
   else if(a==="del"){

@@ -204,7 +204,7 @@ class App {
   back() {
     const last = this.trail.pop();
     if (!last) {
-      if (this.inner()) { if (this.state.page === "move") Object.assign(this.state.move, { code: "", color: "", size: "", place: "" }); else this.state.purch.vendor = ""; this.redraw(); window.scrollTo(0, 0); return }
+      if (this.inner()) { if (this.state.page === "move") Object.assign(this.state.move, { code: "", color: "", size: "", open: [] }); else this.state.purch.vendor = ""; this.redraw(); window.scrollTo(0, 0); return }
       this.go(PARENT[this.state.page] || "home"); return;
     }
     const { view, items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table, short: basket } = this.state;

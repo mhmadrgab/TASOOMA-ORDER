@@ -188,13 +188,20 @@ function closeM(){const m=g("ufm");if(m){m.className="gfm";m.innerHTML="";m.data
 const back=()=>{if(X&&X.mode==="branch")paintList();else closeM()};
 // ---------- نموذج الطلب (الألوان والمقاسات من الكتالوج إن وُجد الكود فيه) ----------
 const rowHtml=()=>{const n=++RN;return `<div class="uf-row" data-n="${n}"><input data-r="k" placeholder="الكود" dir="ltr" maxlength="40" autocomplete="off" aria-label="الكود"><input data-r="nm" placeholder="الصنف" maxlength="80" autocomplete="off" aria-label="الصنف"><input data-r="c" placeholder="اللون" maxlength="40" list="ufc${n}" autocomplete="off" aria-label="اللون"><input data-r="z" placeholder="المقاس" maxlength="20" list="ufz${n}" autocomplete="off" aria-label="المقاس"><input data-r="q" placeholder="العدد" inputmode="numeric" maxlength="5" autocomplete="off" aria-label="العدد"><button type="button" data-uf="rmrow" title="حذف السطر" aria-label="حذف السطر">✕</button><datalist id="ufc${n}"></datalist><datalist id="ufz${n}"></datalist><small class="uf-w" hidden></small></div>`};
-function form(){
- DRAFT=null;const wh=X.mode!=="branch";
+/* 📄 (v569) src = استنساخ طلب ملغي: النموذج يُفتح معبّأً بأصنافه، والطلب جديد برقم جديد */
+const canCopy=r=>!!r&&r.st==="cx"&&canNew()&&(X.mode==="branch"?r.br===X.code:r.br==="WH");
+let CPV=false;/* النموذج مفتوح من سند ملغي: بعد الإرسال يُقفل السند الملغي لتظهر القائمة وفيها الطلب الجديد */
+function form(src){
+ if(!src)CPV=false;DRAFT=null;const wh=X.mode!=="branch";
  openM(`<h3>طلب يوني فورم</h3><div class="uf-sub">${wh?`من <bdi data-notr>${E(meN())}</bdi>`:`من <bdi dir="ltr" data-notr>${E(X.brn||X.code)}</bdi>`} — يُرسل إلى مشرف الفروع ليعتمده</div>
  <label>الأصناف (الكود، الصنف، اللون، المقاس، العدد)</label><div class="uf-rows" id="ufrows">${rowHtml()}</div>
  <button class="bt s" data-uf="addrow" type="button" style="margin-top:8px;width:auto">➕ صنف</button>
  <label>ملاحظة</label><textarea id="ufnote" rows="2" maxlength="300" placeholder="اختياري: لمن الزي أو أي توضيح"></textarea>
  <div class="gf-act"><button class="bt p" data-uf="save" type="button">✅ إرسال الطلب</button><button class="bt" data-uf="${wh?"close":"bopen"}" type="button">رجوع</button></div>`,"form");
+ if(src&&Array.isArray(src.rows)&&src.rows.length){const bx=g("ufrows");bx.innerHTML=src.rows.slice(0,60).map(()=>rowHtml()).join("");
+  [...bx.querySelectorAll(".uf-row")].forEach((el,i)=>{const x=src.rows[i]||{},set=(k,v)=>{const e=el.querySelector(`[data-r="${k}"]`);if(e)e.value=v==null?"":String(v)};set("k",x.k);set("nm",x.nm);set("c",x.c);set("z",x.z);set("q",x.q)});
+  g("ufnote").value=[("نسخة من الطلب الملغي "+src.no),String(src.note||"").replace(/^نسخة من (?:السند|الطلب|الأمر) الملغي \S+(?: · )?/,"")].filter(Boolean).join(" · ").slice(0,300);
+  const h=document.querySelector("#ufm .uf-sub");if(h)h.insertAdjacentHTML("afterend",`<div class="uf-sub"><span>نسخة من الطلب الملغي</span> <bdi dir="ltr" data-notr>${E(src.no)}</bdi> — <span>طلب جديد برقم جديد</span></div>`)}
  try{const p=catLoad(X.db);if(p&&p.catch)p.catch(()=>{})}catch(e){}
 }
 const fillDl=(id,L)=>{const d=g(id);if(d)d.innerHTML=(L||[]).slice(0,200).map(v=>`<option value="${E(v)}"></option>`).join("")};
@@ -230,7 +237,7 @@ async function save(){
  if(!DRAFT)DRAFT=doc(collection(X.db,"unf")).id;
  const id=DRAFT,d={br,brn:wh?"المستودع":String(X.brn||br).slice(0,40),no:`U-${br}-${p(dd.getMonth()+1)}${p(dd.getDate())}-${p(dd.getHours())}${p(dd.getMinutes())}`,ts,dt:today(),rows:good,pcs:good.reduce((s,x)=>s+x.q,0),by:{e:X.me.e,n:(wh?meN():String(X.brn||X.code).slice(0,60))||X.me.e},st:"pend"};
  if(note)d.note=note;
- const done=()=>{DRAFT=null;if(X.ping)X.ping([id]);ALL.set(id,Object.assign({id},d));X.toast("أُرسل الطلب ✅ وهو بانتظار اعتماد مشرف الفروع");if(wh){closeM();SEC="ap";SECu=true;if(X.redraw)X.redraw()}else paintList();if(X.mode==="branch")giftsRefresh()};
+ const done=()=>{if(CPV){CPV=false;try{dcvShut("u");if(X.mode==="branch")gfHide(false)}catch(e){}}DRAFT=null;if(X.ping)X.ping([id]);ALL.set(id,Object.assign({id},d));X.toast("أُرسل الطلب ✅ وهو بانتظار اعتماد مشرف الفروع");if(wh){closeM();SEC="ap";SECu=true;if(X.redraw)X.redraw()}else paintList();if(X.mode==="branch")giftsRefresh()};
  try{await withTimeout(setDoc(doc(X.db,"unf",id),d),20000);done()}
  catch(e){
   try{const s=await withTimeout(getDoc(doc(X.db,"unf",id)),8000);if(s.exists()){done();return}}catch(x){}
@@ -310,7 +317,7 @@ let DVX=null;
 // عند الفرع نافذة الهدايا (#gfm) تحت قائمة اليوني فورم وفوق السند: تُخفى والسند مفتوح وترجع عند إغلاقه
 const gfHide=on=>{const m=g("gfm");if(m)m.style.display=on?"none":""};
 function dvBar(r){const st=r.st||"pend",i=E(r.id),b=(a,t,c)=>`<button type="button" class="dcv-b ${c||""}" data-uf="${a}" data-id="${i}">${t}</button>`;
- return (X.approver&&st==="pend"?b("ok","✅ اعتماد","p")+b("no","❌ رفض","d"):"")+(st==="ok"&&mineReq(r)?b("rcv","📦 تم الاستلام","p"):"")+(X.settler&&st==="rcv"?b("setf","🧾 تسوية","p"):"")+(X.mode!=="branch"&&txOk(r)?b("txt","📄 ملف نصي TXT"):"")+(canCx(r)?b("del","✕ إلغاء الطلب","d"):"")}
+ return (X.approver&&st==="pend"?b("ok","✅ اعتماد","p")+b("no","❌ رفض","d"):"")+(st==="ok"&&mineReq(r)?b("rcv","📦 تم الاستلام","p"):"")+(X.settler&&st==="rcv"?b("setf","🧾 تسوية","p"):"")+(X.mode!=="branch"&&txOk(r)?b("txt","📄 ملف نصي TXT"):"")+(canCx(r)?b("del","✕ إلغاء الطلب","d"):"")+(canCopy(r)?b("copy","📄 استنساخ الطلب","p"):"")}
 function dvCtx(){if(DVX&&DVX.x===X)return DVX;const br=X.mode==="branch";
  return DVX={x:X,type:"u",role:br?"br":"wh",logo:"./icon-192.png",list:()=>rowsAll(),same:()=>rowsAll().sort((a,b)=>N(b.ts)-N(a.ts)),
   model:r=>{const M=unfModel(r,{brName});M.bar=dvBar(r);return M},sig:r=>unfModel(r,{}).sig,
@@ -352,6 +359,7 @@ function click(e){
  if(a==="bopen"){dcvShut("u");gfHide(false);return void paintList()}
  if(a==="close")return void closeM();
  if(a==="new"){if(canNew())form();return}
+ if(a==="copy"){const r=ALL.get(id);if(canCopy(r)){CPV=true;form(r)}return}
  if(a==="addrow"){const w=g("ufrows");if(w&&w.children.length<60)w.insertAdjacentHTML("beforeend",rowHtml());return}
  if(a==="rmrow"){const w=g("ufrows"),row=t.closest(".uf-row");if(w&&row&&w.children.length>1)row.remove();return}
  if(a==="save")return void save();

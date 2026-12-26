@@ -520,20 +520,23 @@ function rowSync(row,f){
  show("",name,"");
 }
 const syncRows=()=>document.querySelectorAll("#gfrows .gf-row").forEach(r=>rowSync(r,""));
-function form(r){
- edit=r||null;img="";imgBusy=false;
- FK=r?kindOf(r):(X.mode!=="branch"&&KIND==="s"&&!X.noSample?"s":"g");// النوع: من الهدية نفسها عند التعديل، وإلا من القسم المفتوح في اللوحة
- const wl=GWHY.concat(r&&r.why&&r.why!=="عينة"&&GWHY.indexOf(r.why)<0?[r.why]:[]);
+/* 📄 (v569) cp = استنساخ سند ملغي: النموذج يُفتح معبّأً من r لكنه تسجيل جديد (رقم جديد من القاعدة، بانتظار الاعتماد)، والأصل لا يُلمس */
+const canCopy=r=>!!X&&!X.view&&!!r&&r.st==="cx"&&(X.mode==="branch"?r.br===X.code:(r.br==="WH"&&!X.noNew));
+function form(r,cp){const src=r||null;
+ if(cp){r=null;GDRAFT=null}
+ edit=r||null;img="";imgBusy=false;const v=src;
+ FK=v?kindOf(v):(X.mode!=="branch"&&KIND==="s"&&!X.noSample?"s":"g");// النوع: من الهدية نفسها عند التعديل، وإلا من القسم المفتوح في اللوحة
+ const wl=GWHY.concat(v&&v.why&&v.why!=="عينة"&&GWHY.indexOf(v.why)<0?[v.why]:[]);
  const wh=X.mode!=="branch",autoName=wh?String(X.me.n||X.me.e||""):String(X.brn||X.code||"");
- openM(`<h3>${r?"✏️ تعديل":"🎁 تسجيل"} هدية / عينة</h3><div style="color:var(--mut);font-size:14px">${r?`<bdi dir="ltr">${E(r.no)}</bdi> · ${E(r.brn||brName(r.br))}`:wh?"من المستودع — ستُرسل إلى مدير التسويق ليعتمدها":"من "+E(X.brn)+" — ستُرسل إلى مدير التسويق ليعتمدها"}</div>
+ openM(`<h3>${r?"✏️ تعديل":"🎁 تسجيل"} هدية / عينة</h3><div style="color:var(--mut);font-size:14px">${cp?`<span>نسخة من السند الملغي</span> <bdi dir="ltr" data-notr>${E(v.no)}</bdi> — <span>سند جديد برقم جديد، يُرسل إلى مدير التسويق ليعتمده</span>`:r?`<bdi dir="ltr">${E(r.no)}</bdi> · ${E(r.brn||brName(r.br))}`:wh?"من المستودع — ستُرسل إلى مدير التسويق ليعتمدها":"من "+E(X.brn)+" — ستُرسل إلى مدير التسويق ليعتمدها"}</div>
  <div class="g5-seg sm" id="gfkind" role="tablist" aria-label="النوع"${X.noSample?" hidden":""}>${[["g","هدية","تُعطى للعميل"],["s","عينة","للتجربة وقد ترجع"]].map(([k,t,d])=>`<button type="button" role="tab" aria-selected="${FK===k}" class="${FK===k?"on":""}" data-gf="fkind" data-id="${k}"><span class="ic" data-noico>${KIC[k]}</span><span class="tx"><b>${t}</b><small>${d}</small></span></button>`).join("")}</div>
- <label>الأصناف</label><div class="gf-rows" id="gfrows">${(r&&Array.isArray(r.rows)&&r.rows.length?r.rows:[{}]).map(rowHtml).join("")}</div>
+ <label>الأصناف</label><div class="gf-rows" id="gfrows">${(v&&Array.isArray(v.rows)&&v.rows.length?v.rows:[{}]).map(rowHtml).join("")}</div>
  <button class="bt s" data-gf="addrow" type="button" style="margin-top:6px;width:auto">➕ صنف</button>
- <div class="gf-2"><div><label>اسم المستلم *</label><input id="gfn" maxlength="60" value="${E(r&&r.to&&r.to.n||"")}" placeholder="مثلاً: أ. محمد علي"></div>
- <div><label>جوال المستلم</label><input id="gfp" maxlength="20" inputmode="tel" dir="ltr" value="${E(r&&r.to&&r.to.ph||"")}" placeholder="05xxxxxxxx"></div></div>
- <div class="gf-2"><div><div id="gfwbox" ${FK==="s"?"hidden":""}><label>السبب *</label><select id="gfw">${wl.map(w=>`<option ${r&&r.why===w?"selected":""}>${E(w)}</option>`).join("")}</select></div><div id="gfsbox" ${FK==="s"?"":"hidden"}><label>النوع</label><div class="g5-note">عينة: يحدد مدير التسويق عند الاعتماد هل سترجع أم لا.</div></div></div>
+ <div class="gf-2"><div><label>اسم المستلم *</label><input id="gfn" maxlength="60" value="${E(v&&v.to&&v.to.n||"")}" placeholder="مثلاً: أ. محمد علي"></div>
+ <div><label>جوال المستلم</label><input id="gfp" maxlength="20" inputmode="tel" dir="ltr" value="${E(v&&v.to&&v.to.ph||"")}" placeholder="05xxxxxxxx"></div></div>
+ <div class="gf-2"><div><div id="gfwbox" ${FK==="s"?"hidden":""}><label>السبب *</label><select id="gfw">${wl.map(w=>`<option ${v&&v.why===w?"selected":""}>${E(w)}</option>`).join("")}</select></div><div id="gfsbox" ${FK==="s"?"":"hidden"}><label>النوع</label><div class="g5-note">عينة: يحدد مدير التسويق عند الاعتماد هل سترجع أم لا.</div></div></div>
  <div><label>المسجِّل (تلقائي)</label><input id="gfby" dir="auto" maxlength="60" value="${E(r&&r.by?r.by.n:autoName)}" disabled title="يُكتب تلقائياً باسم الحساب الداخل"></div></div>
- <label>ملاحظة</label><textarea id="gfnote" rows="2" maxlength="300" placeholder="اختياري">${E(r&&r.note||"")}</textarea>
+ <label>ملاحظة</label><textarea id="gfnote" rows="2" maxlength="300" placeholder="اختياري">${E(cp?[("نسخة من السند الملغي "+v.no),String(v.note||"").replace(/^نسخة من (?:السند|الطلب|الأمر) الملغي \S+(?: · )?/,"")].filter(Boolean).join(" · ").slice(0,300):r&&r.note||"")}</textarea>
  ${r&&!isOwner()?`<div class="m" style="margin-top:12px;font-size:13px;color:var(--mut)">📎 صور السند تبقى كما هي. يمكنك التعديل حتى يعتمدها مدير التسويق.</div>`:`<label>${r?"مرفقات سند جديدة (اختياري، تستبدل الحالية)":"مرفقات السند: صور أو ملفات (اختياري)"}</label><div id="gfmp"></div>`}
  <div class="gf-act"><button class="bt p" data-gf="save" type="button">${r?"💾 حفظ التعديل":"✅ تسجيل"}</button><button class="bt" data-gf="${X.mode==="branch"&&!r?"bopen":"close"}" type="button">رجوع</button></div>`,"form");
  PK=g("gfmp")?multiPick(g("gfmp"),{w:1400,cap:230000,toast:X.toast,add:"صور أو ملفات للسند"}):null;
@@ -625,7 +628,7 @@ let DVX=null,DVA=null;
 function dvBar(r){const st=r.st||"pend",wh=X.mode!=="branch",id=E(r.id),b=(a,t,c)=>`<button type="button" class="dcv-b ${c||""}" data-gf="${a}" data-id="${id}">${t}</button>`;
  return (wh&&canApprove()&&st==="pend"?b("ok","✅ اعتماد","p")+b("no","❌ رفض","d"):"")+(canRet(r)?b("ret","↩️ رجعت العينة","p"):"")
  +(wh&&canSettle()&&st==="ok"?`<span class="dcv-set"><input data-gfref="${id}" maxlength="60" dir="ltr" placeholder="مرجع السند في النظام" aria-label="مرجع السند في النظام">${b("set",`✔ تسوية ${net(r)} قطعة`,"p")}</span>`:"")
- +(r.img?b("img","📎 صورة السند"):"")+(wh&&isAp(r)?b("txt","📄 ملف نصي TXT"):"")+(st!=="cx"&&((wh&&isOwner())||canEditMine(r))?b("edit","✏️ تعديل"):"")+(wh&&isOwner()&&st!=="set"&&st!=="cx"?b("del","✕ إلغاء السند","d"):"")}
+ +(r.img?b("img","📎 صورة السند"):"")+(wh&&isAp(r)?b("txt","📄 ملف نصي TXT"):"")+(st!=="cx"&&((wh&&isOwner())||canEditMine(r))?b("edit","✏️ تعديل"):"")+(wh&&isOwner()&&st!=="set"&&st!=="cx"?b("del","✕ إلغاء السند","d"):"")+(canCopy(r)?b("copy","📄 استنساخ السند","p"):"")}
 function dvExtra(r){const wh=X.mode!=="branch",x=wh?repOf(r):null;let h="";
  if(x){const L=all().filter(y=>y.id!==r.id&&y.st!=="no"&&y.st!=="cx"&&Math.abs(N(y.ts)-N(r.ts))<=30*864e5&&y.to&&(x.by==="ph"?phK(y.to.ph)===phK(r.to.ph):(y.br===r.br&&nmK(y.to.n)===nmK(r.to.n)))).sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,5);
   h+=`<div class="dcv-rep">🔁 <b>${x.by==="ph"?"رقم الجوال نفسه":"اسم المستلم نفسه"} استلم ${x.n===1?"هدية أخرى":x.n===2?"هديتين أخريين":x.n+" هدايا أخرى"} خلال 30 يوماً</b>${L.map(y=>`<div>${E(y.dt||"")} · <bdi dir="ltr">${E(y.brn||brName(y.br))}</bdi> · ${E(y.why||"")} · ${net(y)} قطعة · ${E((STL[y.st]||"").replace(/^\S+\s/,""))}</div>`).join("")}</div>`}
@@ -815,6 +818,7 @@ async function click(e){
  if(a==="csv")return void xlsx();
  if(a==="txt")return void txt(id);
  if(a==="edit"){const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(r&&(isOwner()||canEditMine(r)))form(r);return}
+ if(a==="copy"){const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(canCopy(r))form(r,true);return}
  if(a==="del"){if(!isOwner())return;const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);if(!r||r.st==="set"||r.st==="cx")return;
   /* 🧾 (v518) لا حذف: الإلغاء بسبب مكتوب، والسند ومرفقاته باقية برقمها */
   const why=String(prompt(`إلغاء سند ${r.no}\n\nالسند لا يُحذف: يبقى محفوظاً برقمه بحالة «ملغاة» ولا يمكن التراجع.\nاكتب سبب الإلغاء:`)||"").trim().slice(0,200);if(why.length<3){if(why)X.toast("اكتب سبب الإلغاء (3 أحرف على الأقل)");return}

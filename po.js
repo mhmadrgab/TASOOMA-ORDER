@@ -455,7 +455,7 @@ function dHtml(r){
  const hist=H.map(x=>{const t=stOf(x.s);return li(t[2],t[1],x.at,x.n,x.note)}).join("")+(hasPre(r)?li("📥","استلام مبدئي",r.pre.at,r.pre.n,r.pre.note):"")+(r.rcv?hasPre(r)?li("✅","تأكيد الاستلام",N(r.rcv.ts)||r.rcv.at,r.rcv.n,r.rcv.note):li("✅","استُلم في المستودع",r.rcv.at,r.rcv.n,r.rcv.note):"")+(r.st==="x"&&r.x?li("❌","ملغى",r.x.at,r.x.n,r.x.note):"");
  const hn=H.length+(hasPre(r)?1:0)+(r.rcv?1:0)+(r.st==="x"&&r.x?1:0);
  const side=`<aside class="pov-lg"><h3>سجل الأمر <small>عدد الحركات: ${hn}</small></h3><div class="pov-at"><h4>📎 مرفقات الأمر</h4><p class="pq-mt">${at||"لا توجد مرفقات بعد."}</p><div class="pq-row">${bt("att",add9?at?"عرض أو إضافة":"➕ إضافة مرفقات":"عرض المرفقات")}</div></div><h4 class="pov-ah">حركات الأمر</h4>${hist?`<ul class="pq-lg">${hist}</ul>`:`<p class="pq-mt">لا حركات بعد.</p>`}</aside>`;
- const ed=(open&&canEdit()?bt("edit","✏️ تعديل")+(r.st==="pre"&&!X.owner?"":bt("cx","إلغاء الأمر","pq-dng")):"")+(X.owner?bt("del","🗑 حذف","pq-dng"):"");
+ const ed=(open&&canEdit()?bt("edit","✏️ تعديل")+(r.st==="pre"&&!X.owner?"":bt("cx","إلغاء الأمر","pq-dng")):"")+(r.st==="x"&&canEdit()?bt("copy","📄 استنساخ الأمر"):"")+(X.owner?bt("del","🗑 حذف","pq-dng"):"");
  const dSec=`<section class="pq-sec"><h4>🚢 <span>البيانات والشحن</span></h4><dl class="pq-dl">${D.join("")}</dl></section>`;
  return `<div class="pq-dk" role="dialog" aria-modal="true" aria-label="تفاصيل أمر الشراء"><header class="pq-dh"><button type="button" class="pq-b pq-cls" data-po="closeD">→ رجوع</button>
  <div class="pq-tt pov-cr"><small>أوامر الشراء</small><b><bdi dir="ltr" data-notr>${E(r.no||"")}</bdi></b></div>${ph?`<a class="pq-b" href="tel:${E(ph)}" aria-label="اتصال بالمورد" title="اتصال بالمورد">📞<span class="pq-tx">المورد</span></a><a class="pq-b" href="https://wa.me/${E(ph.replace(/^\+/,""))}" target="_blank" rel="noopener" aria-label="واتساب" title="واتساب">💬<span class="pq-tx">واتساب</span></a>`:""}</header>
@@ -556,6 +556,13 @@ function form(id,step){
  if(!r)PK=multiPick(g("po-mp"),{w:1600,cap:280000,max:9,fmax:PO_FILE_MAX,toast:X.toast});
  itRender();goStep(step||1);
 }
+/* 📄 (v569) استنساخ أمر ملغي: نموذج «أمر شراء جديد» معبّأ بمورد الأمر الملغي وأصنافه وبياناته (بلا بيانات الشحن ولا المرفقات)، ورقمه جديد */
+function poCopy(id){const r=A.get(id);if(!r||r.st!=="x"||!canEdit())return;
+ IT=(Array.isArray(r.it)?r.it:[]).map(x=>({c:x.c||"",cl:x.cl||"",z:x.z||"",q:String(x.q||""),k:x.k?String(x.k):"",n:x.n||""}));KEEP=true;form(undefined,1);
+ const set=(i,v)=>{const e=g(i);if(e&&v!=null&&v!=="")e.value=String(v)};
+ if(r.sup&&S.has(r.sup))set("po-su",r.sup);set("po-ds",r.desc);set("po-cn",r.cn);set("po-ct",r.ctype);set("po-ref",r.ref);
+ if(N(r.val))set("po-val",r.val);set("po-cur",r.cur);set("po-inc",r.inc);set("po-pod",r.pod);set("po-pol",r.pol);
+ set("po-nt",[("نسخة من الأمر الملغي "+(r.no||"")),String(r.note||"").replace(/^نسخة من (?:السند|الطلب|الأمر) الملغي \S+(?: · )?/,"")].filter(Boolean).join(" · ").slice(0,500))}
 function readForm(){
  if(!step1Ok())return null;
  const sid=g("po-su").value,s=S.get(sid),dt=dms(g("po-dt").value),cn=Math.round(N(toEn(g("po-cn").value)));
@@ -993,6 +1000,7 @@ document.addEventListener("click",e=>{
  if(a==="newxl"){form(undefined,2);const f=g("po-itf");if(f){f.value="";f.click()}return}// 📥 (v251) أمر شراء جديد من بيان إكسل
  if(a==="new")return void form();
  if(a==="edit")return void form(id);
+ if(a==="copy")return void poCopy(id);
  if(a==="edit2")return void form(id,2);
  if(a==="save")return void save(id);
  if(a==="up")return void upForm(id);
