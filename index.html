@@ -335,10 +335,10 @@ lib.cur=st.id;
 const save=()=>{st.ts=Date.now();lib.cur=st.id;try{localStorage.setItem("lib",JSON.stringify(lib))}catch(e){}hist();if(window.__sheetChg)window.__sheetChg()};
 // ✨ (v179) «الطلب المقترح» (brstock.js) يضيف أصنافاً للورقة: السطر الموجود بنفس الكود واللون والمقاس بلا كمية تُكتب كميته، وبكمية يُترك كما هو،
 // والجديد يملأ أول سطر فاضي ثم يُضاف آخر الورقة. يرجّع {a: أُضيف، u: حُدّثت كميته، s: موجود بكميته}
-window.__sheetAdd=list=>{if(st.sent||st.ty==="tr"){st=mk({br:st.br,dr:st.dr,ty:"load"});lib.cur=st.id;save();loadUI()}/* (v545) ورقة أُرسلت من قبل أو ورقة تحويل: الإضافة في ورقة جديدة */let a=0,u=0,s=0;const L=x=>String(x||"").trim().toLowerCase();
+window.__sheetAdd=(list,set)=>{if(st.sent||st.ty==="tr"){st=mk({br:st.br,dr:st.dr,ty:"load"});lib.cur=st.id;save();loadUI()}/* (v545) ورقة أُرسلت من قبل أو ورقة تحويل: الإضافة في ورقة جديدة */let a=0,u=0,s=0;const L=x=>String(x||"").trim().toLowerCase();
  (Array.isArray(list)?list:[]).forEach(x=>{const k=String(x&&x.k||"").trim().slice(0,40),q=Math.max(1,Math.min(9999,Math.round(+x.q||0)));if(!k)return;
   const r=st.rows.find(r=>String(r.k||"").trim()===k&&L(r.c)===L(x.c)&&L(r.z)===L(x.z));
-  if(r){if(+r.q>0)s++;else{r.q=String(q);u++}return}
+  if(r){if(+r.q>0&&!set)s++;else{r.q=String(q);u++}return}/* (v573) set: «بحث عن صنف» يكتب الكمية الجديدة فوق القديمة */
   const row={k,c:String(x.c||"").slice(0,40),z:String(x.z||"").slice(0,20),q:String(q),n:""},e=st.rows.findIndex(r=>!String(r.k||"").trim()&&!String(r.c||"").trim()&&!String(r.z||"").trim()&&!String(r.q||"").trim());
   if(e>=0)st.rows[e]=row;else st.rows.push(row);a++});
  if(a||u){save();draw()}return {a,u,s}};
