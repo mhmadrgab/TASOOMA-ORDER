@@ -14669,5 +14669,19 @@ export default {
 "رحلة قصيرة قطعت":"a short leg covered",
 "على بعد":"at a distance of",
 "أنهى كل التوصيلات ولم يُنهِ الرحلة بعد":"finished all deliveries but has not ended the trip yet",
-"لا توصيلات في هذه الرحلة":"No deliveries in this trip"
+"لا توصيلات في هذه الرحلة":"No deliveries in this trip",
+"على الطريق · بلا إشارة":"On the road · no signal",
+"رحلته الآن":"His trip now",
+"لا رحلة الآن":"No trip now",
+"التتبع في الخلفية":"Background tracking",
+"غير مفعّل":"Not enabled",
+"متوسط الدقائق لكل توصيلة":"Average minutes per delivery",
+"لم تُسلَّم هذا الشهر":"Not delivered this month",
+"بلاغات الزيت المنتظرة":"Pending oil reports",
+"طلب ينتظر:":"request pending:",
+"آخر رحلاته":"His latest trips",
+"لا توجد رحلات في آخر شهرين":"No trips in the last two months",
+"دقائق لكل توصيلة":"Minutes per delivery",
+"اضغط على أي سائق ليفتح ملفه.":"Click any driver to open his file.",
+"أرقام شهر":"Figures for"
 };
