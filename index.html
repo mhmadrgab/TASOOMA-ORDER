@@ -273,6 +273,18 @@ body[data-ty="tr"] .rc:not(.to) small{color:#8bd3e0}
 #xf button:disabled{opacity:.5}.shot #xf{display:none!important}
 .mr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}.mr:last-child{border:0}
 .mr small{display:block;color:var(--mut);font-size:13px}
+#rqf .tzf{margin:6px 0 8px}#rqf .tzf-q{isolation:isolate;flex:1 1 260px}
+#rqf .tzf-q::before{content:"";position:absolute;inset:-2px;border-radius:16px;z-index:-1;background:linear-gradient(120deg,#8a5a83,#d99a1c,#6f7d45,#8a5a83);background-size:300% 100%;filter:blur(7px);opacity:.3;transition:opacity .3s,filter .3s;animation:rqglow 6s linear infinite;animation-play-state:paused}
+#rqf .tzf-q:focus-within::before{opacity:.75;filter:blur(9px);animation-play-state:running}
+#rqf.typ .tzf-q::before{opacity:1;filter:blur(13px);animation-duration:1.3s;animation-play-state:running}
+#rqf.nil .tzf-q::before{background:#c4362b;opacity:.5}
+#rqf .tzf-q input{min-height:50px;font-size:16px;border-radius:14px;background:var(--card)}#rqf .tzf-q input:focus{box-shadow:none;border-color:var(--acc)}
+#rqf .tzf-q svg{color:var(--acc);transition:transform .25s}#rqf.typ .tzf-q svg{transform:translateY(-50%) scale(1.2)}
+#rqn{font-size:13px;color:var(--mut);margin:0 2px 6px}#rqn b{color:var(--ink)}#rqn:empty{display:none}
+.mr-no{padding:18px 6px;text-align:center;color:var(--mut)}
+@media (max-width:620px){#rqf .tzf-q input::placeholder{font-size:13px}}
+@keyframes rqglow{to{background-position:300% 0}}
+@media (prefers-reduced-motion:reduce){#rqf .tzf-q::before{animation:none}}@media print{#rqf,#rqn{display:none}}.shot #rqf,.shot #rqn{display:none!important}
 .chp{border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;white-space:nowrap}
 .chp.new{background:#f2e5ee;color:#5f3a59}.chp.prep{background:#d9ecf0;color:#0f5357}.chp.cx{background:#fdecea;color:#8a2218}.chp.done{background:#e9ecd9;color:#3f4a22}
 :where([data-theme=dark]) .chp.new{background:#3d2b40;color:#e3c8dd}:where([data-theme=dark]) .chp.prep{background:#12383f;color:#8bd3e0}:where([data-theme=dark]) .chp.done{background:#262a1b;color:#b9c68a}
@@ -307,7 +319,7 @@ button.b.sd{background:var(--acc);border-color:var(--acc);color:#2a1d2c;flex:2}
  <div class="gn e0"><label for="gn">ملاحظات عامة على الورقة</label><textarea id="gn" rows="2" placeholder="مثال: التسليم قبل الساعة 5، البضاعة هشة"></textarea></div>
  <div class="sg"><span>أمين المستودع</span><span>المستلم</span></div>
 </div>
-<div id="my"><h3>طلباتي وحالتها</h3><div id="ml"><small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small></div></div>
+<div id="my"><h3>طلباتي وحالتها</h3><div id="rqf"></div><div id="rqn" aria-live="polite"></div><div id="ml"><small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small></div></div>
 <div class="hist" id="hist"><div class="hh"><h3>سجل الأوراق</h3><div class="hf"><input id="hq" placeholder="ابحث: رقم أو فرع أو تاريخ"><input id="hd" type="date" aria-label="من تاريخ" title="من تاريخ"><input id="hd2" type="date" aria-label="إلى تاريخ" title="إلى تاريخ"></div></div><div id="hs"></div><div id="hl"></div><div class="hb"><button class="b sm2" id="bk" type="button">نسخة احتياطية</button><button class="b sm2" id="rs2" type="button">استعادة</button></div></div>
 <p class="tip">نصيحة: انسخ 4 أعمدة (كود، لون، مقاس، كمية) من إكسل والصقها في أول خانة كود، وستمتلئ الورقة تلقائياً. و Enter ينقلك إلى الخانة التالية.</p>
 <div class="sb" id="sb"><button class="b p" id="sv" type="button">📷 حفظ كصورة (جودة عالية)</button><button class="b" id="xs" type="button">رجوع</button></div>
@@ -532,6 +544,7 @@ import {initRce,stopRce} from "./rce.js";
 import {initBrMy,stopBrMy,brMyRefresh} from "./brmy.js";// 🧺 (v470) «مخزوني»: تحليل المخزون بقدر الفرع وحده + ذيب// 🏁 (v467) سباق الفروع (ريالات الفرع نفسه، والباقي نسب)
 import {initEv,stopEv,evOpen} from "./ev.js";import {initCs,stopCs,csOpen} from "./cs.js";/* 📞 (v483) شكاوى العملاء */// ⭐ (v335) التقييمات وقرارات الجزاء
 import {initDay,stopDay} from "./bday.js";
+import {fltNew,fltOn,fltHit,fltBar} from "./tzflt.js";const RF=fltNew(),RQOPEN={new:1,prep:1,go:1,done:1};let rqTyp=0;/* 🔎 (v577) بحث وفلتر «طلباتي» */
 import {chain as bohChain,fam as bohFam,css as bohCss} from "./boh.js";import {init as dcvInit,open as dcvOpen,refresh as dcvRefresh} from "./docv.js";/* 🧾 (v519) شاشة السند */let DCVL=[];dcvInit({role:"br",list:()=>DCVL,logo:"icon-192.png"});document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dcvo]");if(b){e.preventDefault();dcvOpen(b.dataset.dcvo)}});// 📦 (v517) الباك أوردر على طريقة أودو// 🧾 (v241) يومية الفرع
 const {app,db,auth}=makeFb("branch");
 earlyCall({db,auth,toast:(m,t)=>{try{toast(m,t)}catch(e){}}});// 📞 الصفحة اتفتحت على مكالمة: نبدأ المكالمات قبل باقي التحميل
@@ -621,7 +634,7 @@ function listen(){
  },()=>{}));
  function show(){
   const m=new Map(M.r);M.o.forEach((v,id)=>m.set(id,v));
-  const all=[...m.values()];DCVL=all;try{dcvRefresh()}catch(e){}const rs=all.slice().sort((a,b)=>b.ts-a.ts).slice(0,12);
+  const all=[...m.values()];DCVL=all;try{dcvRefresh()}catch(e){}const rs=all.slice().sort((a,b)=>b.ts-a.ts).filter((r,i)=>i<12||M.o.has(r.id));// (v577) آخر 12 + كل طلب مفتوح مهما كان قديماً (كان التحويل المسلَّم يختفي قبل «استلمت» عند فرع كثير الطلبات)
   hello(all);
   // المستودع عمل للفرع طلب من عنده (الورقة اليدوية)، أو تحويل رايحله من فرع مجدداً
   if(prev)rs.forEach(r=>{if(prev[r.id]||r.by!=="wh"||r.st!=="new"||Date.now()-(+r.ts||0)>36e5)return;
@@ -630,15 +643,20 @@ function listen(){
   if(prev)rs.forEach(r=>{const o=prev[r.id];if(!o)return;if(o.st!==r.st){const m=isShip(r)&&r.st==="done"?`طلب ${r.no}: سُلِّم لشركة الشحن${r.pod&&r.pod.wb?" (بوليصة "+r.pod.wb+")":""} — اضغط "استلمت" عند وصوله إليك`:r.st==="done"?`طلب ${r.no}: تم التسليم — اضغط "استلمت" بعد وصوله إليك`:r.st==="cx"?`ألغى المستودع الطلب ${r.no}${r.cx&&r.cx.why?"، السبب: "+String(r.cx.why).slice(0,200):""}`:`طلب ${r.no}: ${lbl(r)}`;toast(m);notify("تاسومة — حالة الطلب",m,"r"+r.id);if(document.hidden)beep()}else if((+r.eat||0)>o.eat){toast(`عدّل المستودع طلب ${r.no}`);notify("تاسومة","عدّل المستودع طلب "+r.no,"e"+r.id)}});
   // السائق قرب (الإشعار على الجوال بيجي من السيرفر، وهنا لو الصفحة مفتوحة)
   if(prev)rs.forEach(r=>{const o=prev[r.id];if(o&&r.st==="go"&&!isShip(r)&&(+r.near||0)>o.near&&(+r.near||0)>(+r.dep||0)){toast(`🔔 اقترب السائق من الوصول إليك بالطلب ${r.no}`);beep()}});
-  REQS={};rs.forEach(r=>REQS[r.id]=r);
+  REQS={};all.forEach(r=>REQS[r.id]=r);
   setBadge();
   prev={};rs.forEach(r=>prev[r.id]={st:r.st,eat:+r.eat||0,near:+r.near||0});
   paint();brMyRefresh();
   refreshSheet();// ⚡ (v176) ورقة الطلب المفتوحة تتحدّث لايف (المراحل، الأصناف، التسليم)
  }
  // بنرسم القائمة لوحدها أيضاً لما المحادثة تتقفل (علشان رقم الرسائل الجديدة يتحدّث)
- paint=()=>{const rs=Object.values(REQS).sort((a,b)=>b.ts-a.ts);
-  g("ml").innerHTML=rs.length?rs.map(r=>`<div class="mr" data-id="${E(r.id)}" data-st="${ST(r.st)}" data-tzi="mr:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${Number(r.ts)||0}"><div><b><bdi dir="ltr">${E(r.no)}</bdi></b>${r.tr?`<span class="ed-tag wh-tag">🔄 تحويل من <bdi dir="ltr">${E(r.tr.frn)}</bdi></span>`:r.by==="wh"?`<span class="ed-tag wh-tag">📋 أنشأ المستودع هذا الطلب</span>`:""}${(()=>{const F=bohFam(rs,r);if(!F)return "";bohCss();return bohChain(F,r.id)})()}${r.edited?`<span class="ed-tag">عدّله المستودع${r.edn?" ("+E(r.edn)+")":""}${+r.eat?" · "+ago(+r.eat):""}</span>`:""}<small>${+r.codes||0} صنف · ${+r.pcs||0} قطعة · ${ago(+r.ts)}</small></div><span class="chp ${ST(r.st)}">${lbl(r)}</span>${rqBtn(r)}${r.st==="go"?(isShip(r)?`<span class="gon">🚚 السائق خرج بطلبك متجهاً إلى شركة الشحن (${E(SHIP)})${+r.dep?" · خرج "+ago(+r.dep):""}<br>سيصلك من الشركة بعد تسليمه لها</span>`:`<span class="gon">🚚 خرجت السيارة${r.asg&&r.asg.drvn?" مع "+E(r.asg.drvn):""}${+r.dep?" · خرجت "+ago(+r.dep):""}</span>${etaHtml(r)}${trackBtn(r)}`):""}${r.st==="done"&&isShip(r)?`<span class="gon">📦 سُلِّم لشركة الشحن (${E(r.pod&&r.pod.co||SHIP)})${r.pod&&r.pod.wb?` · بوليصة <bdi dir="ltr">${E(r.pod.wb)}</bdi>`:""}<br>عند وصول الشحنة إليك اضغط "استلمت" وراجع الكميات</span>`:""}${r.st==="done"?`<button class="rcvb" data-rcv="${E(r.id)}" type="button">✅ استلمت</button>`:""}${r.st==="recv"&&r.rcv&&r.rcv.ok===false&&(r.rcv.note||(Array.isArray(r.rcv.lines)?r.rcv.lines:[]).some(y=>y&&!y.b))?`<span class="rcn">استلام بملاحظات</span>`:""}<button class="oshb" data-osh="${E(r.id)}" type="button">📄 عرض الطلب</button><button class="oshb" data-dcvo="${E(r.id)}" type="button">🧾 السند</button></div>`).join(""):'<small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small>';
+ const rqHit=r=>fltHit(RF,{t:[r.no,r.tr?"تحويل "+r.tr.frn:"",r.by==="wh"?"المستودع":"",lbl(r),LBL[ST(r.st)],r.dr,r.gn,r.asg&&r.asg.drvn,r.pod&&r.pod.wb,r.pod&&r.pod.co].concat((Array.isArray(r.rows)?r.rows:[]).map(x=>x?[x.k,x.c,x.z].join(" "):"")),d:r.ts,o:{st:ST(r.st)}});
+ const rqBar=()=>{g("rqf").innerHTML=fltBar("rq",RF,{ph:"ابحث برقم السند أو كود الصنف أو أي كلمة",d:"تاريخ الطلب",sel:[{k:"st",l:"كل الحالات",v:[["new","وصل المستودع",1],["prep","قيد التجهيز",1],["go","في الطريق",1],["done","بانتظار تأكيد استلامك",1],["recv","تم الاستلام",1],["cx","ملغي",1]]}]},()=>{rqBar();paint()})};
+ if(!g("rqf").__on){g("rqf").__on=1;g("rqf").addEventListener("input",e=>{if(!e.target||e.target.getAttribute("data-tzf")!=="q")return;g("rqf").classList.add("typ");clearTimeout(rqTyp);rqTyp=setTimeout(()=>g("rqf").classList.remove("typ"),700)});}
+ paint=()=>{const A=Object.values(REQS).sort((a,b)=>b.ts-a.ts),on=fltOn(RF),rs=on?A.filter(rqHit):A.filter((r,i)=>i<12||RQOPEN[r.st]);
+  if(!g("rqf").firstChild)rqBar();g("rqf").classList.toggle("nil",on&&!rs.length);
+  g("rqn").innerHTML=on?`<span>النتائج</span>: <b data-notr>${rs.length}</b> <span>من</span> <b data-notr>${A.length}</b> · <span>نبحث في طلبات آخر 30 يوماً والطلبات المفتوحة</span>`:"";
+  g("ml").innerHTML=on&&!rs.length?`<div class="mr-no"><div>لا توجد طلبات تطابق البحث.</div></div>`:rs.length?rs.map(r=>`<div class="mr" data-id="${E(r.id)}" data-st="${ST(r.st)}" data-tzi="mr:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${Number(r.ts)||0}"><div><b><bdi dir="ltr">${E(r.no)}</bdi></b>${r.tr?`<span class="ed-tag wh-tag">🔄 تحويل من <bdi dir="ltr">${E(r.tr.frn)}</bdi></span>`:r.by==="wh"?`<span class="ed-tag wh-tag">📋 أنشأ المستودع هذا الطلب</span>`:""}${(()=>{const F=bohFam(rs,r);if(!F)return "";bohCss();return bohChain(F,r.id)})()}${r.edited?`<span class="ed-tag">عدّله المستودع${r.edn?" ("+E(r.edn)+")":""}${+r.eat?" · "+ago(+r.eat):""}</span>`:""}<small>${+r.codes||0} صنف · ${+r.pcs||0} قطعة · ${ago(+r.ts)}</small></div><span class="chp ${ST(r.st)}">${lbl(r)}</span>${rqBtn(r)}${r.st==="go"?(isShip(r)?`<span class="gon">🚚 السائق خرج بطلبك متجهاً إلى شركة الشحن (${E(SHIP)})${+r.dep?" · خرج "+ago(+r.dep):""}<br>سيصلك من الشركة بعد تسليمه لها</span>`:`<span class="gon">🚚 خرجت السيارة${r.asg&&r.asg.drvn?" مع "+E(r.asg.drvn):""}${+r.dep?" · خرجت "+ago(+r.dep):""}</span>${etaHtml(r)}${trackBtn(r)}`):""}${r.st==="done"&&isShip(r)?`<span class="gon">📦 سُلِّم لشركة الشحن (${E(r.pod&&r.pod.co||SHIP)})${r.pod&&r.pod.wb?` · بوليصة <bdi dir="ltr">${E(r.pod.wb)}</bdi>`:""}<br>عند وصول الشحنة إليك اضغط "استلمت" وراجع الكميات</span>`:""}${r.st==="done"?`<button class="rcvb" data-rcv="${E(r.id)}" type="button">✅ استلمت</button>`:""}${r.st==="recv"&&r.rcv&&r.rcv.ok===false&&(r.rcv.note||(Array.isArray(r.rcv.lines)?r.rcv.lines:[]).some(y=>y&&!y.b))?`<span class="rcn">استلام بملاحظات</span>`:""}<button class="oshb" data-osh="${E(r.id)}" type="button">📄 عرض الطلب</button><button class="oshb" data-dcvo="${E(r.id)}" type="button">🧾 السند</button></div>`).join(""):'<small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small>';
  }
 }
 function enter(b){
