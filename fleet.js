@@ -4,6 +4,7 @@ import {E,N,fmt,today,stmtHtml,printStmt,ensurePrintCss} from "./cust.js";
 import {notify,beep,pushOn} from "./notify.js";
 import {ledger,ledgerOn} from "./ad-extra.js";
 import {zoomOpen} from "./zoom.js";
+import {imp} from "./lazy.js";
 import {leaflet,baseMap,pin,okPt,MAP_CSS,roadRoute,glide,prepPath,pointAt,pathFrom,glideAlong,setHd,driveTo,bearing} from "./map.js";
 const g=id=>document.getElementById(id);
 const toEn=s=>String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/٫/g,".").replace(/[٬,]/g,"");
@@ -194,6 +195,16 @@ const CSS=`
 @media(max-width:600px){.flx-need{flex-wrap:wrap}.flx-need .bt{margin-inline-start:22px}}
 .flx-dr{cursor:pointer}.flx-dr:hover td{background:var(--soft)}.flx-dr.on td{background:var(--field)}
 .flx-dn{display:flex;align-items:center;gap:9px}.flx-dn .flx-av{width:32px;height:32px;font-size:14px}
+.flx-qs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.flx-q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:start;font:inherit;color:inherit;cursor:pointer;min-width:0}
+.flx-q b{display:block;font-size:14.5px}.flx-q span{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.flx-q:hover{border-color:var(--acc)}.flx-q.on{border-color:var(--acc);background:var(--field);box-shadow:inset 0 0 0 1px var(--acc)}
+.flx-flt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}.flx-flt select,.flx-flt input{width:auto;margin:0;padding:6px 10px;font-size:13px}
+.flx-pc{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 13px;font:inherit;font-size:13px;font-weight:700;color:var(--mut);cursor:pointer;white-space:nowrap}
+.flx-pc.on{background:var(--acc);color:var(--card);border-color:var(--acc)}
+.flx-fd{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.flx-say{font-size:15px;margin:0 0 10px;line-height:1.9}.flx-say b{font-weight:800}
+@media(max-width:900px){.flx-qs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.flx-q span{display:none}.flx-q{padding:10px 12px}.flx-q b{font-size:13.5px}}
 @media(max-width:900px){.flx-g2{grid-template-columns:minmax(0,1fr)}.flx-nums{grid-template-columns:repeat(2,minmax(0,1fr))}.flx-tabs button{flex:none}.flx-hm{display:none}}
 `;
 export const cars=()=>CARS;
@@ -709,6 +720,128 @@ function drvPage(){
  ${DRV.length?'<p class="flx-note">اضغط على أي سائق ليفتح ملفه.</p>':""}</div>
  <div class="flx-side">${cur?drvFile(cur,by[cur.id]||{}):""}</div></div>`;
 }
+// ---------- 📊 (v583) صفحة «التقارير»: سؤال جاهز + فترة + سيارة/سائق ← جملة وجدول واحد + إكسل وطباعة ----------
+const RQS=[["car","كم مشت كل سيارة وكم صرفت بنزيناً؟","الكيلومترات واللترات وتكلفة الكيلومتر"],["oil","متى تغيير الزيت القادم لكل سيارة؟","وعدد التغييرات وتكلفتها في الفترة"],["drv","كيف كان أداء كل سائق؟","الرحلات والتوصيلات وزمن التسليم"],["br","كم يأخذ الوصول إلى كل فرع؟","متوسط الزمن والمسافة لكل فرع"],["trips","سجل الرحلات كاملاً","كل رحلة بتسليماتها وعدّادها"],["fuel","تعبئات البنزين","كل تعبئة بتاريخها وسائقها"]];
+const RQP=[["w","آخر 7 أيام"],["m","هذا الشهر"],["lm","الشهر الماضي"],["3m","آخر 3 أشهر"],["c","فترة أحددها"]];
+let RQF=(()=>{try{const o=JSON.parse(sessionStorage.getItem("fl_rq")||"{}");return o&&typeof o==="object"?o:{}}catch(e){return {}}})(),RQT=new Set(),RQB=false;
+const rqSave=()=>{try{sessionStorage.setItem("fl_rq",JSON.stringify(RQF))}catch(e){}};
+const rqDay=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||""))?new Date(s+"T00:00:00").getTime():NaN;
+const r2=n=>(Math.round(N(n)*100)/100).toFixed(2);
+function rqRange(){
+ const d=new Date(),y=d.getFullYear(),mo=d.getMonth(),d0=new Date(y,mo,d.getDate()).getTime(),end=d0+864e5,p=RQF.p||"m";
+ if(p==="w")return {a:d0-6*864e5,b:end,l:"آخر 7 أيام"};
+ if(p==="lm")return {a:new Date(y,mo-1,1).getTime(),b:new Date(y,mo,1).getTime(),l:"الشهر الماضي"};
+ if(p==="3m")return {a:new Date(y,mo-2,1).getTime(),b:end,l:"آخر 3 أشهر"};
+ if(p==="c"){let a=rqDay(RQF.a),b=rqDay(RQF.b);if(!isFinite(a))a=new Date(y,mo,1).getTime();if(!isFinite(b))b=d0;if(b<a){const t=a;a=b;b=t}a=Math.max(a,d0-730*864e5);b=Math.min(Math.max(b,a),d0);return {a,b:b+864e5,l:"",c:1}}
+ return {a:new Date(y,mo,1).getTime(),b:end,l:"هذا الشهر"};
+}
+// الفترة السابقة للمقارنة: للأسبوع والشهر الحالي فقط (بياناتهما محمّلة دائماً)
+function rqPrev(R){const p=RQF.p||"m";if(p==="w")return {a:R.a-7*864e5,b:R.a};if(p==="m"){const d=new Date(),a=new Date(d.getFullYear(),d.getMonth()-1,1).getTime();return {a,b:Math.min(a+(R.b-R.a),R.a)}}return null}
+const rqMonths=R=>{const o=[];let d=new Date(R.a);d=new Date(d.getFullYear(),d.getMonth(),1);while(d.getTime()<R.b&&d.getTime()<liveSince()){o.push(d.toLocaleDateString("en-CA").slice(0,7));d=new Date(d.getFullYear(),d.getMonth()+1,1)}return o};
+function rqLoad(R){
+ const need=rqMonths(R).filter(m=>!LOADED.has(m)&&!RQT.has(m));
+ if(!need.length||RQB)return RQB;
+ RQB=true;(async()=>{for(let i=0;i<need.length;i++){RQT.add(need[i]);await loadMonth(need[i])}RQB=false;if(X&&FT==="rep")X.redraw()})();
+ return true;
+}
+function rqSets(R){
+ const da=dk(R.a),db=dk(R.b-1),car=RQF.car&&CARS.some(c=>c.id===RQF.car)?RQF.car:"",drv=RQF.drv&&DRV.some(d=>d.id===RQF.drv)?RQF.drv:"";
+ const ok=x=>(!car||x.car===car)&&(!drv||x.drv===drv);
+ return {da,db,car,drv,ok,tr:TR.filter(t=>N(t.start)>=R.a&&N(t.start)<R.b&&ok(t)),fu:FU.filter(f=>{const s=String(f.dt||dk(f.ts));return s>=da&&s<=db&&ok(f)})};
+}
+const rqKm=l=>l.reduce((a,t)=>a+(t.st==="done"?Math.max(0,N(t.odo1)-N(t.odo0)):0),0);
+const rqCarTd=c=>`<b data-notr>${E(c.name)}</b>${c.plate?`<small class="off" style="display:block" data-notr><bdi dir="ltr">${E(c.plate)}</bdi></small>`:""}`;
+function rqBuild(q,S,R){
+ const L=R.c?`<span>من</span> <bdi dir="ltr">${S.da}</bdi> <span>إلى</span> <bdi dir="ltr">${S.db}</bdi>`:`<span>${R.l}</span>`;
+ if(q==="oil"){
+  const cs=CARS.filter(c=>!S.car||c.id===S.car);let late=0,n=0,cost=0,near=null;
+  const rows=cs.map(c=>{const odo=odoNow(c.id),o=oilOf(c,odo),ch=ohOf(c).filter(x=>String(x.dt||"")>=S.da&&String(x.dt||"")<=S.db),cc=ch.reduce((a,x)=>a+N(x.c),0);n+=ch.length;cost+=cc;
+   if(o){if(o.rem<=0)late++;if(!near||o.rem<near.o.rem)near={c,o}}
+   return {s:o?o.rem:9e9,h:[rqCarTd(c),odo?fmt(odo):"—",N(c.oilLast)?fmt(N(c.oilLast)):"—",o?fmt(o.due):"—",o?`<b class="${o.cl}">${o.tx}</b>`:'<span class="off">لا توجد قراءة عداد بعد</span>',ch.length,cc?fmt(cc):"—",`<button class="bt s" data-flx="fcar" data-id="${E(c.id)}" data-v="oil" type="button">السجل والفواتير</button>`],
+    x:[c.name,c.plate||"",odo||"",N(c.oilLast)||"",o?o.due:"",o?o.rem:"",ch.length,cc]}}).sort((a,b)=>a.s-b.s);
+  const x2=[["السيارة","اللوحة","التاريخ","العداد","المسافة من التغيير السابق","الأيام","متأخر (كم)","المبلغ","من غيّره","سجّله","المصدر"]];
+  cs.forEach(c=>ohStat(c).rows.forEach(r=>x2.push([c.name,c.plate||"",r.dt||"",N(r.odo),r.gap==null?"":r.gap,r.days==null?"":r.days,r.late||"",r.c!=null?N(r.c):"",r.s==="d"?r.d||"":"",r.by||"",r.s==="d"?"بلاغ السائق":"تعديل السيارة"])));
+  return {t:"تقرير تغيير الزيت",head:[["السيارة"],["العداد الآن",1],["آخر تغيير عند",1],["التغيير القادم عند"],["الباقي على التغيير"],["تغييرات الفترة",1],["تكلفة الفترة",1],["",2]],rows,
+   xh:["السيارة","اللوحة","العداد الآن","آخر تغيير عند","التغيير القادم عند","الباقي (كم)","تغييرات الفترة","تكلفة الفترة"],x2:x2.length>1?{name:"Changes",rows:x2}:null,
+   say:(late?`<span>سيارات تأخر تغيير زيتها:</span> <b class="flx-rd">${late}</b>`:near?`<span>أقرب تغيير زيت:</span> <b data-notr>${E(near.c.name)}</b> (<span>${near.o.tx}</span>)`:"<span>لا توجد قراءات عداد بعد.</span>")+` · ${L}: <span>تغييرات الزيت</span> <b>${n}</b>${cost?` · <span>التكلفة</span> <b>${fmt(cost)} ريال</b>`:""}`,empty:"لا توجد سيارات بعد"};
+ }
+ if(q==="drv"){
+  const ds=DRV.filter(d=>!S.drv||d.id===S.drv);let top=null,tot=0,mis=0;
+  const rows=ds.map(d=>{const tr=S.tr.filter(t=>t.drv===d.id&&t.st==="done"),st=tr.reduce((a,t)=>a.concat(Array.isArray(t.stops)?t.stops:[]),[]),del=st.filter(x=>x.arr),km=rqKm(tr),min=tr.reduce((a,t)=>a+(N(t.end)-N(t.start))/6e4,0),lit=S.fu.filter(f=>f.drv===d.id).reduce((a,f)=>a+N(f.liters),0),miss=st.length-del.length,avg=del.length?Math.round(min/del.length):null,pod=del.length?Math.round(del.filter(x=>x.rcvr).length/del.length*100):null;
+   tot+=del.length;mis+=miss;if(del.length&&(!top||del.length>top.n))top={d,n:del.length};
+   return {s:-del.length,z:!tr.length&&!d.enabled,h:[`<b data-notr>${E(d.name)}</b>`,tr.length,del.length,miss?`<b class="flx-rd">${miss}</b>`:0,fmt(km),avg!=null?avg:"—",lit?fmt(lit):"—",pod!=null?pod+"%":"—"],x:[d.name,tr.length,del.length,miss,km,avg==null?"":avg,lit,pod==null?"":pod]}}).filter(r=>!r.z).sort((a,b)=>a.s-b.s);
+  return {t:"أداء السائقين",head:[["السائق"],["الرحلات المنتهية"],["التوصيلات"],["لم تُسلَّم"],["الكيلومترات المقطوعة",1],["دقائق لكل توصيلة",1],["بنزين (لتر)",1],["إثبات التسليم",1]],rows,xh:["السائق","الرحلات المنتهية","التوصيلات","لم تُسلَّم","الكيلومترات المقطوعة","دقائق لكل توصيلة","بنزين (لتر)","إثبات التسليم %"],
+   say:`${L}: <span>إجمالي التوصيلات</span> <b>${tot}</b>${top?` · <span>الأكثر توصيلاً:</span> <b data-notr>${E(top.d.name)}</b> (<b>${top.n}</b>)`:""}${mis?` · <span>توصيلات لم تُسلَّم:</span> <b class="flx-rd">${mis}</b>`:""}`,note:"الدقائق لكل توصيلة = وقت الرحلات المنتهية ÷ عدد التوصيلات المسلَّمة.",empty:"لا يوجد سائقون بعد"};
+ }
+ if(q==="br"){
+  const m={};S.tr.filter(t=>t.st==="done").forEach(t=>{let p=N(t.start),po=N(t.odo0);(Array.isArray(t.stops)?t.stops:[]).filter(s=>s&&s.arr).sort((a,b)=>N(a.arr)-N(b.arr)).forEach(s=>{const l=N(s.arr)-p,o=m[s.brn]=m[s.brn]||{n:0,t:[],k:[]};o.n++;if(l>0&&l<864e5)o.t.push(l);const so=N(s.odo);if(so>0&&po>0&&so>=po&&so-po<500)o.k.push(so-po);p=N(s.arr);if(so>0)po=so})});
+  const av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const rows=Object.keys(m).map(k=>{const o=m[k],t=av(o.t),km=av(o.k);return {s:-(t||0),k,t,h:[`<b data-notr><bdi dir="ltr">${E(k)}</bdi></b>`,o.n,t!=null?dur(t):"—",o.t.length?dur(Math.min.apply(null,o.t)):"—",o.t.length?dur(Math.max.apply(null,o.t)):"—",km!=null?fmt(Math.round(km*10)/10):"—"],x:[k,o.n,t!=null?Math.round(t/6e4):"",o.t.length?Math.round(Math.min.apply(null,o.t)/6e4):"",o.t.length?Math.round(Math.max.apply(null,o.t)/6e4):"",km!=null?Math.round(km*10)/10:""]}}).sort((a,b)=>a.s-b.s);
+  const wt=rows.filter(r=>r.t!=null),far=wt[0],nr=wt[wt.length-1];
+  return {t:"زمن الوصول إلى الفروع",head:[["الفرع"],["عدد التسليمات"],["متوسط زمن الوصول"],["أسرع وصول",1],["أبطأ وصول",1],["متوسط الكيلومترات",1]],rows,xh:["الفرع","عدد التسليمات","متوسط زمن الوصول (دقيقة)","أسرع وصول (دقيقة)","أبطأ وصول (دقيقة)","متوسط الكيلومترات"],
+   say:`${L}: ${far?`<span>أطول زمن وصول:</span> <b data-notr><bdi dir="ltr">${E(far.k)}</bdi></b> (<b>${dur(far.t)}</b>)${nr&&nr!==far?` · <span>أقصر زمن وصول:</span> <b data-notr><bdi dir="ltr">${E(nr.k)}</bdi></b> (<b>${dur(nr.t)}</b>)`:""}`:"<span>لا توجد رحلات منتهية في هذه الفترة.</span>"}`,note:"الزمن والمسافة من المحطة السابقة (المستودع أو الفرع الذي قبله في نفس الرحلة) حتى الوصول إلى الفرع، من الرحلات المنتهية.",empty:"لا توجد رحلات منتهية في هذه الفترة"};
+ }
+ if(q==="trips"){
+  const tr=S.tr.slice().sort((a,b)=>N(b.start)-N(a.start));let del=0,all=0;
+  const rows=tr.map(t=>{const st=Array.isArray(t.stops)?t.stops:[],d=st.filter(s=>s.arr).length,pcs=st.reduce((a,s)=>a+N(s.pcs),0),km=t.st==="done"?Math.max(0,N(t.odo1)-N(t.odo0)):null;del+=d;all+=st.length;
+   return {h:[`<bdi dir="ltr">${dk(t.start)}</bdi>`,`<b data-notr>${E(t.drvn||"")}</b><small class="off" style="display:block" data-notr>${E(t.carn||"")}</small>`,`${hm(t.start)} ← ${t.end?hm(t.end):'<span class="pill go">جارية</span>'}`,t.end?dur(N(t.end)-N(t.start)):dur(Date.now()-N(t.start)),km!=null?fmt(km):"—",`${d}/${st.length} · ${pcs} قطعة`,`<span style="white-space:nowrap"><button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button>${X.admin?` <button class="bt s" data-fl="trx" data-id="${E(t.id)}" type="button">حذف</button>`:""}</span>`],
+    x:[dk(t.start),t.drvn||"",t.carn||"",hm(t.start),t.end?hm(t.end):"",t.end?Math.round((N(t.end)-N(t.start))/6e4):"",N(t.odo0)||"",N(t.odo1)||"",km==null?"":km,d,st.length,pcs,st.map(s=>s.brn+(s.arr?" ("+hm(s.arr)+")":"")).join(" · ")]}});
+  return {t:"سجل الرحلات",head:[["التاريخ"],["السائق / السيارة"],["من ← إلى",1],["المدة",1],["كم"],["التسليمات"],["",2]],rows,xh:["التاريخ","السائق","السيارة","بداية الرحلة","نهاية الرحلة","المدة (دقيقة)","عداد البداية","عداد النهاية","كم","سُلّم","عدد التوصيلات","القطع","الفروع"],cap:300,
+   say:`${L}: <span>عدد الرحلات</span> <b>${tr.length}</b> · <span>الكيلومترات المقطوعة</span> <b>${fmt(rqKm(tr))}</b> · <span>التسليمات</span> <b>${del}</b> / ${all}`,empty:"لا توجد رحلات في هذه الفترة"};
+ }
+ if(q==="fuel"){
+  const fu=S.fu.slice().sort((a,b)=>N(b.ts)-N(a.ts)),lit=fu.reduce((a,f)=>a+N(f.liters),0),cost=fu.reduce((a,f)=>a+N(f.cost),0);
+  const rows=fu.map(f=>({h:[`<bdi dir="ltr">${E(f.dt||"")}</bdi>`,`<span data-notr>${E(f.carn||"")}</span>`,`<span data-notr>${E(f.drvn||"")}</span>`,fmt(f.liters),fmt(f.cost),fmt(f.odo),f.full?"✔":"",X.admin?`<button class="bt s" data-fl="fx" data-id="${E(f.id)}" type="button">حذف</button>`:""],x:[f.dt||"",f.carn||"",f.drvn||"",N(f.liters),N(f.cost),N(f.odo)||"",f.full?"نعم":""]}));
+  return {t:"تعبئات البنزين",head:[["التاريخ"],["السيارة"],["السائق",1],["لترات"],["المبلغ"],["العداد",1],["ممتلئ؟",1],["",2]],rows,xh:["التاريخ","السيارة","السائق","لترات","المبلغ","العداد","ممتلئ؟"],cap:300,
+   say:`${L}: <span>عدد التعبئات</span> <b>${fu.length}</b> · <span>مجموع اللترات</span> <b>${fmt(lit)}</b> · <span>تكلفة البنزين</span> <b>${fmt(cost)} ريال</b>`,empty:"لا توجد تعبئات بنزين في هذه الفترة"};
+ }
+ // car
+ const done=S.tr.filter(t=>t.st==="done"),P=rqPrev(R),cs=CARS.filter(c=>!S.car||c.id===S.car),led=ledger().filter(e=>e.type==="exp"&&e.cat!=="بنزين"&&e.cat!=="محروقات"&&String(e.dt)>=S.da&&String(e.dt)<=S.db);
+ let K=0,C=0,T=0,O=0;
+ const rows=cs.map(c=>{const tr=done.filter(t=>t.car===c.id),km=rqKm(tr),fu=S.fu.filter(f=>f.car===c.id),lit=fu.reduce((a,f)=>a+N(f.liters),0),cost=fu.reduce((a,f)=>a+N(f.cost),0),oth=led.filter(e=>e.car===c.id).reduce((a,e)=>a+N(e.amt),0);
+  const pk=P?rqKm(TR.filter(t=>t.car===c.id&&N(t.start)>=P.a&&N(t.start)<P.b&&S.ok(t))):null,ch=pk?Math.round((km-pk)/pk*100):null;K+=km;C+=cost;T+=tr.length;O+=oth;
+  return {s:-km,oth,h:[rqCarTd(c),tr.length,fmt(km),lit?fmt(lit):"—",cost?fmt(cost):"—",lit>0&&km>0?(km/lit).toFixed(1):"—",cost>0&&km>0?r2(cost/km):"—",oth?fmt(oth):"—",P?(ch==null?"—":`<bdi dir="ltr">${ch>0?"+":""}${ch}%</bdi><small class="off" style="display:block">${fmt(pk)} كم</small>`):""],
+   x:[c.name,c.plate||"",tr.length,km,lit,cost,lit>0&&km>0?Math.round(km/lit*10)/10:"",cost>0&&km>0?Number(r2(cost/km)):"",oth,pk==null?"":pk]}}).sort((a,b)=>a.s-b.s);
+ const head=[["السيارة"],["عدد الرحلات",1],["الكيلومترات المقطوعة"],["بنزين (لتر)",1],["تكلفة البنزين"],["كم لكل لتر",1],["ريال لكل كم"],["مصاريف أخرى",1],["مقارنة بالفترة السابقة",1]],xh=["السيارة","اللوحة","عدد الرحلات","الكيلومترات المقطوعة","بنزين (لتر)","تكلفة البنزين","كم لكل لتر","ريال لكل كم","مصاريف أخرى","كم الفترة السابقة"];
+ const drop=[];if(!O)drop.push(7);if(!P)drop.push(8);
+ if(drop.length){rows.forEach(r=>{r.h=r.h.filter((v,i)=>drop.indexOf(i)<0)});}
+ return {t:"السيارات والبنزين",head:head.filter((v,i)=>drop.indexOf(i)<0),rows,xh,
+  say:`${L}: <span>مشت السيارات</span> <b>${fmt(K)} كم</b> · <span>عدد الرحلات</span> <b>${T}</b>${C?` · <span>تكلفة البنزين</span> <b>${fmt(C)} ريال</b>${K>0?` · <span>تكلفة الكيلومتر</span> <b>${r2(C/K)} ريال</b>`:""}`:""}`,note:"كم لكل لتر هنا تقريبي (كيلومترات الفترة ÷ البنزين المسجَّل فيها)."+(P?" المقارنة بنفس عدد الأيام قبل الفترة.":""),empty:"لا توجد سيارات بعد"};
+}
+function rqNow(){const R=rqRange(),S=rqSets(R),q=RQS.some(x=>x[0]===RQF.q)?RQF.q:"car";return {R,S,q,B:rqBuild(q,S,R)}}
+function repPage(){
+ const {R,S,q,B}=rqNow(),busy=rqLoad(R),miss=busy?[]:rqMonths(R).filter(m=>!LOADED.has(m)),p=RQF.p||"m",cap=B.cap&&B.rows.length>B.cap?B.cap:0,rows=cap?B.rows.slice(0,cap):B.rows,td=d0=>new Date(d0).toLocaleDateString("en-CA");
+ const sel=(id,cur,all,list)=>`<select id="${id}"><option value="">${all}</option>${list.map(x=>`<option value="${E(x.id)}" ${x.id===cur?"selected":""} data-notr>${E(x.name)}</option>`).join("")}</select>`;
+ return `<div class="flx-qs">${RQS.map(x=>`<button class="flx-q${x[0]===q?" on":""}" data-flx="rq" data-v="${x[0]}" type="button"><b>${x[1]}</b><span>${x[2]}</span></button>`).join("")}</div>
+ <div class="flx-car" style="margin-top:0"><div class="flx-flt">${RQP.map(x=>`<button class="flx-pc${x[0]===p?" on":""}" data-flx="rqp" data-v="${x[0]}" type="button">${x[1]}</button>`).join("")}
+ ${p==="c"?`<span class="flx-fd"><span>من</span><input type="date" id="flrq-a" value="${td(R.a)}" max="${today()}"><span>إلى</span><input type="date" id="flrq-b" value="${td(R.b-864e5)}" max="${today()}"></span>`:""}
+ ${CARS.length>1?sel("flrq-c",S.car,"كل السيارات",CARS):""}${q!=="oil"&&DRV.length>1?sel("flrq-d",S.drv,"كل السائقين",DRV):""}
+ <span class="flx-sp"></span><button class="bt s" data-flx="rqx" type="button">⬇️ إكسل</button><button class="bt s" data-flx="rqpr" type="button">🖨 طباعة</button></div>
+ ${busy?'<p class="flx-note" style="margin:0 0 8px">⏳ جارٍ تحميل الشهور الأقدم…</p>':miss.length?`<p class="flx-note flx-am" style="margin:0 0 8px"><span>تعذر تحميل بعض شهور هذه الفترة، فالأرقام ناقصة.</span> <button class="bt s" data-flx="rqre" type="button">أعد المحاولة</button></p>`:""}
+ <p class="flx-say">${B.say}</p>
+ <div class="tw"><table class="flx-rt"><thead><tr>${B.head.map(h=>`<th${h[1]===1?' class="flx-hm"':""}>${h[0]}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.h.map((c,i)=>`<td${B.head[i]&&B.head[i][1]===1?' class="flx-hm"':""}>${c}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${B.head.length}" class="off" style="text-align:center;padding:22px">${B.empty}</td></tr>`}</tbody></table></div>
+ ${cap?`<p class="flx-note"><span>يظهر هنا أحدث</span> ${cap} <span>من</span> ${B.rows.length}. <span>ملف الإكسل يشمل الكل.</span></p>`:""}${B.note?`<p class="flx-note">${B.note}</p>`:""}</div>`;
+}
+const rqLabel=(R,S)=>R.c?`من ${S.da} إلى ${S.db}`:R.l;
+function rqWho(S){const c=S.car&&CARS.find(x=>x.id===S.car),d=S.drv&&DRV.find(x=>x.id===S.drv);return [c?c.name:"",d?d.name:""].filter(Boolean).join(" · ")}
+function rqPrint(){
+ const {R,S,B}=rqNow(),hs=B.head.map((h,i)=>h[1]===2?-1:i).filter(i=>i>=0),who=rqWho(S);
+ printStmt(`<div class="st"><div class="ph"><h2>${B.t}</h2><div>${E(rqLabel(R,S))}${who?" · "+E(who):""}</div></div><p style="margin:0 0 4mm;font-size:11pt">${B.say}</p>
+ <table class="stt"><thead><tr>${hs.map(i=>`<th>${B.head[i][0]}</th>`).join("")}</tr></thead><tbody>${B.rows.length?B.rows.map(r=>`<tr>${hs.map(i=>`<td>${r.h[i]}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${hs.length}" style="text-align:center">${B.empty}</td></tr>`}</tbody></table>
+ <div class="sg"><span>مسؤول المستودع</span><span>المحاسب</span><span>المدير</span></div></div>`);
+}
+async function rqXlsx(){
+ const {R,S,q,B}=rqNow();if(!B.rows.length){X.toast("لا توجد بيانات في هذه الفترة","er");return}
+ let mk=null;try{mk=(await imp("./po.js")).xlsxBlob}catch(e){mk=null}
+ const rows=[B.xh].concat(B.rows.map(r=>r.x)),nm=`tasooma-fleet-${q}-${S.da}_${S.db}`,a=document.createElement("a");let b;
+ if(mk){const sh=[{name:"Report",rows,w:B.xh.map((h,i)=>i?14:20),rtl:true}];if(B.x2)sh.push({name:B.x2.name,rows:B.x2.rows,w:B.x2.rows[0].map((h,i)=>i?14:20),rtl:true});b=mk(sh);a.download=nm+".xlsx"}
+ else{const qv=v=>{let t=String(v==null?"":v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};b=new Blob(["\ufeff"+rows.map(r=>r.map(qv).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});a.download=nm+".csv"}
+ a.href=URL.createObjectURL(b);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+}
+function rqSet(t){
+ if(t.id==="flrq-c")RQF.car=t.value;else if(t.id==="flrq-d")RQF.drv=t.value;else if(t.id==="flrq-a")RQF.a=t.value;else if(t.id==="flrq-b")RQF.b=t.value;else return false;
+ rqSave();X.redraw();return true;
+}
 // ---------- الواجهة ----------
 export function view(){
  ledgerOn();// مصاريف العربيات من العهدة (بتتقري أول مرة يفتح السيارات بس)
@@ -723,13 +856,7 @@ export function view(){
  ${X.errands?X.errands():""}
  <div class="flx-car" id="flx-asg"><div class="flx-hd flx-ct" style="margin-bottom:10px"><h4>بانتظار التعيين</h4>${openR.length?`<span class="off">${openR.length}</span>`:""}${!X.view&&openR.length?`<button class="bt s g" data-fl="xnew" type="button" style="margin-inline-start:auto" title="سيارة مستأجرة أو شركة شحن دون تطبيق: رابط واحد للسائق">🚐 رحلة خارجية</button>`:""}</div>${routeHtml(openR)}${openR.length>1?`<div class="fl2 bk"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bkall" style="width:auto" ${openR.every(r=>BK.has(r.id))?"checked":""}> الكل</label><span class="off">محدَّد <b id="bkn">${BK.size}</b></span><select id="bkd"><option value="">السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),bkD)}</select><select id="bkc"><option value="">السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),bkC)}</select><button class="bt s g" data-fl="bulk" type="button">تعيين المحدَّدين</button></div>`:""}<div class="tw"><table class="asgt"><thead><tr>${openR.length>1?"<th></th>":""}<th>الفرع</th><th>الطلب</th><th>قطع</th><th>المعيّن</th><th>سائق</th><th>سيارة</th><th></th></tr></thead><tbody>${openR.length?openR.map(r=>`<tr>${openR.length>1?`<td class="ag-ck"><input type="checkbox" data-bk="${E(r.id)}" style="width:20px;height:20px" ${BK.has(r.id)?"checked":""}></td>`:""}<td class="l ag-br">${r.tr?`<span class="ag-tr">🔄 تحويل ${N(r.rdy)?'<em class="ok">✅ جاهز</em>':'<em>⏳ يُجهَّز</em>'}</span><span>من <b><bdi dir="ltr">${E(r.tr.frn)}</bdi></b></span><span>إلى <b><bdi dir="ltr">${E(r.brn)}</bdi></b></span>`:`<bdi dir="ltr">${E(r.brn)}</bdi>`}</td><td class="ag-no"><bdi dir="ltr">${E(r.no)}</bdi></td><td class="ag-pc">${N(r.pcs)}<small> قطعة</small></td><td class="ag-as">${r.asg&&r.asg.drvn?`<span class="pill go">${E(r.asg.drvn)} · ${E(r.asg.carn||"")}</span>`:'<span class="off">—</span>'}</td><td class="ag-sd"><select data-asd="${E(r.id)}"><option value="">اختر السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),r.asg&&r.asg.drv)}</select></td><td class="ag-sc"><select data-asc="${E(r.id)}"><option value="">اختر السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),r.asg&&r.asg.car)}</select></td><td class="ag-bt2" style="white-space:nowrap"><button class="bt s g" data-fl="asg" data-id="${E(r.id)}" type="button">تعيين</button>${r.asg&&r.asg.drv?` <button class="bt s" data-fl="unasg" data-id="${E(r.id)}" type="button">إلغاء</button>`:""}</td></tr>`).join(""):'<tr><td colspan="7" class="off" style="text-align:center;padding:20px">لا توجد طلبات مفتوحة</td></tr>'}</tbody></table></div><p class="off" style="font-size:13px;margin:8px 0 0">بعد التعيين يظهر الطلب لدى السائق في تطبيقه، ويرى الفرع "في الطريق" عندما يبدأ السائق الرحلة.</p></div>`;
  const pDrv=FT==="drv"?drvPage():"";
- const pRep=`${evalView()}
- <div class="fl2" style="margin-top:22px"><h3 class="sub" style="margin:0">🗓 سجل الرحلات</h3><select id="fday" style="margin-inline-start:auto">${days.length?days.map(d=>`<option ${d===fday?"selected":""}>${d}</option>`).join(""):`<option>${today()}</option>`}${oldMonth()?`<option value="__older">⬅ أيام أقدم (${oldMonth()})</option>`:""}</select><button class="bt s" data-fl="rep" type="button">🖨 تقرير اليوم</button></div>
- <div class="pan"><div class="tw"><table><thead><tr><th>السائق / السيارة</th><th>من ← إلى</th><th>المدة</th><th>كم</th><th>التسليمات</th><th></th></tr></thead><tbody>${dTr.length?dTr.map(t=>{const st=Array.isArray(t.stops)?t.stops:[];return `<tr><td><b>${E(t.drvn)}</b><small class="off" style="display:block">${E(t.carn)}</small></td><td>${hm(t.start)} ← ${t.end?hm(t.end):'<span class="pill go">جارية</span>'}</td><td>${t.end?dur(N(t.end)-N(t.start)):dur(Date.now()-N(t.start))}</td><td>${t.st==="done"?fmt(Math.max(0,N(t.odo1)-N(t.odo0))):"—"}</td><td>${st.filter(s=>s.arr).length}/${st.length} · ${st.reduce((a,s)=>a+N(s.pcs),0)} قطعة</td><td style="white-space:nowrap"><button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button> ${X.admin?`<button class="bt s" data-fl="trx" data-id="${E(t.id)}" type="button">حذف</button>`:""}</td></tr>`}).join(""):'<tr><td colspan="6" class="off" style="text-align:center;padding:20px">لا توجد رحلات في هذا اليوم</td></tr>'}</tbody></table></div></div>
- <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 8px">⏱ متوسط زمن الوصول لكل فرع</h3>${Object.keys(lg).length?Object.entries(lg).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><span>${E(k)}</span><i style="width:${Math.max(4,v/Math.max(...Object.values(lg))*50)}%"></i><em>${dur(v)}</em></div>`).join(""):'<div class="off">يُحسب من الرحلات المنتهية</div>'}</div>
- ${(()=>{const op=odoPairs(),nm=brNames(),lb=c=>c==="WH"?"🏭 المستودع":(nm[c]||c),ks=Object.entries(op).sort((a,b)=>b[1].n-a[1].n).slice(0,30);
-  return `<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 8px">🛣 كيلومترات كل رحلة قصيرة (من العداد)</h3>${ks.length?`<div class="tw"><table><thead><tr><th>من</th><th>إلى</th><th>متوسط كم</th><th>مرات</th></tr></thead><tbody>${ks.map(([k,v])=>{const [a,b]=k.split(">");return `<tr><td class="l"><bdi dir="ltr">${E(lb(a))}</bdi></td><td class="l"><bdi dir="ltr">${E(lb(b))}</bdi></td><td><b>${fmt(Math.round(v.km*10)/10)}</b></td><td>${v.n}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="off">يُحسب من قراءات العداد التي يكتبها السائقون عند كل تسليم.</div>`}</div>`})()}
- <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 8px">⛽ آخر تعبئات البنزين</h3><div class="tw"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>السائق</th><th>لترات</th><th>المبلغ</th><th>العداد</th><th>ممتلئ؟</th><th></th></tr></thead><tbody>${FU.slice().sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,15).map(f=>`<tr><td>${E(f.dt)}</td><td>${E(f.carn||"")}</td><td>${E(f.drvn||"")}</td><td>${fmt(f.liters)}</td><td>${fmt(f.cost)}</td><td>${fmt(f.odo)}</td><td>${f.full?"✔":""}</td><td>${X.admin?`<button class="bt s" data-fl="fx" data-id="${E(f.id)}" type="button">حذف</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="off" style="text-align:center;padding:20px">لا يوجد</td></tr>'}</tbody></table></div></div>${oilLogHtml()}`;
+ const pRep=FT==="rep"?repPage():"";
  return flTabs(A.length+(unNeed(openR)?1:0))+(FT==="cars"?carsPage():FT==="drv"?pDrv:FT==="rep"?pRep:pDay);
 }
 // ---------- تقييم السائقين الشهري ----------
@@ -955,6 +1082,10 @@ async function click(e){
  const t=e.target.closest("[data-fl],[data-flx]");if(!t)return;const a=t.dataset.fl||t.dataset.flx,id=t.dataset.id;
  try{
   if(a==="goasg"){e.preventDefault();const el=g("flx-asg");if(el)el.scrollIntoView({block:"start",behavior:"smooth"});return}
+   if(a==="rq"||a==="rqp"){e.preventDefault();if(a==="rq")RQF.q=t.dataset.v;else RQF.p=t.dataset.v;rqSave();X.redraw();return}
+   if(a==="rqx"){await rqXlsx();return}
+   if(a==="rqpr"){rqPrint();return}
+   if(a==="rqre"){RQT=new Set();X.redraw();return}
    if(a==="fdrv"){if(e.target.closest("a,button"))return;FD=id||"";X.redraw();if(window.innerWidth<=900)setTimeout(()=>{const el=g("flx-dfile");if(el)el.scrollIntoView({block:"start",behavior:"smooth"})},60);return}
    if(a==="ftab"||a==="fcar"||a==="fct"){e.preventDefault();
     if(a==="ftab"){FT=FTS.some(x=>x[0]===t.dataset.v)?t.dataset.v:"day";FC="";try{sessionStorage.setItem("fl_tab",FT)}catch(x){}}
@@ -1130,7 +1261,7 @@ export function alertsCount(){return X?alerts().length:0}
 export function initFleet(ctx){
  X=ctx;stop();
  if(!g("fl-css")){const s=document.createElement("style");s.id="fl-css";s.textContent=CSS+MAP_CSS;document.head.appendChild(s);ensurePrintCss()}
- if(!window.__flc){window.__flc=1;document.addEventListener("click",click);document.addEventListener("change",e=>{const t=e.target;if(t.id==="fday"){if(t.value==="__older"){const m=oldMonth(),fix=()=>{X.redraw();const s=g("fday");if(s&&fday)s.value=fday};// (اللوحة بتحافظ على اختيار القوائم بعد الرسم، فبنظبطه بإيدنا)
+ if(!window.__flc){window.__flc=1;document.addEventListener("click",click);document.addEventListener("change",e=>{const t=e.target;if(t.id&&t.id.indexOf("flrq-")===0){rqSet(t);return}if(t.id==="fday"){if(t.value==="__older"){const m=oldMonth(),fix=()=>{X.redraw();const s=g("fday");if(s&&fday)s.value=fday};// (اللوحة بتحافظ على اختيار القوائم بعد الرسم، فبنظبطه بإيدنا)
    if(m)loadMonth(m).then(()=>{const ds=[...new Set(TR.filter(x=>monthOf(x.start)===m).map(x=>dk(x.start)))].sort().reverse();if(ds.length)fday=ds[0];else X.toast("لا توجد رحلات في "+m);fix()});else fix();return}fday=t.value;X.redraw()}if(t.id==="fmon"){fmon=t.value;loadMonth(fmon).then(()=>X.redraw())}
   // التعيين الجماعي: بنحفظ الاختيار في الذاكرة علشان التحديث اللحظي مايمسحوش
   if(t.id==="bkd")bkD=t.value;if(t.id==="bkc")bkC=t.value;
@@ -1172,4 +1303,4 @@ export function initFleet(ctx){
   pO={};OIL.forEach(o=>pO[o.id]=1);draw();
  },()=>{}));
 }
-export function stop(){un.forEach(f=>f());un=[];OIL=[];pO=null;OFXQ=[];pX=null;FC="";FD="";liveStop();DDR=null;dropLive();dropM();CARS=[];DRV=[];TR=[];FU=[];TRL=[];FUL=[];OLDT=new Map();OLDF=new Map();LOADED=new Set();PW={};GEOD=null;geoReady=false;mode="";const m=g("flm");if(m){m.className="fm";m.innerHTML=""}}
+export function stop(){un.forEach(f=>f());un=[];OIL=[];pO=null;OFXQ=[];pX=null;FC="";FD="";RQT=new Set();RQB=false;liveStop();DDR=null;dropLive();dropM();CARS=[];DRV=[];TR=[];FU=[];TRL=[];FUL=[];OLDT=new Map();OLDF=new Map();LOADED=new Set();PW={};GEOD=null;geoReady=false;mode="";const m=g("flm");if(m){m.className="fm";m.innerHTML=""}}
