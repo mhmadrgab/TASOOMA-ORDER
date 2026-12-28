@@ -946,10 +946,10 @@ function edGroups(){
  const col=(X,c)=>{const ck=has&&X.o?catColorKey(X.k,c):"",nm=ck||String(c).trim(),key=edN(nm);let x=X.cm.get(key);if(!x){x={c:nm,key,zs:new Map(),more:[]};X.cm.set(key,x);X.cols.push(x)}return x};
  ED.rows.forEach((r,i)=>{if(!String(r.k).trim())return;const C=col(grp(r.k),r.c),zk=edN(r.z);if(C.zs.has(zk))C.more.push({z:r.z,ri:i,x:1});else C.zs.set(zk,i)});
  ED.codes.forEach(k=>grp(k));ED.show.forEach(s=>{const a=s.split(EDS);col(grp(a[0]),a[1])});
- G.forEach(X=>{const all=X.o?catColors(X.k)||[]:[];X.hid=all.filter(c=>!X.cm.has(edN(c)));
+ G.forEach(X=>{const all=X.o?catColors(X.k)||[]:[];if(X.o&&!all.length&&!X.cm.has(""))col(X,"");/* (v576) كود بلا ألوان في الكتالوج */X.hid=all.filter(c=>!X.cm.has(edN(c)));
   X.cols.forEach(C=>{const S=X.o?catSizes(X.k,C.c)||[]:[],seen=new Set(),out=[];C.bad=!!X.o&&!S.length;
    S.forEach(z=>{const zk=edN(z);if(seen.has(zk))return;seen.add(zk);out.push({z,ri:C.zs.has(zk)?C.zs.get(zk):-1})});
-   C.zs.forEach((ri,zk)=>{if(!seen.has(zk))out.push({z:ED.rows[ri].z,ri,x:X.o?1:0})});C.cells=out.concat(C.more)})});
+   C.zs.forEach((ri,zk)=>{if(!seen.has(zk))out.push({z:ED.rows[ri].z,ri,x:X.o&&S.length?1:0})});if(X.o&&!S.length&&!C.zs.has(""))out.unshift({z:"",ri:-1});/* (v576) لون بلا مقاسات في الكتالوج (العطور): سطر واحد بلا مقاس */C.cells=out.concat(C.more)})});
  return G}
 const edTag=r=>(!r?"":r.na?'<span class="edx-t r">غير متوفر</span>':r.add?(NUM(r.q)>0?'<span class="edx-t a">أضافه المستودع</span>':""):r._o!==NUM(r.q)?'<span class="edx-t m">عُدّلت الكمية</span>':"")+(r&&r.n?` <span class="edx-n" data-notr>📝 ${E(r.n)}</span>`:"");
 function edRow(X,C,cell,first){const r=cell.ri>=0?ED.rows[cell.ri]:null,w=edWh(X.k,C.c,cell.z),q=!r?"":r.na?0:NUM(r.q)>0?r.q:"";
