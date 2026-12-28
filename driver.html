@@ -331,7 +331,7 @@ async function check(u){
 let firstReq=true;
 function startAll(){
  stopAll();firstReq=true;
- un.push(onSnapshot(collection(db,"cars"),sn=>{CARS=sn.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);draw()},()=>toast("تعذر قراءة السيارات","er")));
+ un.push(onSnapshot(collection(db,"cars"),sn=>{CARS=sn.docs.map(d=>({id:d.id,...d.data()})).filter(c=>c.active!==false);CARS.forEach(c=>{if(c.ofx&&N(c.ofx.at)>N(lsGet("drv_ofx_"+c.id))){lsSet("drv_odo_"+c.id,String(N(c.ofx.v)));lsSet("drv_ofx_"+c.id,String(N(c.ofx.at)))}});draw()},()=>toast("تعذر قراءة السيارات","er")));
  // الفروع اللي خارج الرياض (ship/main = {c:{كود الفرع: اسم شركة الشحن}}): السائق بيسلّمها لشركة الشحن مش للفرع
  un.push(onSnapshot(doc(db,"ship","main"),d=>{const v=d.exists()&&d.data().c;SHIPS=v&&typeof v==="object"?v:{};draw()},()=>{}));
  un.push(onSnapshot(doc(db,"brx","main"),d=>{const l=d.exists()&&Array.isArray(d.data().l)?d.data().l.map(String):[];brxApply(l);try{localStorage.setItem("tz_brx",JSON.stringify(l))}catch(x){}},()=>{}));

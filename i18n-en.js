@@ -14569,4 +14569,13 @@ export default {
 "إخفاء المقاسات غير المطلوبة":"Hide sizes not ordered",
 "ألوان أخرى:":"Other colours:",
 "عُدّلت الكمية":"Quantity changed",
+"✏️ تصحيح العداد":"✏️ Correct odometer",
+"عدّل القراءة الخاطئة فقط. يجب ألا تقل أي قراءة عن التي قبلها. بعد الحفظ يستطيع السائق المتابعة بالرقم الصحيح.":"Change only the wrong reading. No reading may be lower than the one before it. After saving, the driver can continue with the correct number.",
+"سبب التصحيح":"Reason for the correction",
+"مثال: السائق كتب 50 كم زيادة":"Example: the driver typed 50 km too many",
+"اكتب قراءة صحيحة في كل خانة":"Enter a valid reading in every field",
+"لا يجوز أن تقل قراءة عن التي قبلها":"A reading cannot be lower than the one before it",
+"لم تغيّر أي قراءة":"You did not change any reading",
+"صُحّح العداد ✅ يستطيع السائق المتابعة الآن":"Odometer corrected ✅ The driver can continue now",
+"📎 الفاتورة":"📎 Invoice"
 };

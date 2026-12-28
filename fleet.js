@@ -56,9 +56,9 @@ function oilLogHtml(){
 function oilLogM(id){
  const c=CARS.find(x=>x.id===id);if(!c)return;const s=ohStat(c);
  openM(`<h3>🛢 سجل تغيير الزيت — ${E(c.name)}</h3><p class="off" style="margin:0 0 8px">المفروض كل ${fmt(s.ev)} كم · ${s.n} تغيير مسجّل · التكلفة ${fmt(s.ct)} ريال${s.avg!=null?` · المتوسط ${fmt(s.avg)} كم بين تغييرين`:""}</p>
- <div class="tw" style="max-height:60vh;overflow:auto"><table><thead><tr><th>#</th><th>التاريخ</th><th>العداد</th><th>المسافة من التغيير السابق</th><th>المبلغ</th><th>من غيّره</th><th>سجّله</th></tr></thead><tbody>${s.rows.slice().reverse().map((r,i)=>`<tr><td>${s.n-i}</td><td>${E(r.dt||"")}</td><td><b>${fmt(N(r.odo))}</b></td>
+ <div class="tw" style="max-height:60vh;overflow:auto"><table><thead><tr><th>#</th><th>التاريخ</th><th>العداد</th><th>المسافة من التغيير السابق</th><th>المبلغ</th><th>من غيّره</th><th>سجّله</th><th>الفاتورة</th></tr></thead><tbody>${s.rows.slice().reverse().map((r,i)=>`<tr><td>${s.n-i}</td><td>${E(r.dt||"")}</td><td><b>${fmt(N(r.odo))}</b></td>
   <td>${r.gap==null?'<span class="off">أول تسجيل</span>':`${fmt(r.gap)} كم${r.days!=null?` · ${r.days} يوم`:""}${r.late?`<small style="display:block;color:#c4362b;font-weight:700">متأخر ${fmt(r.late)} كم</small>`:""}`}</td>
-  <td>${r.c!=null?fmt(N(r.c)):"—"}</td><td>${r.s==="d"?E(r.d||"السائق"):'<span class="off">—</span>'}</td><td>${E(r.by||"")}<small class="off" style="display:block">${r.s==="d"?"من بلاغ السائق":"من تعديل السيارة"}</small></td></tr>`).join("")}</tbody></table></div>
+  <td>${r.c!=null?fmt(N(r.c)):"—"}</td><td>${r.s==="d"?E(r.d||"السائق"):'<span class="off">—</span>'}</td><td>${E(r.by||"")}<small class="off" style="display:block">${r.s==="d"?"من بلاغ السائق":"من تعديل السيارة"}</small></td><td>${r.oid&&r.im!==0?`<button class="bt s" data-fl="oilv" data-id="${E(r.oid)}" type="button">📎 الفاتورة</button>`:"—"}</td></tr>`).join("")}</tbody></table></div>
  <div class="fl2" style="margin-top:12px"><button class="bt" data-fl="ohx" data-id="${E(c.id)}" type="button">⬇️ إكسل</button><button class="bt" data-fl="cancel" type="button">إغلاق</button></div>`);
 }
 function oilCsv(id){
@@ -723,8 +723,19 @@ function tripDetail(id){
  ${t.st==="done"?(()=>{const k=e?kmTo(e):null,l=N(t.end)-lastArr;return `<div class="le" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0"><div><b>🏁 إنهاء الرحلة</b><small class="off" style="display:block">${e?"المكان الذي أنهى فيه السائق الرحلة":t.forced?"أُغلقت من المستودع (لا يوجد موقع)":"لم يسجّل الجوال موقع الإنهاء"}</small></div><div style="text-align:left">${hm(t.end)}<small class="off" style="display:block">${l>0?dur(l):""}${obk!==null?` · <b>${fmt(obk)} كم</b> 🔢`:k!==null?` · ~${k.toFixed(1)} كم`:""}</small>${e?`<a href="#" data-fl="pmap" data-id="${E(t.id)}" data-lat="${N(e.lat)}" data-lng="${N(e.lng)}" data-t="إنهاء الرحلة" data-s="${E(hm(t.end))}">📍</a>`:""}</div></div>`})():""}</div>
  ${t.note?`<div class="gn">${t.forced?"⏹ ":"ملاحظة السائق: "}${E(t.note)}</div>`:""}${fu.length?`<div class="off">⛽ بنزين في الرحلة: ${fu.map(f=>fmt(f.liters)+" لتر / "+fmt(f.cost)).join(" · ")}</div>`:""}
  <div class="off" style="font-size:13px">🔢 = كيلومترات بالضبط من العداد الذي كتبه السائق عند التسليم. ~ = تقريبي من أماكن التسليم (رحلات قبل أن يصبح العداد مطلوباً عند كل فرع). الإجمالي من العداد في الأعلى.</div>
- <div class="fl2" style="margin-top:14px">${map?`<button class="bt p" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 الرحلة على الخريطة</button>`:""}${xcoBtn(t,"")}<button class="bt" data-fl="cancel" type="button">إغلاق</button></div>`);
+ <div class="fl2" style="margin-top:14px">${map?`<button class="bt p" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 الرحلة على الخريطة</button>`:""}${xcoBtn(t,"")}${X.admin&&!X.view&&!t.ext?`<button class="bt" data-fl="odofix" data-id="${E(t.id)}" type="button">✏️ تصحيح العداد</button>`:""}<button class="bt" data-fl="cancel" type="button">إغلاق</button></div>`);
 }
+// ✏️ (v579) تصحيح قراءات العداد في رحلة (السائق كتب رقماً خاطئاً فتوقف عند «يجب أن تكون القراءة … أو أكثر»). للمدير فقط.
+let odoFx=null;
+function odoRows(t){const r=[{k:"0",l:"بداية الرحلة",v:N(t.odo0)}];(t.stops||[]).filter(s=>s.arr&&N(s.odo)>0).sort((a,b)=>N(a.arr)-N(b.arr)).forEach(s=>r.push({k:"s"+s.rid,l:"تسليم "+(s.brn||""),v:N(s.odo),u:1}));if(t.st==="done")r.push({k:"1",l:"نهاية الرحلة",v:N(t.odo1)});return r}
+function odoFixForm(id){
+ const t=TR.find(x=>x.id===id);if(!t||t.ext)return;odoFx=id;const R=odoRows(t);
+ openM(`<h3>✏️ تصحيح العداد — ${E(t.drvn)} · ${E(t.carn)}</h3><p class="off" style="margin:0 0 10px">عدّل القراءة الخاطئة فقط. يجب ألا تقل أي قراءة عن التي قبلها. بعد الحفظ يستطيع السائق المتابعة بالرقم الصحيح.</p>
+ ${R.map((r,i)=>`<label><span${r.u?" data-notr":""}>${E(r.l)}</span></label><input class="odfx" data-k="${E(r.k)}" inputmode="numeric" value="${r.v}" data-v0="${r.v}">`).join("")}
+ <label>سبب التصحيح</label><input id="odfw" maxlength="120" placeholder="مثال: السائق كتب 50 كم زيادة">
+ <div class="fl2" style="margin-top:16px"><button class="bt p" data-fl="odosave" type="button">حفظ التصحيح</button><button class="bt" data-fl="trd" data-id="${E(t.id)}" type="button">رجوع</button></div>`);
+}
+
 function report(){
  const d=fday,tr=TR.filter(t=>dk(t.start)===d).sort((a,b)=>N(a.start)-N(b.start));
  const km=tr.reduce((a,t)=>a+(t.st==="done"?Math.max(0,N(t.odo1)-N(t.odo0)):0),0),del=tr.reduce((a,t)=>a+(Array.isArray(t.stops)?t.stops.filter(s=>s.arr).length:0),0),fu=FU.filter(f=>f.dt===d);
@@ -786,7 +797,7 @@ async function click(e){
   else if(a==="carsave"){
    const nm=g("cn").value.trim();if(!nm){X.toast("اكتب اسم السيارة");return}
    const d={name:nm.slice(0,60),plate:g("cp").value.trim().slice(0,30),oilEvery:N(toEn(g("co").value))||5000,oilLast:N(toEn(g("cl").value)),insExp:g("ci").value,licExp:g("cx").value,active:true};
-   const c0=ctxEd?CARS.find(x=>x.id===ctxEd)||{}:{};if(Array.isArray(c0.oh))d.oh=c0.oh;// 🛢 (v233) السجل يفضل (setDoc بيستبدل المستند كله)
+   const c0=ctxEd?CARS.find(x=>x.id===ctxEd)||{}:{};if(Array.isArray(c0.oh))d.oh=c0.oh;if(c0.ofx)d.ofx=c0.ofx;// 🛢 (v233) السجل يفضل (setDoc بيستبدل المستند كله)
    // (v236) يتسجّل «تغيير» بس لسيارة موجودة والرقم الجديد أكبر (تصحيح رقم غلط لتحت أو أول إدخال لسيارة جديدة = تصحيح، مش تغيير زيت)
    const logIt=g("clh")&&g("clh").checked;// إدخال قديم (من الأقدم للأحدث) أو أول تسجيل: بالعلامة
    if(ctxEd&&d.oilLast>0&&d.oilLast!==N(c0.oilLast)&&(logIt||(N(c0.oilLast)>0&&d.oilLast>N(c0.oilLast)))){try{const fs=await getDoc(doc(X.db,"cars",ctxEd));if(fs.exists()&&Array.isArray(fs.data().oh))d.oh=fs.data().oh}catch(e){}const dt=/^\d{4}-\d{2}-\d{2}$/.test(g("cld").value)&&g("cld").value<=today()?g("cld").value:today(),cs=String(g("clc").value||"").trim(),me=X.me||{};
@@ -806,7 +817,7 @@ async function click(e){
    if(!(odo>0)||odo>9999999){X.toast("رقم العداد غير صحيح","er");return}
    if(N(c.oilLast)>odo&&!confirm(`المسجّل الآن على السيارة ${fmt(N(c.oilLast))} كم، وهذا أقل منه. تسجيله رغم ذلك؟`))return;
    try{const fs=await getDoc(doc(X.db,"cars",c.id));if(fs.exists())c=Object.assign({},c,fs.data())}catch(e){}// (v236) أحدث سجل قبل الإضافة (موافقتين في نفس اللحظة ماتمسحش بعض)
-   rv.odo=odo;const he={odo,dt:/^\d{4}-\d{2}-\d{2}$/.test(o.dt||"")?o.dt:today(),at:Date.now(),s:"d",d:String(o.drvn||o.drv||"").slice(0,60),by:rv.n,oid:id};if(o.cost!=null)he.c=N(o.cost);
+   rv.odo=odo;const he={odo,dt:/^\d{4}-\d{2}-\d{2}$/.test(o.dt||"")?o.dt:today(),at:Date.now(),s:"d",d:String(o.drvn||o.drv||"").slice(0,60),by:rv.n,oid:id,im:o.img?1:0};if(o.cost!=null)he.c=N(o.cost);
    const b=writeBatch(X.db);b.update(doc(X.db,"cars",c.id),{oilLast:odo,oh:ohAdd(c,he)});b.update(doc(X.db,"oil",id),{st:"ok",rv,upd:Date.now()});
    await b.commit();if(X.ping)X.ping([],[],[id]);X.toast(`سُجّل تغيير الزيت على ${c.name} عند ${fmt(odo)} كم ✅`);
   }
@@ -861,6 +872,19 @@ async function click(e){
    const back=!twice&&rq&&(rq.st==="go"||rq.st==="prep");
    if(back)b.update(doc(X.db,"requests",s.rid),{st:"prep",asg:null,upd:ts});
    await b.commit();if(s.x&&!twice&&X.errBack)await X.errBack([s.rid]);/* 🧭 (v223) المشوار يرجع «بانتظار خروج السائق» */if(X.ping)X.ping(back?[s.rid]:[],[id]);X.toast(twice?"أُزيلت التوصيلة المكرّرة من الرحلة":back?"أُزيلت من الرحلة، والطلب رجع إلى قيد التجهيز":"أُزيلت من الرحلة");
+  }
+  else if(a==="odofix"){odoFixForm(id)}
+  else if(a==="odosave"){
+   const t0=TR.find(x=>x.id===odoFx);if(!t0||!X.admin||X.view)return;const ins=[].slice.call(box().querySelectorAll(".odfx")),nv={};let prev=0,bad="",chg=0;
+   ins.forEach(i=>{const v=N(toEn(i.value));if(!(v>0)||v>9999999)bad=bad||"اكتب قراءة صحيحة في كل خانة";else if(v<prev)bad=bad||"لا يجوز أن تقل قراءة عن التي قبلها";prev=v;nv[i.getAttribute("data-k")]=v;if(v!==N(i.getAttribute("data-v0")))chg++});
+   if(bad){X.toast(bad,"er");return}if(!chg){X.toast("لم تغيّر أي قراءة","er");return}
+   const why=g("odfw").value.trim();if(why.length<2){X.toast("اكتب سبب التصحيح","er");return}
+   const me=X.me||{},at=Date.now(),u={odo0:nv["0"],stops:(t0.stops||[]).map(s=>nv["s"+s.rid]!==undefined&&s.arr&&N(s.odo)>0?Object.assign({},s,{odo:nv["s"+s.rid]}):s),ofx:{e:String(me.e||"").toLowerCase(),n:String(me.n||"").slice(0,60),at,why:why.slice(0,120)}};
+   if(t0.st==="done")u.odo1=nv["1"];
+   const b=writeBatch(X.db);b.update(doc(X.db,"trips",t0.id),u);
+   // آخر قراءة صحيحة على السيارة: جوال السائق يقرؤها ويمسح الرقم الخاطئ المحفوظ عنده
+   if(CARS.some(c=>c.id===t0.car))b.update(doc(X.db,"cars",t0.car),{ofx:{v:prev,at}});
+   await b.commit();odoFx=null;X.toast("صُحّح العداد ✅ يستطيع السائق المتابعة الآن");closeM();
   }
   else if(a==="tend"){
    // رحلة السائق نسي يقفلها: المستودع يقفلها، والفروع اللي ماوصلهاش ترجع "قيد التجهيز"
