@@ -241,8 +241,9 @@ body[data-ty="tr"] .rc:not(.to) small{color:#8bd3e0}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script type="module">/* 📦 كتالوج الأصناف (17 نوفمبر 2026): الكود ← ألوانه بس ← مقاساته بس، من الكاش اللي اللوحة نزّلته */
 import {catFromCache,catSheet} from "./cat.js";
+import {initShFind} from "./shfind.js";
 import {pimgFrame} from "./pimg.js";pimgFrame();// 🖼 (v221) صورة الصنف مكان رقم السطر (القراءة من اللوحة)
-const go=()=>{try{if(catFromCache())catSheet()}catch(e){}};go();
+const go=()=>{try{if(catFromCache())catSheet()}catch(e){}try{initShFind()}catch(e){}};go();
 addEventListener("storage",e=>{if(e.key==="tz_cat")go()});</script>
 <script>
 const BR=["002-BAHA","003-EL MALQA","004-GERNATA","005-EL MADAR","006-KING ABDALLA","007-EL RABYE","008-ELEZDHAR","009-Z LABAN","010-EL ROWPY","011-EL SADA","012-BRANCH","013-ABHA CITY","014-RAFAL PLAZA","015-ONLINE","017-ELQASEEM","019-EL AQEQ","021-HAMDANIA","022-HAFAR AL BATIN","023-Al Ahsa","024-JED-AlSamer","027-HAIL","028-KHAMIS MUSHAIT","029-ALAJAWEED","030-TABUK","031-KHOBAR","032-JIZAN","033-SUWAIDI","034-DAREEN MALL"];
@@ -269,6 +270,14 @@ lib.cur=st.id;
 const save=()=>{st.ts=Date.now();lib.cur=st.id;try{localStorage.setItem(LK,JSON.stringify(lib))}catch(e){}hist()};
 var WHB="001-المستودع";const toNm=b=>b===WHB?"المستودع":b;
 function whSync(){const o=document.getElementById("whopt");if(!o)return;const tr=st.ty==="tr";o.hidden=!tr;o.disabled=!tr;if(!tr&&st.br===WHB){st.br=BR[0];$("#br").value=st.br;try{localStorage.setItem(LK,JSON.stringify(lib))}catch(e){}}}
+/* 🔎 (v574) «بحث عن صنف» (shfind.js) يضيف أسطره هنا: السطر الموجود تُكتب كميته الجديدة، والجديد يدخل أول سطر فارغ */
+window.__sheetAdd=(list,set)=>{if(st.sent){st=mk({br:st.br,dr:st.dr,ty:st.ty,fr:st.fr});lib.cur=st.id;save();loadUI()}let a=0,u=0,s=0;const L=x=>String(x||"").trim().toLowerCase();
+ (Array.isArray(list)?list:[]).forEach(x=>{const k=String(x&&x.k||"").trim().slice(0,40),q=Math.max(1,Math.min(9999,Math.round(+x.q||0)));if(!k)return;
+  const r=st.rows.find(r=>String(r.k||"").trim()===k&&L(r.c)===L(x.c)&&L(r.z)===L(x.z));
+  if(r){if(+r.q>0&&!set)s++;else{r.q=String(q);u++}return}
+  const row={k,c:String(x.c||"").slice(0,40),z:String(x.z||"").slice(0,20),q:String(q),n:""},e=st.rows.findIndex(r=>!String(r.k||"").trim()&&!String(r.c||"").trim()&&!String(r.z||"").trim()&&!String(r.q||"").trim());
+  if(e>=0)st.rows[e]=row;else st.rows.push(row);a++});
+ if(a||u){save();draw()}return {a,u,s}};
 function route(){
  const tr=st.ty==="tr",fr=tr?(st.fr||BR[0]):"المستودع الرئيسي";whSync();
  $(".hd h1").textContent=tr?(st.br===WHB?"ورقة تحويل من فرع إلى المستودع":"ورقة تحويل بين الفروع"):"ورقة تحميل النواقص";

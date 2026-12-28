@@ -37,7 +37,7 @@ import * as search from "./inv-search.js";
 import * as orders from "./inv-orders.js";
 import * as home from "./inv-home.js";
 import * as short from "./inv-short.js";
-import { shortGroups, shortSummary } from "./inv-desk.js";
+import { deskIndex, shortGroups, shortSummary } from "./inv-desk.js";
 import * as piles from "./inv-piles.js";
 import * as move from "./inv-move.js";
 import * as sales from "./inv-sales.js";
@@ -457,6 +457,16 @@ export function invOpinions(order) {
   if (!app) return null;
   if (app.source.status === "idle") app.begin();
   return app.source.status === "ready" ? buying.opinions(app, order) : app.source.status === "error" || app.source.status === "empty" ? null : { wait: true };
+}
+/** رصيد المستودع لصنف (شاشة تعديل الطلب في اللوحة): رقم، أو undefined والبيانات تُحمَّل، أو null لا بيانات أو صنف غير معروف */
+export function invWhStock(code, color, size) {
+  const app = current;
+  if (!app) return null;
+  if (app.source.status === "idle") app.begin();
+  const { status } = app.source;
+  if (status !== "ready") return status === "error" || status === "empty" ? null : undefined;
+  const sku = app.model.findSku(code, color, size);
+  return sku < 0 ? null : Math.max(0, Math.round(deskIndex(app.model, app.desk).wh[sku]));
 }
 /** أوامر الشراء تغيّرت: الخطة تُحسب من جديد */
 export function invOrdersChanged() { if (current) current.redraw() }
