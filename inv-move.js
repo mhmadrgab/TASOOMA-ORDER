@@ -1,7 +1,7 @@
 /*
   inv-move.js — حركة الأصناف: أين الصنف، ومن استلمه بالتحويل، ومن باعه، وكم بقي عنده، وكم في المستودع، ومن ليس عنده.
 
-  بلا صنف مختار: كل الأصناف في جدول واحد بنقطة لكل فرع. بصنف مختار: شريط أرقام واحد ثم قائمتان (ليس عنده · عنده) بأعمدة استلم وباع وعنده الآن،
+  بلا صنف مختار: الفروع، و＋ بجانب الفرع يفتح أصنافه (استلم · باع · عنده الآن · مستودعي). بالبحث: الأصناف المطابقة بنقطة لكل فرع. بصنف مختار: شريط أرقام واحد ثم قائمتان (ليس عنده · عنده) بأعمدة استلم وباع وعنده الآن،
   و＋ بجانب كل فرع يفتح تحته جدول ألوانه ومقاساته وتحت كل رقم رصيد المستودع. كل قائمة بعرض الصفحة وفروعها على عمودين.
   «استلم» و«باع» للفترة المختارة من محرك التقارير (التحويلات والمبيعات يوماً بيوم)، و«عنده» من لقطة الرصيد. الحال من inv-desk.js.
 */
@@ -11,7 +11,7 @@ import { codeRows, deskIndex, movementOf } from "./inv-desk.js";
 import { arrow, html, icon, loadingLine, name } from "./inv-ui.js";
 import { codeButton, photo, segment } from "./inv-parts.js";
 
-const PAGE = 40, PERIODS = [["30", "30 يوماً"], ["90", "90 يوماً"], ["y", "هذه السنة"]], ONLY = [["", "كل الأصناف"], ["gap", "ليس عند كل الفروع"], ["out", "نفد من المستودع"]];
+const PAGE = 40, PERIODS = [["30", "30 يوماً"], ["90", "90 يوماً"], ["y", "هذه السنة"]], ITEMS = 20;
 const ORDER = { out: 0, none: 1, low: 2, idle: 3, ok: 4 };
 const branchesText = n => countWord(n, "فرع واحد", "فرعين", "فروع", "فرعاً");
 const itemsText = n => countWord(n, "صنف واحد", "صنفان", "أصناف", "صنفاً");
@@ -20,32 +20,81 @@ const periodOf = id => id === "y" ? { unit: "year", back: 0 } : { days: +id }, p
 const viewOf = id => ({ period: periodOf(id), compare: "", filters: {} });
 const vendorName = (model, id) => model.vendors.list[id] || "بلا مورد";
 
-/* ───────────── كل الأصناف ───────────── */
+const HEADS = html`<span>الفرع</span><span>استلم</span><span>باع</span><span>عنده الآن</span>`, ITEM_HEADS = html`<span>الصنف</span><span>استلم</span><span>باع</span><span>عنده الآن</span><span>مستودعي</span>`;
+const vendorsOf = (model, rows) => Array.from(new Set(rows.map(row => vendorName(model, row.vendor)))).sort((a, b) => a.localeCompare(b, "ar"));
+
+/** البحث والمورد والفترة: مشتركة بين الفروع ونتيجة البحث */
+const tools = (s, vendors) => html`
+  <div class="ivd-tools">
+    <label class="ivd-search big">${icon("search")}<input type="search" data-in="move.q" value="${s.q}" placeholder="ابحث بكود أو اسم الصنف" aria-label="ابحث عن صنف" maxlength="60" enterkeyhint="search"></label>
+    ${vendors.length > 1 && html`<select data-in="move.vendor" aria-label="المورد"><option value="">كل الموردين</option>${vendors.map(v => html`<option value="${v}"${v === s.vendor && html` selected`} data-notr>${v}</option>`)}</select>`}
+    ${segment("move.days", PERIODS, s.days, "الفترة")}
+  </div>`;
+
+/* ───────────── الفروع وأصنافها ───────────── */
+
+/** لكل فرع عامل: ما استلمه وباعه في الفترة وما عنده الآن، ومن أي صنف. [{ place, got, sold, on, items: [{ code, wh, got, sold, on }] }] الأكثر بيعاً أولاً */
+export function branchMoves(model, desk, flow, codes) {
+  const index = deskIndex(model, desk), moved = new Map(flow ? flow.rows.map(row => [row.ids[0] + "|" + row.ids[1], row.v]) : []);
+  const top = (a, b) => b.sold - a.sold || b.got - a.got || b.on - a.on;
+  return index.live.map(place => {
+    const branch = { place, got: 0, sold: 0, on: 0, items: [] };
+    for (const row of codes) {
+      const v = moved.get(place + "|" + row.code) || [0, 0], item = { code: row.code, wh: row.wh, got: v[0] || 0, sold: v[1] || 0, on: index.cOn[row.code * index.width + place] };
+      if (!item.on && !item.got && !item.sold) continue;
+      branch.got += item.got; branch.sold += item.sold; branch.on += item.on; branch.items.push(item);
+    }
+    branch.items.sort(top);
+    return branch;
+  }).sort(top);
+}
+
+function branchesView(app) {
+  const { model, desk, state } = app, s = state.move, all = codeRows(model, desk).filter(row => !row.hidden), vendors = vendorsOf(model, all);
+  const flow = app.report({ rows: ["place", "item"], values: ["got", "sold"], branches: true }, viewOf(s.days)), rows = branchMoves(model, desk, flow, s.vendor ? all.filter(row => vendorName(model, row.vendor) === s.vendor) : all);
+  const number = value => flow ? comma(value) : loadingLine("34px", "14px");
+  const items = (b, raw) => { const shown = b.items.slice(0, s.items[raw] || ITEMS), heads = side => html`<div class="ivd-bhead ivd-bitem${side ? " side" : ""}" aria-hidden="true">${ITEM_HEADS}</div>`; return html`
+    <h4>${name(model.places[b.place].name)} <small>${itemsText(b.items.length)}، الأكثر بيعاً أولاً</small></h4>
+    ${shown.length > 0 && html`<div class="ivd-bitems"><div class="ivd-brows${shown.length === 1 ? " one" : ""}">${heads(false)}${shown.length > 1 && heads(true)}${shown.map(x => html`
+      <button class="ivd-brow ivd-bitem ${x.on <= 0 ? "bad" : ""}" data-do="move.item" data-arg="${model.codes.list[x.code] + "|" + raw}" data-key="${x.code}">
+        <span class="ivd-bwhat">${photo(app, x.code)}<b data-notr>${model.codes.list[x.code]}</b><em data-notr>${model.nameOf(x.code)}</em></span>
+        <span>${number(x.got)}</span><span>${number(x.sold)}</span><strong>${comma(x.on)}</strong><span>${comma(x.wh)}</span>
+      </button>`)}</div></div>`}
+    ${b.items.length > shown.length && html`<button class="iv-link ivd-more" data-do="move.items" data-arg="${raw}">عرض ${comma(Math.min(ITEMS, b.items.length - shown.length))} أخرى (بقي ${comma(b.items.length - shown.length)})</button>`}` };
+  return html`
+    <section class="ivd-title">
+      <h1>حركة الفروع: ${branchesText(rows.length)}</h1>
+      <p>اضغط ＋ بجانب الفرع لترى أصنافه: ما استلمه وما باعه وما عنده. أو ابحث بكود لترى الصنف عند كل الفروع.</p>
+    </section>
+    ${tools(s, vendors)}
+    <div class="iv-card ivd-blist ivd-bmoves">
+      <div class="ivd-brows"><div class="ivd-bhead" aria-hidden="true">${HEADS}</div><div class="ivd-bhead side" aria-hidden="true">${HEADS}</div>${rows.map((b, i) => { const raw = model.places[b.place].raw, open = s.open.indexOf(raw) >= 0; return html`
+        <button class="ivd-brow" data-do="move.place" data-arg="${raw}" aria-expanded="${open}" data-key="${b.place}">
+          <span class="ivd-bname"><i class="ivd-plus">${icon(open ? "minus" : "plus")}</i><b>${name(model.places[b.place].name)}</b></span>
+          <span>${number(b.got)}</span><span>${number(b.sold)}</span><strong>${comma(b.on)}</strong>
+        </button>
+        ${open && html`<div class="ivd-bopen${i % 2 ? " second" : ""}" data-key="${"t" + b.place}">${items(b, raw)}</div>`}` })}</div>
+    </div>`;
+}
+
+/* ───────────── نتيجة البحث ───────────── */
 
 function listView(app) {
   const { model, desk, state } = app, s = state.move, index = deskIndex(model, desk), live = index.live.slice().sort((a, b) => model.places[a].raw < model.places[b].raw ? -1 : 1), words = fold(s.q).split(/\s+/).filter(Boolean);
   const flow = app.report({ rows: ["item"], values: ["got", "sold"], branches: true }, viewOf(s.days)), moved = new Map(flow ? flow.rows.map(row => [row.ids[0], row.v]) : []);
-  const all = codeRows(model, desk).filter(row => !row.hidden), vendors = Array.from(new Set(all.map(row => vendorName(model, row.vendor)))).sort((a, b) => a.localeCompare(b, "ar"));
+  const all = codeRows(model, desk).filter(row => !row.hidden);
   const rows = all.filter(row => {
     if (s.vendor && vendorName(model, row.vendor) !== s.vendor) return false;
-    if (s.only === "gap" && !row.missing.length) return false;
-    if (s.only === "out" && row.wh > 0) return false;
-    if (!words.length) return true;
     const text = fold(model.codes.list[row.code] + " " + model.nameOf(row.code));
     return words.every(word => text.indexOf(word) >= 0);
   }).sort((a, b) => ((moved.get(b.code) || [0, 0])[1] || 0) - ((moved.get(a.code) || [0, 0])[1] || 0) || b.sold30 - a.sold30 || b.wh - a.wh), shown = rows.slice(0, s.shown);
   const number = (row, i) => !flow ? loadingLine("40px", "16px") : comma((moved.get(row.code) || [0, 0])[i] || 0);
   return html`
     <section class="ivd-title">
-      <h1>حركة الأصناف: ${itemsText(rows.length)}</h1>
-      <p>اكتب كوداً أو اسماً، أو اضغط على أي صنف، لترى من استلمه ومن باعه ومن ليس عنده. الأكثر بيعاً أولاً.</p>
+      <h1>نتيجة البحث: ${itemsText(rows.length)}</h1>
+      <p>اضغط على الصنف لترى من استلمه ومن باعه ومن ليس عنده. امسح البحث لترجع إلى الفروع.</p>
     </section>
-    <div class="ivd-tools">
-      <label class="ivd-search big">${icon("search")}<input type="search" data-in="move.q" value="${s.q}" placeholder="ابحث بكود أو اسم الصنف" aria-label="ابحث عن صنف" maxlength="60" enterkeyhint="search"></label>
-      ${vendors.length > 1 && html`<select data-in="move.vendor" aria-label="المورد"><option value="">كل الموردين</option>${vendors.map(v => html`<option value="${v}"${v === s.vendor && html` selected`} data-notr>${v}</option>`)}</select>`}
-      ${segment("move.only", ONLY, s.only, "ما يُعرض")}
-      ${segment("move.days", PERIODS, s.days, "الفترة")}
-    </div>
+    ${tools(s, vendorsOf(model, all))}
     ${shown.length > 0 && html`
       <section class="iv-card ivd-pile-list">
         <div class="ivd-mv names"><span>الصنف</span><span>مستودعي</span><span>استلمته الفروع</span><span>باعته</span><span>عندها الآن</span><span>الفروع (${comma(live.length)})</span></div>
@@ -61,7 +110,7 @@ function listView(app) {
           </div>` })}
         ${rows.length > shown.length && html`<button class="iv-link ivd-more" data-do="move.more">عرض ${comma(Math.min(PAGE, rows.length - shown.length))} أخرى (بقي ${comma(rows.length - shown.length)})</button>`}
       </section>`}
-    ${!shown.length && html`<section class="iv-card iv-empty"><h2>لا صنف يطابق</h2><p>غيّر البحث أو المورد أو ما يُعرض.</p></section>`}`;
+    ${!shown.length && html`<section class="iv-card iv-empty"><h2>لا صنف يطابق</h2><p>غيّر البحث أو المورد.</p></section>`}`;
 }
 
 /* ───────────── صنف واحد ───────────── */
@@ -89,8 +138,6 @@ function branchRow(app, p, move, loading, second) {
     </button>
     ${open && html`<div class="ivd-bopen${second ? " second" : ""}" data-key="${"t" + p.place}"><h4>${name(model.places[p.place].name)} <small>ألوانه ومقاساته</small></h4><div class="ivd-matrix">${cross(app, move, p.place)}</div></div>`}`;
 }
-
-const HEADS = html`<span>الفرع</span><span>استلم</span><span>باع</span><span>عنده الآن</span>`;
 
 /** قائمة فروع بعرض الصفحة: الأول يميناً ثم الذي يليه يساراً. tone: bad لمن ليس عنده، good لمن عنده */
 const branchList = (app, tone, title, rows, move, loading) => rows.length > 0 && html`
@@ -120,7 +167,7 @@ function itemView(app, code) {
   const period = periodName(s.days);
   const number = value => flow ? comma(value) : loadingLine("60px", "24px");
   return html`
-    <button class="iv-link ivd-back" data-do="move.all">${arrow("back")} كل الأصناف</button>
+    <button class="iv-link ivd-back" data-do="move.all">${arrow("back")} رجوع</button>
     <section class="ivd-item">
       ${photo(app, code)}
       <div><small data-notr>${vendorName(model, model.vendorOf(code))}${(s.color || s.size) && html` · ${[s.color, s.size].filter(Boolean).join(" · ")}`}</small>
@@ -150,14 +197,16 @@ function itemView(app, code) {
 
 export function view(app) {
   const { model, state } = app, code = state.move.code ? model.codes.find(state.move.code) : -1;
-  if (state.move.code && !(code >= 0)) return html`<button class="iv-link ivd-back" data-do="move.all">${arrow("back")} كل الأصناف</button><section class="iv-card iv-empty"><h2>لا صنف بهذا الكود</h2><p><bdi data-notr>${state.move.code}</bdi> ليس في بيانات المخزون.</p></section>`;
-  return code >= 0 ? itemView(app, code) : listView(app);
+  if (state.move.code && !(code >= 0)) return html`<button class="iv-link ivd-back" data-do="move.all">${arrow("back")} رجوع</button><section class="iv-card iv-empty"><h2>لا صنف بهذا الكود</h2><p><bdi data-notr>${state.move.code}</bdi> ليس في بيانات المخزون.</p></section>`;
+  return code >= 0 ? itemView(app, code) : fold(state.move.q).trim() ? listView(app) : branchesView(app);
 }
 
 export const actions = {
-  all(app) { Object.assign(app.state.move, { code: "", color: "", size: "", open: [], show: "" }); app.trail = []; app.redraw(); window.scrollTo(0, 0) },
+  all(app) { app.back() },
+  /** صنف من قائمة فرع: صفحته، وهذا الفرع مفتوح فيها، وبنفس الفترة */
+  item(app, arg) { const cut = arg.indexOf("|"), code = arg.slice(0, cut); app.openItem(code, { move: Object.assign(start(code), { open: [arg.slice(cut + 1)], days: app.state.move.days }) }) },
+  items(app, raw) { const { items } = app.state.move; items[raw] = (items[raw] || ITEMS) + ITEMS; app.redraw() },
   days(app, id) { app.state.move.days = id; app.redraw() },
-  only(app, id) { Object.assign(app.state.move, { only: id, shown: PAGE }); app.redraw() },
   more(app) { app.state.move.shown += PAGE; app.redraw() },
   color(app, value) { app.state.move.color = value; app.redraw() },
   size(app, value) { app.state.move.size = value; app.redraw() },
@@ -171,4 +220,4 @@ export const inputs = {
   vendor(app, value) { Object.assign(app.state.move, { vendor: value, shown: PAGE }); app.redraw() }
 };
 
-export const start = code => ({ code: code || "", color: "", size: "", open: [], show: "", days: "90", q: "", vendor: "", only: "", shown: PAGE });
+export const start = code => ({ code: code || "", color: "", size: "", open: [], show: "", days: "90", q: "", vendor: "", items: {}, shown: PAGE });
