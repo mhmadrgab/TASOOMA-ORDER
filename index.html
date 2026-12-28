@@ -283,6 +283,31 @@ body[data-ty="tr"] .rc:not(.to) small{color:#8bd3e0}
 #rqn{font-size:13px;color:var(--mut);margin:0 2px 6px}#rqn b{color:var(--ink)}#rqn:empty{display:none}
 .mr-no{padding:18px 6px;text-align:center;color:var(--mut)}
 @media (max-width:620px){#rqf .tzf-q input::placeholder{font-size:13px}}
+#brqc{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px}
+.brq-ch{font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--field);color:var(--ink);border-radius:999px;padding:5px 14px;min-height:40px;display:inline-flex;gap:7px;align-items:center;cursor:pointer}
+.brq-ch b{background:var(--card);color:var(--ink);border-radius:999px;padding:0 8px;font-size:13px}
+.brq-ch.on{background:var(--btn);border-color:var(--btn);color:var(--btnink);font-weight:700}.brq-ch.on b{background:var(--acc);color:#fff}
+.brq-ch.brq-act:not(.on){border-color:#6f7d45;color:#3f4a22;background:#e9ecd9;font-weight:700}.brq-ch.brq-act:not(.on) b{background:#6f7d45;color:#fff}
+:where([data-theme=dark]) .brq-ch.brq-act:not(.on){background:#262a1b;color:#b9c68a}
+.brq-sec{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-weight:800;font-size:15px;margin:18px 2px 8px}.brq-sec:first-child{margin-top:4px}
+.brq-sec small{font-weight:400;color:var(--mut);font-size:13px}
+.brq-sec i{width:9px;height:9px;border-radius:50%;background:#6f7d45;flex:none}.brq-sec.go i{background:var(--acc)}.brq-sec.old i{background:var(--line)}
+#ml .brq-no{font-size:18px;font-weight:800}#ml .brq-r .brq-no{font-size:15px}
+.brq-say{font-size:14.5px;margin-top:2px}.brq-say b{color:#3f4a22}:where([data-theme=dark]) .brq-say b{color:#b9c68a}
+#ml .mr.brq-need{border-color:#6f7d45;border-inline-start-width:6px;background:linear-gradient(90deg,#e9ecd9,var(--card) 55%)}
+:where([data-theme=dark]) #ml .mr.brq-need{background:linear-gradient(90deg,#262a1b,var(--card) 55%)}
+#ml .brq-need .rcvb{font-size:16px;font-weight:800;min-height:50px;padding:10px 26px;border-radius:14px;background:#6f7d45;color:#fff}
+.brq-l{width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:8px}
+.brq-tl{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:6px 0 2px}
+.brq-st{position:relative;text-align:center;font-size:12.5px;color:var(--mut);padding-top:22px}
+.brq-st::before{content:"";position:absolute;top:6px;inset-inline-end:50%;width:100%;height:3px;background:var(--line)}.brq-st:first-child::before{display:none}
+.brq-st::after{content:"";position:absolute;top:0;inset-inline-start:calc(50% - 8px);width:16px;height:16px;border-radius:50%;background:var(--card);border:3px solid var(--line);box-sizing:border-box}
+.brq-st.ok{color:var(--ink)}.brq-st.ok::before,.brq-st.now::before{background:#6f7d45}.brq-st.ok::after{background:#6f7d45;border-color:#6f7d45}
+.brq-st.now{color:var(--acc);font-weight:800}.brq-st.now::after{border-color:var(--acc);box-shadow:0 0 0 5px var(--ring)}
+#ml .mr.brq-r{padding:8px 14px;margin-bottom:6px;box-shadow:none;border-inline-start-width:3px}
+.brq-more{display:block;margin:8px auto 0;font:inherit;font-size:14px;font-weight:700;color:var(--acc);background:none;border:0;cursor:pointer;min-height:44px;padding:6px 16px}
+@media (max-width:620px){#ml .brq-need .rcvb{width:100%}.brq-st{font-size:11px}.brq-ch{padding:5px 11px}}
+@media print{#brqc{display:none}}.shot #brqc{display:none!important}
 @keyframes rqglow{to{background-position:300% 0}}
 @media (prefers-reduced-motion:reduce){#rqf .tzf-q::before{animation:none}}@media print{#rqf,#rqn{display:none}}.shot #rqf,.shot #rqn{display:none!important}
 .chp{border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;white-space:nowrap}
@@ -319,7 +344,7 @@ button.b.sd{background:var(--acc);border-color:var(--acc);color:#2a1d2c;flex:2}
  <div class="gn e0"><label for="gn">ملاحظات عامة على الورقة</label><textarea id="gn" rows="2" placeholder="مثال: التسليم قبل الساعة 5، البضاعة هشة"></textarea></div>
  <div class="sg"><span>أمين المستودع</span><span>المستلم</span></div>
 </div>
-<div id="my"><h3>طلباتي وحالتها</h3><div id="rqf"></div><div id="rqn" aria-live="polite"></div><div id="ml"><small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small></div></div>
+<div id="my"><h3>طلباتي وحالتها</h3><div id="rqf"></div><div id="brqc"></div><div id="rqn" aria-live="polite"></div><div id="ml"><small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small></div></div>
 <div class="hist" id="hist"><div class="hh"><h3>سجل الأوراق</h3><div class="hf"><input id="hq" placeholder="ابحث: رقم أو فرع أو تاريخ"><input id="hd" type="date" aria-label="من تاريخ" title="من تاريخ"><input id="hd2" type="date" aria-label="إلى تاريخ" title="إلى تاريخ"></div></div><div id="hs"></div><div id="hl"></div><div class="hb"><button class="b sm2" id="bk" type="button">نسخة احتياطية</button><button class="b sm2" id="rs2" type="button">استعادة</button></div></div>
 <p class="tip">نصيحة: انسخ 4 أعمدة (كود، لون، مقاس، كمية) من إكسل والصقها في أول خانة كود، وستمتلئ الورقة تلقائياً. و Enter ينقلك إلى الخانة التالية.</p>
 <div class="sb" id="sb"><button class="b p" id="sv" type="button">📷 حفظ كصورة (جودة عالية)</button><button class="b" id="xs" type="button">رجوع</button></div>
@@ -544,7 +569,7 @@ import {initRce,stopRce} from "./rce.js";
 import {initBrMy,stopBrMy,brMyRefresh} from "./brmy.js";// 🧺 (v470) «مخزوني»: تحليل المخزون بقدر الفرع وحده + ذيب// 🏁 (v467) سباق الفروع (ريالات الفرع نفسه، والباقي نسب)
 import {initEv,stopEv,evOpen} from "./ev.js";import {initCs,stopCs,csOpen} from "./cs.js";/* 📞 (v483) شكاوى العملاء */// ⭐ (v335) التقييمات وقرارات الجزاء
 import {initDay,stopDay} from "./bday.js";
-import {fltNew,fltOn,fltHit,fltBar} from "./tzflt.js";const RF=fltNew(),RQOPEN={new:1,prep:1,go:1,done:1};let rqTyp=0;/* 🔎 (v577) بحث وفلتر «طلباتي» */
+import {fltNew,fltOn,fltHit,fltBar} from "./tzflt.js";const RF=fltNew(),RQOPEN={new:1,prep:1,go:1,done:1};let rqTyp=0,RQMORE=false;const rqGrp=r=>r.st==="done"?"done":r.st==="go"?"go":r.st==="recv"?"recv":r.st==="cx"?"cx":"wh";/* 🔎 (v577) بحث وفلتر «طلباتي» */
 import {chain as bohChain,fam as bohFam,css as bohCss} from "./boh.js";import {init as dcvInit,open as dcvOpen,refresh as dcvRefresh} from "./docv.js";/* 🧾 (v519) شاشة السند */let DCVL=[];dcvInit({role:"br",list:()=>DCVL,logo:"icon-192.png"});document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-dcvo]");if(b){e.preventDefault();dcvOpen(b.dataset.dcvo)}});// 📦 (v517) الباك أوردر على طريقة أودو// 🧾 (v241) يومية الفرع
 const {app,db,auth}=makeFb("branch");
 earlyCall({db,auth,toast:(m,t)=>{try{toast(m,t)}catch(e){}}});// 📞 الصفحة اتفتحت على مكالمة: نبدأ المكالمات قبل باقي التحميل
@@ -650,13 +675,33 @@ function listen(){
   refreshSheet();// ⚡ (v176) ورقة الطلب المفتوحة تتحدّث لايف (المراحل، الأصناف، التسليم)
  }
  // بنرسم القائمة لوحدها أيضاً لما المحادثة تتقفل (علشان رقم الرسائل الجديدة يتحدّث)
- const rqHit=r=>fltHit(RF,{t:[r.no,r.tr?"تحويل "+r.tr.frn:"",r.by==="wh"?"المستودع":"",lbl(r),LBL[ST(r.st)],r.dr,r.gn,r.asg&&r.asg.drvn,r.pod&&r.pod.wb,r.pod&&r.pod.co].concat((Array.isArray(r.rows)?r.rows:[]).map(x=>x?[x.k,x.c,x.z].join(" "):"")),d:r.ts,o:{st:ST(r.st)}});
- const rqBar=()=>{g("rqf").innerHTML=fltBar("rq",RF,{ph:"ابحث برقم السند أو كود الصنف أو أي كلمة",d:"تاريخ الطلب",sel:[{k:"st",l:"كل الحالات",v:[["new","وصل المستودع",1],["prep","قيد التجهيز",1],["go","في الطريق",1],["done","بانتظار تأكيد استلامك",1],["recv","تم الاستلام",1],["cx","ملغي",1]]}]},()=>{rqBar();paint()})};
+ const rqHit=r=>fltHit(RF,{t:[r.no,r.tr?"تحويل "+r.tr.frn:"",r.by==="wh"?"المستودع":"",lbl(r),LBL[ST(r.st)],r.dr,r.gn,r.asg&&r.asg.drvn,r.pod&&r.pod.wb,r.pod&&r.pod.co].concat((Array.isArray(r.rows)?r.rows:[]).map(x=>x?[x.k,x.c,x.z].join(" "):"")),d:r.ts,o:{st:rqGrp(r)}});
+ const rqBar=()=>{g("rqf").innerHTML=fltBar("rq",RF,{ph:"ابحث برقم السند أو كود الصنف أو أي كلمة",d:"تاريخ الطلب"},()=>{rqBar();paint()})};
  if(!g("rqf").__on){g("rqf").__on=1;g("rqf").addEventListener("input",e=>{if(!e.target||e.target.getAttribute("data-tzf")!=="q")return;g("rqf").classList.add("typ");clearTimeout(rqTyp);rqTyp=setTimeout(()=>g("rqf").classList.remove("typ"),700)});}
- paint=()=>{const A=Object.values(REQS).sort((a,b)=>b.ts-a.ts),on=fltOn(RF),rs=on?A.filter(rqHit):A.filter((r,i)=>i<12||RQOPEN[r.st]);
-  if(!g("rqf").firstChild)rqBar();g("rqf").classList.toggle("nil",on&&!rs.length);
-  g("rqn").innerHTML=on?`<span>النتائج</span>: <b data-notr>${rs.length}</b> <span>من</span> <b data-notr>${A.length}</b> · <span>نبحث في طلبات آخر 30 يوماً والطلبات المفتوحة</span>`:"";
-  g("ml").innerHTML=on&&!rs.length?`<div class="mr-no"><div>لا توجد طلبات تطابق البحث.</div></div>`:rs.length?rs.map(r=>`<div class="mr" data-id="${E(r.id)}" data-st="${ST(r.st)}" data-tzi="mr:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${Number(r.ts)||0}"><div><b><bdi dir="ltr">${E(r.no)}</bdi></b>${r.tr?`<span class="ed-tag wh-tag">🔄 تحويل من <bdi dir="ltr">${E(r.tr.frn)}</bdi></span>`:r.by==="wh"?`<span class="ed-tag wh-tag">📋 أنشأ المستودع هذا الطلب</span>`:""}${(()=>{const F=bohFam(rs,r);if(!F)return "";bohCss();return bohChain(F,r.id)})()}${r.edited?`<span class="ed-tag">عدّله المستودع${r.edn?" ("+E(r.edn)+")":""}${+r.eat?" · "+ago(+r.eat):""}</span>`:""}<small>${+r.codes||0} صنف · ${+r.pcs||0} قطعة · ${ago(+r.ts)}</small></div><span class="chp ${ST(r.st)}">${lbl(r)}</span>${rqBtn(r)}${r.st==="go"?(isShip(r)?`<span class="gon">🚚 السائق خرج بطلبك متجهاً إلى شركة الشحن (${E(SHIP)})${+r.dep?" · خرج "+ago(+r.dep):""}<br>سيصلك من الشركة بعد تسليمه لها</span>`:`<span class="gon">🚚 خرجت السيارة${r.asg&&r.asg.drvn?" مع "+E(r.asg.drvn):""}${+r.dep?" · خرجت "+ago(+r.dep):""}</span>${etaHtml(r)}${trackBtn(r)}`):""}${r.st==="done"&&isShip(r)?`<span class="gon">📦 سُلِّم لشركة الشحن (${E(r.pod&&r.pod.co||SHIP)})${r.pod&&r.pod.wb?` · بوليصة <bdi dir="ltr">${E(r.pod.wb)}</bdi>`:""}<br>عند وصول الشحنة إليك اضغط "استلمت" وراجع الكميات</span>`:""}${r.st==="done"?`<button class="rcvb" data-rcv="${E(r.id)}" type="button">✅ استلمت</button>`:""}${r.st==="recv"&&r.rcv&&r.rcv.ok===false&&(r.rcv.note||(Array.isArray(r.rcv.lines)?r.rcv.lines:[]).some(y=>y&&!y.b))?`<span class="rcn">استلام بملاحظات</span>`:""}<button class="oshb" data-osh="${E(r.id)}" type="button">📄 عرض الطلب</button><button class="oshb" data-dcvo="${E(r.id)}" type="button">🧾 السند</button></div>`).join(""):'<small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small>';
+ if(!g("brqc").__on){g("brqc").__on=1;g("brqc").addEventListener("click",e=>{const c=e.target&&e.target.closest&&e.target.closest("[data-brqc]");if(!c)return;const v=c.getAttribute("data-brqc");if(v)RF.o.st=v;else delete RF.o.st;rqBar();paint()});
+  g("ml").addEventListener("click",e=>{if(e.target&&e.target.closest&&e.target.closest("[data-brqm]")){e.stopPropagation();RQMORE=true;paint()}})}
+ const rqTags=(r,H)=>(r.tr?`<span class="ed-tag wh-tag">🔄 تحويل من <bdi dir="ltr">${E(r.tr.frn)}</bdi></span>`:r.by==="wh"?`<span class="ed-tag wh-tag">📋 أنشأ المستودع هذا الطلب</span>`:"")+(()=>{const F=bohFam(H,r);if(!F)return "";bohCss();return bohChain(F,r.id)})()+(r.edited?`<span class="ed-tag">عدّله المستودع${r.edn?" ("+E(r.edn)+")":""}${+r.eat?" · "+ago(+r.eat):""}</span>`:"");
+ const rqAttr=r=>`data-id="${E(r.id)}" data-st="${ST(r.st)}" data-tzi="mr:${E(r.id)}" data-tzs="${E(r.st)}" data-tzt="${Number(r.ts)||0}"`;
+ const rqMeta=r=>`<small>${+r.codes||0} صنف · ${+r.pcs||0} قطعة · ${ago(+r.ts)}</small>`;
+ const rqLinks=r=>`<div class="brq-l">${rqBtn(r)}<button class="oshb" data-osh="${E(r.id)}" type="button">📄 عرض الطلب</button><button class="oshb" data-dcvo="${E(r.id)}" type="button">🧾 السند</button></div>`;
+ const rqDrv=r=>r.asg&&r.asg.drvn?` <b data-notr>${E(r.asg.drvn)}</b>`:"";
+ const rqSay=r=>r.st==="done"?(isShip(r)?`📦 سُلِّم لشركة الشحن (${E(r.pod&&r.pod.co||SHIP)})${r.pod&&r.pod.wb?` · بوليصة <bdi dir="ltr">${E(r.pod.wb)}</bdi>`:""}<br>عند وصول الشحنة إليك اضغط "استلمت" وراجع الكميات`:`${r.asg&&r.asg.drvn?"سلّمها السائق"+rqDrv(r):"تم التسليم"}${+r.dlv?" · "+ago(+r.dlv):""}<br>راجع الكمية ثم أكّد الاستلام`)
+  :r.st==="go"?(isShip(r)?`🚚 السائق خرج بطلبك متجهاً إلى شركة الشحن (${E(SHIP)})${+r.dep?" · خرج "+ago(+r.dep):""}<br>سيصلك من الشركة بعد تسليمه لها`:`🚚 خرجت السيارة${r.asg&&r.asg.drvn?" مع"+rqDrv(r):""}${+r.dep?" · خرجت "+ago(+r.dep):""}`):E(lbl(r));
+ const rqTl=r=>{const ok=r.st==="go"?2:r.st==="prep"?(+r.pdn||+r.rdy?2:1):0,now=r.st==="go"?2:r.st==="prep"?(+r.pdn||+r.rdy?-1:1):0;
+  return `<div class="brq-tl">${[r.tr?"أُنشئ التحويل":"وصل المستودع","التجهيز","في الطريق","تم التسليم","استلمت"].map((t,i)=>`<div class="brq-st${i===now?" now":i<ok?" ok":""}">${t}</div>`).join("")}</div>`};
+ const rqCard=(r,H)=>`<div class="mr brq-c${r.st==="done"?" brq-need":""}" ${rqAttr(r)}><div><b class="brq-no"><bdi dir="ltr">${E(r.no)}</bdi></b>${rqTags(r,H)}<div class="brq-say">${rqSay(r)}</div>${rqMeta(r)}</div>${r.st==="done"?`<button class="rcvb" data-rcv="${E(r.id)}" type="button">✅ استلمت</button>`:""}${r.st==="go"&&!isShip(r)?etaHtml(r)+trackBtn(r):""}${r.st==="done"?"":rqTl(r)}${rqLinks(r)}</div>`;
+ const rqRow=(r,H)=>`<div class="mr brq-r" ${rqAttr(r)}><div><b class="brq-no"><bdi dir="ltr">${E(r.no)}</bdi></b>${rqTags(r,H)}${rqMeta(r)}</div><span class="chp ${ST(r.st)}">${lbl(r)}</span>${r.st==="recv"&&r.rcv&&r.rcv.ok===false&&(r.rcv.note||(Array.isArray(r.rcv.lines)?r.rcv.lines:[]).some(y=>y&&!y.b))?`<span class="rcn">استلام بملاحظات</span>`:""}${rqBtn(r)}<button class="oshb" data-osh="${E(r.id)}" type="button">📄 عرض الطلب</button><button class="oshb" data-dcvo="${E(r.id)}" type="button">🧾 السند</button></div>`;
+ const rqSec=(k,t,sub)=>`<div class="brq-sec ${k}"><i></i><span>${t}</span><small>${sub}</small></div>`;
+ paint=()=>{const A=Object.values(REQS).sort((a,b)=>b.ts-a.ts),on=fltOn(RF),H=on?A.filter(rqHit):A;
+  if(!g("rqf").firstChild)rqBar();g("rqf").classList.toggle("nil",on&&!H.length);
+  const cn={};A.forEach(r=>{const k=rqGrp(r);cn[k]=(cn[k]||0)+1});
+  g("brqc").innerHTML=A.length?[["","الكل",A.length],["done","بانتظار استلامك",cn.done||0],["go","في الطريق",cn.go||0],["wh","عند المستودع",cn.wh||0],["recv","تم الاستلام",cn.recv||0],["cx","ملغي",cn.cx||0]].filter(c=>c[0]!=="cx"||c[2]).map(c=>`<button type="button" class="brq-ch${(RF.o.st||"")===c[0]?" on":""}${c[0]==="done"&&c[2]?" brq-act":""}" data-brqc="${c[0]}"><span>${c[1]}</span> <b data-notr>${c[2]}</b></button>`).join(""):"";
+  g("rqn").innerHTML=on?`<span>النتائج</span>: <b data-notr>${H.length}</b> <span>من</span> <b data-notr>${A.length}</b> · <span>نبحث في طلبات آخر 30 يوماً والطلبات المفتوحة</span>`:"";
+  const need=H.filter(r=>r.st==="done"),run=H.filter(r=>r.st==="new"||r.st==="prep"||r.st==="go"),old=H.filter(r=>!RQOPEN[r.st]),oldS=on||RQMORE?old:old.slice(0,8);
+  g("ml").innerHTML=on&&!H.length?`<div class="mr-no"><div>لا توجد طلبات تطابق البحث.</div></div>`:!H.length?'<small style="color:var(--mut)">لم يتم إرسال طلبات بعد.</small>':
+   (need.length?rqSec("need","مطلوب منك الآن","وصلت إليك وتنتظر تأكيد الاستلام")+need.map(r=>rqCard(r,H)).join(""):"")+
+   (run.length?rqSec("go","طلبات جارية","لا شيء مطلوب منك فيها الآن")+run.map(r=>rqCard(r,H)).join(""):"")+
+   (old.length?rqSec("old","طلبات سابقة","آخر 30 يوماً")+oldS.map(r=>rqRow(r,H)).join("")+(oldS.length<old.length?`<button type="button" class="brq-more" data-brqm="1"><span>عرض الأقدم</span> (<span data-notr>${old.length-oldS.length}</span>)</button>`:""):"");
  }
 }
 function enter(b){
