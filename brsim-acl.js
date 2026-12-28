@@ -37,7 +37,7 @@ export function makeAcl(get, who) {
       case "giftimg": return sub === "a" && br ? false : gift(get("gifts/" + pid)); case "pods": return req || fl || brSt("requests", pid); case "ledger": return cus; case "poatt": return po; case "mntimg": return mnt(get("mnt/" + pid)); default: return false }
     switch (top) {
       case "stkal": case "stkals": return (own || P("stk") && P("sal")) && i === me;
-      case "oil": return fl || drvOf(d); case "oilimg": return fl || drvOf(get("oil/" + i)); case "errands": return fl || !!drv && !!d && !!d.asg && d.asg.drv === drv; case "places": return all || !!drv;
+      case "oil": return fl || drvOf(d); case "odofx": return fl || drvOf(d); case "oilimg": return fl || drvOf(get("oil/" + i)); case "errands": return fl || !!drv && !!d && !!d.asg && d.asg.drv === drv; case "places": return all || !!drv;
       case "pimg": case "pimgf": case "pimgm": case "brx": case "cat": case "seen": return true;
       case "bled": case "bset": return cus || brOf(d); case "bledimg": return cus || brSt("bled", i); case "dclose": return dc || brOf(d); case "dcimg": return dc || !!br && i.slice(0, 3) === br;
       case "wsn": case "wsf": case "wsm": return all && !!d && d.u === me; case "tasks": return task(d);
