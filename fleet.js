@@ -165,6 +165,33 @@ const CSS=`
 .flx-ban>div{flex:1 1 260px}.flx-ban .bt{color:var(--ink)}.flx-ban .bt.p{color:var(--bg)}
 .flx-note{font-size:12.5px;color:var(--mut);margin:8px 0 0}
 .flx-car th{border-bottom-width:1px;border-bottom-color:var(--line)}.flx-car td{font-size:14px}.flx-car tr:last-child td{border-bottom:0}
+.flx-day{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:16px;align-items:start;margin:0 0 14px}
+.flx-day.flx-one,.flx-day.flx-big{grid-template-columns:minmax(0,1fr)}
+.flx-dl>.flx-car+.flx-car,#flx-asg{margin-top:14px}
+.flx-dmap{position:sticky;top:78px;min-width:0}.flx-dmap .tz-map{margin:0;border:1px solid var(--line);box-shadow:none}
+.flx-big .flx-dmap{order:-1;position:static}
+.flx-ct{align-items:center;margin:0 0 6px}.flx-ct h4{font-size:16.5px}
+.flx-need{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.flx-ct+.flx-need{border-top:0}
+.flx-need>div{flex:1 1 220px;min-width:0}.flx-need b{display:block;font-size:14.5px;line-height:1.5}.flx-need small{display:block;color:var(--mut);font-size:12.5px;line-height:1.5}
+.flx-need .bt{flex:none;white-space:nowrap;text-decoration:none}
+.flx-nd{width:10px;height:10px;border-radius:50%;flex:none;background:var(--flx-tl)}.flx-nd.r{background:var(--flx-rd)}.flx-nd.a{background:var(--flx-am)}
+.flx-nd0{margin:6px 0 0}#flsig:not(:empty)+.flx-nd0{display:none}
+.flx-trip{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--soft)}.flx-trip+.flx-trip{margin-top:10px}
+.flx-av{width:38px;height:38px;border-radius:50%;background:var(--field);color:var(--acc);display:grid;place-items:center;font-weight:800;flex:none}
+.flx-stps{display:flex;overflow-x:auto;overflow-y:hidden;margin:14px 0 2px;padding-bottom:4px}
+.flx-stp{flex:1 0 112px;min-width:0;text-align:center;position:relative;padding:22px 5px 0}
+.flx-stp:before{content:"";position:absolute;top:6px;left:0;right:0;height:3px;background:var(--line)}
+.flx-stp:first-child:before{right:50%}.flx-stp:last-child:before{left:50%}
+[dir=ltr] .flx-stp:first-child:before{right:0;left:50%}[dir=ltr] .flx-stp:last-child:before{left:0;right:50%}[dir=ltr] .flx-stp:first-child:last-child:before{left:50%;right:50%}
+.flx-stp>i{position:absolute;top:0;left:50%;margin-left:-8px;width:16px;height:16px;border-radius:50%;border:3px solid var(--line);background:var(--card);box-sizing:border-box}
+.flx-stp.d:before{background:var(--flx-ok)}.flx-stp.d>i{border-color:var(--flx-ok);background:var(--flx-ok)}.flx-stp.n>i{border-color:var(--flx-tl)}
+.flx-stp b{display:block;font-size:13px;line-height:1.4}.flx-stp.n b{color:var(--flx-tl)}.flx-stp small{display:block;color:var(--mut);font-size:12px;line-height:1.45}
+.flx-stp .pill{font-size:11px;white-space:normal;margin-top:2px}
+.flx-stp .st-x{font:inherit;font-size:11px;line-height:1;border:0;border-radius:50%;width:20px;height:20px;margin-inline-start:4px;padding:0;cursor:pointer;background:var(--flx-rds);color:var(--flx-rd);vertical-align:middle}
+.flx-tsum{font-size:13.5px;margin-top:8px}
+@media(min-width:1101px){.flx-day:not(.flx-big) .flx-dmap .tz-mapc{height:min(56vh,520px)}}
+@media(max-width:1100px){.flx-day{grid-template-columns:minmax(0,1fr)}.flx-dmap{position:static}}
+@media(max-width:600px){.flx-need{flex-wrap:wrap}.flx-need .bt{margin-inline-start:22px}}
 @media(max-width:900px){.flx-g2{grid-template-columns:minmax(0,1fr)}.flx-nums{grid-template-columns:repeat(2,minmax(0,1fr))}.flx-tabs button{flex:none}.flx-hm{display:none}}
 `;
 export const cars=()=>CARS;
@@ -291,8 +318,8 @@ const sigOff=t=>t.st==="active"&&Date.now()-(lastSig(t)||N(t.start))>SIGMS;
 // (v227) رحلة خارجية (شركة شحن / سيارة مؤجّرة) لم يصل منها أي موقع: السائق لم يفتح الرابط أو لم يسمح بالموقع. ليست «انقطاعاً»، فلا تُعرض بالأحمر ولا في شريط التنبيه
 const noTrack=t=>!!t.ext&&t.st==="active"&&!lastSig(t);
 const sigPill=t=>noTrack(t)?`<span class="pill" style="background:#f6eee3;color:#74687a" title="السائق الخارجي لم يفتح رابط الرحلة أو لم يسمح بالموقع، فلا يصل مكانه. التسليم يُسجَّل من الرابط كالمعتاد.">🔗 بلا تتبع</span>`:sigOff(t)?`<span class="pill" style="background:#fdecea;color:#c4362b">📵 انقطع الاتصال ${ago(lastSig(t)||t.start)}</span>`:`<span class="pill" style="background:#fffaf3;color:#6f7d45">🟢 متصل</span>`;
-function sigBanner(){return TR.filter(t=>sigOff(t)&&!noTrack(t)).map(t=>{const l=lastSig(t);return l?`<div class="al">📵 <b>${E(t.drvn)}</b>: لا تصل إشارة من جواله ${ago(l)} (آخر إشارة ${hm(l)}). غالباً انقطع الإنترنت عنده أو أُغلق التطبيق، والمكان على الخريطة هو آخر مكان وصل.</div>`
-  :`<div class="al">📵 <b>${E(t.drvn)}</b>: لم يصل أي موقع من جواله منذ بداية الرحلة (${hm(t.start)}). تأكد أن تطبيق التتبع يعمل والإنترنت متاح عنده.</div>`}).join("")}
+function sigBanner(){return TR.filter(t=>sigOff(t)&&!noTrack(t)).map(t=>{const l=lastSig(t);return needRow({c:"r",h:`<span data-notr>${E(t.drvn)}</span>: ${l?`لا تصل إشارة من جواله ${ago(l)}`:"لم يصل أي موقع من جواله منذ بداية الرحلة"}`,
+  s:l?`آخر إشارة ${hm(l)}. غالباً انقطع الإنترنت عنده أو أُغلق التطبيق، والمكان على الخريطة هو آخر مكان وصل.`:`بدأت الرحلة ${hm(t.start)}. تأكد أن تطبيق التتبع يعمل والإنترنت متاح عنده.`,b:hasMap(t)?`<button class="bt s" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 خريطة</button>`:""})}).join("")}
 function paintSig(){const b=document.getElementById("flsig");if(b)b.innerHTML=sigBanner();document.querySelectorAll("[data-sig]").forEach(el=>{const t=TR.find(x=>x.id===el.dataset.sig);if(t)el.innerHTML=sigPill(t)})}
 function liveStop(){if(LVU){LVU();LVU=null}if(LVT){clearInterval(LVT);LVT=null}LV={}}
 function attachLive(){
@@ -535,27 +562,29 @@ function pointM(lat,lng,title,sub,back){
 function legs(list=TR){const m={};list.filter(t=>t.st==="done").forEach(t=>{let p=N(t.start);(Array.isArray(t.stops)?t.stops:[]).filter(s=>s&&s.arr).sort((a,b)=>N(a.arr)-N(b.arr)).forEach(s=>{const l=N(s.arr)-p;p=N(s.arr);if(l>0&&l<864e5)(m[s.brn]=m[s.brn]||[]).push(l)})});const o={};Object.entries(m).forEach(([k,v])=>o[k]=v.reduce((a,b)=>a+b,0)/v.length);return o}
 function alerts(){
  const A=[],now=Date.now();
+ const fileB=(id,v,l)=>`<button class="bt s" data-flx="fcar" data-id="${E(id)}"${v?` data-v="${v}"`:""} type="button">${l||"افتح ملف السيارة"}</button>`,trB=id=>`<button class="bt s" data-fl="trd" data-id="${E(id)}" type="button">تفاصيل الرحلة</button>`;
  CARS.forEach(c=>{
   const odo=odoNow(c.id),due=N(c.oilLast)+N(c.oilEvery||5000);
-  if(c.oilEvery&&N(c.oilLast)>=0&&odo>0){const rem=due-odo;if(rem<=0)A.push({l:"al",t:`🛢 ${E(c.name)}: ${rem?`تغيير الزيت متأخر ${fmt(-rem)} كم`:"حان موعد تغيير الزيت"}`});else if(rem<=500)A.push({l:"al w",t:`🛢 ${E(c.name)}: تبقّى ${fmt(rem)} كم على تغيير الزيت`})}
-  [["insExp","التأمين"],["licExp","رخصة السيارة"]].forEach(([f,n])=>{if(c[f]){const d=Math.ceil((new Date(c[f]).getTime()-now)/864e5);if(d<0)A.push({l:"al",t:`📄 ${E(c.name)}: ${n} منتهٍ منذ ${-d} يوم`});else if(d<=30)A.push({l:"al w",t:`📄 ${E(c.name)}: ${n} ينتهي بعد ${d} يوم`})}});
+  if(c.oilEvery&&N(c.oilLast)>=0&&odo>0){const rem=due-odo,s=`العداد ${fmt(odo)} كم · آخر تغيير عند ${fmt(N(c.oilLast))}`;
+   if(rem<=0)A.push({c:"r",h:`<span data-notr>${E(c.name)}</span>: ${rem?`تغيير الزيت متأخر ${fmt(-rem)} كم`:"حان موعد تغيير الزيت"}`,s,b:fileB(c.id)});
+   else if(rem<=500)A.push({c:"a",h:`<span data-notr>${E(c.name)}</span>: تبقّى ${fmt(rem)} كم على تغيير الزيت`,s,b:fileB(c.id)})}
+  [["insExp","التأمين"],["licExp","رخصة السيارة"]].forEach(([k,n])=>{if(c[k]){const d=Math.ceil((new Date(c[k]).getTime()-now)/864e5),s=`<bdi dir="ltr">${E(c[k])}</bdi>`;
+   if(d<0)A.push({c:"r",h:`<span data-notr>${E(c.name)}</span>: ${n} منتهٍ منذ ${-d} يوم`,s,b:fileB(c.id)});else if(d<=30)A.push({c:"a",h:`<span data-notr>${E(c.name)}</span>: ${n} ينتهي بعد ${d} يوم`,s,b:fileB(c.id)})}});
  });
- OIL.forEach(o=>A.push({l:"al w",t:`🛢 ${E(o.drvn||o.drv)} أبلغ بتغيير زيت ${E(o.carn||o.car)} عند ${fmt(N(o.odo))} كم <a href="#" data-flx="fcar" data-id="${E(o.car)}">راجعه في ملف السيارة</a>`}));
- OFXQ.forEach(q=>A.push({l:"al w",t:`✏️ ${E(q.drvn||q.drv)} يطلب تصحيح عداد ${E(q.carn||q.car)}: القراءة المكتوبة ${fmt(N(q.old))} · القراءة الصحيحة ${fmt(N(q.v))} <a href="#" data-flx="fcar" data-id="${E(q.car)}" data-v="odo">راجع الطلب</a>`}));
- TR.filter(t=>t.st==="active").forEach(t=>{if(now-N(t.start)>10*36e5)A.push({l:"al",t:`⏱ رحلة ${E(t.drvn)} مفتوحة منذ ${dur(now-N(t.start))}`})});
- // (12 نوفمبر 2026) المقارنة بآخر رحلة قبلها بس (مش بأكبر قراءة اتكتبت في أي وقت): قراءة غلط واحدة قديمة كانت بتطلّع تنبيه على كل رحلة بعدها.
- // وتنبيه واحد بس لكل عربية (الأحدث). الرحلات الخارجية (car:"ext") مالهاش عداد
- const byC={},odoA={};TR.filter(t=>t.st==="done"&&t.car!=="ext").sort((a,b)=>N(a.start)-N(b.start)).forEach(t=>{const p=byC[t.car];if(p!==undefined&&N(t.odo0)<p-1)odoA[t.car]={l:"al w",t:`🔢 ${E(t.drvn)}: عداد بداية رحلة (${fmt(t.odo0)}) أقل من نهاية الرحلة التي قبلها (${fmt(p)}) — راجع`};else if(odoA[t.car]&&N(t.odo0)>=p-1)delete odoA[t.car];byC[t.car]=N(t.odo1)});
+ OIL.forEach(o=>A.push({c:"a",h:`<span data-notr>${E(o.drvn||o.drv)}</span> أبلغ بتغيير زيت <span data-notr>${E(o.carn||o.car)}</span>${o.img?" ومعه فاتورة":""}`,s:`عند ${fmt(N(o.odo))} كم${o.cost!=null?` · ${fmt(N(o.cost))} ريالاً`:""}${o.dt?` · <bdi dir="ltr">${E(o.dt)}</bdi>`:""}`,b:fileB(o.car,"","راجع وسجّل")}));
+ OFXQ.forEach(q=>A.push({c:"a",h:`<span data-notr>${E(q.drvn||q.drv)}</span> يطلب تصحيح عداد <span data-notr>${E(q.carn||q.car)}</span>`,s:`القراءة المكتوبة ${fmt(N(q.old))} · القراءة الصحيحة ${fmt(N(q.v))}`,b:fileB(q.car,"odo","راجع الطلب")}));
+ TR.filter(t=>t.st==="active").forEach(t=>{if(now-N(t.start)>10*36e5)A.push({c:"r",h:`رحلة <span data-notr>${E(t.drvn)}</span> مفتوحة منذ ${dur(now-N(t.start))}`,s:`بدأت الرحلة <bdi dir="ltr">${dk(t.start)}</bdi> ${hm(t.start)} ولم تُنهَ`,b:trB(t.id)})});
+ // (12 نوفمبر 2026) المقارنة بآخر رحلة قبلها فقط، وتنبيه واحد لكل سيارة (الأحدث). الرحلات الخارجية (car:"ext") بلا عداد
+ const byC={},odoA={};TR.filter(t=>t.st==="done"&&t.car!=="ext").sort((a,b)=>N(a.start)-N(b.start)).forEach(t=>{const p=byC[t.car];if(p!==undefined&&N(t.odo0)<p-1)odoA[t.car]={c:"a",h:`<span data-notr>${E(t.drvn)}</span>: عداد بداية رحلة أقل من نهاية الرحلة التي قبلها`,s:`بداية الرحلة ${fmt(t.odo0)} · نهاية السابقة ${fmt(p)}`,b:fileB(t.car,"odo","راجع قراءات العداد")};else if(odoA[t.car]&&N(t.odo0)>=p-1)delete odoA[t.car];byC[t.car]=N(t.odo1)});
  Object.values(odoA).forEach(a=>A.push(a));
- // رحلة قصيرة بالعداد أطول بكتير من العادي لنفس "من فين لفين" (آخر يومين): ممكن لفّة زيادة أو خطأ في العداد
+ // رحلة قصيرة بالعداد أطول بكثير من المعتاد لنفس المشوار (آخر يومين): نقارن بباقي المرات، و3 مرات على الأقل
  const op=odoPairs(),nm=brNames(),lb=c=>c==="WH"?"المستودع":(nm[c]||c);
  TR.filter(t=>now-N(t.start)<2*864e5).forEach(t=>{const {leg,from}=odoLegs(t);(t.stops||[]).forEach(s=>{const k=leg[s.rid];if(k===undefined)return;const av=op[from[s.rid]+">"+bc(s.brn)];
-  // نقارن بباقي المرات (من غير الرحلة قصيرة ده نفسه)، ومحتاجين 3 مرات على الأقل علشان المتوسط يبقى له معنى
   const on=av?av.n-(t.st==="done"?1:0):0,oa=on>0?(av.km*av.n-(t.st==="done"?k:0))/on:0;
-  if(on>=3&&k>Math.max(oa*2,oa+10))A.push({l:"al w",t:`🛣 ${E(t.drvn)}: رحلة قصيرة <bdi dir="ltr">${E(lb(from[s.rid]))} → ${E(lb(bc(s.brn)))}</bdi> قطعت ${fmt(k)} كم بالعداد، والمعتاد ~${fmt(Math.round(oa))} كم — راجع`})})});
+  if(on>=3&&k>Math.max(oa*2,oa+10))A.push({c:"a",h:`<span data-notr>${E(t.drvn)}</span>: رحلة قصيرة قطعت ${fmt(k)} كم بالعداد، والمعتاد ~${fmt(Math.round(oa))} كم`,s:`<bdi dir="ltr">${E(lb(from[s.rid]))} → ${E(lb(bc(s.brn)))}</bdi>`,b:trB(t.id)})})});
  // 📍 تسليمات بعيدة عن الفرع في آخر 7 أيام (أحدث 5)
  const far=[];TR.filter(t=>now-N(t.start)<7*864e5).forEach(t=>(t.stops||[]).forEach(st=>{const x=farOf(st,t.id);if(x&&x.km)far.push({t,st,k:x.km})}));
- far.sort((a,b)=>N(b.st.arr)-N(a.st.arr)).slice(0,5).forEach(({t,st,k})=>A.push({l:"al w",t:`📍 ${E(t.drvn)} سجّل تسليم <bdi dir="ltr">${E(st.brn)}</bdi> وهو على بعد <b>${farTxt(k)}</b> من موقع الفرع (${dk(st.arr)} ${hm(st.arr)}) — تحقّق مع الفرع من الاستلام فعلاً <a href="#" data-fl="pmap" data-id="${E(t.id)}" data-lat="${N(st.lat)}" data-lng="${N(st.lng)}" data-t="${E("موقع التسليم: "+st.brn)}" data-s="${E(t.drvn+" · "+hm(st.arr))}">📍 المكان</a>`}));
+ far.sort((a,b)=>N(b.st.arr)-N(a.st.arr)).slice(0,5).forEach(({t,st,k})=>A.push({c:"a",h:`<span data-notr>${E(t.drvn)}</span> سجّل تسليم <bdi dir="ltr" data-notr>${E(st.brn)}</bdi> على بعد ${farTxt(k)} من موقع الفرع`,s:`<bdi dir="ltr">${dk(st.arr)}</bdi> ${hm(st.arr)} · تحقّق مع الفرع من الاستلام فعلاً`,b:`<a class="bt s" href="#" data-fl="pmap" data-id="${E(t.id)}" data-lat="${N(st.lat)}" data-lng="${N(st.lng)}" data-t="${E("موقع التسليم: "+st.brn)}" data-s="${E(t.drvn+" · "+hm(st.arr))}">📍 المكان</a>`}));
  return A.slice(-14);
 }
 // ---------- 🧭 (v580) الصفحات الأربع (اليوم · السيارات · السائقون · التقارير) + صفحة السيارات وملف السيارة ----------
@@ -614,6 +643,36 @@ function carFile(c){
  <div class="flx-car"><h4 style="margin:0 0 6px">المستندات</h4><div class="flx-kv" style="border-top:0"><span>التأمين</span>${docTxt(c.insExp)}</div><div class="flx-kv"><span>رخصة السير</span>${docTxt(c.licExp)}</div>${s.oth>0?`<div class="flx-kv"><span>مصاريف أخرى هذا الشهر</span><b>${fmt(s.oth)}</b></div>`:""}</div>
  ${fixes.length?`<div class="flx-car"><h4 style="margin:0 0 6px">تصحيحات العداد</h4>${fixes.slice(0,8).map((t,i)=>`<div class="flx-kv"${i?"":' style="border-top:0"'}><span><bdi dir="ltr">${dk(t.ofx.at)}</bdi> · <span data-notr>${E(t.ofx.why||"")}</span> · <span data-notr>${E(t.ofx.n||"")}</span></span><a href="#" data-fl="trd" data-id="${E(t.id)}">تفاصيل</a></div>`).join("")}</div>`:""}</div></div>`;
 }
+// ---------- ☀️ (v581) صفحة «اليوم» الجديدة: مطلوب منك الآن · على الطريق الآن · الخريطة بالجانب ----------
+function needRow(a){return `<div class="flx-need"><i class="flx-nd ${a.c||""}"></i><div><b>${a.h}</b>${a.s?`<small>${a.s}</small>`:""}</div>${a.b||""}</div>`}
+function tripCard(t,pp){
+ const st=Array.isArray(t.stops)?t.stops:[],ol=odoLegs(t).leg,done=st.filter(s=>s.arr).length,RQ=X.R();let p=N(t.start),prev="WH",nxt=null,nxtT="";
+ const cells=st.map((s,si)=>{const c=bc(s.brn);let cls="",sub="",ex="";
+  if(s.arr){const l=N(s.arr)-p;p=N(s.arr);prev=c;cls="d";sub=`✔ ${hm(s.arr)} · ${dur(l)}${ol[s.rid]!==undefined?" · "+fmt(ol[s.rid])+" كم":""}${farTag(s,t.id)}`}
+  else{
+   // الوقت المتوقع الأحدث: الذي على الطلب (تطبيق السائق يحدّثه وهو ماشٍ)، وإلا المحسوب من الرحلات السابقة
+   const rq=RQ.find(r=>r.id===s.rid),eta=N(rq&&rq.eta)||N(s.eta),a=legMs(prev,c,pp);if(a&&!eta)p+=a;prev=c;const tm=eta?hm(eta):a?hm(p):"";
+   if(!nxt){nxt=s;nxtT=tm;cls="n"}
+   sub=`${tm?"متوقع ~"+tm:"لم يصل بعد"}${rq&&N(rq.near)>N(rq.dep)?" · 🔔 قرب":""}`;
+   ex=`${st.filter(x=>x.rid===s.rid).length>1?' <span class="flx-rd">(مكرّرة)</span>':""}${X.admin&&!X.view?`<button type="button" class="st-x" data-fl="tsrm" data-id="${E(t.id)}" data-rid="${E(s.rid)}" data-i="${si}" title="إزالة هذه التوصيلة من الرحلة" aria-label="إزالة ${E(s.brn)} من الرحلة">✕</button>`:""}`}
+  return `<div class="flx-stp ${cls}"><i></i><b>${s.x?"🧭 ":""}<bdi dir="ltr" data-notr>${E(s.brn)}</bdi>${ex}</b><small>${sub}</small></div>`}).join("");
+ const sum=!st.length?"لا توصيلات في هذه الرحلة":`سلّم ${done} من ${st.length}${nxt?` · المحطة التالية <b><bdi dir="ltr" data-notr>${E(nxt.brn)}</bdi></b>${nxtT?` · متوقع ~${nxtT}`:""}`:st.length?" · أنهى كل التوصيلات ولم يُنهِ الرحلة بعد":""}`;
+ return `<div class="flx-trip"><div class="flx-hd" style="align-items:center"><span class="flx-av" data-notr>${E((String(t.drvn||"").match(/[\u0621-\u064AA-Za-z]/)||["؟"])[0])}</span><div><h4 data-notr>${E(t.drvn)}</h4><small><span data-notr>${E(t.carn)}</span> · بدأ ${hm(t.start)} · منذ ${dur(Date.now()-N(t.start))}</small></div><span class="flx-sp"></span>${t.ext?`<span class="pill" style="background:#f2e5ee;color:#3d7cc9">${t.ext.t==="ship"?"🚚 شركة شحن":"🚐 خارجي"}${N(t.ext.cost)?" · "+fmt(t.ext.cost):""}</span>`:""}<span data-sig="${E(t.id)}">${sigPill(t)}</span></div>
+ ${st.length?`<div class="flx-stps">${cells}</div>`:""}
+ <div class="flx-tsum">${sum}${okPt(t.loc)?` · <a href="#" data-fl="tmap" data-id="${E(t.id)}">📍 مكانه (${ago(t.loc.ts)})</a>`:" · <span>لا يوجد موقع مسجّل بعد</span>"}</div>
+ <div class="fl2" style="margin:10px 0 0">${t.ext?telBtn({phone:t.ext.ph})+`<button class="bt s g" data-fl="xlink" data-id="${E(t.id)}" type="button">🔗 رابط السائق</button>${xcoBtn(t,"s")}`:telBtn(DRV.find(d=>d.id===t.drv))}<button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button>${hasMap(t)?`<button class="bt s" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 خريطة</button>`:""}<button class="bt s r" data-fl="tend" data-id="${E(t.id)}" type="button">⏹ إنهاء الرحلة من المستودع</button></div></div>`;
+}
+// التوصيلات المفتوحة التي لم يُعيَّن لها سائق (أول سطر في «مطلوب منك الآن»؛ لا تدخل عدّاد القائمة الجانبية)
+function unNeed(openR){const un=openR.filter(r=>!(r.asg&&r.asg.drv));if(!un.length)return null;
+ return {c:"r",h:`توصيلات بانتظار تعيين سائق: ${un.length}`,s:`أقدمها منذ ${(ms=>ms>48*36e5?Math.floor(ms/864e5)+" يوماً":dur(ms))(Date.now()-N(un[0].ts))} · <bdi dir="ltr" data-notr>${E(un[0].brn)}</bdi>`,b:'<button class="bt s p" data-flx="goasg" type="button">عيّن الآن</button>'}}
+function dayTop(A,act,openR,pp){
+ const u=unNeed(openR),L=u?[u].concat(A):A,hasM=!!(act.length||okPt(geoPt("WH"))||Object.keys((GEOD&&GEOD.br)||{}).length);
+ if(hasM)setTimeout(attachLive,0);
+ return `<div class="flx-day${hasM?"":" flx-one"}${hasM&&mbig()?" flx-big":""}"><div class="flx-dl">
+ <div class="flx-car"><div class="flx-hd flx-ct"><h4>مطلوب منك الآن</h4>${L.length?`<span class="off">${L.length}</span>`:""}</div>${L.map(needRow).join("")}<div id="flsig">${sigBanner()}</div>${L.length?"":'<p class="flx-nd0 off">لا شيء يحتاج تدخلك الآن.</p>'}</div>
+ <div class="flx-car"><div class="flx-hd flx-ct"><h4>على الطريق الآن</h4>${act.length?`<span class="off">${act.length}</span>`:""}</div>${act.length?act.map(t=>tripCard(t,pp)).join(""):'<p class="off" style="margin:0">لا توجد سيارة على الطريق الآن.</p>'}</div>
+ </div>${hasM?'<div class="flx-dmap"><div id="flmap-slot"></div></div>':""}</div>`;
+}
 // ---------- الواجهة ----------
 export function view(){
  ledgerOn();// مصاريف العربيات من العهدة (بتتقري أول مرة يفتح السيارات بس)
@@ -624,19 +683,9 @@ export function view(){
  const dOpt=(a,sel)=>a.map(([v,l])=>`<option value="${E(v)}" ${v===sel?"selected":""}>${E(l)}</option>`).join("");
  const dr=DRV.filter(d=>d.enabled);
  BK=new Set([...BK].filter(id=>openR.some(r=>r.id===id)));
- const pDay=`${A.length?A.map(a=>`<div class="${a.l}">${a.t}</div>`).join(""):""}
- <div id="flsig">${sigBanner()}</div>
- <h3 class="sub" style="margin-top:4px">🚚 على الطريق حالياً</h3>
- ${act.length||okPt(geoPt("WH"))||Object.keys((GEOD&&GEOD.br)||{}).length?(setTimeout(attachLive,0),'<div id="flmap-slot"></div>'):""}
- ${act.length?act.map(t=>{const st=Array.isArray(t.stops)?t.stops:[],ol=odoLegs(t).leg;let p=N(t.start);const done=st.filter(s=>s.arr).length;
-  return `<div class="tr"><h4>${E(t.drvn)} — ${E(t.carn)} <span class="pill go">في رحلة</span>${t.ext?` <span class="pill" style="background:#f2e5ee;color:#3d7cc9">${t.ext.t==="ship"?"🚚 شركة شحن":"🚐 خارجي"}${N(t.ext.cost)?" · "+fmt(t.ext.cost):""}</span>`:""} <span data-sig="${E(t.id)}">${sigPill(t)}</span></h4><div class="off" style="font-size:14px">بدأ ${hm(t.start)} · منذ ${dur(Date.now()-N(t.start))} · سلّم ${done} من ${st.length}${okPt(t.loc)?` · <a href="#" data-fl="tmap" data-id="${E(t.id)}">📍 مكانه (${ago(t.loc.ts)})</a>`:" · <span>لا يوجد موقع مسجّل بعد</span>"}</div>
-  <div class="st1">${(()=>{let prev="WH";return st.map((s,si)=>{const c=bc(s.brn);if(s.arr){const l=N(s.arr)-p;p=N(s.arr);prev=c;return `<span class="ok">✔ ${E(s.brn)} ${hm(s.arr)} (${dur(l)}${ol[s.rid]!==undefined?" · "+fmt(ol[s.rid])+" كم":""})${farTag(s,t.id)}</span>`}
-   // الوقت المتوقع الأحدث: اللي على الطلب (تطبيق السائق بيحدّثه وهو ماشي)، وإلا اللي على الرحلة
-   const rq=X.R().find(r=>r.id===s.rid),eta=N(rq&&rq.eta)||N(s.eta);
-   const a=legMs(prev,c,pp);if(a&&!eta)p+=a;prev=c;return `<span>⏳ ${s.x?"🧭 ":""}${E(s.brn)}${st.filter(x=>x.rid===s.rid).length>1?' <b style="color:#c4362b">(مكرّرة)</b>':""}${eta?` · متوقع ~${hm(eta)}`:a?` · متوقع ~${hm(p)}`:""}${rq&&N(rq.near)>N(rq.dep)?" · 🔔 قرب":""}${X.admin&&!X.view?` <button type="button" class="st-x" data-fl="tsrm" data-id="${E(t.id)}" data-rid="${E(s.rid)}" data-i="${si}" title="إزالة هذه التوصيلة من الرحلة" aria-label="إزالة ${E(s.brn)} من الرحلة">✕</button>`:""}</span>`}).join("")})()}</div>
-  <div class="fl2" style="margin:0">${t.ext?telBtn({phone:t.ext.ph})+`<button class="bt s g" data-fl="xlink" data-id="${E(t.id)}" type="button">🔗 رابط السائق</button>${xcoBtn(t,"s")}`:telBtn(DRV.find(d=>d.id===t.drv))}<button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button>${hasMap(t)?`<button class="bt s" data-fl="tmap" data-id="${E(t.id)}" type="button">🗺 خريطة</button>`:""}<button class="bt s r" data-fl="tend" data-id="${E(t.id)}" type="button">⏹ إنهاء الرحلة من المستودع</button></div></div>`}).join(""):'<div class="pan off">لا توجد سيارة على الطريق حالياً.</div>'}
+ const pDay=`${dayTop(A,act,openR,pp)}
  ${X.errands?X.errands():""}
- <div class="fl2" style="margin-top:22px"><h3 class="sub" style="margin:0">📦 تعيين التوصيلات</h3>${!X.view&&openR.length?`<button class="bt s g" data-fl="xnew" type="button" style="margin-inline-start:auto" title="سيارة مستأجرة أو شركة شحن دون تطبيق: رابط واحد للسائق">🚐 رحلة خارجية</button>`:""}</div><div class="pan">${routeHtml(openR)}${openR.length>1?`<div class="fl2 bk"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bkall" style="width:auto" ${openR.every(r=>BK.has(r.id))?"checked":""}> الكل</label><span class="off">محدَّد <b id="bkn">${BK.size}</b></span><select id="bkd"><option value="">السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),bkD)}</select><select id="bkc"><option value="">السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),bkC)}</select><button class="bt s g" data-fl="bulk" type="button">تعيين المحدَّدين</button></div>`:""}<div class="tw"><table class="asgt"><thead><tr>${openR.length>1?"<th></th>":""}<th>الفرع</th><th>الطلب</th><th>قطع</th><th>المعيّن</th><th>سائق</th><th>سيارة</th><th></th></tr></thead><tbody>${openR.length?openR.map(r=>`<tr>${openR.length>1?`<td class="ag-ck"><input type="checkbox" data-bk="${E(r.id)}" style="width:20px;height:20px" ${BK.has(r.id)?"checked":""}></td>`:""}<td class="l ag-br">${r.tr?`<span class="ag-tr">🔄 تحويل ${N(r.rdy)?'<em class="ok">✅ جاهز</em>':'<em>⏳ يُجهَّز</em>'}</span><span>من <b><bdi dir="ltr">${E(r.tr.frn)}</bdi></b></span><span>إلى <b><bdi dir="ltr">${E(r.brn)}</bdi></b></span>`:`<bdi dir="ltr">${E(r.brn)}</bdi>`}</td><td class="ag-no"><bdi dir="ltr">${E(r.no)}</bdi></td><td class="ag-pc">${N(r.pcs)}<small> قطعة</small></td><td class="ag-as">${r.asg&&r.asg.drvn?`<span class="pill go">${E(r.asg.drvn)} · ${E(r.asg.carn||"")}</span>`:'<span class="off">—</span>'}</td><td class="ag-sd"><select data-asd="${E(r.id)}"><option value="">اختر السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),r.asg&&r.asg.drv)}</select></td><td class="ag-sc"><select data-asc="${E(r.id)}"><option value="">اختر السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),r.asg&&r.asg.car)}</select></td><td class="ag-bt2" style="white-space:nowrap"><button class="bt s g" data-fl="asg" data-id="${E(r.id)}" type="button">تعيين</button>${r.asg&&r.asg.drv?` <button class="bt s" data-fl="unasg" data-id="${E(r.id)}" type="button">إلغاء</button>`:""}</td></tr>`).join(""):'<tr><td colspan="7" class="off" style="text-align:center;padding:20px">لا توجد طلبات مفتوحة</td></tr>'}</tbody></table></div><p class="off" style="font-size:13px;margin:8px 0 0">بعد التعيين يظهر الطلب لدى السائق في تطبيقه، ويرى الفرع "في الطريق" عندما يبدأ السائق الرحلة.</p></div>`;
+ <div class="flx-car" id="flx-asg"><div class="flx-hd flx-ct" style="margin-bottom:10px"><h4>بانتظار التعيين</h4>${openR.length?`<span class="off">${openR.length}</span>`:""}${!X.view&&openR.length?`<button class="bt s g" data-fl="xnew" type="button" style="margin-inline-start:auto" title="سيارة مستأجرة أو شركة شحن دون تطبيق: رابط واحد للسائق">🚐 رحلة خارجية</button>`:""}</div>${routeHtml(openR)}${openR.length>1?`<div class="fl2 bk"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="bkall" style="width:auto" ${openR.every(r=>BK.has(r.id))?"checked":""}> الكل</label><span class="off">محدَّد <b id="bkn">${BK.size}</b></span><select id="bkd"><option value="">السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),bkD)}</select><select id="bkc"><option value="">السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),bkC)}</select><button class="bt s g" data-fl="bulk" type="button">تعيين المحدَّدين</button></div>`:""}<div class="tw"><table class="asgt"><thead><tr>${openR.length>1?"<th></th>":""}<th>الفرع</th><th>الطلب</th><th>قطع</th><th>المعيّن</th><th>سائق</th><th>سيارة</th><th></th></tr></thead><tbody>${openR.length?openR.map(r=>`<tr>${openR.length>1?`<td class="ag-ck"><input type="checkbox" data-bk="${E(r.id)}" style="width:20px;height:20px" ${BK.has(r.id)?"checked":""}></td>`:""}<td class="l ag-br">${r.tr?`<span class="ag-tr">🔄 تحويل ${N(r.rdy)?'<em class="ok">✅ جاهز</em>':'<em>⏳ يُجهَّز</em>'}</span><span>من <b><bdi dir="ltr">${E(r.tr.frn)}</bdi></b></span><span>إلى <b><bdi dir="ltr">${E(r.brn)}</bdi></b></span>`:`<bdi dir="ltr">${E(r.brn)}</bdi>`}</td><td class="ag-no"><bdi dir="ltr">${E(r.no)}</bdi></td><td class="ag-pc">${N(r.pcs)}<small> قطعة</small></td><td class="ag-as">${r.asg&&r.asg.drvn?`<span class="pill go">${E(r.asg.drvn)} · ${E(r.asg.carn||"")}</span>`:'<span class="off">—</span>'}</td><td class="ag-sd"><select data-asd="${E(r.id)}"><option value="">اختر السائق</option>${dOpt(dr.map(d=>[d.id,d.name]),r.asg&&r.asg.drv)}</select></td><td class="ag-sc"><select data-asc="${E(r.id)}"><option value="">اختر السيارة</option>${dOpt(CARS.filter(c=>c.active!==false).map(c=>[c.id,c.name+(c.plate?" "+c.plate:"")]),r.asg&&r.asg.car)}</select></td><td class="ag-bt2" style="white-space:nowrap"><button class="bt s g" data-fl="asg" data-id="${E(r.id)}" type="button">تعيين</button>${r.asg&&r.asg.drv?` <button class="bt s" data-fl="unasg" data-id="${E(r.id)}" type="button">إلغاء</button>`:""}</td></tr>`).join(""):'<tr><td colspan="7" class="off" style="text-align:center;padding:20px">لا توجد طلبات مفتوحة</td></tr>'}</tbody></table></div><p class="off" style="font-size:13px;margin:8px 0 0">بعد التعيين يظهر الطلب لدى السائق في تطبيقه، ويرى الفرع "في الطريق" عندما يبدأ السائق الرحلة.</p></div>`;
  const pDrv=`<div class="fl2" style="margin-top:4px"><h3 class="sub" style="margin:0">👷 السائقون</h3>${X.admin?'<button class="bt s g" data-fl="drv" type="button" style="margin-inline-start:auto">➕ إضافة سائق</button>':""}</div>
  <div class="pan"><div class="tw"><table><thead><tr><th>السائق</th><th>اسم الدخول</th><th>الحالة</th><th>رحلات الشهر</th><th>كم الشهر</th><th>كلمة المرور</th><th></th></tr></thead><tbody>${DRV.length?DRV.map(d=>{const m=dk(Date.now()).slice(0,7),t=TR.filter(x=>x.drv===d.id&&x.st==="done"&&monthOf(x.start)===m);return `<tr><td><b>${E(d.name)}</b>${d.phone?`<small class="off" style="display:block;direction:ltr;text-align:right">${E(d.phone)}</small>`:""}</td><td class="l">${E(d.id)}</td><td><span class="pill ${d.enabled?"":"off2"}">${d.enabled?"مفعّل":"معطّل"}</span></td><td>${t.length}</td><td>${fmt(t.reduce((a,x)=>a+Math.max(0,N(x.odo1)-N(x.odo0)),0))}</td><td>${PW[d.id]?`<span class="pin" data-fpw="${E(d.id)}">••••••••</span> <button class="bt s" data-fl="spw" data-id="${E(d.id)}" type="button">إظهار</button>`:'<span class="off" title="كلمة المرور لا تُحفظ: تظهر مرة واحدة بعد الإنشاء أو التغيير">لا تُحفظ</span>'}</td><td style="white-space:nowrap">${telBtn(d)} ${X.admin?`<button class="bt s ${d.gps?"g":""}" data-fl="gps" data-id="${E(d.id)}" type="button" title="تتبع السائق في الخلفية">📡 التتبع${d.gps?" ✓":""}</button> <button class="bt s" data-fl="dwa" data-id="${E(d.id)}" type="button">📲 واتساب</button> <button class="bt s" data-fl="dedit" data-id="${E(d.id)}" type="button">تعديل</button> <button class="bt s" data-fl="dtg" data-id="${E(d.id)}" type="button">${d.enabled?"تعطيل":"تفعيل"}</button> <button class="bt s" data-fl="dpw" data-id="${E(d.id)}" type="button">كلمة مرور جديدة</button> <button class="bt s" data-fl="dcp" data-id="${E(d.id)}" type="button">نسخ رسالة</button>`:""}</td></tr>`}).join(""):'<tr><td colspan="7" class="off" style="text-align:center;padding:20px">لا يوجد سائقون بعد</td></tr>'}</tbody></table></div></div>`;
  const pRep=`${evalView()}
@@ -646,7 +695,7 @@ export function view(){
  ${(()=>{const op=odoPairs(),nm=brNames(),lb=c=>c==="WH"?"🏭 المستودع":(nm[c]||c),ks=Object.entries(op).sort((a,b)=>b[1].n-a[1].n).slice(0,30);
   return `<div class="pan" style="margin-top:12px"><h3 style="margin:0 0 8px">🛣 كيلومترات كل رحلة قصيرة (من العداد)</h3>${ks.length?`<div class="tw"><table><thead><tr><th>من</th><th>إلى</th><th>متوسط كم</th><th>مرات</th></tr></thead><tbody>${ks.map(([k,v])=>{const [a,b]=k.split(">");return `<tr><td class="l"><bdi dir="ltr">${E(lb(a))}</bdi></td><td class="l"><bdi dir="ltr">${E(lb(b))}</bdi></td><td><b>${fmt(Math.round(v.km*10)/10)}</b></td><td>${v.n}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="off">يُحسب من قراءات العداد التي يكتبها السائقون عند كل تسليم.</div>`}</div>`})()}
  <div class="pan" style="margin-top:12px"><h3 style="margin:0 0 8px">⛽ آخر تعبئات البنزين</h3><div class="tw"><table><thead><tr><th>التاريخ</th><th>السيارة</th><th>السائق</th><th>لترات</th><th>المبلغ</th><th>العداد</th><th>ممتلئ؟</th><th></th></tr></thead><tbody>${FU.slice().sort((a,b)=>N(b.ts)-N(a.ts)).slice(0,15).map(f=>`<tr><td>${E(f.dt)}</td><td>${E(f.carn||"")}</td><td>${E(f.drvn||"")}</td><td>${fmt(f.liters)}</td><td>${fmt(f.cost)}</td><td>${fmt(f.odo)}</td><td>${f.full?"✔":""}</td><td>${X.admin?`<button class="bt s" data-fl="fx" data-id="${E(f.id)}" type="button">حذف</button>`:""}</td></tr>`).join("")||'<tr><td colspan="8" class="off" style="text-align:center;padding:20px">لا يوجد</td></tr>'}</tbody></table></div></div>${oilLogHtml()}`;
- return flTabs(A.length)+(FT==="cars"?carsPage():FT==="drv"?pDrv:FT==="rep"?pRep:pDay);
+ return flTabs(A.length+(unNeed(openR)?1:0))+(FT==="cars"?carsPage():FT==="drv"?pDrv:FT==="rep"?pRep:pDay);
 }
 // ---------- تقييم السائقين الشهري ----------
 // آخر 13 شهر دايماً (الشهور الأقدم من الشهرين اللي بيتسمعوا لايف بتتحمّل لما تختارها)
@@ -870,6 +919,7 @@ function gpsForm(d){
 async function click(e){
  const t=e.target.closest("[data-fl],[data-flx]");if(!t)return;const a=t.dataset.fl||t.dataset.flx,id=t.dataset.id;
  try{
+  if(a==="goasg"){e.preventDefault();const el=g("flx-asg");if(el)el.scrollIntoView({block:"start",behavior:"smooth"});return}
    if(a==="ftab"||a==="fcar"||a==="fct"){e.preventDefault();
     if(a==="ftab"){FT=FTS.some(x=>x[0]===t.dataset.v)?t.dataset.v:"day";FC="";try{sessionStorage.setItem("fl_tab",FT)}catch(x){}}
     else if(a==="fcar"){FT="cars";FC=id||"";FCT=t.dataset.v||"oil";try{sessionStorage.setItem("fl_tab",FT)}catch(x){}window.scrollTo(0,0)}
@@ -882,7 +932,7 @@ async function click(e){
   else if(a==="pmap")pointM(t.dataset.lat,t.dataset.lng,t.dataset.t||"",t.dataset.s||"",id);
   else if(a==="mfit"){LM.follow=null;paintFollow();fitLive()}
   else if(a==="mwh"){const w=geoPt("WH");if(LM.map&&okPt(w)){LM.follow=null;paintFollow();LM.map.flyTo([+w.lat,+w.lng],15,{duration:.8});const m=LM.mk.get("wh");if(m)setTimeout(()=>m.openPopup(),850)}else X.toast("مكان المستودع غير محدد بعد","er")}
-  else if(a==="mbig"){const big=!mbig();try{localStorage.setItem("tz_mapbig",big?"1":"0")}catch(x){}if(LM.host){LM.host.classList.toggle("tz-big",big);t.textContent=big?"تصغير الخريطة":"تكبير الخريطة";setTimeout(()=>{if(LM.map){LM.map.invalidateSize();if(big)LM.host.scrollIntoView({block:"start",behavior:"smooth"})}},280)}}
+  else if(a==="mbig"){const big=!mbig();try{localStorage.setItem("tz_mapbig",big?"1":"0")}catch(x){}if(LM.host){LM.host.classList.toggle("tz-big",big);{const dy=LM.host.closest(".flx-day");if(dy)dy.classList.toggle("flx-big",big)}t.textContent=big?"تصغير الخريطة":"تكبير الخريطة";setTimeout(()=>{if(LM.map){LM.map.invalidateSize();if(big)LM.host.scrollIntoView({block:"start",behavior:"smooth"})}},280)}}
   else if(a==="mfollow")followTrip(id);
   else if(a==="rplay")playRP();
   else if(a==="rspd")speedRP();
