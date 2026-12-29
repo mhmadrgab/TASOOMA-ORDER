@@ -14746,5 +14746,10 @@ export default {
 "جارٍ تحميل الشهور الأقدم…":"Loading older months…",
 "تعذر تحميل بعض شهور هذه الفترة، فالأرقام ناقصة.":"Some months of this period could not be loaded, so the figures are incomplete.",
 "يظهر هنا أحدث":"Showing the latest",
-"ملف الإكسل يشمل الكل.":"The Excel file has all of them."
+"ملف الإكسل يشمل الكل.":"The Excel file has all of them.",
+"قراءات لا تتسق مع باقي القراءات":"Readings that do not fit the rest",
+"لا تدخل في حساب «العداد الآن». صحّح قراءة الرحلة من تفاصيلها ← «تصحيح العداد»، واحذف تعبئة البنزين الخاطئة من «التقارير».":"They are not counted in \"Odometer now\". Fix a trip reading from its details → \"Correct odometer\", and delete a wrong fuel fill from \"Reports\".",
+"قراءات أخرى غير متسقة":"more inconsistent readings",
+"غير متسقة":"Inconsistent",
+"خط السير":"Route"
 };

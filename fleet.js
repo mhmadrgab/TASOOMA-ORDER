@@ -132,6 +132,8 @@ const CSS=`
 .flx-ban{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:12px;padding:11px 14px;margin:0 0 12px;background:var(--flx-ams);color:var(--flx-am);font-size:14px}
 .flx-ban>div{flex:1 1 260px}.flx-ban .bt{color:var(--ink)}.flx-ban .bt.p{color:var(--bg)}
 .flx-note{font-size:12.5px;color:var(--mut);margin:8px 0 0}
+.flx-odd{border-radius:12px;padding:11px 14px;margin:0 0 12px;background:var(--flx-rds);color:var(--flx-rd);font-size:14px}.flx-odd p{margin:4px 0 2px;font-size:13px}.flx-odd .flx-kv{align-items:center;border-top-color:var(--flx-rd);color:var(--ink)}.flx-odd .flx-kv>span:first-child{color:var(--ink)}.flx-odd .bt{flex:none}
+.flx-rw{display:block;min-width:170px;max-width:420px;white-space:normal;font-size:13px;line-height:1.7}.flx-mo{display:none}.flx-rw bdi,.flx-mo bdi{white-space:nowrap}
 .flx-car th{border-bottom-width:1px;border-bottom-color:var(--line)}.flx-car td{font-size:14px}.flx-car tr:last-child td{border-bottom:0}
 .flx-day{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:16px;align-items:start;margin:0 0 14px}
 .flx-day.flx-one,.flx-day.flx-big{grid-template-columns:minmax(0,1fr)}
@@ -172,12 +174,12 @@ const CSS=`
 .flx-fd{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 .flx-say{font-size:15px;margin:0 0 10px;line-height:1.9}.flx-say b{font-weight:800}
 @media(max-width:900px){.flx-qs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.flx-q span{display:none}.flx-q{padding:10px 12px}.flx-q b{font-size:13.5px}}
-@media(max-width:900px){.flx-g2{grid-template-columns:minmax(0,1fr)}.flx-nums{grid-template-columns:repeat(2,minmax(0,1fr))}.flx-tabs button{flex:none}.flx-hm{display:none}}
+@media(max-width:900px){.flx-g2{grid-template-columns:minmax(0,1fr)}.flx-nums{grid-template-columns:repeat(2,minmax(0,1fr))}.flx-tabs button{flex:none}.flx-hm{display:none}.flx-mo{display:block;min-width:170px;white-space:normal;font-size:12px;color:var(--mut);line-height:1.6;margin-top:2px}}
 `;
 export const cars=()=>CARS;
 export const drivers=()=>DRV;// 🧭 (v223) للمشاوير (errand.js)
 // ---------- حسابات ----------
-const odoOf=c=>{let m=0;TR.filter(t=>t.car===c).forEach(t=>{m=Math.max(m,N(t.odo0),N(t.odo1))});FU.filter(f=>f.car===c).forEach(f=>{m=Math.max(m,N(f.odo))});return m};
+const odoOf=c=>odoInfo(c).now;// (v585) آخر قراءة متسقة بالوقت، لا أكبر رقم
 const monthOf=t=>dk(t).slice(0,7);
 function econ(c){
  const fl=FU.filter(f=>f.car===c).sort((a,b)=>N(a.odo)-N(b.odo));let last=null,acc=0,km=0,lit=0;
@@ -572,7 +574,7 @@ const FTS=[["day","اليوم"],["cars","السيارات"],["drv","السائق
 let FT=(()=>{try{const v=sessionStorage.getItem("fl_tab");return FTS.some(x=>x[0]===v)?v:"day"}catch(e){return "day"}})(),FC="",FCT="oil";
 let OFXQ=[],pX=null;// ✏️ طلبات السائقين تصحيح قراءة عداد (بانتظار المدير)
 function flTabs(nA){return `<div class="flx-tabs">${FTS.map(([k,l])=>`<button type="button" class="${k===FT?"on":""}" data-flx="ftab" data-v="${k}">${l}${k==="day"&&nA?`<i>${nA}</i>`:""}</button>`).join("")}</div>`}
-const odoNow=id=>{let m=odoOf(id);TR.forEach(t=>{if(t.car===id)(t.stops||[]).forEach(s=>{m=Math.max(m,N(s.odo))})});return m};
+const odoNow=id=>odoOf(id);
 const daysTo=d=>{const t=d?new Date(d).getTime():NaN;return isFinite(t)?Math.ceil((t-Date.now())/864e5):null};
 function docTxt(d){const n=daysTo(d);if(n===null)return '<span class="off">—</span>';if(n<0)return `<b class="flx-rd">منتهٍ منذ ${-n} يوماً</b>`;if(n<=30)return `<b class="flx-am">ينتهي بعد ${n} يوماً</b>`;return `<b><bdi dir="ltr">${E(d)}</bdi></b>`}
 function oilOf(c,odo){const ev=N(c.oilEvery||5000),last=N(c.oilLast);if(!(odo>0))return null;const due=last+ev,rem=due-odo;return {due,rem,pct:Math.max(3,Math.min(100,Math.round((odo-last)/ev*100))),cl:rem<=0?"flx-rd":rem<=500?"flx-am":"flx-ok",tx:rem===0?"حان موعد تغيير الزيت":rem<0?`تغيير الزيت متأخر ${fmt(-rem)} كم`:`باقي ${fmt(rem)} كم على تغيير الزيت`}}
@@ -595,10 +597,35 @@ function carsPage(){
  return `${fxBan(OFXQ)}<div class="fl2"><h3 class="sub" style="margin:0">السيارات</h3><span class="off">${CARS.length} · ${soon?`${soon} تحتاج تغيير زيت قريباً`:"لا سيارة تحتاج تغيير زيت الآن"}</span>${X.admin?'<button class="bt s" data-fl="car" type="button" style="margin-inline-start:auto">➕ إضافة سيارة</button>':""}</div>
  ${CARS.length?`<div class="flx-cars">${CARS.map(carCard).join("")}</div>`:'<div class="pan off" style="text-align:center;padding:26px">أضف السيارات من زر "إضافة سيارة"</div>'}`;
 }
-function odoLog(c){
- const L=[];TR.forEach(t=>{if(t.car!==c.id)return;L.push({ts:N(t.start),v:N(t.odo0),l:"بداية رحلة",w:t.drvn,id:t.id});(t.stops||[]).forEach(s=>{if(s.arr&&N(s.odo)>0)L.push({ts:N(s.arr),v:N(s.odo),l:"تسليم",w:(s.brn||"")+" · "+(t.drvn||""),id:t.id})});if(t.st==="done")L.push({ts:N(t.end),v:N(t.odo1),l:"نهاية رحلة",w:t.drvn,id:t.id})});
- FU.forEach(f=>{if(f.car===c.id&&N(f.odo)>0)L.push({ts:N(f.ts),v:N(f.odo),l:"تعبئة بنزين",w:f.drvn||""})});
- L.sort((a,b)=>a.ts-b.ts);L.forEach((x,i)=>{x.d=i?x.v-L[i-1].v:null});return L.reverse().slice(0,60);
+// 🧮 (v585) قراءات العداد. «العداد الآن» = آخر قراءة متسقة بترتيب الوقت (كان أكبر رقم مسجّل، فقراءة قديمة خاطئة كانت تفسده).
+// «متسقة» = داخل أطول سلسلة غير متناقصة من قراءات الرحلات بترتيب الوقت (والتعادل للأحدث)، وقراءة البنزين متسقة إن وقعت بين ما قبلها وما بعدها. ما خرج عنها «غير متسق»: يُعرض فوق جدول القراءات ولا يدخل في العداد.
+// تعبئة البنزين: المسجّلة بتاريخ أقدم تُرتَّب بتاريخها ولا تُحسب، والفرق الصغير (حتى 150 كم) لا يُعدّ خطأ (المستودع يسجّلها آخر اليوم بعداد وقت التعبئة).
+const ODO_FT=150,ODO_FJ=1500;// ODO_FJ: تعبئة بنزين هي آخر قراءة وتقفز أكثر من هذا عن السابقة لا تُحسب حتى تؤكدها قراءة رحلة بعدها (نموذج البنزين بلا فحص)
+let OAK=[null,null],OAC={};
+function odoAll(id,trs){
+ const L=[];(trs||TR).forEach(t=>{if(t.car!==id)return;if(N(t.odo0)>0)L.push({ts:N(t.start),v:N(t.odo0),l:"بداية رحلة",w:t.drvn,id:t.id});(t.stops||[]).forEach(s=>{if(s.arr&&N(s.odo)>0)L.push({ts:N(s.arr),v:N(s.odo),l:"تسليم",w:(s.brn||"")+" · "+(t.drvn||""),id:t.id})});if(t.st==="done"&&N(t.odo1)>0)L.push({ts:N(t.end),v:N(t.odo1),l:"نهاية رحلة",w:t.drvn,id:t.id})});
+ FU.forEach(f=>{if(f.car!==id||!(N(f.odo)>0))return;const d=String(f.dt||""),bd=/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<dk(f.ts);L.push({ts:bd?new Date(d+"T12:00:00").getTime():N(f.ts),v:N(f.odo),l:"تعبئة بنزين",w:f.drvn||"",fu:1,sf:bd?1:0})});
+ L.sort((a,b)=>a.ts-b.ts);
+ // 1) قراءات الرحلات هي المرجع: أطول سلسلة غير متناقصة منها (والتعادل للأحدث)
+ const tail=[],ti=[],pv=[];
+ L.forEach((x,i)=>{pv[i]=-1;if(x.fu)return;let lo=0,hi=tail.length;while(lo<hi){const m=(lo+hi)>>1;if(tail[m]<=x.v)lo=m+1;else hi=m}tail[lo]=x.v;ti[lo]=i;pv[i]=lo?ti[lo-1]:-1});
+ for(let i=tail.length?ti[tail.length-1]:-1;i>=0;i=pv[i])L[i].ok=1;
+ // 2) ثم كل قراءة تُقاس على المتسق قبلها وبعدها: البنزين بينهما متسق، وخارجهما بفرق صغير يُترك، وغير ذلك «غير متسق»
+ const nx=[];let q=null;for(let i=L.length-1;i>=0;i--){nx[i]=q;if(L[i].ok)q=L[i].v}
+ let p=null;L.forEach((x,i)=>{x.d=null;
+  if(!x.ok&&!x.sf){const dev=p!==null&&x.v<p?p-x.v:nx[i]!==null&&x.v>nx[i]?x.v-nx[i]:0;if(x.fu&&!dev&&nx[i]===null&&p!==null&&x.v-p>ODO_FJ)x.sf=1;else if(x.fu&&!dev)x.ok=1;else if(x.fu&&dev<=ODO_FT)x.sf=1;else x.odd=1}
+  if(x.ok){x.d=p===null?null:x.v-p;p=x.v}});
+ const ok=L.filter(x=>x.ok),okT=ok.filter(x=>!x.fu);
+ return {L,now:ok.length?ok[ok.length-1].v:0,nowT:okT.length?okT[okT.length-1].v:0,odd:L.filter(x=>x.odd)};
+}
+function odoInfo(id){if(OAK[0]!==TR||OAK[1]!==FU){OAK=[TR,FU];OAC={}}return OAC[id]||(OAC[id]=odoAll(id))}
+// الرقم الذي يُرسل لجوالات السائقين بعد تصحيح رحلة = آخر قراءة رحلة متسقة للسيارة بعد التصحيح (تصحيح رحلة قديمة لا يُرجع الجوالات إلى رقم قديم).
+// قراءات البنزين لا تدخل هنا: نموذج البنزين بلا فحص، ورقم خاطئ منه كان سيمنع السائقين من بدء الرحلات.
+function odoAfter(t0,u){const t1=Object.assign({},t0,u);let hit=false;const trs=TR.map(t=>t.id===t0.id?(hit=true,t1):t);if(!hit)trs.push(t1);return odoAll(t0.car,trs).nowT}
+function odoLog(c){return odoInfo(c.id).L.slice().reverse().slice(0,60)}
+function odoOdd(c){
+ const o=odoInfo(c.id).odd.slice().reverse();if(!o.length)return "";
+ return `<div class="flx-odd"><b>⚠️ قراءات لا تتسق مع باقي القراءات (${o.length})</b><p>لا تدخل في حساب «العداد الآن». صحّح قراءة الرحلة من تفاصيلها ← «تصحيح العداد»، واحذف تعبئة البنزين الخاطئة من «التقارير».</p>${o.slice(0,8).map(x=>`<div class="flx-kv"><span><bdi dir="ltr">${dk(x.ts)}</bdi> ${hm(x.ts)} · <b><bdi dir="ltr">${fmt(x.v)}</bdi></b> · <span>${x.l}</span>${x.w?` <span data-notr>${E(x.w)}</span>`:""}</span>${x.id?`<button class="bt s" data-fl="trd" data-id="${E(x.id)}" type="button">تفاصيل الرحلة</button>`:""}</div>`).join("")}${o.length>8?`<p>+${o.length-8} قراءات أخرى غير متسقة</p>`:""}</div>`;
 }
 function carFile(c){
  const s=carStat(c),odo=odoNow(c.id),o=oilOf(c,odo),oh=ohStat(c),ro=X.view,adm=X.admin&&!ro;
@@ -613,12 +640,12 @@ function carFile(c){
  else if(FCT==="fuel")body=`<div class="tw"><table><thead><tr><th>التاريخ</th><th class="flx-hm">السائق</th><th>اللترات</th><th>المبلغ</th><th>العداد</th><th class="flx-hm">ممتلئ</th>${adm?"<th></th>":""}</tr></thead><tbody>${fu.slice(0,60).map(f=>`<tr><td style="white-space:nowrap"><bdi dir="ltr">${E(f.dt||"")}</bdi></td><td class="flx-hm" data-notr>${E(f.drvn||"")}</td><td>${fmt(f.liters)}</td><td>${fmt(f.cost)}</td><td>${fmt(f.odo)}</td><td class="flx-hm">${f.full?"✔":""}</td>${adm?`<td><button class="bt s" data-fl="fx" data-id="${E(f.id)}" type="button">حذف</button></td>`:""}</tr>`).join("")||'<tr><td colspan="7" class="off" style="text-align:center;padding:20px">لا توجد تعبئات مسجّلة</td></tr>'}</tbody></table></div>
   <p class="flx-note">هذا الشهر: ${fmt(s.fl)} لتر · ${fmt(s.fc)} ريالاً${ro?"":` <a href="#" data-fl="fuel" data-id="${E(c.id)}">سجّل بنزيناً</a>`}</p>`;
  else if(FCT==="trips")body=`<div class="tw"><table><thead><tr><th>اليوم</th><th>السائق</th><th class="flx-hm">الوقت</th><th>كم</th><th>التسليمات</th><th></th></tr></thead><tbody>${tr.slice(0,40).map(t=>{const st=Array.isArray(t.stops)?t.stops:[];return `<tr><td style="white-space:nowrap"><bdi dir="ltr">${dk(t.start)}</bdi></td><td data-notr>${E(t.drvn||"")}</td><td class="flx-hm" style="white-space:nowrap">${hm(t.start)} ← ${t.end?hm(t.end):'<span class="flx-chip tl">جارية</span>'}</td><td>${t.st==="done"?fmt(Math.max(0,N(t.odo1)-N(t.odo0))):"—"}</td><td>${st.filter(x=>x.arr).length} / ${st.length}</td><td><button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button></td></tr>`}).join("")||'<tr><td colspan="6" class="off" style="text-align:center;padding:20px">لا توجد رحلات لهذه السيارة في آخر شهرين</td></tr>'}</tbody></table></div>`;
- else body=`${fxBan(fx)}<div class="tw"><table><thead><tr><th>الوقت</th><th>القراءة</th><th>الفرق</th><th>المصدر</th></tr></thead><tbody>${odoLog(c).map(x=>`<tr><td style="white-space:nowrap"><bdi dir="ltr">${dk(x.ts)}</bdi> ${hm(x.ts)}</td><td><b>${fmt(x.v)}</b></td><td>${x.d==null?"—":x.d<0?`<b class="flx-rd"><bdi dir="ltr">${fmt(x.d)}</bdi> · أقل من السابقة</b>`:`<bdi dir="ltr">+${fmt(x.d)}</bdi>`}</td><td><span>${x.l}</span>${x.w?` <span class="off" data-notr>${E(x.w)}</span>`:""}</td></tr>`).join("")||'<tr><td colspan="4" class="off" style="text-align:center;padding:20px">لا توجد قراءات بعد</td></tr>'}</tbody></table></div>
+ else body=`${fxBan(fx)}${odoOdd(c)}<div class="tw"><table><thead><tr><th>الوقت</th><th>القراءة</th><th>الفرق</th><th>المصدر</th></tr></thead><tbody>${odoLog(c).map(x=>`<tr><td style="white-space:nowrap"><bdi dir="ltr">${dk(x.ts)}</bdi> ${hm(x.ts)}</td><td><b>${fmt(x.v)}</b></td><td>${x.odd?'<b class="flx-rd">غير متسقة</b>':x.d==null?"—":x.d>1500?`<b class="flx-am"><bdi dir="ltr">+${fmt(x.d)}</bdi></b>`:`<bdi dir="ltr">+${fmt(x.d)}</bdi>`}</td><td><span>${x.l}</span>${x.w?` <span class="off" data-notr>${E(x.w)}</span>`:""}</td></tr>`).join("")||'<tr><td colspan="4" class="off" style="text-align:center;padding:20px">لا توجد قراءات بعد</td></tr>'}</tbody></table></div>
   <p class="flx-note">آخر 60 قراءة من الرحلات والبنزين. القراءة الخاطئة تُصحَّح من «تفاصيل» الرحلة ← «تصحيح العداد».</p>`;
  return `<a class="flx-back" href="#" data-flx="fcar" data-id="">→ كل السيارات</a>
  <div class="flx-hd" style="align-items:center"><h3 class="sub" style="margin:0"><span data-notr>${E(c.name)}</span> <small class="off" style="display:inline;font-size:14px;font-weight:500"><bdi dir="ltr" data-notr>${E(c.plate||"")}</bdi></small></h3>${carChip(c)}<span class="flx-sp"></span>${X.admin?`<button class="bt s" data-fl="car" data-id="${E(c.id)}" type="button">تعديل بيانات السيارة</button>`:""}</div>
  <div class="flx-nums"><div class="flx-num"><b>${odo?fmt(odo):"—"}</b><span>العداد الآن (كم)</span></div><div class="flx-num"><b>${fmt(s.km)}</b><span>كم هذا الشهر</span></div><div class="flx-num"><b>${s.kmpl?s.kmpl.toFixed(1):"—"}</b><span>كم لكل لتر</span></div><div class="flx-num"><b>${s.cpk!==null?s.cpk.toFixed(2):"—"}</b><span>تكلفة الكيلومتر (ريال)</span></div></div>
- <div class="flx-g2"><div class="flx-car"><div class="flx-sub">${TB.map(([k,l])=>`<button type="button" class="${k===FCT?"on":""}" data-flx="fct" data-v="${k}">${l}${k==="oil"&&pend.length||k==="odo"&&fx.length?" •":""}</button>`).join("")}</div>${body}</div>
+ <div class="flx-g2"><div class="flx-car"><div class="flx-sub">${TB.map(([k,l])=>`<button type="button" class="${k===FCT?"on":""}" data-flx="fct" data-v="${k}">${l}${k==="oil"&&pend.length||k==="odo"&&(fx.length||odoInfo(c.id).odd.length)?" •":""}</button>`).join("")}</div>${body}</div>
  <div class="flx-side"><div class="flx-car"><h4 style="margin:0">تغيير الزيت القادم</h4>${o?`<div class="flx-odo" style="font-size:24px">${fmt(o.due)} <small>كم</small></div><div class="flx-bar ${o.cl}"><b style="width:${o.pct}%"></b></div><div class="flx-st ${o.cl}">${o.tx}${o.rem>0&&kpd>1?` · نحو ${Math.max(1,Math.ceil(o.rem/kpd))} يوماً بمعدل سيرها`:""}</div>`:'<p class="flx-note">لا توجد قراءة عداد بعد</p>'}<p class="flx-note">كل ${fmt(N(c.oilEvery||5000))} كم من آخر تغيير (${fmt(N(c.oilLast))})</p></div>
  <div class="flx-car"><h4 style="margin:0 0 6px">المستندات</h4><div class="flx-kv" style="border-top:0"><span>التأمين</span>${docTxt(c.insExp)}</div><div class="flx-kv"><span>رخصة السير</span>${docTxt(c.licExp)}</div>${s.oth>0?`<div class="flx-kv"><span>مصاريف أخرى هذا الشهر</span><b>${fmt(s.oth)}</b></div>`:""}</div>
  ${fixes.length?`<div class="flx-car"><h4 style="margin:0 0 6px">تصحيحات العداد</h4>${fixes.slice(0,8).map((t,i)=>`<div class="flx-kv"${i?"":' style="border-top:0"'}><span><bdi dir="ltr">${dk(t.ofx.at)}</bdi> · <span data-notr>${E(t.ofx.why||"")}</span> · <span data-notr>${E(t.ofx.n||"")}</span></span><a href="#" data-fl="trd" data-id="${E(t.id)}">تفاصيل</a></div>`).join("")}</div>`:""}</div></div>`;
@@ -750,10 +777,10 @@ function rqBuild(q,S,R){
  }
  if(q==="trips"){
   const tr=S.tr.slice().sort((a,b)=>N(b.start)-N(a.start));let del=0,all=0;
-  const rows=tr.map(t=>{const st=Array.isArray(t.stops)?t.stops:[],d=st.filter(s=>s.arr).length,pcs=st.reduce((a,s)=>a+N(s.pcs),0),km=t.st==="done"?Math.max(0,N(t.odo1)-N(t.odo0)):null;del+=d;all+=st.length;
-   return {h:[`<bdi dir="ltr">${dk(t.start)}</bdi>`,`<b data-notr>${E(t.drvn||"")}</b><small class="off" style="display:block" data-notr>${E(t.carn||"")}</small>`,`${hm(t.start)} ← ${t.end?hm(t.end):'<span class="pill go">جارية</span>'}`,t.end?dur(N(t.end)-N(t.start)):dur(Date.now()-N(t.start)),km!=null?fmt(km):"—",`${d}/${st.length} · ${pcs} قطعة`,`<span style="white-space:nowrap"><button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button>${X.admin?` <button class="bt s" data-fl="trx" data-id="${E(t.id)}" type="button">حذف</button>`:""}</span>`],
+  const rows=tr.map(t=>{const st=Array.isArray(t.stops)?t.stops:[],d=st.filter(s=>s.arr).length,pcs=st.reduce((a,s)=>a+N(s.pcs),0),km=t.st==="done"?Math.max(0,N(t.odo1)-N(t.odo0)):null,rt=rqRoute(t);del+=d;all+=st.length;
+   return {h:[`<bdi dir="ltr" style="white-space:nowrap">${dk(t.start)}</bdi>`,`<b data-notr>${E(t.drvn||"")}</b><small class="off" style="display:block" data-notr>${E(t.carn||"")}</small>`,`<span class="flx-rw">${rt}</span>`,`<span style="white-space:nowrap">${hm(t.start)} ← ${t.end?hm(t.end):'<span class="pill go">جارية</span>'}</span>`,t.end?dur(N(t.end)-N(t.start)):dur(Date.now()-N(t.start)),km!=null?fmt(km):"—",`<span style="white-space:nowrap">${d}/${st.length} · ${pcs} قطعة</span>`,`<span style="white-space:nowrap"><button class="bt s" data-fl="trd" data-id="${E(t.id)}" type="button">تفاصيل</button>${X.admin?` <button class="bt s" data-fl="trx" data-id="${E(t.id)}" type="button">حذف</button>`:""}</span>`],mo:{1:`<small class="flx-mo">${rt}</small>`},
     x:[dk(t.start),t.drvn||"",t.carn||"",hm(t.start),t.end?hm(t.end):"",t.end?Math.round((N(t.end)-N(t.start))/6e4):"",N(t.odo0)||"",N(t.odo1)||"",km==null?"":km,d,st.length,pcs,st.map(s=>s.brn+(s.arr?" ("+hm(s.arr)+")":"")).join(" · ")]}});
-  return {t:"سجل الرحلات",head:[["التاريخ"],["السائق / السيارة"],["من ← إلى",1],["المدة",1],["كم"],["التسليمات"],["",2]],rows,xh:["التاريخ","السائق","السيارة","بداية الرحلة","نهاية الرحلة","المدة (دقيقة)","عداد البداية","عداد النهاية","كم","سُلّم","عدد التوصيلات","القطع","الفروع"],cap:300,
+  return {t:"سجل الرحلات",head:[["التاريخ"],["السائق / السيارة"],["خط السير",1],["الوقت",1],["المدة",1],["كم"],["التسليمات"],["",2]],rows,xh:["التاريخ","السائق","السيارة","بداية الرحلة","نهاية الرحلة","المدة (دقيقة)","عداد البداية","عداد النهاية","كم","سُلّم","عدد التوصيلات","القطع","الفروع"],cap:300,
    say:`${L}: <span>عدد الرحلات</span> <b>${tr.length}</b> · <span>الكيلومترات المقطوعة</span> <b>${fmt(rqKm(tr))}</b> · <span>التسليمات</span> <b>${del}</b> / ${all}`,empty:"لا توجد رحلات في هذه الفترة"};
  }
  if(q==="fuel"){
@@ -786,9 +813,12 @@ function repPage(){
  <span class="flx-sp"></span><button class="bt s" data-flx="rqx" type="button">⬇️ إكسل</button><button class="bt s" data-flx="rqpr" type="button">🖨 طباعة</button></div>
  ${busy?'<p class="flx-note" style="margin:0 0 8px">⏳ جارٍ تحميل الشهور الأقدم…</p>':miss.length?`<p class="flx-note flx-am" style="margin:0 0 8px"><span>تعذر تحميل بعض شهور هذه الفترة، فالأرقام ناقصة.</span> <button class="bt s" data-flx="rqre" type="button">أعد المحاولة</button></p>`:""}
  <p class="flx-say">${B.say}</p>
- <div class="tw"><table class="flx-rt"><thead><tr>${B.head.map(h=>`<th${h[1]===1?' class="flx-hm"':""}>${h[0]}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.h.map((c,i)=>`<td${B.head[i]&&B.head[i][1]===1?' class="flx-hm"':""}>${c}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${B.head.length}" class="off" style="text-align:center;padding:22px">${B.empty}</td></tr>`}</tbody></table></div>
+ <div class="tw"><table class="flx-rt"><thead><tr>${B.head.map(h=>`<th${h[1]===1?' class="flx-hm"':""}>${h[0]}</th>`).join("")}</tr></thead><tbody>${rows.length?rows.map(r=>`<tr>${r.h.map((c,i)=>`<td${B.head[i]&&B.head[i][1]===1?' class="flx-hm"':""}>${c}${r.mo&&r.mo[i]||""}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${B.head.length}" class="off" style="text-align:center;padding:22px">${B.empty}</td></tr>`}</tbody></table></div>
  ${cap?`<p class="flx-note"><span>يظهر هنا أحدث</span> ${cap} <span>من</span> ${B.rows.length}. <span>ملف الإكسل يشمل الكل.</span></p>`:""}${B.note?`<p class="flx-note">${B.note}</p>`:""}</div>`;
 }
+// خط سير الرحلة: المستودع ← كل محطة بترتيب الوصول (التحويل: الفرع المرسل ثم المستلم)، وما لم يُسلَّم في رحلة منتهية مشطوب
+function rqRoute(t){const st=(Array.isArray(t.stops)?t.stops:[]).filter(Boolean),a=st.filter(s=>s.arr).sort((x,y)=>N(x.arr)-N(y.arr)),b=st.filter(s=>!s.arr),nm=s=>`<bdi data-notr>${E(s.brn||"")}</bdi>`;
+ return ["<span>المستودع</span>"].concat(a.concat(b).map(s=>(s.fr?`<bdi data-notr>${E(s.frn||s.fr)}</bdi> ← `:"")+(s.arr||t.st!=="done"?nm(s):`<s class="off">${nm(s)}</s>`))).join(" ← ")}
 const rqLabel=(R,S)=>R.c?`من ${S.da} إلى ${S.db}`:R.l;
 function rqWho(S){const c=S.car&&CARS.find(x=>x.id===S.car),d=S.drv&&DRV.find(x=>x.id===S.drv);return [c?c.name:"",d?d.name:""].filter(Boolean).join(" · ")}
 function rqPrint(){
@@ -1139,7 +1169,7 @@ async function click(e){
    if(!confirm("تصحيح "+fxLabel(q).replace(/&[a-z#0-9]+;/g,"")+" من "+fmt(N(q.old))+" إلى "+fmt(N(q.v))+"؟"))return;
    const me=X.me||{},at=Date.now(),who={e:String(me.e||"").toLowerCase(),n:String(me.n||"").slice(0,60)},u={ofx:{e:who.e,n:who.n,at,why:("طلب السائق"+(q.note?": "+q.note:"")).slice(0,120)}};
    if(q.k==="0")u.odo0=r.v;else if(q.k==="1")u.odo1=r.v;else u.stops=(t0.stops||[]).map(s=>"s"+s.rid===q.k?Object.assign({},s,{odo:r.v}):s);
-   const b=writeBatch(X.db);b.update(doc(X.db,"trips",t0.id),u);if(CARS.some(c=>c.id===t0.car))b.update(doc(X.db,"cars",t0.car),{ofx:{v:prev,at}});
+   const b=writeBatch(X.db);b.update(doc(X.db,"trips",t0.id),u);if(CARS.some(c=>c.id===t0.car))b.update(doc(X.db,"cars",t0.car),{ofx:{v:odoAfter(t0,u)||prev,at}});
    b.update(doc(X.db,"odofx",id),{st:"ok",rv:{e:who.e,n:who.n,at},upd:at});await b.commit();X.toast("صُحّح العداد ✅ يستطيع السائق المتابعة الآن");
   }
   else if(a==="odofix"){odoFixForm(id)}
@@ -1152,7 +1182,7 @@ async function click(e){
    if(t0.st==="done")u.odo1=nv["1"];
    const b=writeBatch(X.db);b.update(doc(X.db,"trips",t0.id),u);
    // آخر قراءة صحيحة على السيارة: جوال السائق يقرؤها ويمسح الرقم الخاطئ المحفوظ عنده
-   if(CARS.some(c=>c.id===t0.car))b.update(doc(X.db,"cars",t0.car),{ofx:{v:prev,at}});
+   if(CARS.some(c=>c.id===t0.car))b.update(doc(X.db,"cars",t0.car),{ofx:{v:odoAfter(t0,u)||prev,at}});
    await b.commit();odoFx=null;X.toast("صُحّح العداد ✅ يستطيع السائق المتابعة الآن");closeM();
   }
   else if(a==="tend"){
