@@ -14751,5 +14751,15 @@ export default {
 "لا تدخل في حساب «العداد الآن». صحّح قراءة الرحلة من تفاصيلها ← «تصحيح العداد»، واحذف تعبئة البنزين الخاطئة من «التقارير».":"They are not counted in \"Odometer now\". Fix a trip reading from its details → \"Correct odometer\", and delete a wrong fuel fill from \"Reports\".",
 "قراءات أخرى غير متسقة":"more inconsistent readings",
 "غير متسقة":"Inconsistent",
-"خط السير":"Route"
+"خط السير":"Route",
+"رحلتي":"My trip",
+"قراءة عداد خاطئة":"Wrong odometer reading",
+"الوصول ~":"Arrival ~",
+"أنهيت كل التوصيلات":"All deliveries done",
+"عد إلى المستودع ثم أنهِ الرحلة":"Return to the warehouse, then end the trip",
+"آخر قراءة عداد مسجّلة":"Last recorded odometer reading",
+"الفرق عن آخر قراءة":"Difference from the last reading",
+"أقل من آخر قراءة مسجّلة":"Less than the last recorded reading",
+"افتح الاتجاهات":"Open directions",
+"استلمت التحويل":"I picked up the transfer"
 };

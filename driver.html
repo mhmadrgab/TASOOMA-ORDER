@@ -84,6 +84,79 @@ main{max-width:560px;margin:0 auto;padding:14px 14px 80px}
 .itg{border:1.5px solid var(--line);border-inline-start:5px solid var(--acc);border-radius:12px;padding:8px 12px;margin-bottom:8px}.itg>b{font-size:17px;display:block}
 .itr{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px dashed var(--line)}.itr b{font-size:18px}
 .mdl{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);overflow:auto;padding:16px}.mdl.on{display:block}.mdl .card{max-width:480px;margin:6vh auto}
+
+/* ===== (v586) الشكل الجديد لتطبيق السائق: بنفسجي تاسومة، شريط سفلي، «المحطة التالية». كلاسات dv- ===== */
+:root{--bg:#f6eee3;--pri:#5f3a59;--hero:#3d2b40;--heroT:#f3edf1;--heroM:#cfb1c8;--sft:#f2e5ee;--okb:#e9ecd9;--redb:#fdecea;--gold:#f6c770;--goldT:#2a1d2c}
+:root[data-theme=dark]{--bg:#141015;--pri:#b48aab;--hero:#261c28;--heroM:#b48aab;--sft:#261c28;--okb:#262a1b;--redb:#40191a}
+#app{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#app main{padding:6px 16px 150px}
+/* الرأس: فاتح، صف واحد، أزرار مربعة */
+#app .hd{position:relative!important;top:auto!important;overflow:hidden;background:var(--bg)!important;border-bottom:0!important;box-shadow:none!important;padding:14px 16px 8px;gap:8px;flex-wrap:wrap;row-gap:8px}
+#app .hd::before,#app .hd::after{display:none!important;animation:none!important}
+#app .hd img{height:44px;width:44px;border-radius:15px;background:var(--hero);padding:7px;object-fit:contain}
+#app .hd b{color:var(--ink);font-size:18px;font-weight:800}#app .hd small{color:var(--mut);font-size:13px}
+#dvme{cursor:pointer;min-width:96px!important;flex:1 1 96px!important}#dvme b,#dvme small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app .hd .sp{display:none}
+#app .hd button{order:0;height:44px;min-width:44px;padding:0 10px!important;border-radius:15px!important;border:1px solid var(--line)!important;background:var(--card)!important;color:var(--ink)!important;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+#app .hd #bcme,#app .hd button[hidden],html body #bcfab{display:none!important}#app .hd #bell{font-size:12px;order:7}
+#app .hd #out,#app .hd [data-tzl-slot]{display:none;order:9}
+body.dv-acc #app .hd #out{display:inline-flex}body.dv-acc #app .hd [data-tzl-slot]{display:inline-flex}
+body.dv-acc #app .hd::after{display:block!important;content:"";position:static!important;transform:none!important;background:none!important;width:auto!important;order:8;flex-basis:100%;height:0!important}
+/* كارت الترحيب = الكارت الكبير */
+#app .hello{border-radius:26px;margin-bottom:14px;padding:20px 20px 16px;background:var(--hero);overflow:hidden}
+#app .hello .hl{padding-inline-end:104px}
+#app .hello b{font-size:21px;font-weight:800}#app .hello p{color:var(--heroM);font-size:16px;font-weight:700}
+#app .hello::before{content:"";position:absolute;inset-inline-end:10px;top:14px;width:104px;height:64px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 80'%3E%3Crect x='6' y='14' width='74' height='46' rx='9' fill='%23f6c770'/%3E%3Cpath d='M80 28h22c3 0 5 1 7 4l11 13c1 1.500 2 3 2 5v10H80z' fill='%23fffaf3'/%3E%3Cpath d='M88 34h13l9 11H88z' fill='%238bd3e0'/%3E%3Crect x='2' y='56' width='122' height='7' rx='3.500' fill='%232a1d2c' opacity='.55'/%3E%3Ccircle cx='30' cy='63' r='10' fill='%232a1d2c'/%3E%3Ccircle cx='30' cy='63' r='4' fill='%23e3d5c3'/%3E%3Ccircle cx='100' cy='63' r='10' fill='%232a1d2c'/%3E%3Ccircle cx='100' cy='63' r='4' fill='%23e3d5c3'/%3E%3Crect x='18' y='32' width='50' height='5' rx='2.500' fill='%23fffaf3' opacity='.7'/%3E%3Crect x='18' y='42' width='32' height='5' rx='2.500' fill='%23fffaf3' opacity='.5'/%3E%3C/svg%3E") center/contain no-repeat;z-index:1}
+/* الكروت والأزرار والحقول */
+#app .card,.mdl .card{border-radius:22px;border:1px solid var(--line);box-shadow:none;padding:16px}
+#app .card h3,.mdl .card h3{font-size:18px;font-weight:800}
+#app .b,.mdl .b{border-radius:18px;font-weight:800;padding:14px 16px}
+#app .b.g,.mdl .b.g{background:var(--pri);border-color:var(--pri);color:#fffaf3}
+:root[data-theme=dark] #app .b.g,:root[data-theme=dark] .mdl .b.g{background:#8a5a83;border-color:#8a5a83}
+#app .b.p,.mdl .b.p{background:var(--hero);border-color:var(--hero);color:#f3edf1}
+#app input,#app select,.mdl input,.mdl select{border-radius:16px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
+#app .pick,#app .stop{border-radius:20px;border:1px solid var(--line);background:var(--card);padding:14px}
+#app .dv-new .pick{background:var(--bg)}
+#app .stop.done{background:var(--okb);border-color:transparent}
+#app .sno{border-radius:11px;min-width:30px;height:30px;line-height:30px;background:var(--sft);color:var(--pri)}#app .stop.done .sno{background:var(--ok);color:#fffaf3}
+#app .pill{background:var(--sft);color:var(--pri)}
+#app .kp span{border-radius:999px;background:var(--sft);font-size:14px;font-weight:700}
+#so::placeholder{font-size:15px;font-weight:600;letter-spacing:0}
+#so{font-size:26px!important;font-weight:800!important;text-align:center;letter-spacing:1px;border-color:var(--pri)!important;background:var(--sft)!important;padding:14px!important}
+.dv-odh{min-height:22px;text-align:center;font-size:14px;font-weight:700;color:var(--mut);margin-top:6px}.dv-odh.bad{color:#c4362b}
+:root[data-theme=dark] .dv-odh.bad{color:#ec8070}
+/* الزر الكبير الثابت والشريط السفلي */
+.dv-dock{position:fixed;inset-inline-start:0;width:100vw;box-sizing:border-box;bottom:calc(76px + env(safe-area-inset-bottom));z-index:8;padding:12px 16px 8px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.dv-dock .b{font-size:18px;padding:16px;box-shadow:0 10px 24px -12px var(--pri)}
+#app .dv-dock .b.g{background:var(--pri)!important;border-color:var(--pri)!important;color:#fffaf3!important}:root[data-theme=dark] #app .dv-dock .b.g{background:#8a5a83!important;border-color:#8a5a83!important}
+#dvn{position:fixed;inset-inline-start:0;width:100vw;box-sizing:border-box;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:var(--card);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:8px 12px calc(10px + env(safe-area-inset-bottom))}
+#dvn button{position:relative;border:0;background:none;color:var(--mut);font:700 12.5px "Cairo",Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;min-height:56px;border-radius:18px;cursor:pointer}
+#dvn button.on{background:var(--sft);color:var(--pri)}
+#dvn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#dvn i{position:absolute;top:4px;inset-inline-start:calc(50% + 6px);min-width:19px;height:19px;border-radius:10px;background:#c4362b;color:#fffaf3;font-size:11px;font-style:normal;font-weight:800;display:none;place-items:center;padding:0 5px}
+#dvn i.on{display:grid}
+@media(min-width:560px){.dv-dock,#dvn{width:560px;inset-inline-start:calc(50vw - 280px)}}
+body.dv-kb #dvn{display:none}body.dv-kb .dv-dock{bottom:0}
+/* المحطة التالية */
+.dv-next{background:var(--hero);color:var(--heroT);border-radius:24px;padding:18px;margin-bottom:10px}
+.dv-next small{color:var(--heroM);font-size:13px;font-weight:700}.dv-next h2{margin:2px 0 6px;font-size:24px;font-weight:800;line-height:1.35}
+.dv-kv{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;font-weight:700;margin-bottom:14px}
+.dv-two{display:flex;gap:10px}
+.dv-dir,.dv-go{flex:1;border:0;border-radius:18px;font:800 16px "Cairo",Tahoma,sans-serif;padding:14px 10px;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;cursor:pointer}
+.dv-dir{background:rgba(255,250,243,.12);color:var(--heroT);flex:0 1 38%}.dv-go{background:var(--gold);color:var(--goldT)}.dv-go:disabled{opacity:.55}
+.dv-steps{display:flex;align-items:center;gap:5px;padding:4px 4px 12px}
+.dv-steps i{flex:1;height:6px;border-radius:3px;background:var(--line);min-width:4px}.dv-steps i.d{background:var(--ok)}.dv-steps i.c{background:var(--pri)}
+.dv-steps b{font-size:13px;font-weight:800;color:var(--mut);white-space:nowrap;margin-inline-start:6px}
+#app .b.dv-end{border-color:transparent;background:var(--redb);color:#c4362b}:root[data-theme=dark] #app .b.dv-end{color:#ec8070}
+/* السيارة */
+.dv-car{background:var(--hero);color:var(--heroT);border-radius:26px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden}
+.dv-car small{color:var(--heroM);font-size:13px;font-weight:700;display:block}
+.dv-km{font-size:36px;font-weight:800;line-height:1.25}.dv-km small{display:inline;font-size:15px}
+.dv-oil{margin-top:14px}.dv-oil .t{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;margin-bottom:6px}
+.dv-oil .bar{height:10px;border-radius:5px;background:rgba(255,250,243,.16);overflow:hidden}.dv-oil .bar i{display:block;height:100%;border-radius:5px;background:var(--gold)}.dv-oil .bar.late i{background:#ec8070}
+.dv-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:10px;margin-bottom:14px}
+.dv-act{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:14px 6px;font:800 13.5px/1.5 "Cairo",Tahoma,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
+.dv-act span{width:46px;height:46px;border-radius:16px;background:var(--sft);color:var(--pri);display:grid;place-items:center;font-size:20px}
 </style>
 <link rel="stylesheet" href="./ui.css"><script src="./ui.js" defer></script>
 </head>
@@ -92,7 +165,7 @@ main{max-width:560px;margin:0 auto;padding:14px 14px 80px}
 <div id="toast"></div>
 <div id="gate"><div class="card"><div class="tzl-row"><span data-tzl-slot></span></div><img src="./icon-192.png" alt=""><h2 style="margin:10px 0 2px">تطبيق السائق</h2><p class="mut" style="margin:0 0 12px">سجّل دخولك لتبدأ الرحلة</p>
 <input id="gu" placeholder="اسم المستخدم (مثلاً drv1)" autocomplete="username" autocapitalize="none" dir="ltr" style="text-align:center"><div style="height:10px"></div><input id="gp" type="password" placeholder="كلمة المرور" autocomplete="current-password" style="text-align:center"><div style="height:12px"></div><button class="b p" id="gg" type="button">دخول</button><div class="er" id="ge"></div><p class="tz-legal" style="margin:14px 0 0;font-size:12px;line-height:1.8;opacity:.8;text-align:center">باستخدامك المنصة فأنت توافق على:<br><a href="./terms.html" style="color:inherit;font-weight:700">الشروط والأحكام</a> · <a href="./privacy.html" style="color:inherit;font-weight:700">سياسة الخصوصية</a><br>© 2026 شركة تاسومة للتجارة. جميع الحقوق محفوظة</p></div></div>
-<div id="app" hidden><div class="hd"><img src="./icon-192.png" alt=""><div><b id="nm"></b><small>سائق التوصيل</small></div><div class="sp"></div><button type="button" class="tzset-btn" data-tzset aria-haspopup="dialog" aria-label="الإعدادات" title="الإعدادات" data-noico><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><span data-tzl-slot></span><button id="bell" type="button"></button><button data-install type="button" hidden>📲</button><button id="out" type="button">خروج</button></div><main id="mn"></main></div>
+<div id="app" hidden><div class="hd"><img src="./icon-192.png" alt=""><div id="dvme"><b id="nm"></b><small>سائق التوصيل</small></div><div class="sp"></div><button type="button" class="tzset-btn" data-tzset aria-haspopup="dialog" aria-label="الإعدادات" title="الإعدادات" data-noico><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><span data-tzl-slot></span><button id="bell" type="button"></button><button data-install type="button" hidden>📲</button><button id="out" type="button">خروج</button></div><main id="mn"></main><nav id="dvn" aria-label="الأقسام"><button type="button" data-dvt="trip" class="on" data-noico><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>رحلتي</button><button type="button" data-dvt="car" data-noico><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16V8a1 1 0 0 1 1-1h9v9"/><path d="M13 10h4l4 3.5V16h-8"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>السيارة</button><button type="button" data-dvt="chat" data-noico><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>المحادثات<i id="dvcn" data-notr></i></button></nav></div>
 <div class="mdl" id="md"></div>
 <script type="module">
 import {makeFb,pushRegister,pushSave,ping,emailOf,withTimeout,failReason,FAIL_MSG,collection,doc,getDoc,addDoc,updateDoc,setDoc,onSnapshot,query,where,writeBatch,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "./fb.js";
@@ -364,14 +437,50 @@ function stopAll(){un.forEach(f=>typeof f==="function"&&f());un=[];CARS=[];REQ=[
 // ---------- الواجهة ----------
 // كارت الترحيب للسائق باسمه
 const hi=sub=>window.uiHello?uiHello(me?me.name:"",sub):"";
+// ---------- (v586) الشكل الجديد: الشريط السفلي (الرحلة · السيارة · المحادثات)، «المحطة التالية»، وصفحة السيارة ----------
+let TAB="trip";
+// صفحة «السيارة» خطوة رجوع (dv-deep ← ui.js يسجّلها مثل النافذة): زر رجوع أندرويد يعيد إلى «رحلتي» بدل الخروج من التطبيق
+function dvNav(){document.querySelectorAll("#dvn [data-dvt]").forEach(b=>b.classList.toggle("on",b.dataset.dvt===TAB));g("mn").classList.toggle("dv-deep",TAB==="car")}
+g("mn").addEventListener("tzback",()=>{if(TAB==="car"){TAB="trip";dvNav();window.scrollTo(0,0);draw()}});
+document.querySelectorAll("#dvn [data-dvt]").forEach(b=>b.onclick=()=>{
+ if(b.dataset.dvt==="chat"){try{openBr()}catch(e){}return}
+ if(TAB===b.dataset.dvt)return;TAB=b.dataset.dvt;dvNav();window.scrollTo(0,0);draw()});
+if(g("dvme"))g("dvme").onclick=()=>document.body.classList.toggle("dv-acc");
+// عدّاد رسائل الدردشة (bchat يكتبه على زر الرأس المخفي) ← نفس الرقم على زر «المحادثات» في الشريط
+try{new MutationObserver(()=>{const s=document.querySelector("#bcme i"),d=g("dvcn");if(!d)return;const v=s?s.textContent.trim():"";if(d.textContent!==v)d.textContent=v;d.classList.toggle("on",!!v)}).observe(document.querySelector("#app .hd"),{childList:true,subtree:true,characterData:true})}catch(e){}
+// لوحة المفاتيح مفتوحة: الشريط السفلي يختفي (وإلا يركب فوق الكيبورد على أندرويد)، ويرجع بعد لحظة حتى لا تضيع ضغطة الزر
+let dvKb=0;
+document.addEventListener("focusin",e=>{const t=e.target;if(t&&(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&!/^(checkbox|radio|file|button)$/.test(t.type)))){clearTimeout(dvKb);document.body.classList.add("dv-kb")}});
+document.addEventListener("focusout",()=>{clearTimeout(dvKb);dvKb=setTimeout(()=>{const x=document.activeElement;if(!x||!/^(INPUT|TEXTAREA)$/.test(x.tagName))document.body.classList.remove("dv-kb")},400)});
+function odoHint(){
+ const e=g("sodh"),so=g("so"),sc=g("sc");if(!e||!so||!sc)return;
+ const v=N(toEn(so.value)),lo=lastCarOdo(sc.value),bad=v>0&&lo&&(v<lo||v-lo>MAXLEG);
+ e.textContent=v>0&&lo?(v<lo?`أقل من آخر قراءة مسجّلة (${lo})`:`الفرق عن آخر قراءة ${v-lo} كم`):"";e.className="dv-odh"+(bad?" bad":"");
+}
+function dvNext(a,st,pend,ml){
+ const done=st.length-pend.length,s=pend[0];
+ const bar=`<div class="dv-steps">${st.map(x=>`<i class="${x.arr?"d":x===s?"c":""}"></i>`).join("")}<b>سلّمت ${done} من ${st.length}</b></div>`;
+ if(!s)return `<div class="dv-next"><small>أنهيت كل التوصيلات</small><h2>عد إلى المستودع ثم أنهِ الرحلة</h2></div>`+bar;
+ const pk=!!s.fr&&!s.pk,sh=shipOf(s),nm=E(pk?(s.frn||s.fr):s.brn);
+ const act=pk?`<button class="dv-go" data-pk="${E(s.rid)}" type="button">📦 استلمت التحويل</button>`:`<button class="dv-go" data-arr="${E(s.rid)}" type="button">${s.x?"وصلت ✅":sh?"سلّمت لشركة الشحن ✅":"وصلت وسلّمت ✅"}</button>`;
+ return `<div class="dv-next"><small>${pk?"المحطة التالية · استلام تحويل":s.x?"المحطة التالية · مشوار":sh?"المحطة التالية · شحن":"المحطة التالية"}</small><h2><bdi dir="ltr" data-notr>${nm}</bdi></h2><div class="dv-kv">${s.eta&&!pk?`<span>🕒 الوصول ~${hm(s.eta)}</span>`:""}${s.x?"":`<span>📦 ${N(s.pcs)} قطعة</span>`}</div><div class="dv-two">${ml?`<a class="dv-dir" href="${E(ml)}" target="_blank" rel="noopener noreferrer">🗺 افتح الاتجاهات</a>`:""}${act}</div></div>`+bar;
+}
+function carTab(a,mn){
+ const l0=lsGet("drv_car")||"",cid=a?a.car:(CARS.some(c=>c.id===l0)?l0:(CARS[0]&&CARS[0].id)||""),c=CARS.find(x=>x.id===cid),lo=cid?lastCarOdo(cid):0,F=n=>Number(n).toLocaleString("en-US");
+ const ev=c?N(c.oilEvery):0,due=c&&N(c.oilLast)>0&&ev>0?N(c.oilLast)+ev:0,left=due&&lo?due-lo:null,pct=left===null?0:Math.max(4,Math.min(100,Math.round((1-left/ev)*100)));
+ mn.innerHTML=`<div class="dv-car"><small data-notr>${c?E(c.name)+" "+E(c.plate||""):a?E(a.carn):"—"}</small><div class="dv-km">${lo?`<bdi>${F(lo)}</bdi> <small>كم</small>`:"—"}</div><small>آخر قراءة عداد مسجّلة</small>${left===null?"":`<div class="dv-oil"><div class="t"><span>تغيير الزيت القادم</span><span>${left>=0?`باقي ${F(left)} كم`:`متأخر ${F(-left)} كم`}</span></div><div class="bar${left<0?" late":""}"><i style="width:${pct}%"></i></div></div>`}</div>
+ <div class="dv-acts"><button class="dv-act" id="bf" type="button"><span>⛽</span>تسجيل بنزين</button><button class="dv-act" id="bo" type="button"><span>🛢</span>غيّرت الزيت</button>${a||fxTrip()?`<button class="dv-act" id="bx" type="button"><span>✏️</span>قراءة عداد خاطئة</button>`:""}</div>${fxNote()}`;
+ g("bf").onclick=fuelForm;g("bo").onclick=oilForm;if(g("bx"))g("bx").onclick=fxForm;
+}
 function draw(){
  natSync();if(IOS&&me&&!me.gps&&!gpsTried)ensureGps().then(t=>{if(t)draw()});// آيفون: الرمز بتاع Traccar
  if(!me||g("md").className.includes("on"))return;
- const a=active(),mn=g("mn");
+ const a=active(),mn=g("mn");dvNav();
+ if(TAB==="car"){clearInterval(tick);if(a)liveOn();else{liveOff();dmapStop()}carTab(a,mn);return}
  if(a){
   const st=Array.isArray(a.stops)?a.stops:[],done=st.filter(s=>s.arr).length,pend=st.filter(s=>!s.arr),ml=mapLink(pend);
-  mn.innerHTML=hi(`رحلة جارية، رافقتك السلامة 🚚 سلّمت ${done} من ${st.length}`)+`<div class="card"><h3>🚚 رحلة جارية <span class="pill">${E(a.carn)}</span></h3><div class="kp"><span>بدأت ${hm(a.start)}</span><span id="el">${dur(Date.now()-N(a.start))}</span><span>سلّمت ${done} من ${st.length}</span></div>${NAT?natLine():bgOn(a)?`<div class="mut" style="color:#6f7d45;font-weight:700">📡 تطبيق التتبع يعمل ✅ يصل مكانك تلقائياً حتى مع إغلاق الجوال، وتعرف الفروع موعد وصولك.</div>`
-   :`<div class="mut">📍 ${me.gps&&!DROID?"تطبيق التتبع (Traccar Client) لم يرسل مكانك بعد. تأكد أنه يعمل (Service status). إلى أن يعمل: ":""}ما دام هذا التطبيق مفتوحاً أمامك نحدّث مكانك والوقت المتوقع للفروع.</div><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="wk" type="checkbox" style="width:22px;height:22px" ${wakeOn()?"checked":""}> 🔆 أبقِ الشاشة مضاءة أثناء الرحلة</label>`}${ml?`<a class="b g" style="display:block;text-align:center;text-decoration:none;margin-top:10px" href="${E(ml)}" target="_blank" rel="noopener noreferrer">🗺 افتح المسار في خرائط جوجل</a>`:""}</div><div id="dmap-slot"></div>
+  mn.innerHTML=dvNext(a,st,pend,ml)+`<div class="card dv-trk"><h3>🚚 رحلة جارية <span class="pill">${E(a.carn)}</span></h3><div class="kp"><span>بدأت ${hm(a.start)}</span><span id="el">${dur(Date.now()-N(a.start))}</span><span>سلّمت ${done} من ${st.length}</span></div>${NAT?natLine():bgOn(a)?`<div class="mut" style="color:#6f7d45;font-weight:700">📡 تطبيق التتبع يعمل ✅ يصل مكانك تلقائياً حتى مع إغلاق الجوال، وتعرف الفروع موعد وصولك.</div>`
+   :`<div class="mut">📍 ${me.gps&&!DROID?"تطبيق التتبع (Traccar Client) لم يرسل مكانك بعد. تأكد أنه يعمل (Service status). إلى أن يعمل: ":""}ما دام هذا التطبيق مفتوحاً أمامك نحدّث مكانك والوقت المتوقع للفروع.</div><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="wk" type="checkbox" style="width:22px;height:22px" ${wakeOn()?"checked":""}> 🔆 أبقِ الشاشة مضاءة أثناء الرحلة</label>`}</div><div id="dmap-slot"></div>
   ${(()=>{let no=0;const NO=()=>`<span class="sno">${++no}</span>`;return st.map(s=>{
     // 🔄 (v367) التحويل بين فرعين = محطتان منفصلتان بالترتيب: «استلم من الفرع المُرسِل» ثم «سلّم للمستلم» (كان كارتاً واحداً فيه مكانان فيلتبس على السائق)
     const sh=shipOf(s),tr=!!s.fr,rq=tr?REQ.find(r=>r.id===s.rid):null,rdy=!rq||N(rq.rdy)>0,fn=E(s.frn||s.fr),wait=tr&&!s.pk&&!s.arr;
@@ -380,9 +489,9 @@ function draw(){
   ${(()=>{// توصيلات اتعيّنت له بعد ما بدأ الرحلة: بتظهر هنا ويضيفها للرحلة (بدل ما تستخبى إلى ما ينهي)
     const nw=REQ.filter(r=>r.st==="prep"&&!st.some(s=>s.rid===r.id));if(!nw.length)return "";
     return `<div class="card" style="border:2px solid var(--acc)"><h3>📦 ${nw.length===1?"توصيلة جديدة عُيّنت لك":nw.length+" توصيلات جديدة عُيّنت لك"}</h3>${nw.map(r=>`<div class="mut" style="padding:4px 0">${r._e?"🧭 مشوار: ":r.tr?`🔄 استلم من <bdi dir="ltr">${E(r.tr.frn)}</bdi> ← `:""}<b style="direction:ltr;display:inline-block;color:var(--ink)">${E(r.brn)}</b> · ${r._e?E(r.note||""):N(r.pcs)+" قطعة"}</div>`).join("")}<button class="b g" id="badd" type="button" style="margin-top:8px">➕ أضفها إلى هذه الرحلة</button></div>`})()}
-  <div class="row"><button class="b" id="bf" type="button">⛽ بنزين</button><button class="b" id="bo" type="button">🛢 غيّرت الزيت</button><button class="b p" id="be" type="button">🏁 إنهاء الرحلة</button></div>
-  ${fxNote()}<div class="row" style="margin-top:8px"><button class="b" id="bx" type="button">✏️ كتبت قراءة عداد خاطئة</button></div>`;
-  g("bf").onclick=fuelForm;g("bo").onclick=oilForm;g("be").onclick=endForm;if(g("bx"))g("bx").onclick=fxForm;if(g("badd"))g("badd").onclick=()=>addToTrip(g("badd"));
+  <div class="row"><button class="b dv-end" id="be" type="button">🏁 إنهاء الرحلة</button></div>
+  `;
+  g("be").onclick=endForm;if(g("badd"))g("badd").onclick=()=>addToTrip(g("badd"));
   mn.querySelectorAll("[data-arr]").forEach(b=>b.onclick=()=>podForm(b.dataset.arr));mn.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>pickUp(b.dataset.pk,b));mn.querySelectorAll("[data-ct]").forEach(i=>i.onchange=()=>saveCt(i));wireIt(mn);wireNat(mn);
   initDMap({trip:()=>active(),geo:()=>GEO,codeOf,shipOf});dmapMount(g("dmap-slot"));
   clearInterval(tick);tick=setInterval(()=>{const e=g("el"),t=active();if(e&&t)e.textContent=dur(Date.now()-N(t.start))},30000);// (v214) رجع: كان اتشال بالغلط في v203
@@ -393,18 +502,18 @@ function draw(){
  const rs=REQ.filter(r=>r.st==="prep").sort((a,b)=>N(a.ts)-N(b.ts));
  const lastCar=lsGet("drv_car")||"",cid=CARS.some(c=>c.id===lastCar)?lastCar:(CARS[0]&&CARS[0].id)||"";
  const dayTr=TR.filter(t=>t.st==="done"&&new Date(N(t.start)).toLocaleDateString("en-CA")===today()).sort((a,b)=>N(b.start)-N(a.start));
- mn.innerHTML=hi(rs.length?`لديك ${rs.length} توصيلة بانتظارك 📦`:"لا توجد توصيلات حالياً، سيرسل لك المستودع فور التجهيز")+`<div class="card"><h3>رحلة جديدة</h3>
+ mn.innerHTML=hi(rs.length?`لديك ${rs.length} توصيلة بانتظارك 📦`:"لا توجد توصيلات حالياً، سيرسل لك المستودع فور التجهيز")+`<div class="card dv-new"><h3>رحلة جديدة</h3>
  <label>السيارة</label><select id="sc">${CARS.map(c=>`<option value="${E(c.id)}" ${c.id===cid?"selected":""}>${E(c.name)} ${E(c.plate||"")}</option>`).join("")||'<option value="">لا توجد سيارات — تواصل مع المستودع</option>'}</select>
- <label>قراءة العداد الآن (كم) *${lastCarOdo(cid)?` — آخر قراءة مسجّلة ${lastCarOdo(cid)}`:""}</label><input id="so" inputmode="numeric" autocomplete="off" value="${E(odoV!==null?odoV:"")}" placeholder="انظر إلى العداد واكتب الرقم">
+ <label>قراءة العداد الآن (كم) *${lastCarOdo(cid)?` — آخر قراءة مسجّلة ${lastCarOdo(cid)}`:""}</label><input id="so" inputmode="numeric" autocomplete="off" value="${E(odoV!==null?odoV:"")}" placeholder="انظر إلى العداد واكتب الرقم"><div class="dv-odh" id="sodh"></div>
  <label>التوصيلات (${rs.length}) — يُضبط الترتيب تلقائياً على أقصر طريق</label>${rs.length?rs.map(r=>`<label class="pick"><input type="checkbox" data-r="${E(r.id)}" ${off.has(r.id)?"":"checked"}><span style="flex:1">${r._e?`<small style="display:block;color:#3d7cc9;font-weight:700">🧭 مشوار</small>`:""}${r.tr?`<small class="trl">🔄 تحويل بين فرعين: محطتان</small><small class="trs"><i>1</i> استلم من <bdi dir="ltr">${E(r.tr.frn)}</bdi> ${N(r.rdy)?'<em class="okc">✅ جاهز</em>':'<em class="wrn">⏳ لم يُجهَّز بعد</em>'}</small><small class="trs"><i>2</i> ثم سلّمه إلى:</small>`:""}${shipOf(r)?`<small style="display:block;color:#1c4f86;font-weight:700">🚚 شحن: تسلّمه لشركة ${E(shipOf(r))}</small>`:""}<b style="direction:ltr;display:inline-block">${E(r.brn)}</b>${r._e?`<small class="mut" style="display:block">${E(r.note||"")}${r.ct?` · المستلم: ${E(r.ct)}`:""}</small>`:`<small class="mut" style="display:block"><bdi dir="ltr">${E(r.no)}</bdi> · ${N(r.codes)} صنف · ${N(r.pcs)} قطعة</small>${ctBox(r.id,shipOf(r),CT[r.id])}`}</span>${itBtn(r.id)}</label>`).join(""):'<div class="mut">لا توجد توصيلات معيّنة لك حالياً. انتظر تعيين المستودع.</div>'}<div id="sord">${ordPreview(rs.filter(r=>!off.has(r.id)))}</div>
- <button class="b g" id="bs" type="button" style="margin-top:10px" ${rs.length?"":"disabled"}>🚚 ابدأ الرحلة</button></div>
- <div class="row" style="margin:0 0 14px"><button class="b" id="bf" type="button">⛽ تسجيل بنزين</button><button class="b" id="bo" type="button">🛢 غيّرت الزيت</button></div>${fxNote()}${fxTrip()?`<div class="row" style="margin:0 0 14px"><button class="b" id="bx" type="button">✏️ كتبت قراءة عداد خاطئة</button></div>`:""}
+ </div><div class="dv-dock"><button class="b g" id="bs" type="button" ${rs.length?"":"disabled"}>🚚 ابدأ الرحلة</button></div>
+ 
  ${dayTr.length?`<div class="card"><h3>رحلات اليوم</h3>${dayTr.map(t=>`<div class="mut" style="padding:6px 0;border-bottom:1px solid var(--line)">${hm(t.start)} ← ${hm(t.end)} · ${dur(N(t.end)-N(t.start))} · ${Math.max(0,N(t.odo1)-N(t.odo0))} كم · ${(t.stops||[]).filter(s=>s.arr).length} توصيلة</div>`).join("")}</div>`:""}`;
- g("sc").onchange=()=>{lsSet("drv_car",g("sc").value);odoV=null;draw()};g("so").oninput=()=>{odoV=g("so").value};
+ g("sc").onchange=()=>{lsSet("drv_car",g("sc").value);odoV=null;draw()};g("so").oninput=()=>{odoV=g("so").value;odoHint()};
  mn.querySelectorAll("[data-r]").forEach(c=>c.onchange=()=>{c.checked?off.delete(c.dataset.r):off.add(c.dataset.r);const so=g("sord");if(so)so.innerHTML=ordPreview(rs.filter(r=>!off.has(r.id)))});
  mn.querySelectorAll("[data-ct]").forEach(i=>i.oninput=()=>{const v=ctV(i.value);if(v)CT[i.dataset.ct]=v;else delete CT[i.dataset.ct];ctSave()});
  mn.insertAdjacentHTML("beforeend",gpsCard());wireCpy(mn);wireNat(mn);
- g("bf").onclick=fuelForm;g("bo").onclick=oilForm;g("bs").onclick=startTrip;if(g("bx"))g("bx").onclick=fxForm;wireIt(mn);
+ g("bs").onclick=startTrip;odoHint();wireIt(mn);
 }
 // محتوى الطلب (الأصناف والكميات) علشان السائق يراجع وهو بيحمّل
 const itBtn=rid=>{const r=REQ.find(x=>x.id===rid);return r&&Array.isArray(r.rows)&&r.rows.length?`<button class="b it" data-it="${E(rid)}" type="button">📋 الأصناف</button>`:""};
