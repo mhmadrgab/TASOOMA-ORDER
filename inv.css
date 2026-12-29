@@ -1168,6 +1168,16 @@ body:has(.ivd-basket) #theeb{z-index:5}
 .ivd-pu.names{min-height:38px;border-top:0;font-size:12px;font-weight:600;color:var(--mut)}
 .iv .ivd-go{width:34px;height:34px}
 @media(max-width:940px){.ivd-pu.names{display:none}.ivd-pu{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:12px 0}.ivd-pu>.ivd-pile-what{grid-column:1/-1}.ivd-pu>.ivd-go{display:none}.ivd-pu>[data-label]{font-size:13px}.ivd-pu>[data-label]::before{content:attr(data-label) ": ";color:var(--mut);font-weight:400}.ivd-pu>.ivd-val .ivd-meter{display:none}.ivd-pu>.ivd-val{display:block}}
+/* مشتريات v588: سطور المورد والصنف داخل بطاقة الجدول، وجدول اللون × المقاس بسطرين (اشترينا · المستودع الآن) */
+.iv .ivd-pu .ivd-code{text-align:start}
+.iv .ivd-pu .ivd-code[aria-pressed=true] b{color:var(--iv-main)}
+.ivd-st .ivd-pu.names{margin-top:2px}
+.ivd-sx td>small{position:relative;color:var(--mut)}
+.ivd-sx td>small.iv-good{color:var(--iv-good);font-weight:700}
+.ivd-sx td.ivd-who{padding-inline:2px 8px;text-align:start;color:var(--mut)}
+.ivd-sx td.ivd-who b,.ivd-sx td.ivd-who small{font-size:12px;line-height:19px;font-weight:600}
+.ivd-sx td.ivd-who b{color:var(--iv-main)}
+.ivd-chartcard>footer .iv-wait{display:inline-block;vertical-align:middle}
 .ivd-matrix tbody th{border-bottom:0;box-shadow:none}
 
 /* إعدادات صفحات القرار */

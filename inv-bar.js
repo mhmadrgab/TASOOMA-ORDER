@@ -1,7 +1,8 @@
 /*
-  inv-bar.js — شريط الفلاتر الواحد لصفحتي «حركة الأصناف» و«المبيعات»: الفرع · التاريخ · الصنف · اللون · المقاس.
+  inv-bar.js — شريط الفلاتر الواحد لصفحات «حركة الأصناف» و«المبيعات» و«المشتريات»: الفرع (أو المورد) · التاريخ · الصنف · اللون · المقاس.
 
-  الحالة في app.state[key]: { places, items, color, size } قوائم نصوص، و period فترة بصيغة التقارير.
+  الحالة في app.state[key]: { places أو vendors, items, color, size } قوائم نصوص، و period فترة بصيغة التقارير.
+  في المشتريات المورد مكان الفرع، والصنف مربوط به: مع مورد مختار لا تظهر إلا أصنافه.
   اللون والمقاس مربوطان بالصنف: مقفولان حتى يُختار صنف، ثم لا يظهر إلا ألوانه ومقاساته، والمقاسات تتبع اللون المختار.
   الأفعال باسم الصفحة نفسها (move.pick، sales.pick…) فتُدمج في أفعالها.
 */
@@ -17,15 +18,17 @@ import { valuesOf } from "./inv-filters.js";
 export const branchesText = n => countWord(n, "فرع واحد", "فرعين", "فروع", "فرعاً");
 export const itemsText = n => countWord(n, "صنف واحد", "صنفان", "أصناف", "صنفاً");
 export const colorsText = n => countWord(n, "لون واحد", "لونان", "ألوان", "لوناً");
+export const vendorsText = n => countWord(n, "مورد واحد", "موردان", "موردين", "مورداً");
 export const sizesText = n => countWord(n, "مقاس واحد", "مقاسان", "مقاسات", "مقاساً");
 
 /** فلتر واحد عليه ✕ يكفي، و«مسح الفلاتر» لأكثر من واحد */
-export const isMany = s => [s.items, s.places, s.color, s.size].filter(list => list.length).length > 1;
+export const isMany = s => [s.items, s.places, s.vendors, s.color, s.size].filter(list => list && list.length).length > 1;
 
 /** الفلاتر المختارة كما يفهمها محرك التقارير */
 export function onlyOf(s) {
   const only = {};
-  if (s.places.length) only.place = s.places;
+  if (s.places && s.places.length) only.place = s.places;
+  if (s.vendors && s.vendors.length) only.vendor = s.vendors;
   if (s.items.length) only.item = s.items;
   if (s.color.length) only.color = s.color;
   if (s.size.length) only.size = s.size;
@@ -54,13 +57,18 @@ export const placeName = (app, raw) => { const id = app.model.placeIds.get(raw);
 
 /**
  * key = اسم الصفحة في الحالة والأفعال. set(app, change) تغيّر حالتها وترسم. reset(app) تمسح الفلاتر (والتاريخ يبقى).
- * ← { view(app, side), actions, inputs, rangeOf(app), withItems(app, items, colors) }
+ * opts.first = "vendors": المورد مكان الفرع (المشتريات).
+ * ← { view(app, side), actions, inputs, rangeOf(app), withItems(app, items, colors), withVendors(app, vendors) }
  */
-export function filterBar(key, set, reset) {
-  const state = app => app.state[key];
+export function filterBar(key, set, reset, opts) {
+  const state = app => app.state[key], lead = (opts && opts.first) || "places";
+  const vendorOf = (app, id) => app.model.vendors.list[app.model.vendorOf(id)] || "";
+  /** أصناف الموردين المختارين وحدها */
+  const itemValues = app => { const list = valuesOf(app, "item"), vendors = state(app).vendors; return vendors && vendors.length ? list.filter(x => vendors.indexOf(vendorOf(app, x.id)) >= 0) : list };
   const PICKS = {
     places: { title: "الفرع", all: "كل الفروع", count: branchesText, values: placeValues, one: placeName },
-    items: { title: "الصنف", all: "كل الأصناف", count: itemsText, values: app => valuesOf(app, "item"), hint: "ابحث بالاسم أو الكود" },
+    vendors: { title: "المورد", all: "كل الموردين", count: vendorsText, values: app => valuesOf(app, "vendor").map(x => ({ text: x.text, label: x.label })), hint: "ابحث باسم المورد" },
+    items: { title: "الصنف", all: "كل الأصناف", count: itemsText, values: itemValues, hint: "ابحث بالاسم أو الكود" },
     color: { title: "اللون", all: "كل الألوان", needsItem: true, count: colorsText, one: (app, text) => text || "بلا لون", values: app => partsOf(app, state(app).items).colors.map(text => ({ text, label: text || "بلا لون" })) },
     size: { title: "المقاس", all: "كل المقاسات", needsItem: true, count: sizesText, one: (app, text) => text || "—", values: app => partsOf(app, state(app).items, state(app).color).sizes.map(text => ({ text, label: text || "—" })) }
   };
@@ -79,7 +87,7 @@ export function filterBar(key, set, reset) {
   /** side = ما يُضاف آخر الشريط (اختياري) */
   const view = (app, side) => html`
     <div class="ivd-fbar">
-      ${pill(app, "places")}
+      ${pill(app, lead)}
       <span class="iv-pick" data-key="period"><button data-do="${key}.dates" aria-label="التاريخ"><span>${periodText(state(app).period, rangeOf(app))}</span>${icon("down")}</button></span>
       ${pill(app, "items")}${pill(app, "color")}${pill(app, "size")}
       ${isMany(state(app)) && html`<button class="iv-link" data-key="clear" data-do="${key}.clear">مسح الفلاتر</button>`}${side}
@@ -100,7 +108,12 @@ export function filterBar(key, set, reset) {
     const s = state(app), color = partsOf(app, items).colors.filter(text => (colors || s.color).indexOf(text) >= 0), { sizes } = partsOf(app, items, color);
     return { items, color, size: s.size.filter(text => sizes.indexOf(text) >= 0) };
   }
-  const change = (app, id, list) => set(app, id === "items" ? withItems(app, list) : id === "color" ? withItems(app, state(app).items, list) : { [id]: list });
+  /** الصنف يتبع المورد: ما ليس من الموردين المختارين يسقط من الفلتر، ومعه لونه ومقاسه */
+  function withVendors(app, vendors) {
+    const s = state(app), items = !vendors.length ? s.items : s.items.filter(text => { const id = app.model.codes.find(text); return id >= 0 && vendors.indexOf(vendorOf(app, id)) >= 0 });
+    return Object.assign({ vendors }, withItems(app, items));
+  }
+  const change = (app, id, list) => set(app, id === "items" ? withItems(app, list) : id === "color" ? withItems(app, state(app).items, list) : id === "vendors" ? withVendors(app, list) : { [id]: list });
 
   function setEdge(app, edge, value) {
     if (!value) return;
@@ -122,5 +135,5 @@ export function filterBar(key, set, reset) {
     from(app, value) { setEdge(app, "from", value) },
     to(app, value) { setEdge(app, "to", value) }
   };
-  return { view, actions, inputs, rangeOf, withItems };
+  return { view, actions, inputs, rangeOf, withItems, withVendors };
 }

@@ -91,7 +91,7 @@ function subject(app) {
 }
 
 /** نسبة التغيّر. عشرة أضعاف فأكثر تُكتب «×35» بدل ‎+3400%‎ */
-const rateText = rate => rate >= 9 ? "×" + comma(Math.round(rate + 1)) : changeText(rate);
+export const rateText = rate => rate >= 9 ? "×" + comma(Math.round(rate + 1)) : changeText(rate);
 const delta = (now, was) => { const rate = was === null || was === undefined ? null : change(now, was); return html`<i class="ivd-delta ${rate === null ? "" : rate >= 0 ? "up" : "down"}">${rate !== null && html`<bdi dir="ltr">${rateText(rate)}</bdi>`}</i>` };
 
 function chartCard(app, data) {
@@ -127,15 +127,16 @@ const autoBy = s => s.items.length ? "time" : s.places.length === 1 ? "item" : "
 const byOf = s => s.by && !(s.by === "parts" && !s.items.length) ? s.by : autoBy(s);
 
 /** سطر: ترتيبه · اسمه · شريط بنسبته من الأعلى · قيمته · حصته من المجموع · تغيّره */
-const row = (x, i, top, total, more) => html`
+/* سطر الجدول ورأسه وحالتا الانتظار والفراغ: تستعملها «المشتريات» أيضاً */
+export const row = (x, i, top, total, more) => html`
   <${x.act ? "button" : "div"} class="ivd-sr"${x.act && html` data-do="${x.act}" data-arg="${x.arg}" aria-pressed="${!!x.on}"`} data-key="${x.key}">
     <span class="ivd-n">${i === null ? "" : i + 1}</span>${x.what}
     ${meter(top > 0 ? Math.max(0, x.now) / top : 0)}<b class="num">${comma(Math.round(x.now))}</b>
     <em>${total > 0 ? (x.now / total * 100).toFixed(1) + "%" : ""}</em>${delta(x.now, x.was)}${more}
   </${x.act ? "button" : "div"}>`;
-const head = (what, value, compared) => html`<div class="ivd-sr head" aria-hidden="true"><span></span><span>${what}</span><span></span><span class="num">${value}</span><span>الحصة</span><span>${compared && "التغيّر"}</span></div>`;
-const waiting = () => Array.from({ length: 6 }, () => html`<div class="ivd-sr wait">${loadingLine("100%", "22px")}</div>`);
-const none = text => html`<p class="iv-none">${text || "لا مبيعات بهذه الفلاتر في هذه الفترة."}</p>`;
+export const head = (what, value, compared) => html`<div class="ivd-sr head" aria-hidden="true"><span></span><span>${what}</span><span></span><span class="num">${value}</span><span>الحصة</span><span>${compared && "التغيّر"}</span></div>`;
+export const waiting = () => Array.from({ length: 6 }, () => html`<div class="ivd-sr wait">${loadingLine("100%", "22px")}</div>`);
+export const none = text => html`<p class="iv-none">${text || "لا مبيعات بهذه الفلاتر في هذه الفترة."}</p>`;
 const wasOf = (result, r) => result.past ? (r.was ? r.was[0] || 0 : 0) : null;
 
 function byPlace(app, title) {
