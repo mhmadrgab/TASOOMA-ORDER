@@ -214,6 +214,17 @@ const CSS=`
 @media (max-width:760px){.g5-th{display:none}.g5-row.t,.g5-list.q .g5-row.t{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"nm pc" "no dt" "ed br";gap:2px 10px;padding:11px 6px}
  .g5-nm{grid-area:nm;font-size:15.5px}.g5-pc{grid-area:pc;text-align:end}.g5-pc small{display:inline;font-size:12px;color:var(--mut);font-weight:400}.g5-no{grid-area:no;font-size:13px;color:var(--acc)}.g5-dt{grid-area:dt;text-align:left}.g5-br{grid-area:br}.g5-wy{display:none}
  .g5-br{align-self:end;text-align:left}.g5-row.t .g5-ed{grid-area:ed;justify-content:flex-start;margin-top:5px}.g5-row.t .g5-tags{justify-content:flex-start}.g5-row.t .g5-act{padding-inline-start:0}.g5-row.t .g5-at{margin-inline-start:0}}
+.g5-sb{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:12px 0 8px;min-height:40px}.g5-sb .g5-cnt{margin:0}.g5-sb .g5-cnt b{color:var(--ink);font-size:15px}
+.g5-ck{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:6px 4px;margin:0;cursor:pointer;min-height:36px}
+.g5-ck i{flex:none;width:20px;height:20px;border-radius:6px;border:2px solid #b48aab;background:none;position:relative;transition:background-color var(--duration-quick) var(--ease-out)}
+.g5-ck[aria-checked=true] i,.g5-ck[aria-checked=mixed] i{background:var(--acc,#8a5a83);border-color:var(--acc,#8a5a83)}
+.g5-ck[aria-checked=true] i::after{content:"";position:absolute;left:5px;top:1px;width:4px;height:9px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.g5-ck[aria-checked=mixed] i::after{content:"";position:absolute;left:3px;right:3px;top:6.5px;height:3px;border-radius:2px;background:#fff}
+.g5-row.t>.g5-ck{justify-content:center;padding:0;align-self:stretch}.g5-row.t.sel5{background:rgba(180,138,171,.14)}
+.g5-list.ck5 .g5-th,.g5-list.ck5 .g5-row.t{grid-template-columns:30px 108px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1.1fr) 50px 96px minmax(0,1.5fr)}
+.g5-list.q.ck5 .g5-th,.g5-list.q.ck5 .g5-row.t{grid-template-columns:30px 108px minmax(0,1.1fr) minmax(0,.9fr) minmax(0,.9fr) 50px 96px minmax(0,2.3fr)}
+@media (max-width:760px){.g5-list.ck5 .g5-row.t,.g5-list.q.ck5 .g5-row.t{grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"ck nm pc" "ck no dt" "ck ed br"}.g5-row.t>.g5-ck{grid-area:ck}.g5-list.q.ck5 .g5-row.t{grid-template-areas:"ck nm pc" "ck no dt" "ck br br" "ck ed ed"}.g5-list.q.ck5 .g5-br{text-align:right}
+ .g5-sb .g5-exp{flex:1 1 100%;margin:0}.g5-sb .g5-exp .bt{flex:1 1 auto;white-space:nowrap;padding-inline:8px}.g5-sb .g5-exp .tx{display:inline}}
 .g5-more{display:block;width:100%;margin-top:10px;font:inherit;font-weight:700;border:1.5px dashed var(--line);background:none;color:var(--ink);border-radius:14px;padding:11px;cursor:pointer}
 .g5-empty{text-align:center;color:var(--mut);padding:30px 10px 22px;font-size:15px}.g5-empty span{display:block;font-size:36px;margin-bottom:6px}
 .g5.anim .g5-row{animation:g5-in var(--duration-medium,350ms) var(--ease-smooth-out,ease-out) both;animation-delay:calc(var(--i,0)*30ms)}
@@ -278,7 +289,7 @@ export function initGifts(ctx){
  }
  if(!window.__gfc){window.__gfc=1;document.addEventListener("click",click);document.addEventListener("change",change);document.addEventListener("input",input)}
 }
-export function stopGifts(){try{dcvShut("g")}catch(e){}DVX=null;DVA=null;un.forEach(f=>f());un=[];KIND="";KINDu=false;SEC="";SECu=false;ANIM=true;SHOWN=30;SUMOPEN=false;if(bun){bun();bun=null}BL=[];{const b=g("gfbtn");if(b)b.remove()}L=new Map();LS=new Map();PEND=new Map();OLD=new Map();MINE=new Map();MON=new Set();F.mine=false;closeM()}
+export function stopGifts(){SEL.clear();try{dcvShut("g")}catch(e){}DVX=null;DVA=null;un.forEach(f=>f());un=[];KIND="";KINDu=false;SEC="";SECu=false;ANIM=true;SHOWN=30;SUMOPEN=false;if(bun){bun();bun=null}BL=[];{const b=g("gfbtn");if(b)b.remove()}L=new Map();LS=new Map();PEND=new Map();OLD=new Map();MINE=new Map();MON=new Set();F.mine=false;closeM()}
 export const pendingCount=()=>[...PEND.values()].filter(noS).length;
 // للتقرير الأسبوعي (short.js): الهدايا من تاريخ معيّن، والصافي
 export const giftsSince=t=>all().filter(r=>N(r.ts)>=t);
@@ -319,11 +330,12 @@ function card(r){// (16 نوفمبر 2026، طلب محمد) كارت هادي �
 //   3) كل مرحلة = سطور هادية، والإجراء في آخر السطر للي يخصّه بس؛ والباقي بيشوف "عند مين".
 //   4) الفترة والبحث والفلاتر والملخّص والتقارير (PDF/إكسل) في «السجل» بس، والتقرير بيطلع للنوع المفتوح.
 const GWHY=WHY.filter(w=>w!=="عينة");
+let SEL=new Set();const XQ={set:1,ret:1};// (v590) السندات المحددة للتصدير، والمراحل التي فيها تحديد (كلها معتمدة)
 let KIND="",KINDu=false,SEC="",SECu=false,PER="m0",SHOWN=30,SUMOPEN=false,ANIM=true,SWAP=false,_A=null,FK="g";
 // 🗂 (v402) أقسام المديول في القائمة الجانبية: القائمة [[المعرّف، الاسم]]، المفتوح الآن، الانتقال (اللوحة تعيد الرسم بعده)
 export const giftSubs=()=>X&&!X.noSample?[["g","الهدايا"],["s","العينات"]]:[];
 export const giftSub=()=>KIND||"g";
-export function giftGo(id){if(!X||(id!=="g"&&id!=="s")||(X.noSample&&id==="s"))return;if(KIND!==id){KIND=id;SEC="";SECu=false;F.q="";F.st="";F.why="";F.mine=false;SHOWN=30;SUMOPEN=false;SWAP=true}KINDu=true;try{localStorage.setItem("gf_kind",id)}catch(e){}}
+export function giftGo(id){if(!X||(id!=="g"&&id!=="s")||(X.noSample&&id==="s"))return;if(KIND!==id){KIND=id;SEL.clear();SEC="";SECu=false;F.q="";F.st="";F.why="";F.mine=false;SHOWN=30;SUMOPEN=false;SWAP=true}KINDu=true;try{localStorage.setItem("gf_kind",id)}catch(e){}}
 const A=()=>_A||all();
 const kindOf=r=>isSample(r)?"s":"g";
 const kOk=r=>kindOf(r)===(KIND||"g");
@@ -393,8 +405,10 @@ function pick(){
 const ageOf=t=>Math.max(0,Math.floor((Date.now()-N(t))/864e5));
 const meTag=r=>byMe(r)&&X.mode!=="branch"?`<span class="g5-tag me">👤 ${F.mine&&canEditMine(r)?"سجّلتَها · يمكنك تعديلها":"سجّلتَها"}</span>`:"";
 // 🧾 (v520) القائمة جدول: سطر واحد لكل سند برقمه (بدل سطرين وصورة وأقراص) ورأس أعمدة واحد؛ على الجوال بطاقة صغيرة من 3 أسطر
-const tHead=act=>`<div class="g5-th"><span>رقم السند</span><span>المستلم</span><span>الجهة الصارفة</span><span>${KIND==="s"?"الأصناف":"البند"}</span><span class="c">القطع</span><span>التاريخ</span><span class="e">${act?"الإجراء":"الحالة"}</span></div>`;
-const tCells=r=>`<bdi dir="ltr" class="g5-no" data-notr>${E(r.no||"")}</bdi><b class="g5-nm" data-notr>${E(r.to&&r.to.n||"")}</b><bdi dir="ltr" class="g5-br">${E(r.brn||brName(r.br))}</bdi>${isSample(r)?`<span class="g5-wy" data-notr><bdi dir="ltr">${E(itemsTxt(r))}</bdi></span>`:`<span class="g5-wy">${E(r.why||"")}</span>`}<b class="g5-pc">${r.rb?net(r):N(r.pcs)}<small> قطعة</small></b><bdi dir="ltr" class="g5-dt">${hm(r.ts)}</bdi>`;
+const tHead=(act,ck)=>`<div class="g5-th">${ck===false?"":"<span></span>"}<span>رقم السند</span><span>المستلم</span><span>الجهة الصارفة</span><span>${KIND==="s"?"الأصناف":"البند"}</span><span class="c">القطع</span><span>التاريخ</span><span class="e">${act?"الإجراء":"الحالة"}</span></div>`;
+// مربع التحديد: للمعتمد فقط (غير المعتمد لا يدخل ملف الـ TXT)
+const ckCell=r=>isAp(r)?`<button type="button" class="g5-ck" data-gf="sel" data-id="${E(r.id)}" role="checkbox" aria-checked="${SEL.has(r.id)}" aria-label="تحديد السند"><i></i></button>`:`<span class="g5-ck"></span>`;
+const tCells=(r,ck)=>`${ck===false?"":ckCell(r)}<bdi dir="ltr" class="g5-no" data-notr>${E(r.no||"")}</bdi><b class="g5-nm" data-notr>${E(r.to&&r.to.n||"")}</b><bdi dir="ltr" class="g5-br">${E(r.brn||brName(r.br))}</bdi>${isSample(r)?`<span class="g5-wy" data-notr><bdi dir="ltr">${E(itemsTxt(r))}</bdi></span>`:`<span class="g5-wy">${E(r.why||"")}</span>`}<b class="g5-pc">${r.rb?net(r):N(r.pcs)}<small> قطعة</small></b><bdi dir="ltr" class="g5-dt">${hm(r.ts)}</bdi>`;
 // سطر في مرحلة (فيه الإجراء)
 function qRow(r,s,i,hide){
  const d=SD[s],mine=d.mine(r),id=E(r.id);
@@ -404,26 +418,42 @@ function qRow(r,s,i,hide){
   :`<button class="bt s g" data-gf="ret" data-id="${id}" type="button">↩️ رجعت العينة</button>`}</div>`;
  const age=ageOf(d.t0(r)||r.ts);
  const tags=(s==="ap"&&!X.view?repTag(r):"")+(age>=3?`<span class="g5-tag r">⏰ منذ ${age} يوم</span>`:"")+(s==="set"&&r.rb?`<span class="g5-tag ok">↩️ رجع ${retQ(r)} · الصافي ${net(r)}</span>`:"")+(s==="set"&&isSample(r)&&r.rt===false?'<span class="g5-tag">لا ترجع</span>':"")+meTag(r);
- return `<div class="g5-row t q" data-gf="view" data-id="${id}" data-s="${E(sText(r))}" ${hide&&!sOk(r)?"hidden":""} style="--i:${Math.min(i,10)}">${tCells(r)}<div class="g5-ed">${tags?`<div class="g5-tags">${tags}</div>`:""}${act}</div></div>`;
+ const ck=!!XQ[s];return `<div class="g5-row t q${ck&&SEL.has(r.id)?" sel5":""}" data-gf="view" data-id="${id}" data-s="${E(sText(r))}" ${hide&&!sOk(r)?"hidden":""} style="--i:${Math.min(i,10)}">${tCells(r,ck)}<div class="g5-ed">${tags?`<div class="g5-tags">${tags}</div>`:""}${act}</div></div>`;
 }
 // سطر في السجل (فيه الحالة)
 const ST5={pend:["⏳","بانتظار الاعتماد","w"],ok:["✅","معتمدة","ok"],set:["🧾","تمت التسوية","b"],no:["❌","مرفوضة","r"],cx:["🚫","ملغاة","r"]};
 const stTag=r=>{const s=accOnly()&&r.st==="ok"?["⏳","بانتظار التسوية","w"]:(ST5[r.st]||ST5.pend);
  return `<span class="g5-tag ${s[2]}">${s[0]} ${s[1]}</span>${r.rt===true&&!r.rb&&isAp(r)?'<span class="g5-tag w">↩️ لم ترجع</span>':""}${r.rb?`<span class="g5-tag ok">↩️ صافي ${net(r)}</span>`:""}${r.st==="pend"&&!X.view?repTag(r):""}${meTag(r)}`};
-const logRow=(r,i)=>`<div class="g5-row t" data-gf="view" data-id="${E(r.id)}" data-s="${E(sText(r))}" ${sOk(r)?"":"hidden"} style="--i:${Math.min(i,10)}">${tCells(r)}<div class="g5-ed"><div class="g5-tags">${stTag(r)}</div></div></div>`;
+const logRow=(r,i)=>`<div class="g5-row t${SEL.has(r.id)?" sel5":""}" data-gf="view" data-id="${E(r.id)}" data-s="${E(sText(r))}" ${sOk(r)?"":"hidden"} style="--i:${Math.min(i,10)}">${tCells(r)}<div class="g5-ed"><div class="g5-tags">${stTag(r)}</div></div></div>`;
+// ☑️ (v590) التحديد والتصدير: بلا تحديد = كل المعروض بالفلاتر والبحث، ومع تحديد = المحدد فقط (ولو البحث أخفاه). تغيير القسم أو الفلتر يمسح التحديد
+const baseRows=()=>SEC==="log"?filtered():XQ[SEC]?qList(KIND,SEC):[];
+function exBar(B){
+ {const ids=new Set(B.filter(isAp).map(r=>r.id));[...SEL].forEach(i=>{if(!ids.has(i))SEL.delete(i)})}// سند تغيّرت حالته وخرج من القائمة يخرج من التحديد
+ const V=B.filter(sOk),C=V.filter(isAp),s=B.filter(r=>SEL.has(r.id)),hid=s.filter(r=>!sOk(r)).length,al=C.length>0&&C.every(r=>SEL.has(r.id)),flt=F.q||(SEC==="log"&&(F.st||F.br||(KIND==="g"&&F.why)));
+ const T=s.length?"للسندات المحددة فقط":"لكل السندات المعروضة";
+ return `${C.length?`<button type="button" class="g5-ck" data-gf="selall" role="checkbox" aria-checked="${al?"true":s.length?"mixed":"false"}"><i></i>تحديد الكل</button>`:""}
+ <span class="g5-cnt">${s.length?`<b>محدد ${s.length} ${noun()}</b> · ${fmt(s.reduce((a,r)=>a+net(r),0))} قطعة${hid?` (${hid} خارج البحث)`:""}`:`${V.length} ${noun()}${flt?" (مفلترة)":""}`}</span>
+ ${s.length?'<button type="button" class="g5-fclr" data-gf="selclr">مسح التحديد</button>':""}
+ <div class="g5-exp">${SEC==="log"?`<button class="bt s" data-gf="print" type="button" title="تقرير PDF ${T}">🖨<span class="tx">PDF</span></button>`:""}<button class="bt s" data-gf="csv" type="button" title="ملف إكسل بالـ UPC ${T}">⬇️<span class="tx">إكسل</span></button><button class="bt s${s.length?" p":""}" data-gf="txt" type="button" title="ملف نصي TXT بالـ UPC والكمية (المعتمد فقط) ${T}">📄<span class="tx">ملف نصي TXT</span></button></div>`}
+const withA=f=>{_A=all();try{return f()}finally{_A=null}};
+function selSync(){document.querySelectorAll('.g5-list [data-gf="sel"]').forEach(b=>{const on=SEL.has(b.dataset.id),w=b.closest(".g5-row");b.setAttribute("aria-checked",on);if(w)w.classList.toggle("sel5",on)});
+ const b=g("g5sb");if(!b)return;const fo=document.activeElement,k=fo&&b.contains(fo)?fo.dataset.gf:"";b.innerHTML=withA(()=>exBar(baseRows()));if(k){const n=b.querySelector('[data-gf="'+(k==="selclr"?"selall":k)+'"]');if(n)n.focus()}}
 const searchBox=()=>`<div class="g5-search"><span>🔍</span><input type="search" id="gx-q" value="${E(F.q||"")}" placeholder="${KIND==="s"?"ابحث برقم العينة أو المستلم أو الجوال أو الكود...":"ابحث برقم الهدية أو المستلم أو الجوال أو الكود..."}" aria-label="بحث"></div>`;
 function queueHtml(){
- const d=SD[SEC],L=qList(KIND,SEC),dn=doneToday(SEC),find=L.length>8||!!F.q;
+ const d=SD[SEC],L=qList(KIND,SEC),ck=!!XQ[SEC],dn=doneToday(SEC),find=L.length>8||!!F.q;
  return `<div class="g5-hint"><span>${d.hint()}</span>${dn?`<b>أنجزت اليوم ${dn}</b>`:""}</div>
  ${find?`<div class="g5-find">${searchBox()}</div>`:""}
- ${L.length?`<div class="g5-list q">${tHead(true)}${L.map((r,i)=>qRow(r,SEC,i,find)).join("")}</div>`:`<div class="g5-empty"><span>👌</span>${dn?"أنهيت كل شيء هنا":"لا يوجد شيء هنا الآن"}</div>`}`;
+ ${ck&&L.length?`<div class="g5-sb" id="g5sb">${exBar(L)}</div>`:""}
+ ${L.length?`<div class="g5-list q${ck?" ck5":""}">${tHead(true,ck)}${L.map((r,i)=>qRow(r,SEC,i,find)).join("")}</div>`:`<div class="g5-empty"><span>👌</span>${dn?"أنهيت كل شيء هنا":"لا يوجد شيء هنا الآن"}</div>`}`;
 }
 const bars=(o,lbl)=>{const e=Object.entries(o).sort((a,b)=>b[1].p-a[1].p),mx=e.length?Math.max(1,e[0][1].p):1;
  return e.map(([k,v])=>`<div class="g5-bar"><span><bdi dir="ltr">${E(lbl(k))}</bdi></span><i><u style="width:${Math.max(3,v.p/mx*100)}%"></u></i><em>${fmt(v.p)}</em></div>`).join("")};
 // الفلاتر "أقراص" من غير عناوين فوق: المتفعّل بيتلوّن وجنبه ✕ يمسحه
 function fChip(on,inner,clr){return `<label class="g5-fc ${on?"on":""}">${inner}${on&&clr?`<button type="button" class="fx" data-gf="fclr" data-id="${clr}" aria-label="مسح">✕</button>`:""}</label>`}
+function logList(rs){const vis=rs.filter(sOk),flt=F.st||F.q||F.br||(KIND==="g"&&F.why);
+ return `${rs.length?`<div class="g5-sb" id="g5sb">${exBar(rs)}</div>`:""}${vis.length?`<div class="g5-list ck5">${tHead(false)}${vis.slice(0,SHOWN).map((r,i)=>logRow(r,i)).join("")}</div>${vis.length>SHOWN?`<button type="button" class="g5-more" data-gf="more">عرض المزيد (${vis.length-SHOWN})</button>`:""}`:`<div class="g5-empty"><span>${KIND==="s"?"🧪":"🎁"}</span>${flt?"لا توجد نتائج بهذه الفلاتر":F.mine?"لم تسجّل شيئاً بعد":KIND==="s"?"لا توجد عينات في هذه الفترة":"لا توجد هدايا في هذه الفترة"}</div>`}`}
 function logHtml(){
- const rs=filtered(),vis=rs.filter(sOk);
+ const rs=filtered();
  const ok=A().filter(r=>kOk(r)&&inPer(r)&&brOk(r)&&whyOk(r)&&isAp(r));
  const out=ok.reduce((s,r)=>s+N(r.pcs),0),back=ok.reduce((s,r)=>s+retQ(r),0),pcs=ok.reduce((s,r)=>s+net(r),0);
  const per={},pw={};ok.forEach(r=>{(per[r.br]=per[r.br]||{n:0,p:0}).n++;per[r.br].p+=net(r);const w=WHY.includes(r.why)?r.why:"أخرى";(pw[w]=pw[w]||{n:0,p:0}).n++;pw[w].p+=net(r)});
@@ -433,9 +463,7 @@ function logHtml(){
  const brOpts=`<option value="">كل الفروع والمستودع</option><option value="WH" ${F.br==="WH"?"selected":""}>المستودع</option>${(X.branches||[]).map(b=>{const c=String(b).split("-")[0];return `<option value="${E(c)}" ${F.br===c?"selected":""}>${E(b)}</option>`}).join("")}${brs.filter(c=>c!=="WH"&&!(X.branches||[]).some(b=>String(b).split("-")[0]===c)).map(c=>`<option value="${E(c)}" ${F.br===c?"selected":""}>${E(c)}</option>`).join("")}`;
  const nF=(F.st?1:0)+(F.br?1:0)+(KIND==="g"&&F.why?1:0)+(PER==="c"?1:0);
  const myP=!X.noNew&&!X.view?A().filter(r=>kOk(r)&&byMe(r)&&r.st==="pend").length:0;
- const list=tHead(false)+vis.slice(0,SHOWN).map((r,i)=>logRow(r,i)).join("");
- return `<div class="g5-tools"><div class="g5-per">${pers.map(([p,l])=>`<button type="button" class="${PER===p&&!F.mine?"on":""}" data-gf="per" data-id="${p}">${l}</button>`).join("")}</div>
- <div class="g5-exp"><button class="bt s" data-gf="print" type="button" title="${KIND==="s"?"تقرير العينات PDF":"تقرير الهدايا PDF"}">🖨<span class="tx">PDF</span></button><button class="bt s" data-gf="csv" type="button" title="ملف إكسل بالـ UPC: سطر لكل صنف">⬇️<span class="tx">إكسل</span></button><button class="bt s" data-gf="txt" type="button" title="ملف نصي TXT بالـ UPC والكمية (المعتمد فقط)">📄<span class="tx">TXT</span></button></div></div>
+ return `<div class="g5-tools"><div class="g5-per">${pers.map(([p,l])=>`<button type="button" class="${PER===p&&!F.mine?"on":""}" data-gf="per" data-id="${p}">${l}</button>`).join("")}</div></div>
  ${F.mine?"":`<div class="g5-sum">${KIND==="s"?`<span><b>${ok.length}</b>عينة معتمدة</span><span><b>${fmt(out)}</b>قطعة خرجت</span><span><b>${fmt(back)}</b>رجعت</span><span><b>${fmt(pcs)}</b>الصافي</span>`:`<span><b>${ok.length}</b>هدية معتمدة</span><span><b>${fmt(pcs)}</b>قطعة</span>`}${ok.length?`<button type="button" class="g5-lnk" data-gf="sum" aria-expanded="${SUMOPEN}">${SUMOPEN?"إخفاء التفاصيل":"التفاصيل حسب الفرع"}</button>`:""}</div>
  ${SUMOPEN&&ok.length?`<div class="g5-sumd${KIND==="s"?" one":""}"><div><h4>حسب الفرع (قطع صافي)</h4>${bars(per,brName)}</div>${KIND==="s"?"":`<div><h4>حسب البند</h4>${bars(pw,w=>w)}</div>`}</div>`:""}`}
  <div class="g5-find">${searchBox()}
@@ -446,8 +474,7 @@ function logHtml(){
  ${!X.noNew&&!X.view?`<button type="button" class="g5-mine${F.mine?" on":""}" data-gf="mine" aria-pressed="${!!F.mine}">👤 ما سجّلتُه${myP?`<i>${myP}</i>`:""}</button>`:""}
  ${nF>1?`<button type="button" class="g5-fclr" data-gf="fclr" data-id="all">مسح الفلاتر</button>`:""}</div>
  ${F.mine?`<div class="g5-minehint">👤 كل ما سجّلتَه أنت من ${KIND==="s"?"العينات":"الهدايا"} (من كل الفترات). ما زال بانتظار الاعتماد يمكنك تعديله: افتحه ثم اضغط «✏️ تعديل».</div>`:""}
- <div class="g5-cnt">${vis.length} ${noun()}${F.st||F.br||(KIND==="g"&&F.why)||F.q?" (مفلترة)":""}</div>
- ${vis.length?`<div class="g5-list">${list}</div>${vis.length>SHOWN?`<button type="button" class="g5-more" data-gf="more">عرض المزيد (${vis.length-SHOWN})</button>`:""}`:`<div class="g5-empty"><span>${KIND==="s"?"🧪":"🎁"}</span>${F.st||F.q||F.br||(KIND==="g"&&F.why)?"لا توجد نتائج بهذه الفلاتر":F.mine?"لم تسجّل شيئاً بعد":KIND==="s"?"لا توجد عينات في هذه الفترة":"لا توجد هدايا في هذه الفترة"}</div>`}`;
+ <div id="g5ls">${logList(rs)}</div>`;
 }
 const segBtn=(k,t,off)=>{const m=kMine(k),o=kOpen(k),on=!off&&KIND===k;return `<button type="button" role="tab" aria-selected="${on}" class="${on?"on":""}${m?" has":""}" data-gf="kind" data-id="${k}"><span class="ic" data-noico>${KIC[k]}</span><span class="tx"><b>${t}</b><small>${m?`${m} بانتظار إجرائك`:o?`${o} قيد المتابعة`:"لا جديد"}</small></span></button>`};
 // 👔 (v458) منافذ لقسم «يوني فورم» (unf.js): التصميم، أزرار النوع بلا تحديد، وتحديث كارت الفرع
@@ -743,12 +770,13 @@ async function showImg(id){
  }catch(e){X.toast(e&&e.code==="permission-denied"?"غير مسموح لك برؤية هذا السند":"تعذر تحميل السند، تأكد من الإنترنت")}
 }
 // ---------- التقارير ----------
-function reportRows(){return filtered()}
+function reportRows(){const B=baseRows();return SEL.size?B.filter(r=>SEL.has(r.id)&&isAp(r)):B.filter(sOk)}
+function fname(){const k=KIND==="s"?"samples":"gifts";return `tasooma-${k}-`+(SEC==="log"?`${F.br||"all"}-${F.from}-${F.to}`:`${SEC==="ret"?"not-returned":"to-settle"}-${today()}`)+(SEL.size?`-selected-${SEL.size}`:"")}
 function printReport(){
  const rs=reportRows(),ok=rs.filter(isAp),per={};ok.forEach(r=>{(per[r.br]=per[r.br]||{n:0,p:0}).n++;per[r.br].p+=net(r)});
- const who=F.br?brName(F.br):"كل الفروع والمستودع",stl=F.st==="ret"?"لم ترجع بعد":F.st?STL[F.st]:"كل الحالات";
+ const who=F.br?brName(F.br):"كل الفروع والمستودع",stl=F.st==="ret"?"لم ترجع بعد":F.st?STL[F.st]:"كل الحالات",stx=SEL.size?`سندات محددة (${rs.length})`:stl+(F.q?` · بحث: ${F.q}`:"");
  printStmt(`<div class="st"><div class="ph"><h2>${KIND==="s"?"تقرير العينات":"تقرير الهدايا"}</h2><div>${E(today())}</div></div>
- <div class="rt"><div><small>الفرع</small><b><bdi dir="ltr">${E(who)}</bdi></b></div><div><small>الفترة</small><b style="font-size:11pt">${E(F.from||"—")} ← ${E(F.to||today())}</b></div><div><small>الحالة</small><b style="font-size:11pt">${E(stl)}</b></div><div><small>البند</small><b style="font-size:11pt">${E(KIND==="s"?"عينة":(F.why||"كل البنود"))}</b></div></div>
+ <div class="rt"><div><small>الفرع</small><b><bdi dir="ltr">${E(who)}</bdi></b></div><div><small>الفترة</small><b style="font-size:11pt">${E(F.from||"—")} ← ${E(F.to||today())}</b></div><div><small>الحالة</small><b style="font-size:11pt">${E(stx)}</b></div><div><small>البند</small><b style="font-size:11pt">${E(KIND==="s"?"عينة":(F.why||"كل البنود"))}</b></div></div>
  ${Object.keys(per).length?`<table class="stt" style="margin-bottom:5mm"><thead><tr><th>الفرع</th><th>عدد المعتمد</th><th>قطع (صافي)</th></tr></thead><tbody>${Object.entries(per).map(([k,v])=>`<tr><td>${E(brName(k))}</td><td class="n">${v.n}</td><td class="n">${fmt(v.p)}</td></tr>`).join("")}</tbody></table>`:""}
  <table class="stt"><thead><tr><th>#</th><th>التاريخ</th><th>الفرع</th><th>الرقم</th><th>المستلم</th><th>السبب</th><th>الأصناف</th><th>قطع</th><th>رجع / الصافي</th><th>الحالة</th><th>سجّلها / اعتمدها</th><th>مرجع السند</th></tr></thead><tbody>
  ${rs.map((r,i)=>`<tr><td>${i+1}</td><td>${E(r.dt||"")}</td><td>${E(r.brn||brName(r.br))}</td><td>${E(r.no)}</td><td>${E(r.to&&r.to.n||"")}${r.to&&r.to.ph?"<br>"+E(r.to.ph):""}</td><td>${E(r.why||"")}${r.note?"<br>"+E(r.note):""}</td><td>${E(itemsTxt(r))}</td><td class="n">${N(r.pcs)}</td><td class="n">${r.rb?retQ(r)+" / "+net(r):r.rt===true?"لم ترجع":"—"}</td><td>${E((STL[r.st]||"").replace(/^\S+\s/,""))}${r.st==="no"&&r.ap&&r.ap.note?"<br>"+E(r.ap.note):""}</td><td><bdi>${E(r.by&&r.by.n||"")}</bdi>${r.ap&&r.ap.n?"<br>"+E(r.ap.n):""}</td><td>${r.sa?E(r.sa.ref||"")+"<br>"+E(r.sa.n||""):""}</td></tr>`).join("")||'<tr><td colspan="12" style="text-align:center">لا توجد هدايا</td></tr>'}</tbody></table>
@@ -768,11 +796,11 @@ async function xlsx(){
    it.push([u,String(x.k||""),String(x.c||""),String(x.z||""),q,(has&&catName(x.k))||"",String(r.no||""),String(r.dt||""),String(r.brn||brName(r.br)||""),String(r.to&&r.to.n||""),String(r.why||""),isSample(r)?"عينة":"هدية",st(r),r.sa?String(r.sa.ref||""):"",N(x.q),back])})});
  const gs=[["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","يوجد سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"]].concat(rs.map(r=>[String(r.dt||""),new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),String(r.brn||brName(r.br)||""),String(r.no||""),String(r.to&&r.to.n||""),String(r.to&&r.to.ph||""),String(r.why||""),String(r.note||""),itemsTxt(r),N(r.pcs),st(r),String(r.by&&r.by.n||""),String(r.ap&&r.ap.n||""),r.ap?tm(r.ap.at):"",r.st==="no"&&r.ap?String(r.ap.note||""):"",r.img?"نعم":"لا",r.sa?String(r.sa.ref||""):"",r.sa?String(r.sa.n||""):"",r.sa?tm(r.sa.at):"",r.rt===true?"نعم":r.rt===false?"لا":"",r.rb?retQ(r):"",isAp(r)?net(r):"",isSample(r)?"عينة":"هدية"]));
  const b=mk([{name:"Items",rows:it,w:[17,16,14,11,8,30,20,12,16,20,16,8,14,16,10,12]},{name:"Gifts",rows:gs,w:[11,7,16,20,20,14,16,24,40,9,14,16,16,18,20,8,18,16,18,10,6,7,7],rtl:true}]);
- const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=`tasooma-${KIND==="s"?"samples":"gifts"}-${F.br||"all"}-${F.from}-${F.to}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+ const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=fname()+".xlsx";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
  X.toast(!has?"⚠️ نُزّل الملف لكن بلا UPC: كتالوج الأصناف غير مرفوع (⚙ الإعدادات ← كتالوج الأصناف)":!lines?"📥 نُزّل الملف (لا أصناف غير مرفوضة في هذه الفترة)":miss?`📥 نُزّل الملف · ⚠️ ${miss} من ${lines} سطر بلا UPC (ليس في كتالوج الأصناف أو اللون/المقاس مكتوب بشكل مختلف)`:`✅ نُزّل الملف: ${lines} سطر · ${pcs.toLocaleString("en-US")} قطعة، وكلها بـ UPC`,!has||miss?"er":undefined)}
 // 📄 (v535) ملف نصي UPC,الكمية (cat.js catTxt): سند واحد، أو القائمة بفلاترها. المعتمد فقط، والكمية الصافي بعد رجوع العينة (زي ورقة Items)
 const txRows=r=>{const rl=r.rb&&Array.isArray(r.rb.lines)?r.rb.lines:null;return (Array.isArray(r.rows)?r.rows:[]).map((x,i)=>({k:x.k,c:x.c,z:x.z,q:Math.max(0,N(x.q)-(rl?N(rl[i]):0))}))};
-function txt(id){const nm=`tasooma-${KIND==="s"?"samples":"gifts"}-${F.br||"all"}-${F.from}-${F.to}`;
+function txt(id){const nm=fname();
  if(id){const r=all().find(x=>x.id===id)||BL.find(x=>x.id===id);return r&&isAp(r)?catTxt(X.db,txRows(r),r.no||"gift",X.toast):null}
  return catTxt(X.db,[].concat.apply([],reportRows().filter(isAp).map(txRows)),nm,X.toast)}
 function csv(){
@@ -780,18 +808,21 @@ function csv(){
  const head=["التاريخ","الوقت","الفرع","الرقم","المستلم","جوال المستلم","السبب","ملاحظة","الأصناف","عدد القطع","الحالة","سجّلها","اعتمدها/رفضها","وقت الاعتماد","سبب الرفض","يوجد سند","مرجع السند في النظام","سوّاها","وقت التسوية","العينة ترجع؟","رجع","الصافي","النوع"];
  const lines=rs.map(r=>[r.dt,new Date(N(r.ts)).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),r.brn||brName(r.br),r.no,r.to&&r.to.n,r.to&&r.to.ph?`="${r.to.ph}"`:"",r.why,r.note,itemsTxt(r),N(r.pcs),(STL[r.st]||"").replace(/^\S+\s/,""),r.by&&r.by.n,r.ap&&r.ap.n,r.ap&&r.ap.at?new Date(N(r.ap.at)).toLocaleString("en-GB"):"",r.st==="no"&&r.ap?r.ap.note:"",r.img?"نعم":"لا",r.sa?r.sa.ref:"",r.sa?r.sa.n:"",r.sa&&r.sa.at?new Date(N(r.sa.at)).toLocaleString("en-GB"):"",r.rt===true?"نعم":r.rt===false?"لا":"",r.rb?retQ(r):"",isAp(r)?net(r):"",isSample(r)?"عينة":"هدية"].map(q).join(","));
  const blob=new Blob(["﻿"+[head.join(","),...lines].join("\r\n")],{type:"text/csv;charset=utf-8"});
- const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=`tasooma-${KIND==="s"?"samples":"gifts"}-${F.br||"all"}-${F.from}-${F.to}.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+ const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=fname()+".csv";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
 }
 // ---------- الأحداث ----------
 async function click(e){
  const t=e.target.closest("[data-gf]");if(!t||!X)return;const a=t.dataset.gf,id=t.dataset.id;
  if(a==="noop")return;
- if(a==="kind"){if(id!=="g"&&id!=="s")return;if(X.noSample&&id==="s")return;if(KIND!==id){KIND=id;SEC="";SECu=false;F.q="";F.st="";F.why="";F.mine=false;SHOWN=30;SUMOPEN=false;SWAP=true}KINDu=true;try{localStorage.setItem("gf_kind",id)}catch(e){}X.redraw();return}
- if(a==="sec"){if(!SD[id])return;if(SEC!==id){SEC=id;F.q="";SHOWN=30;SWAP=true}SECu=true;X.redraw();return}
+ if(a==="sel"){if(SEL.has(id))SEL.delete(id);else SEL.add(id);selSync();return}
+ if(a==="selclr"){SEL.clear();selSync();return}
+ if(a==="selall"){const C=withA(()=>baseRows().filter(r=>sOk(r)&&isAp(r))),al=C.every(r=>SEL.has(r.id));C.forEach(r=>{if(al)SEL.delete(r.id);else SEL.add(r.id)});selSync();return}
+ if(a==="kind"){if(id!=="g"&&id!=="s")return;if(X.noSample&&id==="s")return;if(KIND!==id){KIND=id;SEL.clear();SEC="";SECu=false;F.q="";F.st="";F.why="";F.mine=false;SHOWN=30;SUMOPEN=false;SWAP=true}KINDu=true;try{localStorage.setItem("gf_kind",id)}catch(e){}X.redraw();return}
+ if(a==="sec"){if(!SD[id])return;if(SEC!==id){SEC=id;SEL.clear();F.q="";SHOWN=30;SWAP=true}SECu=true;X.redraw();return}
  if(a==="fkind"){FK=id==="s"&&!X.noSample?"s":"g";document.querySelectorAll("#gfkind button").forEach(b=>{const on=b.dataset.id===FK;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});const w=g("gfwbox"),x=g("gfsbox");if(w)w.hidden=FK==="s";if(x)x.hidden=FK!=="s";return}
- if(a==="per"){F.mine=false;if(id==="c")PER="c";else setPer(id);SHOWN=30;ensureRange().then(()=>X.redraw());return}
- if(a==="fclr"){if(id==="st"||id==="all")F.st="";if(id==="br"||id==="all")F.br="";if(id==="why"||id==="all")F.why="";if(id==="per"||id==="all")setPer("m0");SHOWN=30;ensureRange().then(()=>X.redraw());return}
- if(a==="mine"){F.mine=!F.mine;SHOWN=30;X.redraw();return}
+ if(a==="per"){SEL.clear();F.mine=false;if(id==="c")PER="c";else setPer(id);SHOWN=30;ensureRange().then(()=>X.redraw());return}
+ if(a==="fclr"){SEL.clear();if(id==="st"||id==="all")F.st="";if(id==="br"||id==="all")F.br="";if(id==="why"||id==="all")F.why="";if(id==="per"||id==="all")setPer("m0");SHOWN=30;ensureRange().then(()=>X.redraw());return}
+ if(a==="mine"){SEL.clear();F.mine=!F.mine;SHOWN=30;X.redraw();return}
  if(a==="more"){SHOWN+=50;X.redraw();return}
  if(a==="sum"){SUMOPEN=!SUMOPEN;X.redraw();return}
  if(a==="bopen"){dcvShut("g");VID=null;return void openBranch()}
@@ -828,7 +859,7 @@ async function click(e){
 function change(e){
  {const t=e.target,row=t&&t.closest&&t.closest(".gf-row");if(X&&row&&t.dataset&&t.dataset.r){if(t.dataset.r!=="q")rowSync(row,t.dataset.r);return}}
  const id=e.target&&e.target.id;if(!X||!["gx-from","gx-to","gx-br","gx-st","gx-why"].includes(id))return;
- const v=e.target.value;SHOWN=30;if(id==="gx-from"||id==="gx-to")PER="c";if(id==="gx-from")F.from=v;if(id==="gx-to")F.to=v;if(id==="gx-br")F.br=v;if(id==="gx-st")F.st=v;if(id==="gx-why")F.why=v;
+ const v=e.target.value;SEL.clear();SHOWN=30;if(id==="gx-from"||id==="gx-to")PER="c";if(id==="gx-from")F.from=v;if(id==="gx-to")F.to=v;if(id==="gx-br")F.br=v;if(id==="gx-st")F.st=v;if(id==="gx-why")F.why=v;
  if(F.from&&F.to&&F.from>F.to)[F.from,F.to]=[F.to,F.from];
  ensureRange().then(()=>X.redraw());
 }
@@ -838,7 +869,8 @@ document.addEventListener("keydown",e=>{const t=e.target;if(e.key!=="Enter"||!t|
 function input(e){
  {const t=e.target,row=t&&t.closest&&t.closest(".gf-row");if(X&&row&&t.dataset&&t.dataset.r){if(t.dataset.r==="q"){const v=toEn(t.value).replace(/[^\d]/g,"");if(v!==t.value)t.value=v}else if(t.dataset.r==="c"||t.dataset.r==="z")rowSync(row,t.dataset.r);return}}
  if(!X||!e.target||e.target.id!=="gx-q")return;F.q=e.target.value.trim();const q=F.q.toLowerCase();
+ {const l=g("g5ls");if(SEC==="log"&&l){SHOWN=30;const w=l.closest(".g5");if(w)w.classList.remove("anim");l.innerHTML=withA(()=>logList(filtered()));return}}
  document.querySelectorAll(".g5-list .g5-row[data-s]").forEach(el=>{el.hidden=!!q&&!el.dataset.s.includes(q)});
  document.querySelectorAll(".g5-day").forEach(d=>{let n=d.nextElementSibling,any=false;while(n&&!n.classList.contains("g5-day")){if(!n.hidden)any=true;n=n.nextElementSibling}d.hidden=!any});
- const c=document.querySelector(".g5-cnt");if(c)c.textContent=document.querySelectorAll(".g5-list .g5-row:not([hidden])").length+" "+noun()+(q||F.st||F.br||(KIND==="g"&&F.why)?" (مفلترة)":"");
+ selSync();
 }

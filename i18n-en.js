@@ -14816,5 +14816,23 @@ export default {
 "هذه الكرة ليست من مجموعتك.":"This ball is not in your group.",
 "البيضاء متجهة إلى الجيب.":"The cue ball is heading into a pocket.",
 "القوة قليلة: لن تصل البيضاء إلى كرة.":"Too soft: the cue ball won't reach a ball.",
-"القوة قليلة: لن تصل أي كرة إلى الحافة.":"Too soft: no ball will reach a cushion."
+"القوة قليلة: لن تصل أي كرة إلى الحافة.":"Too soft: no ball will reach a cushion.",
+/* ☑️ (v590) تحديد سندات الهدايا وتصديرها */
+"مسح التحديد":"Clear selection",
+"تحديد السند":"Select voucher",
+"ملف إكسل بالـ UPC لكل السندات المعروضة":"Excel file with UPC for all listed vouchers",
+"ملف إكسل بالـ UPC للسندات المحددة فقط":"Excel file with UPC for the selected vouchers only",
+"ملف نصي TXT بالـ UPC والكمية (المعتمد فقط) لكل السندات المعروضة":"TXT text file with UPC and quantity (approved only) for all listed vouchers",
+"ملف نصي TXT بالـ UPC والكمية (المعتمد فقط) للسندات المحددة فقط":"TXT text file with UPC and quantity (approved only) for the selected vouchers only",
+"تقرير PDF لكل السندات المعروضة":"PDF report for all listed vouchers",
+"تقرير PDF للسندات المحددة فقط":"PDF report for the selected vouchers only",
+"خارج البحث)":"outside the search)",
+"سندات محددة":"Selected vouchers",
+/* 📄 (v591) تنزيل نماذج الموارد البشرية PDF */
+"اختر نموذجاً لتعبئته ثم طباعته أو تنزيله ملف PDF، أو خذه فارغاً ليعبّئه الموظف باليد. لا يُحفظ شيء في المنصة، إلا «مباشرة عمل» فتُحفظ في ملف الموظف عند الضغط على «حفظ في ملف الموظف».":"Pick a form to fill in, then print it or download it as a PDF file, or take it blank for the employee to fill in by hand. Nothing is saved on the platform, except «Return to work», which is saved to the employee file when you press «Save to employee file».",
+"تنزيل PDF":"Download PDF",
+"PDF فارغ":"Blank PDF",
+"جارٍ تجهيز الملف…":"Preparing the file…",
+"نُزّل ملف PDF على جهازك":"The PDF file was downloaded to your device",
+"تعذّر تجهيز ملف PDF. تأكد من الإنترنت ثم أعد المحاولة":"Could not prepare the PDF file. Check the internet connection and try again"
 };
