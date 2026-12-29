@@ -2,11 +2,12 @@
 //   صفحة «النماذج» للموارد البشرية (p.hr) والأدمن ومالك النظام: 10 نماذج (الطلبات · الإجراءات · المباشرة والإنهاء).
 //   لكل نموذج: «تعبئة وطباعة» (نافذة #hfm: اختيار موظف من الملفات يملأ بياناته + معاينة حيّة بشكل الورقة) أو «طباعة فارغ» للتعبئة باليد.
 //   لا يُحفظ شيء: الطباعة فقط (بلا قواعد ولا سيرفر). القالب والألوان من hrprint.js.
+//   📄 (v591) زر «تنزيل PDF» (المعبّأ من نافذة التعبئة، والفارغ من الكارت): نفس ورقة الطباعة ملف PDF ينزل على الجهاز (hpPdf في hrprint.js)، بلا حفظ ولا إرسال.
 //   ✅ (v436) ما عدا «مباشرة عمل»: زر «حفظ في ملف الموظف» يضيف سطراً في hrfile/{id}.ret (و«تعيين جديد» = تاريخ التعيين) عبر hrFileAdd في hr.js.
 import {collection,getDocs,failReason,FAIL_MSG} from "./fb.js";
 import {retBad,retRec,retFile} from "./hrcore.js";
 import {printStmt} from "./cust.js";
-import {hpDoc,hpCss,E} from "./hrprint.js";
+import {hpDoc,hpCss,hpPdf,E} from "./hrprint.js";
 import {hrCss,hrToast,hrFileAdd} from "./hr.js";
 let X=null,EMPS=null,UI={id:null,v:{},dirty:false},TM=0;
 const g=id=>document.getElementById(id);
@@ -108,7 +109,7 @@ const CSS=`
 .hff-h>i{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 14%,transparent);font-style:normal;font-size:22px}
 .hff-h>div{min-width:0;flex:1}.hff-h b{display:block;font-size:16.5px;line-height:1.4}.hff-h small{display:block;color:var(--mut);font-size:13.5px;line-height:1.6}
 .hff-h em{font-style:normal;font-size:12px;color:var(--mut);direction:ltr;align-self:flex-start;background:var(--soft);border-radius:999px;padding:1px 9px}
-.hff-a{display:flex;gap:8px;flex-wrap:wrap}.hff-a .hrs-b{flex:1;min-width:130px}
+.hff-a{display:flex;gap:8px;flex-wrap:wrap}.hff-a .hrs-b{flex:1;min-width:110px}.hff-a .hrs-b.p{flex-basis:100%}
 #hfm>div{width:min(1240px,100%)}
 .hff-ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:20px;align-items:start}
 .hff-fs h4{margin:16px 0 4px;font-size:15px;color:var(--acc)}.hff-fs h4:first-child{margin-top:0}
@@ -131,9 +132,9 @@ export function initHf(ctx){stopHf();X=Object.assign({},ctx,{toast:hrToast(ctx.t
 export function stopHf(){document.removeEventListener("click",onClick);removeEventListener("resize",fit);document.removeEventListener("input",onInput,true);document.removeEventListener("change",onInput,true);const m=g("hfm");if(m)m.remove();X=null;EMPS=null;UI={id:null,v:{},dirty:false}}
 export function hfView(){
  if(!X)return "";css();
- return `<div class="hrs hff"><div class="hrs-top"><div><h2>النماذج</h2><p>اختر نموذجاً لتعبئته ثم طباعته، أو اطبعه فارغاً ليعبّئه الموظف باليد. لا يُحفظ شيء في المنصة، إلا «مباشرة عمل» فتُحفظ في ملف الموظف عند الضغط على «حفظ في ملف الموظف».</p></div></div>
+ return `<div class="hrs hff"><div class="hrs-top"><div><h2>النماذج</h2><p>اختر نموذجاً لتعبئته ثم طباعته أو تنزيله ملف PDF، أو خذه فارغاً ليعبّئه الموظف باليد. لا يُحفظ شيء في المنصة، إلا «مباشرة عمل» فتُحفظ في ملف الموظف عند الضغط على «حفظ في ملف الموظف».</p></div></div>
  ${GROUPS.map(gr=>`<section><h3>${E(gr[1])}</h3><div class="hff-g">${FORMS.filter(f=>f.gr===gr[0]).map(f=>`<div class="hff-c"><div class="hff-h"><i aria-hidden="true">${f.ic}</i><div><b>${E(f.t)}</b><small>${E(f.d)}</small></div><em>${E(f.code)}</em></div>
-  <div class="hff-a"><button type="button" class="hrs-b p" data-hf="open" data-i="${f.id}">تعبئة وطباعة</button><button type="button" class="hrs-b" data-hf="blank" data-i="${f.id}">طباعة فارغ</button></div></div>`).join("")}</div></section>`).join("")}</div>`;
+  <div class="hff-a"><button type="button" class="hrs-b p" data-hf="open" data-i="${f.id}">تعبئة وطباعة</button><button type="button" class="hrs-b" data-hf="blank" data-i="${f.id}">طباعة فارغ</button><button type="button" class="hrs-b" data-hf="bpdf" data-i="${f.id}">📄 PDF فارغ</button></div></div>`).join("")}</div></section>`).join("")}</div>`;
 }
 // الموظفون من الملفات (الموارد البشرية تقرأ hremp وhrfile)
 async function loadEmps(){
@@ -160,7 +161,7 @@ function edBody(f){
   <div class="hff-2"><div><label class="hl" for="hf-_no">رقم المرجع (اختياري)</label><input id="hf-_no" data-hk="_no" value="${E(UI.v._no||"")}" maxlength="40"></div><div><label class="hl" for="hf-_dt">تاريخ النموذج</label><input id="hf-_dt" type="date" data-hk="_dt" value="${E(UI.v._dt||"")}"></div></div>
   ${f.secs.map(s=>`${s.t?`<h4>${E(s.t)}</h4>`:""}${s.f.length?`<div class="hff-2">${s.f.map(x=>`<div class="${x.w||x.ty==="ta"||x.ty==="sel"||x.ty==="chk"?"w":""}"><label class="hl"${x.ty==="sel"||x.ty==="chk"?"":` for="hf-${x.k}"`}>${E(x.l)}${x.calc?` <span class="hff-calc">(يُحسب تلقائياً)</span>`:""}</label>${inp(x,x.calc?c[x.k]:null)}</div>`).join("")}</div>`:""}${s.tb?tbEd(s.tb):""}${s.p?`<p class="hff-hint" style="margin-top:10px">${E(s.p)}</p>`:""}`).join("")}
   ${f.id==="ret"?`<div class="hff-hint" style="margin-top:12px">اختر الموظف من القائمة ثم اضغط «حفظ في ملف الموظف» ليُسجَّل في ملفه، و«تعيين جديد» يجعل تاريخ المباشرة تاريخ تعيينه. الطباعة وحدها لا تحفظ شيئاً.</div>`:""}
-  <div class="hrs-btns">${f.id==="ret"?`<button type="button" class="hrs-b p gw" data-hf="save">💾 حفظ في ملف الموظف</button>`:""}<button type="button" class="hrs-b${f.id==="ret"?"":" p"}" data-hf="print">🖨 طباعة</button><button type="button" class="hrs-b" data-hf="pblank">طباعة فارغ</button><button type="button" class="hrs-b" data-hf="clear">مسح الخانات</button></div>
+  <div class="hrs-btns">${f.id==="ret"?`<button type="button" class="hrs-b p gw" data-hf="save">💾 حفظ في ملف الموظف</button>`:""}<button type="button" class="hrs-b${f.id==="ret"?"":" p"}" data-hf="print">🖨 طباعة</button><button type="button" class="hrs-b" data-hf="pdf">📄 تنزيل PDF</button><button type="button" class="hrs-b" data-hf="pblank">طباعة فارغ</button><button type="button" class="hrs-b" data-hf="clear">مسح الخانات</button></div>
  </div><div class="hff-pv" aria-label="معاينة"><small>معاينة الورقة كما ستُطبع</small><div class="hff-pg" id="hf-pv">${docOf(f,UI.v,false,X.logo)}</div></div></div>`;
 }
 const tbEd=t=>{const V=UI.v[t.k]||[],n=t.pre?t.pre.length:t.rows;let h=`<table class="hff-tb"><thead><tr>${t.h.map(x=>`<th>${E(x)}</th>`).join("")}</tr></thead><tbody>`;
@@ -203,15 +204,22 @@ function onInput(e){
  UI.dirty=true;pv();
 }
 function doPrint(f,blank){css();printStmt(docOf(f,UI.v,blank,X&&X.logo))}
+// 📄 (v591) نفس الورقة ملف PDF: اسم الملف = رمز النموذج واسمه واسم الموظف (أو «فارغ»)
+let PDFING=false;
+function doPdf(f,blank,t){if(PDFING||!X)return;css();const x=X,v=blank?{}:UI.v,old=t.innerHTML,en=String(v.en==null?"":v.en).trim();PDFING=true;t.disabled=true;t.textContent="⏳ جارٍ تجهيز الملف…";
+ const end=()=>{PDFING=false;t.disabled=false;t.innerHTML=old};
+ hpPdf(docOf(f,v,blank,X.logo),f.code+" "+f.t+(blank?" فارغ":en?" "+en:"")).then(()=>{end();if(X===x)X.toast("✅ نُزّل ملف PDF على جهازك")},()=>{end();if(X===x)X.toast("تعذّر تجهيز ملف PDF. تأكد من الإنترنت ثم أعد المحاولة","er")})}
 function onClick(e){
  const t=e.target.closest&&e.target.closest("[data-hf]");if(!t||!X)return;
  const a=t.dataset.hf,f=formOf(t.dataset.i||UI.id);
  if(a==="open"){openEd(t.dataset.i);return}
  if(a==="blank"){if(f){const keep=UI;UI={id:null,v:{}};doPrint(f,true);UI=keep}return}
+ if(a==="bpdf"){if(f)doPdf(f,true,t);return}
  if(a==="mx"){if(UI.dirty&&e.isTrusted!==false&&!confirm("إغلاق؟ لن يُحفظ ما كتبته."))return;closeEd();return}
  if(!f)return;
  if(a==="save"&&f.id==="ret"){retSave(t);return}
  if(a==="print"){doPrint(f,false);return}
+ if(a==="pdf"){doPdf(f,false,t);return}
  if(a==="pblank"){doPrint(f,true);return}
  if(a==="clear"){if(!confirm("مسح كل الخانات؟"))return;UI.v={_dt:today()};UI.dirty=false;const b=g("hf-b");if(b)b.innerHTML=edBody(f);fit();return}
 }

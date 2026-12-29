@@ -123,12 +123,11 @@
   return new Blob(parts,{type:"application/pdf"});
  }
  function b64u8(d){var b=atob(d.slice(d.indexOf(",")+1)),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
- window.tzPrintNow=function(snap){
-  var S=sheet();S.t.textContent="الطباعة";S.s.textContent="نجهّز الصفحة للطباعة...";
-  S.v.innerHTML='<div class="px-w">⏳ جارٍ تجهيز ملف الطباعة...</div>';
-  var f=null;
-  var fail=function(){if(f)f.remove();S.v.innerHTML='<div class="px-w px-er">تعذّر تجهيز الطباعة. تأكد من الإنترنت ثم أعد المحاولة.</div>';S.s.textContent=""};
-  Promise.all([loadH2C(),frame(snap)]).then(function(r){
+ // 📄 (v591) اللقطة ← صفحات A4 ← ملف PDF. تُستعمل للطباعة على الآيفون (tzPrintNow) ولزر «تنزيل PDF» في نماذج الموارد البشرية (window.tzPdfMake).
+ //   snap = {html عنصر فيه body، css نص}، step(i,n) اختياري لعرض التقدّم، opt.scale دقة الصورة (الافتراضي 2). ترجع {blob,pages}.
+ function make(snap,step,opt){
+  var f=null,sc=opt&&opt.scale>0?Math.min(4,opt.scale):SC,q=opt&&opt.q>0?Math.min(1,opt.q):0.9;
+  return Promise.all([loadH2C(),frame(snap)]).then(function(r){
    f=r[1];var d=f.contentDocument;
    var fr=d.fonts&&d.fonts.ready?d.fonts.ready:Promise.resolve();
    return Promise.all([fr,fixFilters(d)]).then(function(){return new Promise(function(ok){setTimeout(ok,120)})}).then(function(){
@@ -136,16 +135,23 @@
     if(!ps.length)throw new Error("empty");
     var one=function(){
      if(i>=ps.length)return Promise.resolve();
-     var a=ps[i][0],h=ps[i][1]-a;i++;S.v.innerHTML='<div class="px-w">⏳ جارٍ تجهيز الصفحات: '+i+' / '+ps.length+'</div>';
-     return window.html2canvas(d.body,{x:0,y:a,width:PW,height:h,windowWidth:PW,windowHeight:Math.max(PH,h),scrollX:0,scrollY:0,scale:SC,backgroundColor:"#ffffff",logging:false,useCORS:true}).then(function(cv){
-      var j=cv.toDataURL("image/jpeg",0.9);out.push({w:PW,h:h,pw:cv.width,ph:cv.height,jpg:b64u8(j),url:j});return one();
+     var a=ps[i][0],h=ps[i][1]-a;i++;if(step)try{step(i,ps.length)}catch(e){}
+     return window.html2canvas(d.body,{x:0,y:a,width:PW,height:h,windowWidth:PW,windowHeight:Math.max(PH,h),scrollX:0,scrollY:0,scale:sc,backgroundColor:"#ffffff",logging:false,useCORS:true}).then(function(cv){
+      var j=cv.toDataURL("image/jpeg",q);out.push({w:PW,h:h,pw:cv.width,ph:cv.height,jpg:b64u8(j),url:j});return one();
      });
     };
     return one().then(function(){return out});
    });
-  }).then(function(out){
-   if(f)f.remove();
-   var file,blob=pdf(out),nm="tasooma-"+String(snap.title||"print").replace(/[\\/:*?"<>|\s]+/g,"-").slice(0,50)+".pdf";
+  }).then(function(out){if(f)f.remove();return {blob:pdf(out),pages:out}},function(e){if(f)f.remove();throw e});
+ }
+ window.tzPdfMake=make;
+ window.tzPrintNow=function(snap){
+  var S=sheet();S.t.textContent="الطباعة";S.s.textContent="نجهّز الصفحة للطباعة...";
+  S.v.innerHTML='<div class="px-w">⏳ جارٍ تجهيز ملف الطباعة...</div>';
+  var fail=function(){S.v.innerHTML='<div class="px-w px-er">تعذّر تجهيز الطباعة. تأكد من الإنترنت ثم أعد المحاولة.</div>';S.s.textContent=""};
+  make(snap,function(i,n){S.v.innerHTML='<div class="px-w">⏳ جارٍ تجهيز الصفحات: '+i+' / '+n+'</div>'}).then(function(res){
+   var out=res.pages;
+   var file,blob=res.blob,nm="tasooma-"+String(snap.title||"print").replace(/[\\/:*?"<>|\s]+/g,"-").slice(0,50)+".pdf";
    try{file=new File([blob],nm,{type:"application/pdf"})}catch(e){file=blob;file.name=nm}
    S.s.textContent=(out.length>1?"الملف جاهز، عدد الصفحات: "+out.length+".":"الملف جاهز (صفحة واحدة).")+" اضغط «طباعة أو حفظ» ثم اختر «طباعة»، أو «حفظ في الملفات».";
    S.v.innerHTML="";out.forEach(function(o){var im=document.createElement("img");im.alt="";im.src=o.url;S.v.appendChild(im)});

@@ -57,3 +57,28 @@ export function hpDoc(o){
  <div class="hp-ft"><span>${E(HP_CO)} · TASOOMA</span><span>${o.code?`<bdi dir="ltr">${E(o.code)}</bdi> · `:""}${o.printed?`طُبع في <bdi dir="ltr">${E(o.printed)}</bdi>`:""}</span></div></div>`;
 }
 export function hpCss(){if(typeof document==="undefined"||document.getElementById("hp-css"))return;const s=document.createElement("style");s.id="hp-css";s.textContent=HP_CSS;document.head.appendChild(s)}
+// 📄 (v591، طلب محمد: «النماذج الموجودة في قسم الموارد البشرية نحتاج أنها تتصدّر PDF») تنزيل المستند ملف PDF بنفس شكل الطباعة.
+//   tzprint.js (محرّك طباعة الآيفون v491) يصوّر المستند صفحات A4 ويبني الملف داخل الجهاز: لا يُرسل شيء لأي مكان. كل صفحة صورة (النص لا يُحدَّد ولا يُنسخ).
+//   على تطبيق الآيفون المثبّت: التنزيل نفسه يفتح نافذة «حفظ أو مشاركة» (ui.js). يرجع عدد الصفحات.
+export const pdfName=s=>(String(s==null?"":s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g," ").replace(/\s+/g," ").trim().replace(/ /g,"-").slice(0,90)||"tasooma")+".pdf";
+// خط المنصة (Cairo) بروابط كاملة ليتحمّل داخل إطار التصوير
+const fontCss=()=>{const out=[];try{const L=document.styleSheets;for(let i=0;i<L.length;i++){let rl=null;try{rl=L[i].cssRules}catch(e){}if(!rl)continue;const base=L[i].href||location.href;
+  for(let j=0;j<rl.length;j++)if(rl[j].type===5)out.push(rl[j].cssText.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g,(m,q,u)=>{if(/^(data:|blob:)/i.test(u))return m;try{return 'url("'+new URL(u,base).href+'")'}catch(e){return m}}))}}catch(e){}return out.join("\n")};
+let PDFLIB=null;
+const pdfLib=()=>{if(window.tzPdfMake)return Promise.resolve();if(PDFLIB)return PDFLIB;
+ PDFLIB=new Promise((ok,no)=>{let s=document.getElementById("tzprint-js");const bad=()=>{PDFLIB=null;no(new Error("tzprint"))},fin=()=>window.tzPdfMake?ok():bad();
+  if(s&&window.__tzPrintReady){fin();return}
+  if(!s){s=document.createElement("script");s.id="tzprint-js";s.src="./tzprint.js";document.head.appendChild(s)}
+  s.addEventListener("load",fin);s.addEventListener("error",()=>{s.remove();bad()})});
+ return PDFLIB};
+// الواجهة بالإنجليزية: المترجم يعمل على الصفحة الحية فقط، فنمرّ المستند عليها لحظة (خارج الشاشة) ليخرج مثل الطباعة
+const trHtml=html=>{if(!document.documentElement.classList.contains("tz-en"))return Promise.resolve(html);
+ return new Promise(ok=>{const h=document.createElement("div");h.setAttribute("aria-hidden","true");h.style.cssText="position:fixed;left:-30000px;top:0;width:688px;visibility:hidden;pointer-events:none";h.innerHTML=html;document.body.appendChild(h);
+  setTimeout(()=>{const o=h.innerHTML;h.remove();ok(o)},60)})};
+export function hpPdf(html,name){
+ return Promise.all([pdfLib(),trHtml(html)]).then(r=>{const h=document.createElement("html");h.setAttribute("lang","ar");h.setAttribute("dir","rtl");const b=document.createElement("body");b.innerHTML='<div style="padding:0 3px">'+r[1]+"</div>";h.appendChild(b);// 3 بكسل حتى لا يُقص أول حرف عند حافة الصورة
+  
+  return window.tzPdfMake({html:h,css:fontCss()+"\n"+HP_CSS},null,{scale:3,q:.92})}).then(r=>{
+  const u=URL.createObjectURL(r.blob),a=document.createElement("a");a.href=u;a.download=pdfName(name);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  return r.pages.length});
+}
