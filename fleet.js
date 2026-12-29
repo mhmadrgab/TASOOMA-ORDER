@@ -13,21 +13,11 @@ const dur=ms=>{const m=Math.max(0,Math.round(N(ms)/60000)),h=Math.floor(m/60);re
 const ago=t=>{const m=Math.round((Date.now()-N(t))/60000);return m<1?"الآن":m<60?`منذ ${m} د`:`منذ ${Math.round(m/60)} س`};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const genPw=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";return [...crypto.getRandomValues(new Uint32Array(10))].map(x=>a[x%a.length]).join("")};
-let X=null,CARS=[],DRV=[],TR=[],FU=[],PW={},GEOD=null,geoReady=false,un=[],pT=null,pF=null,mode="",fday="",fmon="",ctxEd=null;
+let X=null,CARS=[],DRV=[],TR=[],FU=[],PW={},GEOD=null,geoReady=false,un=[],pT=null,pF=null,mode="",ctxEd=null;
 // الرحلات والبنزين: TRL/FUL = اللي بيتسمع لايف (الشهر ده واللي قبله)، OLDT/OLDF = شهور أقدم اتحمّلت لما حد طلبها،
 // TR/FU = الاتنين مع بعض (اللي كل الشاشات بتستخدمه)
 let TRL=[],FUL=[],OLDT=new Map(),OLDF=new Map(),LOADED=new Set(),DDR=null;
 let OIL=[],pO=null;// 🛢 (v232) بلاغات تغيير الزيت من السائقين (بانتظار المراجعة)
-function oilHtml(){
- if(!OIL.length)return "";
- const rows=OIL.slice().sort((a,b)=>N(a.ts)-N(b.ts)).map(o=>{const c=CARS.find(x=>x.id===o.car),cur=c?N(c.oilLast):0;
-  return `<tr><td class="l" style="direction:rtl">${E(o.carn||o.car)}${c?"":`<small style="display:block;color:#c4362b">السيارة محذوفة</small>`}</td><td>${E(o.drvn||o.drv)}</td><td><b>${fmt(N(o.odo))}</b>${cur?`<small class="off" style="display:block">المسجّل الآن ${fmt(cur)}</small>`:""}</td><td>${E(o.dt||"")}</td><td>${o.cost!=null?fmt(N(o.cost)):"—"}</td><td class="l" style="direction:rtl;max-width:220px"><span data-notr>${E(o.note||"")}</span></td>
-  <td>${o.img?`<button class="bt s" data-fl="oilv" data-id="${E(o.id)}" type="button">📎 الصورة</button>`:"—"}</td>
-  <td style="white-space:nowrap">${X.admin&&!X.view?`<button class="bt s g" data-fl="oilok" data-id="${E(o.id)}" type="button">✅ سجّله على السيارة</button> <button class="bt s r" data-fl="oilno" data-id="${E(o.id)}" type="button">❌ رفض</button>`:`<span class="off">بانتظار المدير</span>`}</td></tr>`}).join("");
- return `<div class="fl2" style="margin-top:22px"><h3 class="sub" style="margin:0">🛢 تغيير الزيت: بلاغات السائقين (${OIL.length})</h3></div>
- <p class="off" style="margin:4px 0 8px">راجع رقم العداد مع الصورة، ثم «سجّله على السيارة» فيُحدَّث عداد آخر تغيير زيت ويختفي تنبيه التأخير.</p>
- <div class="pan"><div class="tw"><table><thead><tr><th>السيارة</th><th>السائق</th><th>العداد وقت التغيير</th><th>التاريخ</th><th>المبلغ</th><th>ملاحظة</th><th>الصورة</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
-}
 // 🛢 (v233) سجل تغيير الزيت: على السيارة نفسها cars/{id}.oh = [{odo, dt, at, s:"d"|"m", d? السائق, by? من سجّل, c? المبلغ, oid? رقم البلاغ}]
 // (قبل v233 كان بيتحفظ آخر رقم بس، فالسجل يبدأ من أول تسجيل بعد التحديث)
 const OH_MAX=80;
@@ -40,27 +30,6 @@ function ohStat(c){
  return {rows,ev,n:L.length,ny:L.filter(inY).length,nm:L.filter(x=>String(x.dt||"").slice(0,7)===m).length,last:L[L.length-1]||null,
   avg:gp.length?Math.round(gp.reduce((s,r)=>s+r.gap,0)/gp.length):null,avgD:gp.filter(r=>r.days>0).length?Math.round(gp.filter(r=>r.days>0).reduce((s,r)=>s+r.days,0)/gp.filter(r=>r.days>0).length):null,
   late:gp.filter(r=>r.late>0).length,maxLate:gp.reduce((s,r)=>Math.max(s,r.late),0),cy:L.filter(inY).reduce((s,x)=>s+N(x.c),0),ct:L.reduce((s,x)=>s+N(x.c),0)};
-}
-function oilLogHtml(){
- if(!CARS.length)return "";
- const S=CARS.map(c=>({c,s:ohStat(c)})),any=S.some(x=>x.s.n),y=today().slice(0,4);
- const tot=S.reduce((a,x)=>({ny:a.ny+x.s.ny,cy:a.cy+x.s.cy,late:a.late+x.s.late}),{ny:0,cy:0,late:0});
- return `<div class="fl2" style="margin-top:22px"><h3 class="sub" style="margin:0">🛢 سجل تغيير الزيت</h3>${any?`<button class="bt s" data-fl="ohx" type="button" style="margin-inline-start:auto">⬇️ إكسل</button>`:""}</div>
- <p class="off" style="margin:4px 0 8px">${any?`في ${y}: ${tot.ny} تغيير زيت · ${fmt(tot.cy)} ريال${tot.late?` · <b style="color:#c4362b">${tot.late} مرة تأخر عن موعده</b>`:""}. `:""}يبدأ السجل من 24 نوفمبر 2026 (قبله كان يُحفظ آخر رقم فقط). كل تغيير يُسجَّل من بلاغ السائق أو من «تعديل» السيارة.</p>
- <div class="pan"><div class="tw"><table><thead><tr><th>السيارة</th><th>مرات التغيير ${y}</th><th>آخر تغيير</th><th>متوسط المسافة بين تغييرين</th><th>تأخر عن موعده</th><th>تكلفة ${y}</th><th></th></tr></thead><tbody>${S.map(({c,s})=>`<tr><td class="l" style="direction:rtl">${E(c.name)}<small class="off" style="display:block;direction:ltr">${E(c.plate||"")}</small></td>
-  <td><b>${s.ny}</b>${s.nm?`<small class="off" style="display:block">${s.nm} هذا الشهر</small>`:""}</td>
-  <td>${s.last?`${E(s.last.dt||"")}<small class="off" style="display:block">عند ${fmt(N(s.last.odo))} كم</small>`:'<span class="off">لا يوجد بعد</span>'}</td>
-  <td>${s.avg!=null?`${fmt(s.avg)} كم${s.avgD!=null?`<small class="off" style="display:block">~${s.avgD} يوم</small>`:""}`:"—"}<small class="off" style="display:block">المفروض كل ${fmt(s.ev)}</small></td>
-  <td>${s.late?`<b style="color:#c4362b">${s.late} مرة</b><small class="off" style="display:block">أكثرها ${fmt(s.maxLate)} كم</small>`:s.n>1?'<span style="color:var(--olive,#6f7d45)">في موعده</span>':"—"}</td>
-  <td>${s.cy?fmt(s.cy):"—"}</td><td>${s.n?`<button class="bt s" data-fl="ohv" data-id="${E(c.id)}" type="button">السجل (${s.n})</button>`:""}</td></tr>`).join("")}</tbody></table></div></div>`;
-}
-function oilLogM(id){
- const c=CARS.find(x=>x.id===id);if(!c)return;const s=ohStat(c);
- openM(`<h3>🛢 سجل تغيير الزيت — ${E(c.name)}</h3><p class="off" style="margin:0 0 8px">المفروض كل ${fmt(s.ev)} كم · ${s.n} تغيير مسجّل · التكلفة ${fmt(s.ct)} ريال${s.avg!=null?` · المتوسط ${fmt(s.avg)} كم بين تغييرين`:""}</p>
- <div class="tw" style="max-height:60vh;overflow:auto"><table><thead><tr><th>#</th><th>التاريخ</th><th>العداد</th><th>المسافة من التغيير السابق</th><th>المبلغ</th><th>من غيّره</th><th>سجّله</th><th>الفاتورة</th></tr></thead><tbody>${s.rows.slice().reverse().map((r,i)=>`<tr><td>${s.n-i}</td><td>${E(r.dt||"")}</td><td><b>${fmt(N(r.odo))}</b></td>
-  <td>${r.gap==null?'<span class="off">أول تسجيل</span>':`${fmt(r.gap)} كم${r.days!=null?` · ${r.days} يوم`:""}${r.late?`<small style="display:block;color:#c4362b;font-weight:700">متأخر ${fmt(r.late)} كم</small>`:""}`}</td>
-  <td>${r.c!=null?fmt(N(r.c)):"—"}</td><td>${r.s==="d"?E(r.d||"السائق"):'<span class="off">—</span>'}</td><td>${E(r.by||"")}<small class="off" style="display:block">${r.s==="d"?"من بلاغ السائق":"من تعديل السيارة"}</small></td><td>${r.oid&&r.im!==0?`<button class="bt s" data-fl="oilv" data-id="${E(r.oid)}" type="button">📎 الفاتورة</button>`:"—"}</td></tr>`).join("")}</tbody></table></div>
- <div class="fl2" style="margin-top:12px"><button class="bt" data-fl="ohx" data-id="${E(c.id)}" type="button">⬇️ إكسل</button><button class="bt" data-fl="cancel" type="button">إغلاق</button></div>`);
 }
 function oilCsv(id){
  const q=v=>{let t=String(v==null?"":v);if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
@@ -79,8 +48,6 @@ function syncDdir(){
 const liveSince=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()-1,1).getTime()};
 const monthStart=m=>{const [y,mo]=String(m).split("-").map(Number);return new Date(y,mo-1,1).getTime()};
 function mergeOld(){const ids=new Set(TRL.map(t=>t.id)),fid=new Set(FUL.map(f=>f.id));TR=[...[...OLDT.values()].filter(t=>!ids.has(t.id)),...TRL];FU=[...[...OLDF.values()].filter(f=>!fid.has(f.id)),...FUL]}
-// أقدم شهر لا يزال ماتحمّلش (للاختيار "أيام أقدم")، إلى سنتين ورا
-function oldMonth(){let s=liveSince();LOADED.forEach(m=>{s=Math.min(s,monthStart(m))});const d=new Date(s),p=new Date(d.getFullYear(),d.getMonth()-1,1);return Date.now()-p.getTime()<730*864e5?p.toLocaleDateString("en-CA").slice(0,7):""}
 async function loadMonth(m){
  if(!m||!/^\d{4}-\d{2}$/.test(m)||LOADED.has(m)||monthStart(m)>=liveSince())return;
  const a=monthStart(m),[y,mo]=m.split("-").map(Number),b=new Date(y,mo,1).getTime();
@@ -845,10 +812,8 @@ function rqSet(t){
 // ---------- الواجهة ----------
 export function view(){
  ledgerOn();// مصاريف العربيات من العهدة (بتتقري أول مرة يفتح السيارات بس)
- const R=X.R(),A=alerts(),act=TR.filter(t=>t.st==="active"),lg=legs(),pp=pairs();
+ const R=X.R(),A=alerts(),act=TR.filter(t=>t.st==="active"),pp=pairs();
  const openR=R.filter(r=>(r.st==="new"||r.st==="prep")).sort((a,b)=>N(a.ts)-N(b.ts));
- const days=[...new Set(TR.map(t=>dk(t.start)))].sort().reverse();if(fday==="__older"||!fday||!days.includes(fday))fday=days[0]||today();
- const dTr=TR.filter(t=>dk(t.start)===fday).sort((a,b)=>N(a.start)-N(b.start));
  const dOpt=(a,sel)=>a.map(([v,l])=>`<option value="${E(v)}" ${v===sel?"selected":""}>${E(l)}</option>`).join("");
  const dr=DRV.filter(d=>d.enabled);
  BK=new Set([...BK].filter(id=>openR.some(r=>r.id===id)));
@@ -860,8 +825,6 @@ export function view(){
  return flTabs(A.length+(unNeed(openR)?1:0))+(FT==="cars"?carsPage():FT==="drv"?pDrv:FT==="rep"?pRep:pDay);
 }
 // ---------- تقييم السائقين الشهري ----------
-// آخر 13 شهر دايماً (الشهور الأقدم من الشهرين اللي بيتسمعوا لايف بتتحمّل لما تختارها)
-const months=()=>{const m=new Set(),d=new Date();for(let i=0;i<13;i++)m.add(new Date(d.getFullYear(),d.getMonth()-i,1).toLocaleDateString("en-CA").slice(0,7));TR.forEach(t=>m.add(monthOf(t.start)));return [...m].sort().reverse()};
 function drvStats(mo){
  return DRV.map(d=>{
   const tr=TR.filter(t=>t.drv===d.id&&t.st==="done"&&monthOf(t.start)===mo),st=tr.flatMap(t=>Array.isArray(t.stops)?t.stops:[]);
@@ -869,19 +832,6 @@ function drvStats(mo){
   const lit=FU.filter(f=>f.drv===d.id&&String(f.dt).slice(0,7)===mo).reduce((a,f)=>a+N(f.liters),0);
   return {d,trips:tr.length,del:del.length,miss:st.length-del.length,km,avg:del.length?min/del.length:null,lit,kpl:lit>0&&km>0?km/lit:null,pod:del.length?del.filter(x=>x.rcvr).length/del.length:null};
  });
-}
-function evalView(){
- const mo=fmon&&months().includes(fmon)?fmon:months()[0],rows=drvStats(mo).sort((a,b)=>b.del-a.del);
- return `<div class="fl2" style="margin-top:22px"><h3 class="sub" style="margin:0">📊 تقييم السائقين</h3><select id="fmon" style="margin-inline-start:auto">${months().map(m=>`<option ${m===mo?"selected":""}>${m}</option>`).join("")}</select><button class="bt s" data-fl="mrep" type="button">🖨 تقرير شهري</button></div>
- <div class="pan"><div class="tw"><table><thead><tr><th>السائق</th><th>رحلات</th><th>توصيلات</th><th>لم تُسلَّم</th><th>كم</th><th>متوسط الدقائق/توصيلة</th><th>بنزين (لتر)</th><th>كم/لتر</th><th>إثبات تسليم</th></tr></thead><tbody>${rows.length?rows.map(r=>`<tr><td><b>${E(r.d.name)}</b></td><td>${r.trips}</td><td>${r.del}</td><td>${r.miss?`<span style="color:#c4362b;font-weight:700">${r.miss}</span>`:0}</td><td>${fmt(r.km)}</td><td>${r.avg!==null?Math.round(r.avg):"—"}</td><td>${fmt(r.lit)}</td><td>${r.kpl?r.kpl.toFixed(1):"—"}</td><td>${r.pod!==null?Math.round(r.pod*100)+"%":"—"}</td></tr>`).join(""):'<tr><td colspan="9" class="off" style="text-align:center;padding:20px">أضف سائقين وابدؤوا الرحلات</td></tr>'}</tbody></table></div><p class="off" style="font-size:13px;margin:8px 0 0">كم/لتر هنا تقريبي (الكيلومترات ÷ البنزين الذي سجّله السائق). المتوسط = وقت الرحلة ÷ عدد التوصيلات.</p></div>`;
-}
-function monthReport(){
- const mo=fmon&&months().includes(fmon)?fmon:months()[0],ds=drvStats(mo).sort((a,b)=>b.del-a.del);
- const cr=CARS.map(c=>{const s=carStat(c);return `<tr><td>${E(c.name)} ${E(c.plate||"")}</td><td class="n">${fmt(s.km)}</td><td class="n">${fmt(s.fl)}</td><td class="n">${fmt(s.fc)}</td><td class="n">${fmt(s.oth)}</td><td class="n">${s.kmpl?s.kmpl.toFixed(1):"—"}</td><td class="n">${s.cpk!==null?s.cpk.toFixed(2):"—"}</td></tr>`}).join("");
- printStmt(`<div class="st"><div class="ph"><h2>تقرير شهري — السيارات والسائقين</h2><div>${E(mo)}</div></div>
- <h3 style="margin:0 0 6px">السائقين</h3><table class="stt"><thead><tr><th>السائق</th><th>رحلات</th><th>توصيلات</th><th>لم تُسلَّم</th><th>كم</th><th>دقيقة/توصيلة</th><th>لتر</th></tr></thead><tbody>${ds.map(r=>`<tr><td>${E(r.d.name)}</td><td class="n">${r.trips}</td><td class="n">${r.del}</td><td class="n">${r.miss}</td><td class="n">${fmt(r.km)}</td><td class="n">${r.avg!==null?Math.round(r.avg):"—"}</td><td class="n">${fmt(r.lit)}</td></tr>`).join("")||'<tr><td colspan="7" style="text-align:center">—</td></tr>'}</tbody></table>
- <h3 style="margin:14px 0 6px">السيارات (الشهر الحالي)</h3><table class="stt"><thead><tr><th>السيارة</th><th>كم</th><th>لتر</th><th>تكلفة بنزين</th><th>مصاريف أخرى</th><th>كم/لتر</th><th>تكلفة/كم</th></tr></thead><tbody>${cr||'<tr><td colspan="7" style="text-align:center">—</td></tr>'}</tbody></table>
- <div class="sg"><span>مسؤول المستودع</span><span>المحاسب</span><span>المدير</span></div></div>`);
 }
 // ---------- مواقع الفروع ومتوسط الوصول (المستودع يحسبها، والسائق يقرأها) ----------
 // مهم: Firebase بيرجّع المفاتيح مترتبة أبجدياً، فالمقارنة لازم ماتتأثرش بترتيب المفاتيح.
@@ -1035,13 +985,6 @@ function odoFixForm(id){
  <div class="fl2" style="margin-top:16px"><button class="bt p" data-fl="odosave" type="button">حفظ التصحيح</button><button class="bt" data-fl="trd" data-id="${E(t.id)}" type="button">رجوع</button></div>`);
 }
 
-function report(){
- const d=fday,tr=TR.filter(t=>dk(t.start)===d).sort((a,b)=>N(a.start)-N(b.start));
- const km=tr.reduce((a,t)=>a+(t.st==="done"?Math.max(0,N(t.odo1)-N(t.odo0)):0),0),del=tr.reduce((a,t)=>a+(Array.isArray(t.stops)?t.stops.filter(s=>s.arr).length:0),0),fu=FU.filter(f=>f.dt===d);
- const body=tr.map(t=>{const st=Array.isArray(t.stops)?t.stops:[];return `<tr><td>${E(t.drvn)}<br>${E(t.carn)}</td><td>${hm(t.start)} ← ${t.end?hm(t.end):"—"}</td><td>${t.end?dur(N(t.end)-N(t.start)):"—"}</td><td class="n">${t.st==="done"?fmt(N(t.odo1)-N(t.odo0)):"—"}</td><td>${st.map(s=>E(s.brn)+(s.arr?" ("+hm(s.arr)+")":" (لم يصل)")).join("<br>")}</td></tr>`}).join("");
- printStmt(`<div class="st"><div class="ph"><h2>تقرير حركة السيارات</h2><div>${E(d)}</div></div><div class="rt"><div><small>عدد الرحلات</small><b>${tr.length}</b></div><div><small>التسليمات</small><b>${del}</b></div><div><small>إجمالي الكيلومترات</small><b>${fmt(km)}</b></div>${(()=>{const c=tr.reduce((a,t)=>a+(t.stops||[]).reduce((b,s)=>b+N(s.ct),0),0);return c>0?`<div><small>إجمالي الكراتين</small><b>${fmt(c)}</b></div>`:""})()}<div><small>بنزين</small><b>${fmt(fu.reduce((a,f)=>a+N(f.liters),0))} لتر / ${fmt(fu.reduce((a,f)=>a+N(f.cost),0))}</b></div></div>
- <table class="stt"><thead><tr><th>السائق / السيارة</th><th>من ← إلى</th><th>المدة</th><th>كم</th><th>الفروع</th></tr></thead><tbody>${body||'<tr><td colspan="5" style="text-align:center">لا توجد رحلات</td></tr>'}</tbody></table><div class="sg"><span>مسؤول المستودع</span><span>المحاسب</span><span>المدير</span></div></div>`);
-}
 // ---------- حسابات السائقين ----------
 async function mkDriver(name,phone){
  let n=1;const pw=genPw(),a=makeFb("sec").auth;
@@ -1115,7 +1058,6 @@ async function click(e){
    await setDoc(doc(X.db,"cars",ctxEd||doc(collection(X.db,"cars")).id),d);closeM();X.toast("تم الحفظ");
   }
   else if(a==="cardel"){if(ctxEd&&confirm("حذف السيارة؟ ستبقى الرحلات القديمة في السجل."))await deleteDoc(doc(X.db,"cars",ctxEd));closeM()}
-  else if(a==="ohv")oilLogM(id);
   else if(a==="ohx")oilCsv(id);
   else if(a==="oilv"){const s=await getDoc(doc(X.db,"oilimg",id));const im=s.exists()?s.data().img:"";if(im)zoomOpen(im,"🛢 فاتورة تغيير الزيت");else X.toast("لا توجد صورة","er")}
   else if(a==="oilok"||a==="oilno"){
@@ -1147,8 +1089,6 @@ async function click(e){
   else if(a==="xlink"){const t0=TR.find(x=>x.id===id);if(t0&&t0.ext&&t0.ext.tok)xShow(t0.ext,t0.drvn)}
   else if(a==="xcp")cpy(t.dataset.v);
   else if(a==="trx"){if(confirm("حذف الرحلة من السجل؟"))await deleteDoc(doc(X.db,"trips",id))}
-  else if(a==="rep")report();
-  else if(a==="mrep")monthReport();
   else if(a==="asg"){
    const dv=DRV.find(x=>x.id===document.querySelector(`[data-asd="${id}"]`).value),c=CARS.find(x=>x.id===document.querySelector(`[data-asc="${id}"]`).value),r=X.R().find(x=>x.id===id);
    if(!dv||!c){X.toast("اختر السائق والسيارة");return}
@@ -1261,8 +1201,7 @@ export function alertsCount(){return X?alerts().length:0}
 export function initFleet(ctx){
  X=ctx;stop();
  if(!g("fl-css")){const s=document.createElement("style");s.id="fl-css";s.textContent=CSS+MAP_CSS;document.head.appendChild(s);ensurePrintCss()}
- if(!window.__flc){window.__flc=1;document.addEventListener("click",click);document.addEventListener("change",e=>{const t=e.target;if(t.id&&t.id.indexOf("flrq-")===0){rqSet(t);return}if(t.id==="fday"){if(t.value==="__older"){const m=oldMonth(),fix=()=>{X.redraw();const s=g("fday");if(s&&fday)s.value=fday};// (اللوحة بتحافظ على اختيار القوائم بعد الرسم، فبنظبطه بإيدنا)
-   if(m)loadMonth(m).then(()=>{const ds=[...new Set(TR.filter(x=>monthOf(x.start)===m).map(x=>dk(x.start)))].sort().reverse();if(ds.length)fday=ds[0];else X.toast("لا توجد رحلات في "+m);fix()});else fix();return}fday=t.value;X.redraw()}if(t.id==="fmon"){fmon=t.value;loadMonth(fmon).then(()=>X.redraw())}
+ if(!window.__flc){window.__flc=1;document.addEventListener("click",click);document.addEventListener("change",e=>{const t=e.target;if(t.id&&t.id.indexOf("flrq-")===0){rqSet(t);return}
   // التعيين الجماعي: بنحفظ الاختيار في الذاكرة علشان التحديث اللحظي مايمسحوش
   if(t.id==="bkd")bkD=t.value;if(t.id==="bkc")bkC=t.value;
   if(t.id==="flrt"){const v=Math.max(5,Math.min(60,Math.round(N(t.value)/5)*5||15));RTH=v;try{localStorage.setItem("fl_rt",String(v))}catch(e){}X.redraw()}
