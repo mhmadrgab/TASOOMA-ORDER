@@ -3,6 +3,7 @@
 //   لكل نموذج: «تعبئة وطباعة» (نافذة #hfm: اختيار موظف من الملفات يملأ بياناته + معاينة حيّة بشكل الورقة) أو «طباعة فارغ» للتعبئة باليد.
 //   لا يُحفظ شيء: الطباعة فقط (بلا قواعد ولا سيرفر). القالب والألوان من hrprint.js.
 //   📄 (v591) زر «تنزيل PDF» (المعبّأ من نافذة التعبئة، والفارغ من الكارت): نفس ورقة الطباعة ملف PDF ينزل على الجهاز (hpPdf في hrprint.js)، بلا حفظ ولا إرسال.
+//   🎨 (v592) القالب الجديد: الخانات بترتيبها داخل شبكة واحدة (it)، و«المستحقات» و«الخصومات» متجاوران (half).
 //   ✅ (v436) ما عدا «مباشرة عمل»: زر «حفظ في ملف الموظف» يضيف سطراً في hrfile/{id}.ret (و«تعيين جديد» = تاريخ التعيين) عبر hrFileAdd في hr.js.
 import {collection,getDocs,failReason,FAIL_MSG} from "./fb.js";
 import {retBad,retRec,retFile} from "./hrcore.js";
@@ -65,8 +66,8 @@ export const FORMS=[
   sigs:["الموظف","الموارد البشرية","المدير العام"]},
  {id:"fs",gr:"end",code:"HR-10",t:"مخالصة نهائية",d:"المستحقات والخصومات والصافي وإقرار الاستلام",ic:"🧾",
   secs:[S("بيانات الموظف",EMPX),S("الخدمة",[{k:"to",l:"آخر يوم عمل",ty:"d"},{k:"svc",l:"مدة الخدمة",ty:"t",calc:1},{k:"why",l:"سبب انتهاء الخدمة",ty:"sel",o:["استقالة","انتهاء العقد","إنهاء من الشركة","أخرى"],w:1}]),
-   S("المستحقات",[],{tb:{k:"in",h:["البند","المبلغ (ريال)"],pre:["رواتب مستحقة","مكافأة نهاية الخدمة","بدل إجازات غير مستخدمة","مستحقات أخرى"],num:[1],cw:["70%","30%"],sum:"مجموع المستحقات"}}),
-   S("الخصومات",[],{tb:{k:"out",h:["البند","المبلغ (ريال)"],pre:["السلف المتبقية","عهد أو تلفيات","خصومات أخرى"],num:[1],cw:["70%","30%"],sum:"مجموع الخصومات"}}),
+   S("المستحقات",[],{tb:{k:"in",h:["البند","المبلغ (ريال)"],pre:["رواتب مستحقة","مكافأة نهاية الخدمة","بدل إجازات غير مستخدمة","مستحقات أخرى"],num:[1],cw:["66%","34%"],sum:"مجموع المستحقات"},half:1}),
+   S("الخصومات",[],{tb:{k:"out",h:["البند","المبلغ (ريال)"],pre:["السلف المتبقية","عهد أو تلفيات","خصومات أخرى"],num:[1],cw:["66%","34%"],sum:"مجموع الخصومات"},half:1}),
    S("",[{k:"net",l:"الصافي المستحق (ريال)",ty:"n",calc:1},{k:"pay",l:"طريقة الصرف",ty:"sel",o:["تحويل بنكي","نقداً","شيك"]}]),
    S("",[],{p:"أقر أنا الموقّع أدناه بأنني استلمت صافي مستحقاتي الموضح أعلاه، وأن ذلك يمثل كامل مستحقاتي لدى الشركة عن مدة خدمتي."})],
   sigs:["الموظف","الموارد البشرية","المالية","المدير العام"]}
@@ -90,13 +91,11 @@ export function docOf(f,v,blank,logo){
  v=blank?{}:(v||{});const c=blank?{}:calc(f.id,v),val=k=>{const x=v[k];return String(x==null?"":x).trim()!==""?x:(c[k]!=null?c[k]:"")};
  const out=x=>x.ty==="d"?dmy(val(x.k)):x.ty==="n"&&String(val(x.k))!==""&&!isNaN(N(val(x.k)))&&!/,/.test(String(val(x.k)))?mny(val(x.k)):val(x.k);
  const secs=f.secs.map(s=>{
-  const fl=s.f.filter(x=>x.ty!=="ta"&&x.ty!=="sel"&&x.ty!=="chk").map(x=>({l:x.l,v:out(x),w:x.w,nt:x.nt}));
-  const op=s.f.filter(x=>x.ty==="sel"||x.ty==="chk").map(x=>({l:x.l,items:x.o,sel:[].concat(v[x.k]||[])}));
-  const ar=s.f.filter(x=>x.ty==="ta").map(x=>({l:x.l,v:v[x.k]||"",n:x.n||2,nt:1}));
+  const it=s.f.map(x=>x.ty==="sel"||x.ty==="chk"?{y:"op",l:x.l,items:x.o,sel:[].concat(v[x.k]||[])}:x.ty==="ta"?{y:"ar",l:x.l,v:v[x.k]||"",n:x.n||2,nt:1}:{y:"f",l:x.l,v:out(x),w:x.w,nt:x.nt});
   let tb=null;if(s.tb){const t=s.tb,V=v[t.k]||[],n=t.pre?t.pre.length:t.rows;const rows=[];
    for(let i=0;i<n;i++){const r=t.h.map((h,j)=>j===0&&t.pre?t.pre[i]:((V[i]||[])[j]||""));rows.push(r.map((x,j)=>(t.num||[]).indexOf(j)>=0&&String(x).trim()!==""?mny(x):x))}
    tb={h:t.h,rows,cw:t.cw,num:t.num};if(t.sum){const sm=blank?null:tbSum(v,t.k,n);tb.foot=[t.sum,sm==null?"":mny(sm)]}}
-  return {t:s.t,f:fl,op,ar,tb,p:s.p};
+  return {t:s.t,it,tb,p:s.p,half:s.half};
  });
  return hpDoc({title:f.t,code:f.code,no:blank?"":(v._no||""),date:blank?"":dmy(v._dt||""),logo,secs,sigs:f.sigs.map(t=>({t})),printed:nowTxt()});
 }
