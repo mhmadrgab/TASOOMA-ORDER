@@ -75,9 +75,9 @@ let G = null, bad = false, W8 = null, CB = null, LN = 0;
 // (v556) لو أوقف الجوال كارت الشاشة تضيع صورة الطاولة: ننادي cb لتُرسم من جديد، وبعد 3 مرات نكمل بالرسم العادي
 export function onlost(cb) { CB = cb }
 // يبدأ تجهيز البرنامج دون انتظار (يكمله كارت الشاشة في الخلفية والقائمة مفتوحة)
-export function warm() {
+export function warm(done) {
   if (G || W8 || bad) return; try { W8 = begin(); if (!W8) { bad = true; return } } catch (e) { bad = true; return }
-  const w = W8; if (!w.par) return; let n = 0; const t = setInterval(() => { try { if (W8 !== w || ++n > 100) { clearInterval(t); return } if (!w.g.getProgramParameter(w.p, 0x91B1)) return; clearInterval(t); G = init(); if (G) { G.g.drawArrays(G.g.TRIANGLES, 0, 3); G.g.flush() } } catch (e) { clearInterval(t); bad = true } }, 80); // أول رسمة صغيرة تُكمل التجهيز
+  const w = W8; if (!w.par) return; let n = 0; const t = setInterval(() => { try { if (W8 !== w || ++n > 100) { clearInterval(t); return } if (!w.g.getProgramParameter(w.p, 0x91B1)) return; clearInterval(t); G = init(); if (G) { G.g.drawArrays(G.g.TRIANGLES, 0, 3); G.g.flush(); if (done) setTimeout(done, 30) } } catch (e) { clearInterval(t); bad = true } }, 80); // أول رسمة صغيرة تُكمل التجهيز
 }
 function begin() {
   const cv = document.createElement("canvas"); cv.width = cv.height = 8; const o = { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, failIfMajorPerformanceCaveat: true };
@@ -100,7 +100,7 @@ export function table(c, T, K, m, decal) {
   try {
     if (!G) G = init(); if (!G) { bad = true; return false }
     const { cv, g, U } = G, W = K.W, H = K.H, M = K.M, w = c.canvas.width, h = c.canvas.height, px = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])); if (Math.max(w, h) > G.max) return false;
-    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+    if (cv.width < w) cv.width = w; if (cv.height < h) cv.height = h; // (v589) تكبر فقط: تغيير المقاس كان ينتظر كارت الشاشة ويوقف الصفحة
     const ds = Math.min(2, Math.max(0.25, px), G.max / (W + 2 * M)), dv = document.createElement("canvas"); dv.width = Math.round((W + 2 * M) * ds); dv.height = Math.round((H + 2 * M) * ds); const dc = dv.getContext("2d"); dc.setTransform(ds, 0, 0, ds, M * ds, M * ds); decal(dc);
     g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, dv);
     const D = m[0] * m[3] - m[1] * m[2]; g.viewport(0, 0, w, h); g.uniform4f(U.t, m[3] / D, -m[2] / D, -m[1] / D, m[0] / D); g.uniform2f(U.o, m[4], m[5]); g.uniform1f(U.h, h); g.uniform2f(U.dn, K.dn[0], K.dn[1]); g.uniform1f(U.px, px); g.uniform1i(U.d, 0);
@@ -109,7 +109,7 @@ export function table(c, T, K, m, decal) {
     g.uniform3fv(U.pk, [].concat.apply([], K.POCKETS)); g.uniform4fv(U.c0, [].concat.apply([], K.CUSH.map(q => q.slice(0, 4)))); g.uniform4fv(U.c1, [].concat.apply([], K.CUSH.map(q => q.slice(4, 8))));
     // أربع لقطات بإزاحة أقل من بكسل ومتوسطها: حواف ناعمة بلا تكبير (وأسرع أربع مرات في التجهيز من حلقة داخل البرنامج)
     g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.enable(g.BLEND); g.blendFunc(g.CONSTANT_ALPHA, g.ONE_MINUS_CONSTANT_ALPHA); [[-0.125, -0.375], [0.375, -0.125], [0.125, 0.375], [-0.375, 0.125]].forEach((q, i) => { g.blendColor(0, 0, 0, 1 / (i + 1)); g.uniform2f(U.j, q[0], q[1]); g.drawArrays(g.TRIANGLES, 0, 3) }); if (g.isContextLost()) { G = null; return false }
-    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, 0); c.restore(); if (seen(c.canvas, m, K)) return true; G = null; if (++LN > 3) bad = true; return false;
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h); c.restore(); if (seen(c.canvas, m, K)) return true; G = null; if (++LN > 3) bad = true; return false;
   } catch (e) { bad = true; try { console.warn("bl table", e.message) } catch (x) { } return false }
 }
 // هل ظهرت الطاولة فعلاً؟ نقرأ نقطة واحدة من وسط القماش (بلوحة 1×1 حتى تبقى لوحة الطاولة سريعة)

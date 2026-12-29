@@ -7,6 +7,7 @@ const D2 = 4 * R * R;
 // (v435) كل كرة لها سرعة (vx,vy) و«سرعة الدوران» (ux,uy) = نصف القطر × السرعة الزاوية. لو تساوتا الكرة تتدحرج، وإلا تنزلق على القماش.
 const MUS = 560;                            // الانزلاق: تباطؤ احتكاك القماش (وحدة/ث²)، والدوران يكسب 2.5 ضعفه (كرة مصمتة)
 const FA = 70, FK = 0.2, STOP = 3;          // التدحرج: تباطؤ ثابت صغير + جزء يتناسب مع السرعة (ناعم بلا وقفة مفاجئة)، وحد التوقف
+const SOFT = 0.055;                         // (v589) أقل ضربة تتحرك فعلاً: كانت أخف الضربات تقف قبل أن تصل فتُحسب خطأ. الضربات المتوسطة والقوية كما هي
 const EB = 0.95, EJ = 0.62;                 // ارتداد كرة-كرة، كرة-فك الجيب
 const EW0 = 0.88, EW1 = 0.18, CT = 0.95, CU = 0.3; // الحافة: الارتداد يقل مع السرعة (0.88 ← 0.70)، الاحتكاك على طولها، وما يبقى من الدوران معكوساً
 const SPINV = 1.3;                          // أقصى دوران من العصا (دفع/سحب) نسبة إلى سرعة الضربة
@@ -38,7 +39,7 @@ export const CUSH = [];
     NOSE.push([X(0), MC], [X(0), H - MC]); CUSH.push([X(-CD), MC - C1 * LC, X(-CD), H - MC + C1 * LC, X(0), H - MC, X(0), MC]);
   }
 })();
-export const VER = 3;                       // إصدار المحرك: جهازان بإصدارين مختلفين لا يلعبان معاً أونلاين (نفس الضربة تعطي نتيجتين)
+export const VER = 4;                       // إصدار المحرك: جهازان بإصدارين مختلفين لا يلعبان معاً أونلاين (نفس الضربة تعطي نتيجتين)
 const STEP = 3;                             // أقصى مسافة تتحركها الكرة بين فحصين
 
 // مولّد أرقام بالبذرة (نفس البذرة = نفس الترتيب على الجهازين)
@@ -93,12 +94,12 @@ function freeSpot(G, x0, y0, id) {
 // يبدأ ضربة: (dx,dy) اتجاه بطول 1، p القوة من 0 إلى 1 (منحنى: الضربات الخفيفة أدق، والكسر أقوى ×1.35)، spin من -1 (سحب) إلى 1 (دفع)، side من -1 (يسار) إلى 1 (يمين)
 export function startShot(G, dx, dy, p, spin, side) {
   const b = G.b.map(o => ({ id: o.id, x: o.x, y: o.y, vx: 0, vy: 0, ux: 0, uy: 0, ws: 0, on: o.on }));
-  const q = Math.max(0.04, Math.min(1, p)), v = VMAX * q * (0.58 + 0.42 * q) * (G.brk ? 1.35 : 1), sp = Math.max(-1, Math.min(1, spin || 0));
+  const q = Math.max(0.04, Math.min(1, p)), v = VMAX * (q * (0.58 + 0.42 * q) + SOFT * (1 - q) * (1 - q)) * (G.brk ? 1.35 : 1), sp = Math.max(-1, Math.min(1, spin || 0));
   b[0].vx = dx * v; b[0].vy = dy * v;
   // الضربة في المنتصف: الكرة تبدأ منزلقة بلا دوران ثم تتدحرج. الدفع/السحب يعطيها دوراناً للأمام/للخلف
   b[0].ux = dx * v * sp * SPINV; b[0].uy = dy * v * sp * SPINV;
   const sd = Math.max(-1, Math.min(1, side || 0)); b[0].ws = -sd * v * SIDEV;
-  return { b, t: 0, first: -1, pots: [], rails: 0, ev: [], spin: sp, side: sd, hit: false, aft: false, rb: [] };
+  return { b, t: 0, first: -1, pots: [], rails: 0, ev: [], spin: sp, side: sd, hit: false, aft: false, rb: [], n: 0, rn: -1 };
 }
 function pot(S, o, k) { const vx = o.vx, vy = o.vy; o.on = false; o.vx = 0; o.vy = 0; o.ux = 0; o.uy = 0; o.ws = 0; S.pots.push(o.id); S.ev.push({ k: "pot", id: o.id, p: k, t: S.t, vx, vy }) }
 // (v549) الارتداد من حافة أو وجه فك أو أنف، عموديّه (nx,ny) للداخل وpen مقدار التداخل: الكرة ترجع للحظة اللمس بالضبط، ترتد، ثم تكمل باقي الوقت h
@@ -110,7 +111,7 @@ function bounce(S, o, nx, ny, pen, h, rail) {
   let vt = (o.vx * tx + o.vy * ty) * CT; if (o.ws) { vt += o.ws * SKICK; o.ws *= SKEEP }
   const n2 = -vn * e, u2 = -un * CU; o.vx = n2 * nx + vt * tx; o.vy = n2 * ny + vt * ty; o.ux = u2 * nx + ut * tx; o.uy = u2 * ny + ut * ty;
   o.x += o.vx * tb; o.y += o.vy * tb;
-  S.ev.push({ k: "rail", id: o.id, s: -vn, t: S.t }); if (rail) S.rails++; if (S.first >= 0) S.aft = true; if (o.id) S.rb[o.id] = 1;
+  S.ev.push({ k: "rail", id: o.id, s: -vn, t: S.t }); if (rail) S.rails++; if (S.first >= 0) S.aft = true; S.rn = S.n; if (o.id) S.rb[o.id] = 1;
 }
 // حركة كرة واحدة لمدة h: الجيوب ثم الحواف والفكوك
 function step1(S, o, h) {
@@ -156,10 +157,24 @@ export function tick(S) {
   let n = 1; const far = Math.sqrt(vm) * DT; while (n * STEP < far && n < 8) n++;
   const h = DT / n;
   for (let q = 0; q < n; q++) {
+    S.n++; const f = S.first < 0 ? firstHit(b, h) : -1;
     for (let i = 0; i < 16; i++) { const o = b[i]; if (o.on && (o.vx !== 0 || o.vy !== 0)) step1(S, o, h) }
-    pairs(S, b, h);
+    if (f > 0 && S.rn !== S.n && b[0].on) touch(S, b[0], b[f], h - FT);
+    pairs(S, b, h); if (S.first >= 0 && S.rn === S.n) S.aft = true;
   }
   return true;
+}
+// (v589) أول لمسة للبيضاء بالحساب الدقيق على خط سيرها (قبلها لا يتحرك غيرها): الأقرب زمناً، لا الأصغر رقماً، ولا تفلت لمسة خفيفة بين خطوتين
+let FT = 0;
+function firstHit(b, h) {
+  const c = b[0], v = Math.sqrt(c.vx * c.vx + c.vy * c.vy); if (!c.on || v === 0) return -1; const ux = c.vx / v, uy = c.vy / v; let j = -1, tm = h;
+  for (let i = 1; i < 16; i++) { const o = b[i]; if (!o.on) continue; const ox = o.x - c.x, oy = o.y - c.y, pr = ox * ux + oy * uy; if (pr <= 0) continue; const pp = ox * ox + oy * oy - pr * pr; if (pp >= D2) continue; let t = (pr - Math.sqrt(D2 - pp)) / v; if (t < 0) t = 0; if (t < tm) { tm = t; j = i } }
+  FT = tm; return j;
+}
+function touch(S, a, c, tb) {
+  a.x -= a.vx * tb; a.y -= a.vy * tb; const dx = c.x - a.x, dy = c.y - a.y, d = Math.sqrt(dx * dx + dy * dy), nx = dx / d, ny = dy / d, rel = a.vx * nx + a.vy * ny, J = (1 + EB) / 2 * rel;
+  S.first = c.id; S.hit = true; S.ev.push({ k: "hit", a: 0, b: c.id, s: rel, t: S.t }); a.vx -= J * nx; a.vy -= J * ny; c.vx += J * nx; c.vy += J * ny;
+  a.x += a.vx * tb; a.y += a.vy * tb; c.x += c.vx * tb; c.y += c.vy * tb;
 }
 // كرة مع كرة: نرجع للحظة اللمس بالضبط (وإلا زاوية القطع تطلع غلط عن خط التصويب)، نبدّل السرعات، ونكمل باقي الوقت
 function pairs(S, b, h) {
@@ -259,7 +274,7 @@ function clear(G, ax, ay, bx, by, s1, s2) {
   return true;
 }
 // (v549) كرة وحدها على الطاولة من (x,y) باتجاه (dx,dy) وسرعة v: رقم الجيب الذي تسقط فيه أو -1
-const Q1 = { b: null, t: 0, first: 1, pots: [], rails: 0, ev: [], aft: false, rb: [] };
+const Q1 = { b: null, t: 0, first: 1, pots: [], rails: 0, ev: [], aft: false, rb: [], n: 0, rn: -1 };
 function roll(x, y, dx, dy, v) {
   const o = { id: 1, x, y, vx: dx * v, vy: dy * v, ux: 0, uy: 0, ws: 0, on: true }; Q1.ev = []; Q1.pots = []; let n = 0;
   while (o.on && n++ < 1600 && Q1.ev.length < 5) { const q = cloth(o); if (!q) return -1; let m = 1; const f = Math.sqrt(q) * DT; while (m * STEP < f && m < 8) m++; for (let i = 0; i < m && o.on; i++) step1(Q1, o, DT / m) }
