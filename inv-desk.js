@@ -220,14 +220,14 @@ export function vendorPiles(model, rules) {
 /* ───────────── حركة صنف واحد ───────────── */
 
 /**
- * كود واحد في كل مخزن. only = { color, size } نصوص اختيارية.
+ * كود واحد في كل مخزن. only = { color, size } نص أو قائمة نصوص، اختيارية.
  *   places: [{ place, on, got, sold, sold30, coming, state }]   المستودع أولاً ثم الفروع
  *   flow (اختياري) = Map(مخزن ← { sold, got }) لفترة يختارها المستخدم؛ بدونه «من أول السنة» كما في لقطة الرصيد
  *   state: "wh" · "out" نفد وكان يُباع أو استلم · "low" أقل من الحد · "ok" · "none" لم يصله أبداً · "idle" عنده ولم يبع
  *   colors: [{ color, sizes: [{ sku, size, wh, cells: Map(place → on) }] }]
  */
 export function movementOf(model, rules, code, only, flow) {
-  const index = deskIndex(model, rules), { width, rowAt, stock, coming, sold } = index, whId = model.warehouseId, filter = only || {}, wantColor = filter.color ? norm(filter.color) : null, wantSize = filter.size ? norm(filter.size) : null;
+  const index = deskIndex(model, rules), { width, rowAt, stock, coming, sold } = index, whId = model.warehouseId, filter = only || {}, listOf = value => Array.isArray(value) ? value.map(norm) : value ? [norm(value)] : [], wantColor = listOf(filter.color), wantSize = listOf(filter.size);
   const ids = [whId].concat(index.live).filter(id => id >= 0), cell = new Map(ids.map(place => [place, { place, on: 0, got: 0, sold: 0, sold30: 0, coming: 0, rows: 0 }])), byColor = new Map(), allColors = new Set(), allSizes = new Set();
   for (const sku of model.skusOf(code)) {
     const [, color, size] = model.skuText[sku];
@@ -235,7 +235,7 @@ export function movementOf(model, rules, code, only, flow) {
     for (const place of ids) if (rowAt.has(sku * width + place)) { known = true; break }
     if (!known) continue;
     allColors.add(color); allSizes.add(size);
-    if ((wantColor !== null && norm(color) !== wantColor) || (wantSize !== null && norm(size) !== wantSize)) continue;
+    if ((wantColor.length && wantColor.indexOf(norm(color)) < 0) || (wantSize.length && wantSize.indexOf(norm(size)) < 0)) continue;
     if (!byColor.has(color)) byColor.set(color, []);
     const entry = { sku, size, wh: 0, cells: new Map() };
     byColor.get(color).push(entry);

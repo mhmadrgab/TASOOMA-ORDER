@@ -184,12 +184,12 @@ export function view(app) {
 export const actions = {
   days(app, n) { app.state.home.days = +n; app.redraw() },
   branch(app, raw) { app.openBranch(raw) },
-  sales(app, raw) { app.open("sales", { sales: Object.assign({}, app.state.sales, { place: raw }) }) },
+  sales(app, raw) { app.open("sales", { sales: Object.assign({}, app.state.sales, { places: [raw], by: "" }) }) },
   alert(app, id) { app.open("alerts", { alerts: Object.assign({}, app.state.alerts, { focus: id }) }) },
   go(app, where) {
     const [page, arg] = where.split(":");
     if (page === "slips") { app.openReport(READY.find(r => r.id === "m-slip")); return }
-    if (page === "sales") { app.open("sales", { sales: Object.assign({}, app.state.sales, { span: arg || "month" }) }); return }
+    if (page === "sales") { app.open("sales", { sales: Object.assign({}, app.state.sales, { period: { days: arg === "day" ? 1 : arg === "week" ? 7 : 30 } }) }); return }
     if (page === "piles") { app.open("piles", { piles: Object.assign({}, app.state.piles, { only: arg || "" }) }); return }
     app.go(page);
   }

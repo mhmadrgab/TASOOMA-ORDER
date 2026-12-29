@@ -10,6 +10,7 @@
 
 import { comma } from "./inv-report.js";
 import { html, icon, openMenu, redrawMenu } from "./inv-ui.js";
+import { plainArabic } from "./sheets.js";
 
 const SHOWN = 80, SEARCH_FROM = 9;
 const picker = { options: null, search: "", first: [] };
@@ -20,8 +21,8 @@ export function showPicker(options) { Object.assign(picker, { options, search: "
 export function openPicker(anchor, options) { showPicker(options); openMenu(anchor, pickerView) }
 
 function matching(list, search) {
-  const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return words.length ? list.filter(x => { const text = [x.label, x.sub, x.text].join(" ").toLowerCase(); return words.every(word => text.indexOf(word) >= 0) }) : list;
+  const words = plainArabic(search).trim().split(/\s+/).filter(Boolean);
+  return words.length ? list.filter(x => { const text = plainArabic([x.label, x.sub, x.text].join(" ")); return words.every(word => text.indexOf(word) >= 0) }) : list;
 }
 
 export function pickerView() {

@@ -69,8 +69,8 @@ const PAGE_TIPS = {
   home: "كل بطاقة تفتح صفحتها. ابدأ بالفروع التي ينقصها الأكثر مبيعاً.",
   short: "اختر الفرع، حدّد الأصناف، ثم راجع الطلب قبل اعتماده.",
   piles: "اضغط على المورد لترى أصنافه، والنقاط تبيّن أي الفروع ليس عنده الصنف.",
-  move: "ابحث عن صنف لترى من استلمه ومن باعه ومن ليس عنده.",
-  sales: "اضغط على فرع أو اكتب صنفاً لترى مبيعاته يوماً بيوم.",
+  move: "اضغط على الفرع لترى أصنافه، أو اختر صنفاً من الفلتر لتراه عند كل الفروع.",
+  sales: "اختر الفرع والتاريخ والصنف من الفلاتر، أو اضغط على أي فرع أو صنف في الجدول ليصير هو الفلتر.",
   purch: "اضغط على المورد لترى أصنافه: ما اشتريناه، وما وصل الفروع، وما بيع، وما بقي.",
   summary: "اختر قسمك في «ماذا نفعل اليوم»، فأعرض لك ما يخصك أولاً.",
   needs: "المستودع يرسل ما عنده أولاً، والباقي من فرع عنده أكثر من حاجته.",
@@ -190,9 +190,9 @@ class App {
   }
   go(page, filtersNow) { this.open(page, filtersNow ? { view: Object.assign({}, this.state.view, { filters: filtersNow }) } : {}) }
   openBranch(raw, change) { this.open("short", Object.assign({ short: Object.assign(short.start(), { place: raw }) }, change)) }
-  openItem(code, change) { this.open("move", Object.assign({ move: move.start(String(code)) }, change), true) }
-  /** عرض داخلي في صفحة من الشريط: صنف مفتوح في «حركة الأصناف»، أو مورد مفتوح في «المشتريات». له زر رجوع مثل الصفحات الداخلية */
-  inner() { const { page, move: m, purch: p } = this.state; return (page === "move" && !!(m && m.code)) || (page === "purch" && !!(p && p.vendor)) }
+  openItem(code, change) { this.open("move", Object.assign({ move: move.start(String(code), this.state.move.period) }, change), true) }
+  /** عرض داخلي في صفحة من الشريط: فرع أو صنف مفتوح في «حركة الأصناف»، أو مورد مفتوح في «المشتريات». له زر رجوع مثل الصفحات الداخلية */
+  inner() { const { page, move: m, purch: p } = this.state; return (page === "move" && !!m && move.isInner(m)) || (page === "purch" && !!(p && p.vendor)) }
   /** الباب الوحيد لفتح جدول من صفحة أخرى: من لا يرى الريال يفتحه بلا أرقامه، ولا يفتح جدولاً كله ريال */
   openReport(wanted, more) {
     const spec = allowedSpec(wanted, this.source.canMoney);
@@ -204,7 +204,7 @@ class App {
   back() {
     const last = this.trail.pop();
     if (!last) {
-      if (this.inner()) { if (this.state.page === "move") Object.assign(this.state.move, { code: "", color: "", size: "", open: [] }); else this.state.purch.vendor = ""; this.redraw(); window.scrollTo(0, 0); return }
+      if (this.inner()) { if (this.state.page === "move") this.state.move = move.start("", this.state.move.period); else this.state.purch.vendor = ""; this.redraw(); window.scrollTo(0, 0); return }
       this.go(PARENT[this.state.page] || "home"); return;
     }
     const { view, items: list, needs: orders, branches: sorting, buying: plan, settings: set, alerts: book, pivot, table, short: basket } = this.state;
@@ -380,7 +380,7 @@ const skeleton = () => html`
 
 const ACTIONS = {
   app: {
-    page(app, page) { app.go(page) },
+    page(app, page) { if (page === "move") app.open(page, { move: move.start("", app.state.move.period) }); else app.go(page) },      // التبويب يفتح على الفروع دائماً، وبآخر تاريخ مختار
     back(app) { app.back() },
     item(app, code) { app.openItem(code) },
     close() { closeMenu() },
