@@ -70,7 +70,7 @@ function rclRows(){const b=RCL&&RCL.b&&typeof RCL.b==="object"?RCL.b:{},M=L[0];
  // 👟 (v563) تحدٍّ بجوائز: من حقق الهدف أولاً بالوقت (أول bn لهم المكافأة)، ثم الباقي بنسبة الإنجاز
  if(RCL&&RCL.pz){a.sort((x,y)=>x.w&&y.w?(x.w<y.w?-1:x.w>y.w?1:N(y.p)-N(x.p)||(x.c<y.c?-1:1)):x.w?-1:y.w?1:N(y.p)-N(x.p)||y.q-x.q||(x.c<y.c?-1:1));a.forEach((x,i)=>{x.k=i+1;x.z=x.w?N(RCL.pz)+(i<N(RCL.bn)?N(RCL.bz):0):0});return a}
  let k=0;a.forEach((x,i)=>{if(!i||x.p!==a[i-1].p)k=i+1;x.k=k});return a}
-const rclShow=()=>!!RCL&&!!RCL.d&&(!isBr()||RCL.d===C.today());
+const rclShow=()=>!!RCL&&!!RCL.d&&(isBr()?RCL.d===C.today():RCL.d>=C.today());// (v598) الإدارة كذلك: ينتهي يوم التحدي فيختفي، وترجع الفعالية أول الصفحة
 const hm12=s=>{const h=+s.slice(0,2);return NB((h%12||12)+":"+s.slice(3,5))+(h<12?" صباحاً":" مساءً")};
 const rclOver=()=>{const t=C.today();if(RCL.d<t)return true;if(!RCL.h2||RCL.d>t)return false;const n=new Date(Date.now()+108e5);return n.toISOString().slice(11,16)>RCL.h2};// 👟 (v563) بتوقيت الرياض
 const rclPz=()=>!RCL.pz?"":`<div class="rcl-pz"><span class="rce-ch rce-hi">🎁 ${NB(RCL.pz)} ريال لكل فرع يحقق هدفه</span>${RCL.bz?`<span class="rce-ch rce-md">⚡ ${NB("+"+RCL.bz)} ريالاً إضافية لأول ${NB(RCL.bn)} فروع تحقق الهدف</span>`:""}</div>`;
