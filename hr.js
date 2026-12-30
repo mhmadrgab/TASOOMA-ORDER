@@ -9,7 +9,7 @@ import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {hpDoc,hpCss} from "./hrprint.js";// 🖨 (v399) قالب الطباعة بالألوان
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
-import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON,ENTF,ENT_ROWS,ENT_MAX,entNeed,entEmp,entMiss,entRec,entBad,dayRate,emOk,isDob,RET_MAX} from "./hrcore.js";
+import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON,ENTF,ENT_ROWS,ENT_MAX,entNeed,entEmp,entMiss,entRec,entBad,dayRate,emOk,isDob,RET_MAX,FILEX,ibanOf,ibanOk} from "./hrcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const V=id=>{const e=g(id);return e?String(e.value||"").trim():""};
@@ -329,6 +329,9 @@ async function emForm(e,from){
  <div><label class="hl" for="em-iqn">رقم الإقامة أو الهوية</label><input id="em-iqn" maxlength="10" inputmode="numeric" dir="ltr" value="${E(f.iqn||"")}"${d}></div><div><label class="hl" for="em-mob">رقم الجوال</label><input id="em-mob" maxlength="20" inputmode="tel" dir="ltr" value="${E(f.mob||"")}"${d}></div>
  <div><label class="hl" for="em-dob">تاريخ الميلاد</label><input id="em-dob" type="date" value="${E(f.dob||"")}"${d}></div><div><label class="hl" for="em-em">البريد الإلكتروني</label><input id="em-em" type="email" maxlength="80" dir="ltr" value="${E(f.em||"")}"${d}></div>
  <div><label class="hl" for="em-wh">ساعات العمل</label><input id="em-wh" maxlength="40" placeholder="مثال: 8 ساعات يومياً" value="${E(f.wh||"")}"${d}></div>${finSee()?`<div><label class="hl" for="em-sal">الراتب الإجمالي (ريال)</label><input id="em-sal" inputmode="decimal" dir="ltr" value="${f.sal===undefined?"":N(f.sal)}"${d}></div>`:""}
+ <div><label class="hl" for="em-edu">آخر مؤهل دراسي</label><input id="em-edu" maxlength="60" value="${E(f.edu||"")}"${d}></div><div><label class="hl" for="em-maj">التخصص الدراسي</label><input id="em-maj" maxlength="60" value="${E(f.maj||"")}"${d}></div>
+ <div><label class="hl" for="em-mgr">المدير المباشر</label><input id="em-mgr" maxlength="60" value="${E(f.mgr||"")}"${d}></div>${finSee()?`<div><label class="hl" for="em-ibn">الآيبان البنكي</label><input id="em-ibn" maxlength="42" dir="ltr" value="${E(f.ibn||"")}"${d}></div>`:""}
+ <div style="grid-column:1/-1"><label class="hl" for="em-adr">العنوان الوطني</label><input id="em-adr" maxlength="160" value="${E(f.adr||"")}"${d}></div>
  <div><label class="hl" for="em-iq">انتهاء الإقامة</label><input id="em-iq" type="date" value="${E(f.iq||"")}"${d}></div><div><label class="hl" for="em-ps">انتهاء الجواز</label><input id="em-ps" type="date" value="${E(f.ps||"")}"${d}></div></div>
  ${pbBox(f,e,ed,d)}
  <label class="hrs-ck" style="margin-top:14px"><input type="checkbox" id="em-sa"${s.sa?" checked":""}${d}><div><b>سعودي الجنسية</b><small>لا يحتاج تأشيرة خروج وعودة</small></div></label><label class="hrs-ck"><input type="checkbox" id="em-on"${!e||s.on?" checked":""}${d}><div><b>على رأس العمل</b><small id="em-onh"${depN(s.br||(e?"":UI.ebr))?" style=display:none":""}>يظهر للفرع عند تقديم الطلب</small></div></label>
@@ -342,6 +345,14 @@ function retBox(f){const L=Array.isArray(f.ret)?f.ret:[];if(!L.length)return "";
 // صفحة «النماذج» تكتب في ملف الموظف من هنا (نفس الحساب X.me والكاش FL): تقرأ آخر نسخة، fn(القديم، الكاتب {e,n}) ترجع الملف الجديد
 export async function hrFileAdd(id,fn){if(!X||!X.me||!id)throw new Error("hr-off");const s=await withTimeout(getDoc(doc(X.db,"hrfile",id)),15000);
  const w=who(),f=fn(s.exists()?s.data():{},w);f.by=w;f.ts=Date.now();await withTimeout(setDoc(doc(X.db,"hrfile",id),f),15000);FL.set(id,f);if(X.badge)X.badge();return f}
+// 🧾 (v596) صفحة «النماذج» تنشئ ملف موظف أو تحدّثه من نموذج «مباشرة عمل» (hremp + hrfile في كتابة واحدة، نفس X.me والكاش):
+//   id فارغ = موظف جديد. fn(الموظف القديم أو null، ملفه القديم، الكاتب {e,n}، الآن) ترجع {a,f}
+export async function hrEmpPut(id,fn){if(!X||!X.me)throw new Error("hr-off");let e=null,o={};
+ if(id){const r=await withTimeout(Promise.all([getDoc(doc(X.db,"hremp",id)),getDoc(doc(X.db,"hrfile",id))]),15000);if(!r[0].exists())throw new Error("hr-noemp");e=r[0].data();o=r[1].exists()?r[1].data():{}}
+ else id=doc(collection(X.db,"hremp")).id;
+ const w=who(),now=Date.now(),x=fn(e,o,w,now),a=x.a,f=x.f;a.by=w;a.upd=now;if(!a.ts)a.ts=now;f.by=w;f.ts=now;
+ const b=writeBatch(X.db);b.set(doc(X.db,"hremp",id),a);b.set(doc(X.db,"hrfile",id),f);await withTimeout(b.commit(),15000);
+ FL.set(id,f);EM.set(id,Object.assign({id},a));if(X.badge)X.badge();return {id,a,f}}
 // ⏳ (v364) فترة التجربة داخل ملف الموظف: المدة بالأيام (90/180 بضغطة، حتى 180)، تبدأ افتراضياً من تاريخ التعيين وتتبعه ما لم تُغيَّر يدوياً،
 //   والسطر الحي يحسب آخر يوم والعدّ التنازلي. القرار (تثبيت / لم يجتز) يُحفظ مع الملف باسم من ضغط، والتمديد = مدة أطول (تُحفظ الأولى في d0).
 function pbBox(f,e,ed,d){const o=FM.pb||{};
@@ -368,6 +379,8 @@ async function emSave(t,dec){
  const a=Object.assign({n,br,on:g("em-on").checked,sa:g("em-sa").checked,by:w,ts:FM.ts||now,upd:now},V("em-job")?{job:clean(V("em-job"),40)}:{},V("em-no")?{no:clean(V("em-no"),20)}:{});
  const f={by:w,ts:now};if(isDate(V("em-hd")))f.hd=V("em-hd");if(ent>=0&&ent<=90)f.ent=ent;if(opv!==null){f.op=opv;f.opd=V("em-opd")}const iqn=V("em-iqn").replace(/\s/g,"");if(iqn&&!/^[12]\d{9}$/.test(iqn)){X.toast("رقم الإقامة أو الهوية 10 أرقام يبدأ بـ 1 أو 2","er");return}if(iqn)f.iqn=iqn;const mob=telOf(V("em-mob"));if(!telOk(mob)){X.toast("رقم الجوال أرقام فقط (من 5 إلى 15 رقماً)","er");return}if(mob)f.mob=mob;if(isDob(V("em-dob")))f.dob=V("em-dob");const em=V("em-em").trim();if(!emOk(em)){X.toast("البريد الإلكتروني غير صحيح","er");return}if(em)f.em=em;if(V("em-wh").trim())f.wh=clean(V("em-wh"),40);
  if(g("em-sal")){const sv=V("em-sal").trim();if(sv!==""){const n=num(sv);if(!(n>0&&n<=1000000)){X.toast("الراتب الإجمالي مبلغ أكبر من صفر","er");return}f.sal=r2(n)}}else{const o=FL.get(FM.id);if(o&&o.sal!==undefined)f.sal=o.sal}// 💰 (v434)
+ FILEX.forEach(x=>{const v=clean(V("em-"+x[0]),x[2]);if(v)f[x[0]]=v});// 🧾 (v596) المؤهل والتخصص والمدير المباشر والعنوان الوطني
+ if(g("em-ibn")){const ib=ibanOf(V("em-ibn"));if(!ibanOk(ib)){X.toast("رقم الآيبان غير صحيح. اكتبه كاملاً بلا رموز (مثال: SA ثم 22 رقماً)","er");return}if(ib)f.ibn=ib}else{const o=FL.get(FM.id);if(o&&o.ibn!==undefined)f.ibn=o.ibn}// 🧾 (v596) الآيبان مثل الراتب
  if(isDate(V("em-iq")))f.iq=V("em-iq");if(isDate(V("em-ps")))f.ps=V("em-ps");if(V("em-nt"))f.nt=clean(V("em-nt"),400);
  {const o=FM.pb||{},pd=V("em-pbd");// ⏳ (v364) فترة التجربة
   if(pd!==""){const dd=num(pd),s0=V("em-pbs");if(!(dd>=1&&dd<=PB_MAX)||dd!==Math.round(dd)){X.toast("مدة فترة التجربة عدد أيام من 1 إلى 180","er");return}if(!isDate(s0)){X.toast("اختر تاريخ بداية فترة التجربة","er");return}

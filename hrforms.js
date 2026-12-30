@@ -4,13 +4,15 @@
 //   لا يُحفظ شيء: الطباعة فقط (بلا قواعد ولا سيرفر). القالب والألوان من hrprint.js.
 //   📄 (v591) زر «تنزيل PDF» (المعبّأ من نافذة التعبئة، والفارغ من الكارت): نفس ورقة الطباعة ملف PDF ينزل على الجهاز (hpPdf في hrprint.js)، بلا حفظ ولا إرسال.
 //   🎨 (v592) القالب الجديد: الخانات بترتيبها داخل شبكة واحدة (it)، و«المستحقات» و«الخصومات» متجاوران (half).
+//   🧾 (v596) «مباشرة عمل»: خانات إضافية (المدير المباشر، الهوية، الجوال، البريد، المؤهل، التخصص، الآيبان، العنوان الوطني)، والفرع قائمة.
+//      «حفظ في ملف الموظف» يحدّث ملف الموظف المختار بكل الخانات، أو ينشئ له ملفاً (hremp + hrfile) لو القائمة على «موظف جديد» (hrEmpPut في hr.js، retEmp في hrcore.js).
 //   ✅ (v436) ما عدا «مباشرة عمل»: زر «حفظ في ملف الموظف» يضيف سطراً في hrfile/{id}.ret (و«تعيين جديد» = تاريخ التعيين) عبر hrFileAdd في hr.js.
 import {collection,getDocs,failReason,FAIL_MSG} from "./fb.js";
-import {retBad,retRec,retFile} from "./hrcore.js";
+import {retBad,retRec,retEmpIn,retEmpBad,retEmp,ibanSum,ibanOf,nrm} from "./hrcore.js";
 import {printStmt} from "./cust.js";
 import {hpDoc,hpCss,hpPdf,E} from "./hrprint.js";
-import {hrCss,hrToast,hrFileAdd} from "./hr.js";
-let X=null,EMPS=null,UI={id:null,v:{},dirty:false},TM=0;
+import {hrCss,hrToast,hrEmpPut} from "./hr.js";
+let X=null,EMPS=null,EMPOK=false,UI={id:null,v:{},dirty:false},TM=0;
 const g=id=>document.getElementById(id);
 const N=v=>{const n=parseFloat(String(v==null?"":v).replace(/,/g,""));return isFinite(n)?n:0};
 const r2=v=>Math.round(N(v)*100)/100,mny=v=>r2(v).toLocaleString("en-US",{maximumFractionDigits:2});
@@ -57,7 +59,9 @@ export const FORMS=[
    S("",[{k:"res",l:"النتيجة والتوصية",ty:"ta",n:3,w:1}])],
   sigs:["الموظف","المحقق","الشاهد","الموارد البشرية"]},
  {id:"ret",gr:"end",code:"HR-08",t:"مباشرة عمل",d:"تاريخ المباشرة بعد الإجازة أو التعيين",ic:"✅",
-  secs:[S("بيانات الموظف",EMP),S("تفاصيل المباشرة",[{k:"rt",l:"المباشرة بعد",ty:"sel",o:["إجازة","تعيين جديد","انتهاء إيقاف","أخرى"],w:1},{k:"end",l:"تاريخ نهاية الإجازة",ty:"d"},{k:"day",l:"تاريخ المباشرة الفعلي",ty:"d"},{k:"late",l:"أيام التأخير",ty:"n",calc:1},{k:"nt",l:"الملاحظات",ty:"ta",n:2,w:1}])],
+  secs:[S("بيانات الموظف",EMP.map(x=>x.k==="brn"?Object.assign({},x,{ty:"br"}):x).concat([{k:"mgr",l:"المدير المباشر",ty:"t",nt:1},{k:"iqn",l:"رقم الهوية أو الإقامة",ty:"t"},{k:"mob",l:"رقم الجوال",ty:"t"},{k:"eml",l:"البريد الإلكتروني",ty:"t"}])),
+   S("المؤهل والحساب البنكي والعنوان",[{k:"edu",l:"آخر مؤهل دراسي",ty:"t",nt:1},{k:"maj",l:"التخصص الدراسي",ty:"t",nt:1},{k:"ibn",l:"الآيبان البنكي",ty:"t",w:1},{k:"adr",l:"العنوان الوطني",ty:"t",nt:1,w:1}]),
+   S("تفاصيل المباشرة",[{k:"rt",l:"المباشرة بعد",ty:"sel",o:["إجازة","تعيين جديد","انتهاء إيقاف","أخرى"],w:1},{k:"end",l:"تاريخ نهاية الإجازة",ty:"d"},{k:"day",l:"تاريخ المباشرة الفعلي",ty:"d"},{k:"late",l:"أيام التأخير",ty:"n",calc:1},{k:"nt",l:"الملاحظات",ty:"ta",n:2,w:1}])],
   sigs:["الموظف","المدير المباشر","الموارد البشرية"]},
  {id:"clr",gr:"end",code:"HR-09",t:"إخلاء طرف",d:"توقيع كل جهة بعدم وجود عهد أو التزامات",ic:"📋",
   secs:[S("بيانات الموظف",EMPX),S("سبب إخلاء الطرف",[{k:"why",l:"السبب",ty:"sel",o:["استقالة","انتهاء العقد","إنهاء خدمة","نقل","إجازة طويلة"],w:1},{k:"to",l:"آخر يوم عمل",ty:"d"}]),
@@ -128,26 +132,27 @@ const CSS=`
 `;
 const css=()=>{hrCss();hpCss();if(g("hff-css"))return;const s=document.createElement("style");s.id="hff-css";s.textContent=CSS;document.head.appendChild(s)};
 export function initHf(ctx){stopHf();X=Object.assign({},ctx,{toast:hrToast(ctx.toast,"hfm")});css();document.addEventListener("click",onClick);addEventListener("resize",fit);document.addEventListener("input",onInput,true);document.addEventListener("change",onInput,true)}
-export function stopHf(){document.removeEventListener("click",onClick);removeEventListener("resize",fit);document.removeEventListener("input",onInput,true);document.removeEventListener("change",onInput,true);const m=g("hfm");if(m)m.remove();X=null;EMPS=null;UI={id:null,v:{},dirty:false}}
+export function stopHf(){document.removeEventListener("click",onClick);removeEventListener("resize",fit);document.removeEventListener("input",onInput,true);document.removeEventListener("change",onInput,true);const m=g("hfm");if(m)m.remove();X=null;EMPS=null;EMPOK=false;UI={id:null,v:{},dirty:false}}
 export function hfView(){
  if(!X)return "";css();
- return `<div class="hrs hff"><div class="hrs-top"><div><h2>النماذج</h2><p>اختر نموذجاً لتعبئته ثم طباعته أو تنزيله ملف PDF، أو خذه فارغاً ليعبّئه الموظف باليد. لا يُحفظ شيء في المنصة، إلا «مباشرة عمل» فتُحفظ في ملف الموظف عند الضغط على «حفظ في ملف الموظف».</p></div></div>
+ return `<div class="hrs hff"><div class="hrs-top"><div><h2>النماذج</h2><p>اختر نموذجاً لتعبئته ثم طباعته أو تنزيله ملف PDF، أو خذه فارغاً ليعبّئه الموظف باليد. لا يُحفظ شيء في المنصة، إلا «مباشرة عمل» فتُحفظ بياناتها في ملف الموظف (ويُنشأ له ملف إن لم يكن له ملف) عند الضغط على «حفظ في ملف الموظف».</p></div></div>
  ${GROUPS.map(gr=>`<section><h3>${E(gr[1])}</h3><div class="hff-g">${FORMS.filter(f=>f.gr===gr[0]).map(f=>`<div class="hff-c"><div class="hff-h"><i aria-hidden="true">${f.ic}</i><div><b>${E(f.t)}</b><small>${E(f.d)}</small></div><em>${E(f.code)}</em></div>
   <div class="hff-a"><button type="button" class="hrs-b p" data-hf="open" data-i="${f.id}">تعبئة وطباعة</button><button type="button" class="hrs-b" data-hf="blank" data-i="${f.id}">طباعة فارغ</button><button type="button" class="hrs-b" data-hf="bpdf" data-i="${f.id}">📄 PDF فارغ</button></div></div>`).join("")}</div></section>`).join("")}</div>`;
 }
 // الموظفون من الملفات (الموارد البشرية تقرأ hremp وhrfile)
 async function loadEmps(){
- if(EMPS)return;EMPS=[];const x=X;
+ if(EMPS&&EMPOK)return;EMPS=[];EMPOK=false;const x=X;
  try{const [a,b]=await Promise.all([getDocs(collection(x.db,"hremp")),getDocs(collection(x.db,"hrfile")).catch(()=>null)]);if(X!==x)return;
   const F={};if(b)b.docs.forEach(d=>{F[d.id]=d.data()});
-  EMPS=a.docs.map(d=>Object.assign({id:d.id},d.data(),{f:F[d.id]||{}})).filter(e=>e&&e.n).sort((p,q)=>(p.on===false)-(q.on===false)||String(p.n).localeCompare(String(q.n),"ar"));
+  EMPS=a.docs.map(d=>Object.assign({id:d.id},d.data(),{f:F[d.id]||{}})).filter(e=>e&&e.n).sort((p,q)=>(p.on===false)-(q.on===false)||String(p.n).localeCompare(String(q.n),"ar"));EMPOK=true;
  }catch(e){EMPS=[]}
  const s=g("hf-emp");if(s)s.outerHTML=empSel();
 }
 const brName=c=>{c=String(c||"");if(c==="000")return "الإدارة";if(c==="001")return "المستودع";const L=X&&X.branches?X.branches().map(String):[];return L.find(b=>b.split("-")[0]===c)||c};
-const empSel=()=>`<select id="hf-emp"><option value="">${EMPS&&EMPS.length?"اختر موظفاً لتعبئة بياناته (اختياري)":EMPS?"لا موظفين في الملفات، اكتب البيانات يدوياً":"جارٍ تحميل الموظفين…"}</option>${(EMPS||[]).map(e=>`<option value="${E(e.id)}" data-notr${UI.v._emp===e.id?" selected":""}>${E(e.n)} · ${E(brName(e.br))}${e.on===false?" (غير نشط)":""}</option>`).join("")}</select>`;
+const empSel=()=>`<select id="hf-emp"><option value="">${EMPS&&EMPS.length?(UI.id==="ret"?"موظف جديد (ليس له ملف بعد)":"اختر موظفاً لتعبئة بياناته (اختياري)"):EMPS?"لا موظفين في الملفات، اكتب البيانات يدوياً":"جارٍ تحميل الموظفين…"}</option>${(EMPS||[]).map(e=>`<option value="${E(e.id)}" data-notr${UI.v._emp===e.id?" selected":""}>${E(e.n)} · ${E(brName(e.br))}${e.on===false?" (غير نشط)":""}</option>`).join("")}</select>`;
 const inp=(x,cv)=>{const v=UI.v[x.k],id="hf-"+x.k,ph=cv!=null&&cv!==""?` placeholder="${E(cv)}"`:"";
  if(x.ty==="sel"||x.ty==="chk")return `<div class="hff-op" role="group" aria-label="${E(x.l)}">${x.o.map(o=>`<label><input type="${x.ty==="sel"?"radio":"checkbox"}" name="${id}" data-hk="${x.k}" value="${E(o)}"${[].concat(v||[]).indexOf(o)>=0?" checked":""}>${E(o)}</label>`).join("")}</div>`;
+ if(x.ty==="br"){const L=brList(),cur=String(v||"");return `<select id="${id}" data-hk="${x.k}"><option value="">اختر الفرع أو القسم</option>${(cur&&L.indexOf(cur)<0?[cur]:[]).concat(L).map(b=>`<option value="${E(b)}"${/^\d{3}-/.test(b)?" data-notr":""}${b===cur?" selected":""}>${E(b)}</option>`).join("")}</select>`}
  if(x.ty==="ta")return `<textarea id="${id}" data-hk="${x.k}" rows="${x.n||2}" maxlength="1200">${E(v||"")}</textarea>`;
  const t=x.ty==="d"?"date":x.ty==="tm"?"time":x.ty==="n"?"text\" inputmode=\"decimal":"text";
  return `<input id="${id}" type="${t}" data-hk="${x.k}" value="${E(v||"")}"${ph} maxlength="160">`;
@@ -159,7 +164,7 @@ function edBody(f){
   <label class="hl" for="hf-emp">الموظف</label>${empSel()}
   <div class="hff-2"><div><label class="hl" for="hf-_no">رقم المرجع (اختياري)</label><input id="hf-_no" data-hk="_no" value="${E(UI.v._no||"")}" maxlength="40"></div><div><label class="hl" for="hf-_dt">تاريخ النموذج</label><input id="hf-_dt" type="date" data-hk="_dt" value="${E(UI.v._dt||"")}"></div></div>
   ${f.secs.map(s=>`${s.t?`<h4>${E(s.t)}</h4>`:""}${s.f.length?`<div class="hff-2">${s.f.map(x=>`<div class="${x.w||x.ty==="ta"||x.ty==="sel"||x.ty==="chk"?"w":""}"><label class="hl"${x.ty==="sel"||x.ty==="chk"?"":` for="hf-${x.k}"`}>${E(x.l)}${x.calc?` <span class="hff-calc">(يُحسب تلقائياً)</span>`:""}</label>${inp(x,x.calc?c[x.k]:null)}</div>`).join("")}</div>`:""}${s.tb?tbEd(s.tb):""}${s.p?`<p class="hff-hint" style="margin-top:10px">${E(s.p)}</p>`:""}`).join("")}
-  ${f.id==="ret"?`<div class="hff-hint" style="margin-top:12px">اختر الموظف من القائمة ثم اضغط «حفظ في ملف الموظف» ليُسجَّل في ملفه، و«تعيين جديد» يجعل تاريخ المباشرة تاريخ تعيينه. الطباعة وحدها لا تحفظ شيئاً.</div>`:""}
+  ${f.id==="ret"?`<div class="hff-hint" style="margin-top:12px">اختر الموظف من القائمة ليُحدَّث ملفه، أو اتركها على «موظف جديد» ليُنشأ له ملف في «ملفات الموظفين» بكل هذه البيانات. و«تعيين جديد» يجعل تاريخ المباشرة تاريخ تعيينه. الطباعة وحدها لا تحفظ شيئاً.</div>`:""}
   <div class="hrs-btns">${f.id==="ret"?`<button type="button" class="hrs-b p gw" data-hf="save">💾 حفظ في ملف الموظف</button>`:""}<button type="button" class="hrs-b${f.id==="ret"?"":" p"}" data-hf="print">🖨 طباعة</button><button type="button" class="hrs-b" data-hf="pdf">📄 تنزيل PDF</button><button type="button" class="hrs-b" data-hf="pblank">طباعة فارغ</button><button type="button" class="hrs-b" data-hf="clear">مسح الخانات</button></div>
  </div><div class="hff-pv" aria-label="معاينة"><small>معاينة الورقة كما ستُطبع</small><div class="hff-pg" id="hf-pv">${docOf(f,UI.v,false,X.logo)}</div></div></div>`;
 }
@@ -178,20 +183,30 @@ function closeEd(){const m=g("hfm");if(m)m.classList.remove("on");UI={id:null,v:
 const fit=()=>{const p=g("hf-pv");if(!p||!p.parentNode)return;const w=p.parentNode.clientWidth-24;if(w>0)p.style.zoom=String(Math.max(.25,Math.min(.75,w/(210*96/25.4))))};
 const pv=()=>{clearTimeout(TM);TM=setTimeout(()=>{const f=formOf(UI.id),p=g("hf-pv");if(!f||!p)return;p.innerHTML=docOf(f,UI.v,false,X&&X.logo);fit();
  const c=calc(f.id,UI.v);Object.keys(c).forEach(k=>{const i=g("hf-"+k);if(i&&i.tagName==="INPUT")i.placeholder=String(c[k])})},120)};
-// ✅ (v436) حفظ «مباشرة عمل» في ملف الموظف المختار
+// ✅ (v436) حفظ «مباشرة عمل» في ملف الموظف · 🧾 (v596) بكل خانات النموذج، وينشئ الملف لو الموظف جديد (القائمة على «موظف جديد»)
+const brCode=n=>{n=String(n||"").trim();if(n==="الإدارة")return "000";if(n==="المستودع")return "001";const m=/^(\d{3})(-|$)/.exec(n);return m?m[1]:""};
+const brList=()=>["الإدارة","المستودع"].concat((X&&X.branches?X.branches().map(String):[]).filter(b=>["000","001"].indexOf(b.split("-")[0])<0));
 let SAVING=false;
-async function retSave(t){if(SAVING||!X)return;const id=UI.v._emp,e=(EMPS||[]).find(x=>x.id===id);
- if(!e){X.toast("اختر الموظف من القائمة أولاً ليُحفظ في ملفه","er");const s=g("hf-emp");if(s)s.focus();return}
+async function retSave(t){if(SAVING||!X)return;
+ if(!EMPOK||!EMPS){X.toast("ملفات الموظفين لم تُحمَّل بعد. انتظر لحظة ثم أعد المحاولة","er");return}
+ const id=UI.v._emp||"",e=id?EMPS.find(x=>x.id===id):null,sel=()=>{const s=g("hf-emp");if(s)s.focus()};
+ if(id&&!e){X.toast("اختر الموظف من القائمة مرة أخرى","er");sel();return}
  const c=calc("ret",UI.v),lt=String(UI.v.late==null?"":UI.v.late).trim(),v=Object.assign({},UI.v,{late:lt!==""?lt:(c.late!=null?c.late:"")});
- const bad=retBad(v);if(bad){X.toast(bad,"er");return}
- if(v.rt==="تعيين جديد"&&e.f.hd&&e.f.hd!==v.day&&!confirm("تاريخ التعيين في ملفه "+dmy(e.f.hd)+" وسيصبح "+dmy(v.day)+". متابعة؟"))return;
+ const p=retEmpIn(v,e?e.br:brCode(v.brn)),bad=retEmpBad(p,!e)||retBad(v);if(bad){X.toast(bad,"er");return}
+ if(!e){const d=EMPS.find(x=>nrm(x.n)===nrm(p.n));if(d){X.toast("لهذا الاسم ملف موجود في «"+brName(d.br)+"». اختره من قائمة «الموظف» أعلى النموذج","er");sel();return}}
+ if(p.iqn){const d=EMPS.find(x=>x.id!==id&&x.f&&x.f.iqn===p.iqn);if(d){X.toast("رقم الهوية مسجّل في ملف "+d.n,"er");return}}
+ if(p.ibn&&!ibanSum(p.ibn)&&!confirm("رقم الآيبان لا يجتاز فحص الصحة. هل تريد الحفظ على أي حال؟"))return;
+ if(e&&v.rt==="تعيين جديد"&&e.f.hd&&e.f.hd!==v.day&&!confirm("تاريخ التعيين في ملفه "+dmy(e.f.hd)+" وسيصبح "+dmy(v.day)+". متابعة؟"))return;
  const x=X;SAVING=true;t.disabled=true;
- try{const f=await hrFileAdd(id,(o,w)=>retFile(o,retRec(v,w.n,Date.now())));if(X!==x)return;e.f=f;UI.dirty=false;X.toast("✅ حُفظت المباشرة في ملف "+e.n)}
+ try{const r=await hrEmpPut(id,(oe,of,w,now)=>retEmp(p,oe,of,retRec(v,w.n,now)));if(X!==x)return;
+  const ne=Object.assign({id:r.id},r.a,{f:r.f}),k=e?EMPS.indexOf(e):-1;if(k>=0)EMPS[k]=ne;else EMPS.push(ne);
+  UI.v._emp=r.id;UI.dirty=false;const s=g("hf-emp");if(s)s.outerHTML=empSel();
+  X.toast(e?"✅ حُدِّث ملف "+ne.n+" وحُفظت المباشرة":"✅ أُنشئ ملف "+ne.n+" في ملفات الموظفين")}
  catch(err){if(X===x){const w=await failReason(err);X.toast(w==="denied"?"غير مسموح. ربما لم تُحدَّث القواعد":FAIL_MSG[w]||"تعذّر الحفظ","er")}}
  finally{SAVING=false;t.disabled=false}}
 function fillEmp(id){const e=(EMPS||[]).find(x=>x.id===id);UI.v._emp=id||"";if(!e){pv();return}
- const set={en:e.n,eno:e.no||"",job:e.job||"",brn:brName(e.br),iqn:e.f.iqn||"",hd:e.f.hd||""};
- Object.keys(set).forEach(k=>{UI.v[k]=set[k];const i=g("hf-"+k);if(i)i.value=set[k]});UI.dirty=true;pv()}
+ const f=e.f||{},set={en:e.n,eno:e.no||"",job:e.job||"",brn:brName(e.br),iqn:f.iqn||"",hd:f.hd||"",mob:f.mob||"",eml:f.em||"",ibn:f.ibn||"",edu:f.edu||"",maj:f.maj||"",mgr:f.mgr||"",adr:f.adr||""};
+ Object.keys(set).forEach(k=>{UI.v[k]=set[k];const i=g("hf-"+k);if(!i)return;if(i.tagName==="SELECT"&&set[k]&&![].some.call(i.options,o=>o.value===set[k]))i.add(new Option(set[k],set[k]));i.value=set[k]});UI.dirty=true;pv()}
 function onInput(e){
  const t=e.target;if(!t||!t.closest||!t.closest("#hfm"))return;
  if(t.id==="hf-emp"){if(e.type==="change")fillEmp(t.value);return}
@@ -199,7 +214,7 @@ function onInput(e){
  if(t.dataset.r!=null){const r=+t.dataset.r,c=+t.dataset.c,V=(UI.v[k]=UI.v[k]||[]);V[r]=V[r]||[];V[r][c]=t.value}
  else if(t.type==="radio"){if(t.checked)UI.v[k]=t.value}
  else if(t.type==="checkbox"){const L=[].concat(UI.v[k]||[]).filter(x=>x!==t.value);if(t.checked)L.push(t.value);UI.v[k]=L}
- else UI.v[k]=t.value;
+ else{UI.v[k]=t.value;if(k==="ibn"&&e.type==="change"){const z=ibanOf(t.value);if(z!==t.value){t.value=z;UI.v[k]=z}}}
  UI.dirty=true;pv();
 }
 function doPrint(f,blank){css();printStmt(docOf(f,UI.v,blank,X&&X.logo))}
