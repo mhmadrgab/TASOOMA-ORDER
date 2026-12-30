@@ -480,7 +480,7 @@ function logLabel(c,id,d){
 }
 function start(){
  if(authed)return;authed=true;
- initBt({db,toast,co:ROLE.co===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},rootEmail:ADMIN_EMAIL,rootName:OWNER_NAME,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:()=>{if(tab==="bt"&&!btOn())tab=landTab();draw()},active:()=>tab==="bt",badge:()=>{if(g("tzn-nav"))navSync()},go:()=>{tab="bt";draw()}});// 🏦 (v343) قبل استرجاع آخر قسم حتى يعرف هل المديول مفتوح له
+ initBt({db,toast,brs:()=>BR,co:ROLE.co===true,me:{e:String(auth.currentUser&&auth.currentUser.email||"").toLowerCase(),n:String(ROLE.name||(ROLE.root?OWNER_NAME:"")||"").slice(0,60)},rootEmail:ADMIN_EMAIL,rootName:OWNER_NAME,logo:LOGO1,ping:id=>ping(auth,[],[],[],[],[],[],[],[],[],[],[],[],[],[],[id]),redraw:()=>{if(tab==="bt"&&!btOn())tab=landTab();draw()},active:()=>tab==="bt",badge:()=>{if(g("tzn-nav"))navSync()},go:()=>{tab="bt";draw()}});// 🏦 (v343) قبل استرجاع آخر قسم حتى يعرف هل المديول مفتوح له
  if(onlyPo())tab="po";if(onlyMt())tab="mnt";
  // بعد إعادة التحميل (تحديث المنصة مثلاً) نرجع لنفس القسم؛ روابط الإشعارات (?chat= ?tab= ?req=) تأتي بعدها وتغلب
  if(first){try{const sv=(sessionStorage.getItem("tz_tab")||"").replace(/^bl$/,"gmz");if(sv&&okTab(sv)&&!onlyPo()&&!onlyMt())tab=sv}catch(x){}}

@@ -59,13 +59,14 @@ export function flags(d,L){
  return F}
 // المستفيدون السابقون (بلا تكرار، الأحدث أولاً) لتعبئة النموذج
 export function payees(L){const m=new Map();L.slice().sort((a,b)=>N(b.ts)-N(a.ts)).forEach(d=>{if(d.st==="no")return;const k=accOf(d)+"|"+nrm(d.bn);if(!m.has(k))m.set(k,d)});return [...m.values()]}
-export const STEP={new:"رفع الطلب",ok:"عمّد الطلب",pr:"رفع الطلب للبنك (معالجة)",no:"رفض الطلب",paid:"سجّل التحويل",x:"سحب الطلب",un:"تراجع عن الخطوة السابقة"};
+export const STEP={new:"رفع الطلب",ok:"عمّد الطلب",pr:"رفع الطلب للبنك (معالجة)",no:"رفض الطلب",paid:"سجّل التحويل",x:"سحب الطلب",ed:"عدّل بيانات الطلب",un:"تراجع عن الخطوة السابقة"};
 // إلى أين يعود الطلب عند التراجع (نفس القاعدة). ⚙️ (v386) قيد المعالجة ← معمّد، وتم التحويل ← قيد المعالجة لو مرّ بها (وإلا معمّد)
 export const undoTo=x=>{const st=typeof x==="string"?x:x&&x.st;if(st==="no"&&isC(x))return "";/* 💳 (v553) رفض كشف البطاقة أعاد عملياته لصاحبها */if(st==="paid"){if(x&&typeof x==="object"){const o=eff(x.h),p=o[o.length-2];if(p&&p.s==="pr")return "pr"}return "ok"}return st==="pr"?"ok":st==="ok"||st==="no"?"wait":""};
 // السجل الساري: كل «un» يلغي الخطوة السابقة له
-export function eff(h){const o=[];(h||[]).forEach(x=>{if(x.s==="un")o.pop();else o.push(x)});return o}
+// ✏️ (v594) خطوة «ed» (تعديل الاسم أو مركز التكلفة) لا تغيّر الحالة، فلا تدخل السجل الساري ولا يلغيها «un»
+export function eff(h){const o=[];(h||[]).forEach(x=>{if(x.s==="ed")return;if(x.s==="un")o.pop();else o.push(x)});return o}
 // آخر خطوة سارية بهذا النوع (كل «un» يلغي ما قبله)
-export function lastStep(d,s){const o=[];(d.h||[]).forEach(x=>{if(x.s==="un")o.pop();else o.push(x)});for(let i=o.length-1;i>=0;i--)if(o[i].s===s)return o[i];return null}
+export function lastStep(d,s){const o=eff(d.h);for(let i=o.length-1;i>=0;i--)if(o[i].s===s)return o[i];return null}
 // ---------- 💳 (v369) المدفوعات: سداد الفواتير والمدفوعات الحكومية والضرائب والتأمينات ----------
 // نفس الطلب في btr بنفس المراحل، وفيه t:"p" و pc نوع السداد، bl الجهة، sn رقم الاشتراك/الحساب/السداد، sv الخدمة، per الفترة (سنة-شهر)
 export const isP=d=>!!d&&d.t==="p";
@@ -109,6 +110,31 @@ export function nextAfter(nx,fq,dy,t){let n=nx,k=0;while(n<=t&&k++<600)n=addM(n,
 export const raiseOn=p=>addD(p.nx,-(+p.ld||0));
 export const tplDue=(p,t)=>p.on===true&&isDate(p.nx)&&raiseOn(p)<=t&&(!p.end||p.nx<=p.end);
 // الحقول التي تنتقل من القالب للطلب
-export const BODY=["t","pc","bl","sn","sv","k","z","bn","iban","acc","sw","bk","cty","amt","cur","why","ref"];
+export const BODY=["t","pc","bl","sn","sv","k","z","bn","iban","acc","sw","bk","cty","amt","cur","why","ref","cc"];
 export const bodyOf=d=>{const o={};BODY.forEach(k=>{if(d[k]!==undefined&&d[k]!=="")o[k]=d[k]});return o};
+// ---------- 🏷 (v594) مركز التكلفة + كشف حساب المستفيد ----------
+// cc = كود الفرع (3 أرقام) أو 000 الإدارة أو 001 المستودع أو GEN عام على الشركة. الطلبات الأقدم بلا cc = «غير محدد»
+export const CCX={"000":"الإدارة","001":"المستودع",GEN:"عام على الشركة"};
+export const ccOk=s=>/^([0-9]{3}|GEN)$/.test(String(s||""));
+// مفتاح المستفيد: التحويل بحسابه (فتعديل الاسم لا يقسم الكشف)، والسداد بجهته. كشف البطاقة بلا مستفيد
+export const benKey=d=>!d||isC(d)?"":isP(d)?"p|"+nrm(d.bl):"t|"+accOf(d);
+const r2=v=>Math.round(N(v)*100)/100,alive=d=>d.st!=="no"&&d.st!=="x",pdt=d=>String(d.pd&&d.pd.dt||"");
+// المستفيدون من الطلبات المرئية: {k,p سداد؟,nm آخر اسم,bk,acc,names أسماء أخرى سُجّل بها,n المنفَّذ,np تحت الإجراء,last آخر تنفيذ,paid وpend [[عملة,مجموع]]}، الأحدث حركة أولاً
+export function bens(L){const m=new Map();
+ (L||[]).filter(d=>benKey(d)&&alive(d)).sort((a,b)=>N(b.ts)-N(a.ts)).forEach(d=>{const k=benKey(d),nm=toOf(d);let o=m.get(k);
+  if(!o){o={k,p:isP(d),nm,bk:isP(d)?"":d.bk||"",acc:isP(d)?"":accOf(d),iban:!isP(d)&&!!d.iban,pc:d.pc||"",names:[],n:0,np:0,last:"",ts:N(d.ts),P:[],W:[]};m.set(k,o)}
+  if(nm&&nrm(nm)!==nrm(o.nm)&&!o.names.some(x=>nrm(x)===nrm(nm)))o.names.push(nm);
+  if(d.st==="paid"){o.n++;o.P.push(d);if(pdt(d)>o.last)o.last=pdt(d)}else{o.np++;o.W.push(d)}});
+ return [...m.values()].map(o=>{const x=Object.assign({},o,{paid:sums(o.P),pend:sums(o.W)});delete x.P;delete x.W;return x}).sort((a,b)=>(b.last||"").localeCompare(a.last||"")||b.ts-a.ts)}
+// 🔁 (v594) مستفيد موجود مسبقاً (تحويلات فقط): بالآيبان/رقم الحساب أولاً (diff = الاسم المكتوب غير المسجّل)، وإلا بالاسم نفسه لحساب آخر. يرجع {b من bens, how:"acc"|"nm", diff} أو null
+export function dupOf(L,acc,name){const a=String(acc||"").toUpperCase().replace(/\s/g,""),q=nrm(name||""),B=bens(L).filter(b=>!b.p),has=(b,x)=>nrm(b.nm)===x||b.names.some(n=>nrm(n)===x);
+ if(a.length>=4){const b=B.find(x=>x.acc===a);if(b)return {b,how:"acc",diff:q.length>=3&&!has(b,q)}}
+ if(q.length>=3){const b=B.find(x=>has(x,q));if(b)return {b,how:"nm",diff:false}}
+ return null}
+// كشف حساب مستفيد: المنفَّذ فقط بتاريخ تنفيذه، لكل عملة {open ما قبل الفترة, rows [{d,run الرصيد التراكمي}], tot مجموع الفترة, close}. pend = ما لم يُنفَّذ بعد (خارج الرصيد)
+export function stmt(L,k,from,to){
+ const A=(L||[]).filter(d=>benKey(d)===k&&alive(d)),P=A.filter(d=>d.st==="paid"&&pdt(d)).sort((a,b)=>pdt(a)<pdt(b)?-1:pdt(a)>pdt(b)?1:N(a.ts)-N(b.ts)),cs=[];
+ P.forEach(d=>{if(cs.indexOf(d.cur)<0)cs.push(d.cur)});cs.sort((a,b)=>CURS.indexOf(a)-CURS.indexOf(b));
+ const C=cs.map(c=>{let open=0,tot=0;const rows=[];P.forEach(d=>{if(d.cur!==c)return;const t=pdt(d);if(from&&t<from){open=r2(open+N(d.amt));return}if(to&&t>to)return;tot=r2(tot+N(d.amt));rows.push({d,run:r2(open+tot)})});return {cur:c,open,rows,tot,close:r2(open+tot)}});
+ return {C,pend:A.filter(d=>d.st!=="paid").sort((a,b)=>N(a.ts)-N(b.ts)),n:C.reduce((s,c)=>s+c.rows.length,0)}}
 export function urg(d,t){return d.st==="wait"||d.st==="ok"?(d.due&&d.due<t?"تجاوز موعده":d.pri===1?"عاجل":d.due===t?"مطلوب اليوم":""):""}
