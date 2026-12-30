@@ -6,7 +6,8 @@
 //   (المرحلة 2: السيرفر يكتب نفس rcs كل دقيقة، والصفحة لا تتغيّر.) الحساب في rcecore.js، والقواعد في القسم (v467) من القواعد.
 import {doc,getDoc,setDoc,deleteDoc,onSnapshot,withTimeout} from "./fb.js";
 import * as C from "./rcecore.js";
-import {posterBlob,posterName} from "./rcepost.js";// 🖼 (v471) بوستر المتصدّر لجروب المبيعات
+import * as F from "./rcefin.js";// 🎆 (v597) ختام الفعالية: الاحتفال بالأبطال وتذكير آخر يوم
+import {posterBlob,posterName,finBlob,finName} from "./rcepost.js";// 🖼 (v471) بوستر المتصدّر لجروب المبيعات
 const N=C.N,E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const NB=v=>`<bdi dir="ltr" class="rce-n" data-notr>${E(v)}</bdi>`;
@@ -17,16 +18,16 @@ const BN=n=>`<span data-notr>${E(n)}</span>`;
 const mk=n=>n===1?"مركزاً واحداً":n===2?"مركزين":n<=10?NB(n)+" مراكز":NB(n)+" مركزاً";
 const dyT=d=>`${C.WD[C.wdOf(d)]} ${NB(+d.slice(8,10))} ${C.MONTHS[+d.slice(5,7)-1]}`;
 const gun=async z=>{const b=atob(z),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).text()};
-let X=null,UN=[],RAW={},L=[],R="",PB=0,AGAIN=0,LASTJ="",META=null,BUSY=false,TRY={},YC={},SEL="",TAB="r",DAY="",SRT="p",SET=false,IMP=null,WB=false,LBR="",LBM="",TK=0,GONE=false;
+let X=null,UN=[],RAW={},L=[],R="",PB=0,AGAIN=0,LASTJ="",META=null,BUSY=false,TRY={},YC={},SEL="",TAB="r",DAY="",SRT="p",SET=false,IMP=null,WB=false,LBR="",LBM="",TK=0,GONE=false,WALL=false,DK="",T0=0,TIN=0;
 const isBr=()=>!!X&&X.mode==="branch";
 // ctx: {db, toast, mode:"branch"|"wh", code?, brn?, own?, can?, me:{e,n}, redraw?, active?, sheets?(file), nav?(), go?(sec)}
 export function initRce(ctx){
- stopRce();X=ctx;css();document.addEventListener("click",onClick);document.addEventListener("change",onChange);
+ stopRce();X=ctx;css();F.css();DK=C.today();T0=Date.now();TIN=0;["keydown","pointerdown","input"].forEach(k=>document.addEventListener(k,onAct,true));document.addEventListener("click",onClick);document.addEventListener("change",onChange);
  const c=ctx;pull(c);const iv=setInterval(()=>{if(X===c&&!document.hidden)pull(c)},60000);UN.push(()=>clearInterval(iv));
  TK=setInterval(tick,1000);UN.push(()=>clearInterval(TK));
  if(!isBr()&&c.own)UN.push(onSnapshot(doc(c.db,"stkv","meta"),s=>{if(X!==c)return;META=s.exists()?s.data():null;sync()},()=>{}));
 }
-export function stopRce(){pClose();UN.forEach(f=>{try{f()}catch(e){}});UN=[];RAW={};L=[];R="";PB=0;AGAIN=0;LASTJ="";META=null;BUSY=false;TRY={};YC={};SEL="";DAY="";SRT="p";SET=false;IMP=null;WB=false;LBR="";LBM="";GONE=false;
+export function stopRce(){pClose();F.closeStory();F.resetHits();WALL=false;["keydown","pointerdown","input"].forEach(k=>document.removeEventListener(k,onAct,true));UN.forEach(f=>{try{f()}catch(e){}});UN=[];RAW={};L=[];R="";PB=0;AGAIN=0;LASTJ="";META=null;BUSY=false;TRY={};YC={};SEL="";DAY="";SRT="p";SET=false;IMP=null;WB=false;LBR="";LBM="";GONE=false;
  if(X){document.removeEventListener("click",onClick);document.removeEventListener("change",onChange)}
  ["brce","brcem"].forEach(id=>{const e=g(id);if(e)e.remove()});RCL=null;X=null}
 async function pull(c){
@@ -37,7 +38,7 @@ async function pull(c){
   if(r&&r.error){const m=String(r.error.code||"")+" "+String(r.error.message||"");if(/PGRST202|Could not find the function/i.test(m)){R="old";paint();return}throw r.error}
   const j=(r&&r.data)||{},k=JSON.stringify(j)+"|"+JSON.stringify(RCL);if(k===LASTJ&&R===true)return;LASTJ=k;
   RAW={};L=[];(Array.isArray(j.l)?j.l:[]).forEach(x=>{if(!x||!x.id||!x.ev)return;RAW[x.id]=x;L.push(C.model(x))});
-  R=true;paint();sync();
+  R=true;paint();sync();hits();
   // 🏁 (v468) كارت التحديث في ui.js يظهر لمن يرى سباقاً مشغّلاً فقط
   if(L.some(m=>m&&m.on)&&window.__tzRce!==true){window.__tzRce=true;try{window.dispatchEvent(new Event("tz-news-check"))}catch(e){}}
  }catch(e){if(X!==c)return;if(R!==true){R="x";paint()}}
@@ -104,8 +105,8 @@ function ring(p,size,sw,id,c1,c2,tr){const r=(size-sw)/2,Cc=2*Math.PI*r,o=Cc*(1-
 const cls=p=>p==null?"lo":p>=100?"hi":p>=80?"md":"lo";
 const track=p=>`<span class="rce-tk rce-${cls(p)}"><i style="width:${Math.min(100,N(p)/1.25)}%"></i><u style="left:20%"></u></span>`;
 function dots(M,o){return M.days.map(d=>{const p=o?o.dp[d]:null,pl=M.last&&d<=M.last;return `<i class="${d===C.today()?"rce-dt":pl?(p!=null&&p>=100?"rce-ds":"rce-dp"):""}"></i>`}).join("")}
-function cdHtml(M){const t=C.today();if(t<M.fr||t>M.to)return "";return `<div class="rce-cd"><span>باقٍ على نهاية اليوم</span><b><bdi dir="ltr" data-notr data-rce-cd="h">--</bdi><small>ساعة</small></b><b><bdi dir="ltr" data-notr data-rce-cd="m">--</bdi><small>دقيقة</small></b><b><bdi dir="ltr" data-notr data-rce-cd="s">--</bdi><small>ثانية</small></b></div>`}
-function tick(){const a=document.querySelectorAll("[data-rce-cd]");if(!a.length)return;const n=new Date(),e=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((e-n)/1000)),v={h:Math.floor(s/3600),m:Math.floor(s%3600/60),s:s%60};
+function cdHtml(M){const t=C.today();if(t<M.fr||t>M.to||F.phase(M))return "";/* 🎆 (v597) عدّاد واحد: كارت آخر يوم */return `<div class="rce-cd"><span>باقٍ على نهاية اليوم</span><b><bdi dir="ltr" data-notr data-rce-cd="h">--</bdi><small>ساعة</small></b><b><bdi dir="ltr" data-notr data-rce-cd="m">--</bdi><small>دقيقة</small></b><b><bdi dir="ltr" data-notr data-rce-cd="s">--</bdi><small>ثانية</small></b></div>`}
+function tick(){F.tickFin();const dk=C.today();if(DK&&dk!==DK){DK=dk;LBR="";LBM="";if(X&&R===true)paint()}auto();const a=document.querySelectorAll("[data-rce-cd]");if(!a.length)return;const n=new Date(),e=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1),s=Math.max(0,Math.floor((e-n)/1000)),v={h:Math.floor(s/3600),m:Math.floor(s%3600/60),s:s%60};
  a.forEach(x=>{const k=x.getAttribute("data-rce-cd"),t=(v[k]<10?"0":"")+v[k];if(x.textContent!==t)x.textContent=t})}
 function confetti(){const c=["#f6c770","#d99a1c","#a4b46e","#ec8070","#cfb1c8","#4cc0d1","#fffaf3"];let h="";for(let i=0;i<60;i++){const r=((i*37)%100),d=2.4+((i*13)%26)/10,l=((i*7)%40)/10;h+=`<i style="left:${r}%;background:${c[i%c.length]};animation-duration:${d}s;animation-delay:-${l}s;transform:rotate(${(i*47)%360}deg)"></i>`}return `<span class="rce-win" aria-hidden="true">${h}</span>`}
 const NOTE=M=>M.last&&M.last>=C.today()?"":`<div class="rce-note"><span>📡</span><span>مبيعات اليوم بالريال تصل من النظام كل دقيقة تقريباً، وتظهر هنا مع أول فاتورة اليوم.</span>${M.last?`<span>آخر يوم وصل: <b>${dyT(M.last)}</b></span>`:""}</div>`;
@@ -120,7 +121,7 @@ function brPaint(){
  const a=rclCard()+brView(M),b=rclMini()+miniView(M);if(a!==LBR){LBR=a;h.innerHTML=a}if(b!==LBM){LBM=b;m.innerHTML=b}tick();
  const nw=h.querySelector(".rce-day.rce-now"),cal=nw&&nw.parentNode;if(cal&&cal.scrollWidth>cal.clientWidth){const r1=cal.getBoundingClientRect(),r2=nw.getBoundingClientRect();cal.scrollLeft+=(r2.left+r2.width/2)-(r1.left+r1.width/2)}
 }
-function miniView(M){const o=C.one(M,M.me);if(!o)return "";const d=cur(M),t=C.tOf(M,o,d),RR=C.raceRank(M),me=RR.find(x=>x.c===o.c),now=C.today();
+function miniView(M){const o=C.one(M,M.me);if(!o)return "";const fm=F.miniFin(M,o);if(fm)return fm;const d=cur(M),t=C.tOf(M,o,d),RR=C.raceRank(M),me=RR.find(x=>x.c===o.c),now=C.today();
  const lab=now<M.fr?`يبدأ <b>${dyT(M.fr)}</b>`:now>M.to?"انتهت الفعالية":`هدف اليوم: <b>${sar(t)}</b> ريال`;
  return `<button type="button" class="rce-mini" data-rce="open"><span class="rce-mf" aria-hidden="true">🏁</span><span class="rce-mt"><b>${E(M.nm)}</b><small>${lab}</small></span>`+
   (o.out?`<span class="rce-mk">🌐 خارج المنافسة</span>`:me?`<span class="rce-mk">مركزكم <b>${NB(me.k)}</b> من ${NB(RR.length)}</span>`:"")+`<span class="rce-go">افتح الفعالية ←</span></button>`}
@@ -128,7 +129,7 @@ function brView(M){
  const o=C.one(M,M.me),now=C.today();
  if(!o)return `<div class="rce-wrap"><div class="rce-note rce-off1"><span>🏁</span><span>فرعكم ليس ضمن «<b data-notr>${E(M.nm)}</b>»، وهذا ترتيب الفروع المشاركة.</span></div>${raceBoard(M,null)}</div>`;
  const RR=C.raceRank(M),me=RR.find(x=>x.c===o.c),n=RR.length,st=C.stats(M,o),sh=shownOf(M),cd=cur(M),live=sh&&sh===cd&&now>=M.fr&&now<=M.to,tC=C.tOf(M,o,cd),tS=sh?C.tOf(M,o,sh):null,sS=sh&&o.d?N(o.d[sh]):0,pS=sh?o.dp[sh]:null,won=pS!=null&&pS>=100,idx=C.tIdx(M,cd);
- let h=NOTE(M);
+ let h=F.finCard(M,o)+NOTE(M);
  if(won&&now>=M.fr)h+=`<div class="rce-banner"><span class="rce-be">🎉</span><div>${live?"مبروك! حققتم هدف اليوم":`مبروك! حققتم هدف ${dyT(sh)}`}<small>${sar(sS)} ريال من ${sar(tS)}${me?` · مركزكم في الفعالية ${NB(me.k)}`:""}</small></div><span class="rce-be">🏆</span></div>`;
  const sub=now<M.fr?`تبدأ الفعالية <b>${dyT(M.fr)}</b> · <b>${NB(M.days.length)}</b> يوماً`:now>M.to?`انتهت الفعالية · <b>${NB(M.days.length)}</b> يوماً`:`${dyT(cd)} · اليوم <b>${NB(idx+1)}</b> من <b>${NB(M.days.length)}</b>`;
  h+=`<section class="rce-hero">${won?confetti():""}<span class="rce-flag"></span><span class="rce-glow"></span><div><span class="rce-kick"><span class="rce-live"></span>${live?"مباشر":"فعالية ديسمبر"}</span>`+
@@ -142,6 +143,7 @@ function brView(M){
   `<div class="rce-mo">إنجازكم في الفعالية: <b>${pc(me.v)}</b> من أهداف الأيام الماضية</div></div>`;
  else h+=`<div class="rce-rank"><div class="rce-medal rce-mx"><b>🏁</b><small>${now<M.fr?"لم يبدأ":"بانتظار النتائج"}</small></div></div>`;
  h+=`</section>`;
+ h+=F.wallCard(M,o.c,false,WALL);
  // كروت: الشهر، السلسلة، النجوم
  let ms=0;if(o.d)M.days.forEach(k=>{if(o.d[k]!=null)ms+=o.d[k]});/* (v474) أيام الفعالية فقط */const ex=C.expOf(M,o),mpv=C.pct(ms,o.m),due=ex==null?0:o.m*ex/100,gap=ms-due;
  const mxT=Math.max.apply(null,(o.t||[0]).concat([0])),nxt=idx>=0&&idx+1<M.days.length?N(o.t[idx+1]):0;
@@ -196,7 +198,7 @@ export function rceView(){
  let h=top+rclCard();
  if(can&&(SET||!M))h+=setup(M);
  if(!M)return `<div class="rce" data-noico>${h}${can?"":`<div class="rce-c rce-empty"><b>لا توجد فعالية بعد</b><p>تظهر هنا الفعالية فور إنشائها من صاحب صلاحية تحديد التارجت.</p></div>`}</div>`;
- h+=NOTE(M)+(M.on?"":`<div class="rce-note rce-off1"><span>⏸</span><span>الفعالية متوقفة: لا تظهر للفروع الآن.</span></div>`)+adminBoard(M);
+ h+=NOTE(M)+(M.on?"":`<div class="rce-note rce-off1"><span>⏸</span><span>الفعالية متوقفة: لا تظهر للفروع الآن.</span></div>`)+F.finCard(M,null,true)+adminBoard(M);
  return `<div class="rce" data-noico><div class="rce-wrap">${h}</div></div>`;
 }
 function adminBoard(M){
@@ -210,6 +212,7 @@ function adminBoard(M){
  h+=`<div class="rce-ons">${out.map(o=>{const t=C.tOf(M,o,sh||cur(M)),s=sh&&o.d?N(o.d[sh]):0,p=sh?o.dp[sh]:null;
   return `<div class="rce-on1"><h4>🌐 ${BN(o.n)} <em>خارج المنافسة</em></h4><div class="rce-orow"><div class="rce-mr">${ring(p,96,10,"rceg2"+o.c,"#8bd3e0","#4cc0d1","rgba(255,250,243,.12)")}<b>${p==null?NB("—"):NB(pcI(p))+"%"}</b></div>`+
    `<div class="rce-oc"><div class="rce-ov">${sar(s)} <small>/ ${sar(t)} ريال</small></div><div class="rce-ob"><i style="width:${Math.min(100,N(o.mp))}%"></i></div><div class="rce-om">الشهر ${pc(o.mp)}</div></div></div></div>`}).join("")}</div></section>`;
+ h+=F.wallCard(M,"",true,WALL);
  const L2=C.racers(M).map(o=>sh?o.dp[sh]:null),hit=L2.filter(p=>p!=null&&p>=100).length,nr=L2.filter(p=>p!=null&&p>=80&&p<100).length,lo=L2.filter(p=>p!=null&&p<80).length;
  h+=`<div class="rce-row rce-k4">${[["🏆","rce-kg",hit,"حققوا هدف اليوم"],["⚡","rce-ky",nr,"قريبون من الهدف"],["⏳","rce-kp2",lo,"بعيدون عن الهدف"],["🎯","rce-kb",pc(T.mp),"هدف الشهر للفروع"]]
   .map(x=>`<div class="rce-c rce-kp"><span class="rce-ki ${x[1]}">${x[0]}</span><div><div class="rce-kv">${typeof x[2]==="number"?NB(x[2]):x[2]}</div><div class="rce-kl">${x[3]}</div></div></div>`).join("")}</div>`;
@@ -285,6 +288,9 @@ function onClick(e){
  if(a==="iv"){ivOpen(t.getAttribute("data-k"));return}
  if(a==="ivd"){ivItems(t.getAttribute("data-k"));return}
  if(a==="ivx"){pClose();return}
+ if(a==="fst"){story();return}
+ if(a==="fwl"){WALL=true;LBR="";paint();return}
+ if(a==="fps"){finPost(t.getAttribute("data-k"),t.getAttribute("data-c"));return}
  if(a==="pst"){poster(t.getAttribute("data-k"),t.getAttribute("data-d"));return}
 }
 // 🖼 (v471) نافذة البوستر: معاينة + تنزيل + مشاركة (الموبايل يفتح واتساب مباشرة). الصورة بالنسب فقط بلا ريالات
@@ -317,15 +323,31 @@ async function ivItems(no){if(!IV||!X||X.own!==true)return;if(IV.o===no){IV.o=""
  if(X!==c)return;IVD[k]=out;ivPaint()}
 let PURL="";
 function pClose(){IV=null;const m=g("rcpm");if(m)m.remove();if(PURL){try{URL.revokeObjectURL(PURL)}catch(e){}PURL=""}}
+/* ---- 🎆 (v597) ختام الفعالية ---- */
+const curM=()=>isBr()?L[0]:L.find(m=>m.id===SEL);
+const onAct=()=>{TIN=Date.now()};
+function story(){const M=curM();if(!M)return false;const br=isBr(),S=F.slides(M,br?M.me:"",!br);return F.openStory(S,{go:()=>{if(br&&X&&X.go)X.go("rce")},card:()=>finPost("c",M.me)})}
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return v===undefined?"-":null}};
+// لا تقاطع أحداً: لا نافذة مفتوحة، ولا كتابة، ولا لمس في آخر 6 ثوانٍ
+const free=()=>{const a=document.activeElement,H=document.documentElement;return !document.hidden&&!F.storyOn()&&!H.classList.contains("tz-ov")&&!["boot","tz-news","bdvlk","rcpm"].some(g)&&Date.now()-T0>5000&&Date.now()-TIN>6000&&!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))&&!(a&&a.isContentEditable)};
+// القصة تفتح وحدها عند الفرع فقط، مرة كل يوم على كل جهاز، ثم «مبروك» مرة لو تحقق هدف اليوم بعدها
+function auto(){if(!X||!isBr()||R!==true)return;const M=L[0],f=M&&F.phase(M),o=M&&C.one(M,M.me);if(!f||!o||!free())return;const t=C.today(),k=M.id+"|"+M.me+"|"+(f==="e"?"e":t),won=o.dp[t]!=null&&o.dp[t]>=100;
+ if(ls("tz_rcf")!==k&&ls("tz_rcf")!=="-"){if(story()){ls("tz_rcf",k);if(won)ls("tz_rcfw",k)}return}
+ if(f!=="e"&&won&&ls("tz_rcfw")!==k&&ls("tz_rcfw")!=="-"){ls("tz_rcfw",k);F.openStory(F.winSlide(M,o),{card:()=>finPost("c",M.me)})}}
+function hits(){const M=curM();if(!M||!M.on)return;const n=F.newHits(M).filter(c=>c!==M.me);if(n.length&&!document.hidden&&(isBr()||(X.active&&X.active())))F.hitBar(n.map(c=>C.one(M,c).n))}
+function finPost(k,c){const M=curM();if(!X||!M)return;const H=F.honor(M),D={k,nm:M.nm,to:M.to,fr:M.fr,f:F.phase(M),days:M.days,A:H.A,x:c?H.of(c):null,rk:c?(C.raceRank(M).find(z=>z.c===c)||{}).k:null,last:M.last};if(k==="h"&&!H.A.length||k==="c"&&!(D.x&&D.x.win)){X.toast("لا توجد نجوم لعرضها بعد","er");return}
+ pWin(k==="h"?"بوستر أبطال الفعالية":k==="z"?"بوستر آخر يوم":"بطاقة إنجاز الفرع",()=>finBlob(D),finName(D))}
 async function poster(k,d){if(!X)return;const M=L.find(m=>m.id===SEL),I=M&&C.posterInfo(M,d);
  if(!I||(k==="d"?!I.day.length:!I.lead.length)){X.toast("لا توجد نتائج لهذا اليوم بعد","er");return}
- pClose();const m=document.createElement("div");m.id="rcpm";m.className="on";m.setAttribute("data-noico","");
- m.innerHTML=`<div class="rcpm-b" role="dialog" aria-modal="true" aria-label="البوستر"><div class="rcpm-h"><b>${k==="d"?"بوستر بطل اليوم":"بوستر المتصدّر"}</b><button type="button" class="rcpm-x" data-rcp="x" aria-label="إغلاق">✕</button></div><div class="rcpm-i"><span class="rce-mut">جارٍ تجهيز الصورة…</span></div><p class="rcpm-n">النسب فقط بلا مبالغ، ومناسبة لجروب واتساب.</p><div class="rcpm-a"><button type="button" class="rce-btn rce-pri" data-rcp="dl" disabled>⬇ تنزيل الصورة</button><button type="button" class="rce-btn" data-rcp="sh" disabled hidden>📤 مشاركة</button></div></div>`;
+ pWin(k==="d"?"بوستر بطل اليوم":"بوستر المتصدّر",()=>posterBlob(I,k),posterName(I,k))}
+async function pWin(tt,make,nm){
+ pClose();const m=document.createElement("div");m.id="rcpm";m.className="on rce";m.setAttribute("data-noico","");
+ m.innerHTML=`<div class="rcpm-b" role="dialog" aria-modal="true" aria-label="البوستر"><div class="rcpm-h"><b>${tt}</b><button type="button" class="rcpm-x" data-rcp="x" aria-label="إغلاق">✕</button></div><div class="rcpm-i"><span class="rce-mut">جارٍ تجهيز الصورة…</span></div><p class="rcpm-n">النسب فقط بلا مبالغ، ومناسبة لجروب واتساب.</p><div class="rcpm-a"><button type="button" class="rce-btn rce-pri" data-rcp="dl" disabled>⬇ تنزيل الصورة</button><button type="button" class="rce-btn" data-rcp="sh" disabled hidden>📤 مشاركة</button></div></div>`;
  document.body.appendChild(m);let blob=null;const esc=e=>{if(e.key==="Escape"&&g("rcpm")===m){e.preventDefault();pClose()}if(!g("rcpm"))document.removeEventListener("keydown",esc)};document.addEventListener("keydown",esc);
- m.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-rcp]");if(e.target===m||(b&&b.getAttribute("data-rcp")==="x")){pClose();return}if(!b||!blob)return;const a=b.getAttribute("data-rcp"),nm=posterName(I,k);
+ m.addEventListener("click",async e=>{const b=e.target.closest&&e.target.closest("[data-rcp]");if(e.target===m||(b&&b.getAttribute("data-rcp")==="x")){pClose();return}if(!b||!blob)return;const a=b.getAttribute("data-rcp");
   if(a==="dl"){const l=document.createElement("a");l.href=PURL;l.download=nm;document.body.appendChild(l);l.click();l.remove();X&&X.toast("✅ نُزّلت الصورة","ok");return}
   if(a==="sh"){try{await navigator.share({files:[new File([blob],nm,{type:"image/png"})]})}catch(x){}}});
- try{blob=await posterBlob(I,k)}catch(e){blob=null}
+ try{blob=await make()}catch(e){blob=null}
  if(!g("rcpm")||g("rcpm")!==m)return;if(!blob){m.querySelector(".rcpm-i").innerHTML='<span class="rce-mut">تعذّر تجهيز الصورة</span>';return}
  PURL=URL.createObjectURL(blob);m.querySelector(".rcpm-i").innerHTML=`<img src="${PURL}" alt="البوستر">`;m.querySelector('[data-rcp="dl"]').disabled=false;
  let can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[new File([blob],"x.png",{type:"image/png"})]}))}catch(e){}

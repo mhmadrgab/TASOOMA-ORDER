@@ -695,7 +695,7 @@ document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e
 (()=>{
  if(window.top!==window||!history.pushState)return;
  const H=document.documentElement;
- const OV="#invm,.iv-menu,#dcv,#csm,#ivlm,#rcpm,#ndd,.nd-sl.open,#mkm,#msd,#hrm,#hfm,#evm,#tgxm,#btm,#tkm,#tzset,#pws,#prm,#mtm,#pov,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#bcpf,#bclkc,#bcpst,#bcsel,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#stfd,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
+ const OV="#invm,.iv-menu,#dcv,#csm,#ivlm,#rcst,#rcpm,#ndd,.nd-sl.open,#mkm,#msd,#hrm,#hfm,#evm,#tgxm,#btm,#tkm,#tzset,#pws,#prm,#mtm,#pov,#pom,#clm,#osh,#xm,#wkm,#zbx,#bciv,#anniv,#annm,#annp,#bcgm,#bcgi,#bcm,#bcfw,#bcamv,#bcpf,#bclkc,#bcpst,#bcsel,#pfm,#pfc,#wrm,#md,#em,#npm,#uim,#flm,#cmx,#gfm,#trk,#stsg,#stfd,#bcxm,#dcxm,#erm,#tznc,#tzmm,#tzc,.cm,.fm,.gfm,.mdl,.wkm,.xm,.ov,.cl-m,.bcv";
  const DRW=["bnv-open","tzn-open","tzn-more"];
  const deep=()=>{const e=document.querySelector("#inv.iv-deep,#bmy.bmy-deep,#mn.dv-deep");return e&&(e.id==="inv"||e.getClientRects().length)?e:null};/* 📊 (v538) صفحة داخلية في تحليل المخزون (صنف أو تقرير): تُسجَّل خطوة رجوع مثل النافذة، والرجوع يعيدها لصفحتها الأم بحدث tzback */
  const STUCK=new WeakSet(),DIRTY=new WeakSet();
