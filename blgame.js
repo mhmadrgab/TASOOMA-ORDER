@@ -7,7 +7,7 @@ import { CSS } from "./blcss.js";
 import { whenTxt } from "./cupcore.js";
 import { eventOf, parts, face } from "./cupsay.js"; // (v552) تعليق ذيب أثناء المشاهدة
 import * as SK from "./blskin.js";
-import * as AU from "./blsnd.js"; // (v589) أصوات محسوبة من فيزياء الخبطة
+import * as AU from "./blsnd.js"; // تسجيلات حقيقية
 import { make } from "./blgl.js";
 import { table, warm, rest, onlost } from "./bltab.js"; // (v555) الطاولة على كارت الشاشة
 const { W, H, R } = C, D = document, $ = id => D.getElementById(id);
@@ -260,7 +260,7 @@ function tubeAdd(id, now, k) { if (id < 1 || TUBE.some(q => q.id === id)) return
 function tubeSync() { if (!G) return; TUBE = TUBE.filter(q => !G.b[q.id].on); for (let i = 1; i < 16; i++) if (!G.b[i].on) tubeAdd(i, true); TUBE.forEach((q, i) => { if (q.still && q.y !== i) q.still = false }) }
 function tubeTick(dt) {
   if (dt > 0.05) dt = 0.05; const t = performance.now(), top = V.tb ? V.tb.top + 0.4 : 16;
-  for (let i = 0; i < TUBE.length; i++) { const q = TUBE[i]; if (q.still || t < q.at) { if (!q.still) need = true; continue } if (q.y > top) q.y = top; need = true; q.v -= 46 * dt; q.y += q.v * dt; const fl = i ? Math.max(i, Math.min(TUBE[i - 1].y, top) + 1) : 0; if (q.y <= fl) { const v = -q.v; q.y = fl; if (v > 2.4) { q.v = v * 0.32; snd(i ? "hit" : "tub", i ? v * 20 : v / 34, null, 0, i ? 0.7 : 1) } else { q.v = 0; if (fl === i) q.still = true } } }
+  for (let i = 0; i < TUBE.length; i++) { const q = TUBE[i]; if (q.still || t < q.at) { if (!q.still) need = true; continue } if (q.y > top) q.y = top; need = true; q.v -= 46 * dt; q.y += q.v * dt; const fl = i ? Math.max(i, Math.min(TUBE[i - 1].y, top) + 1) : 0; if (q.y <= fl) { const v = -q.v; q.y = fl; if (v > 2.4) { q.v = v * 0.32; snd("tub", v / 34, null, 0, i ? 1 : 0.8) } else { q.v = 0; if (fl === i) q.still = true } } }
 }
 const tubeRot = (q, i) => { const a = 2 * (q.y - i) + q.tl, c = Math.cos(a), n = Math.sin(a), z = q.tl * 2, d = Math.cos(z), e = Math.sin(z); return [d, -e, 0, c * e, c * d, -n, n * e, n * d, c] };
 function rollBall(i, x, y) {
@@ -342,34 +342,37 @@ function draw() {
   }
 }
 
-// ===== 🔊 (v589) الصوت =====
-// كل صوت يُحسب مرة في الخلفية والقائمة مفتوحة، ويبدأ تشغيله مع أول لمسة (شرط الجوالات)، فلا تتوقف أول ضربة لتجهيزه
-let MIX = null, LIVE = 0; const RAW = {}, ABF = {}, LASTV = {}, SQ = [];
-for (const n in AU.SET) for (let v = 0; v < AU.SET[n][1]; v++) for (let k = 0; k < AU.SET[n][0]; k++) SQ.push([n, k, v]);
-const raw = (n, k, v) => RAW[n + k + v] || (RAW[n + k + v] = AU.render(n, k, v));
-function sndWarm() { if (!SQ.length) return; if (phase !== "sim") { const q = SQ.shift(); try { raw(q[0], q[1], q[2]) } catch (e) { return } } setTimeout(sndWarm, 45) }
+// ===== 🔊 الصوت: تسجيلات حقيقية =====
+// الملف يُنزَّل ويُفك والقائمة مفتوحة، والتشغيل يبدأ مع أول لمسة (شرط الجوالات)، فلا تنتظر أول ضربة شيئاً
+let MIX = null, LIVE = 0, SB = null, SO = 0, SBT = 0, SBK = 0; const LASTV = {};
+function sndWarm() {
+  const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O || SB) return;
+  fetch(AU.FILE).then(r => { if (!r.ok) throw 0; return r.arrayBuffer() }).then(a => new Promise((ok, no) => { const p = new O(1, 1, 44100).decodeAudioData(a, ok, no); if (p && p.catch) p.catch(no) })).then(b => { SO = AU.mark(b.getChannelData(0), b.sampleRate); SB = b }).catch(() => { });
+}
 function sndOpen() {
   if (!sndOn) return; try {
     if (!AC) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { AC = new A({ latencyHint: "interactive" }) } catch (e) { AC = new A() }
-      const c = AC.createWaveShaper(), u = new Float32Array(1025); for (let i = 0; i < 1025; i++) u[i] = Math.tanh((i / 512 - 1) * 5); c.curve = u; // حدّ ناعم: لا تشويش مهما اجتمعت الخبطات
+      const c = AC.createWaveShaper(), u = new Float32Array(2049); for (let i = 0; i < 2049; i++) u[i] = AU.soft((i / 1024 - 1) * 5); c.curve = u; c.oversample = "4x"; // حدّ ناعم نظيف: الخبطة الواحدة تمر كما هي
       MIX = AC.createGain(); MIX.gain.value = 0.2; MIX.connect(c); c.connect(AC.destination);
       const z = AC.createBufferSource(); z.buffer = AC.createBuffer(1, 1, 22050); z.connect(AC.destination); z.start(0) }
     if (AC.state !== "running") { const p = AC.resume(); if (p && p.catch) p.catch(() => { }) } } catch (e) { }
 }
 // n الاسم، v الشدة (سرعة الخبطة أو 0–1)، x المكان على الطاولة، at التأخير بالثواني، m تخفيض
 function snd(n, v, x, at, m) {
-  if (!sndOn || !AC || !MIX || AC.state !== "running" || LIVE > 36 || D.hidden) return;
-  try { const q = AU.level(n, v), N = AU.SET[n][1]; let k = Math.floor(Math.random() * N); if (N > 1 && k === LASTV[n]) k = (k + 1) % N; LASTV[n] = k;
-    const id = n + q.k + k; let b = ABF[id]; if (!b) { const w = raw(n, q.k, k); b = ABF[id] = AC.createBuffer(2, w.l.length, AU.SR); b.getChannelData(0).set(w.l); b.getChannelData(1).set(w.r) }
-    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = n === "up" ? 1 : 0.97 + Math.random() * 0.06; g.gain.value = q.g * (m || 1); s.connect(g);
+  if (!sndOn || !AC || !MIX || !SB || AC.state !== "running" || LIVE > 36 || D.hidden) return;
+  try { const q = AU.level(n, v), T = AU.TAB[n][q.k], N = T.length; let k = Math.floor(Math.random() * N); if (N > 1 && k === LASTV[n]) k = (k + 1) % N; LASTV[n] = k;
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = SB; s.playbackRate.value = n === "up" ? 1 : 0.97 + Math.random() * 0.06; g.gain.value = q.g * (m || 1); s.connect(g);
     if (x != null && AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-0.6, Math.min(0.6, (toScr(x[0], x[1])[0] / (V.cw || 1) * 2 - 1) * 0.6)); g.connect(p); p.connect(MIX) } else g.connect(MIX);
-    LIVE++; s.onended = () => { LIVE-- }; s.start(AC.currentTime + (at || 0)) } catch (e) { }
+    LIVE++; s.onended = () => { LIVE-- }; s.start(AC.currentTime + (at || 0), SO + T[k][0], T[k][1]) } catch (e) { }
 }
 // أحداث الخطوات الأخيرة: كل خبطة في لحظتها بالضبط (تتابع الكسر يُسمع كما هو)، وأقوى 10 في الإطار تكفي
 function sounds(n) {
   const L = [], t0 = S.t - (n || 0) + 1;
   for (; evI < S.ev.length; evI++) { const e = S.ev[evI]; if (e.k === "pot") { const o = S.b[e.id]; if (e.id && !(G.brk && e.id === 8)) tubeAdd(e.id, false, e.p); if (o) dropAdd(e, o) } else if (e.s > 22) { const o = S.b[e.k === "hit" ? e.b : e.id]; L.push([e.k, e.s, [o.x, o.y], Math.max(0, (e.t - t0) * C.DT)]) } }
-  if (!n || n > 120) return; if (L.length > 10) { L.sort((a, b) => b[1] - a[1]); L.length = 10 } const m = L.length > 2 ? Math.sqrt(2 / L.length) : 1; L.forEach(q => snd(q[0], q[1], q[2], q[3], m));
+  if (!n || n > 120) return; const now = S.t * C.DT;
+  // الكسر: تسجيل كسر حقيقي كامل مع أول خبطة قوية، وبعده بربع ثانية تُسمع الخبطات واحدة واحدة
+  if (G.brk) { if (S.t < SBT) SBT = 0; const f = L.filter(q => q[0] === "hit").sort((a, b) => a[3] - b[3])[0]; if (!SBT && f) { SBT = S.t; if (f[1] > 700) { snd("brk", f[1], f[2], f[3]); SBK = now + 0.25 } } if (now < SBK) for (let i = L.length; i--;) { if (L[i][0] === "hit") L.splice(i, 1); else L[i][1] *= 0.5 } }
+  if (L.length > 6) { L.sort((a, b) => b[1] - a[1]); L.length = 6 } const m = L.length > 2 ? Math.sqrt(2 / L.length) : 1; L.forEach(q => snd(q[0], q[1], q[2], q[3], m));
 }
 
 // ===== سير اللعب =====
@@ -387,7 +390,7 @@ function start(m, o) {
   if (mode === "ai") setTimeout(() => { if (G && mode === "ai" && !G.over) bub(1, SK.aiSay("hi", Math.random)) }, 900);
   if (mode === "ai" && G.turn === 1) aiTurn();
 }
-function begin(dx, dy, p, sp, sd) { lock = false; spOpen(false); S = C.startShot(G, dx, dy, p, sp || 0, sd || 0); evI = 0; phase = "sim"; acc = 0; lastT = 0; keep(S.b); fN = 0; fS = 0; recShot(dx, dy, p, sp || 0, sd || 0); clkSet(); pw = 0; setPw(0); note = ""; snd("cue", 0.12 + p * 0.88, [G.b[0].x, G.b[0].y]); say(); need = true }
+function begin(dx, dy, p, sp, sd) { lock = false; spOpen(false); S = C.startShot(G, dx, dy, p, sp || 0, sd || 0); evI = 0; SBT = 0; SBK = 0; phase = "sim"; acc = 0; lastT = 0; keep(S.b); fN = 0; fS = 0; recShot(dx, dy, p, sp || 0, sd || 0); clkSet(); pw = 0; setPw(0); note = ""; snd("cue", 0.12 + p * 0.88, [G.b[0].x, G.b[0].y]); say(); need = true }
 function shoot() {
   if (!act() || pw < MINP) { pw = 0; setPw(0); need = true; return }
   const dx = Math.cos(ang), dy = Math.sin(ang), p = pw, sd = spn[0], sp = spn[1];
@@ -1063,7 +1066,7 @@ function cupList() {
 
 // ===== التشغيل =====
 try { QL = Math.max(0.5, Math.min(1, +sessionStorage.getItem("bl_ql") || 1)) } catch (e) { }
-for (const e of ["pointerdown", "pointerup", "touchend", "keydown"]) window.addEventListener(e, sndOpen, { capture: true, passive: true }); setTimeout(sndWarm, 1200);
+for (const e of ["pointerdown", "pointerup", "touchend", "keydown"]) window.addEventListener(e, sndOpen, { capture: true, passive: true }); setTimeout(sndWarm, 300);
 build(); gfx(); if (!NOGL) warm(() => { if (G || !TBD || !V.cw) return; const q = D.createElement("canvas"), k = V.s * V.td, T = SK.TABLES[tabId] || SK.TABLES[0], K = TK(k, V.port); q.width = Math.round(V.cw * V.td); q.height = Math.round(V.ch * V.td); table(q.getContext("2d"), T, K, V.port ? [0, k, -k, 0, V.e * V.td, V.f * V.td] : [k, 0, 0, k, V.ox * V.td, V.oy * V.td], d => SK.drawDecal(d, T, K)) }); bind(); turnFix(); intro();
 setTimeout(() => { if (G || !GLB || GLB.dead) return; try { GLB.begin(); GLB.shadow(-50, -50, 9, 1); GLB.ball({ x: -50, y: -50, r: 9, id: 9, m: [1, 0, 0, 0, 1, 0, 0, 0, 1], port: false }); GLB.begin() } catch (e) { } }, 350); // أول كرة تُجهّز برنامجها والافتتاحية مظلمة
 // (v556) الطاولة تُرسم من جديد لو ضاعت صورتها (ضغط على كارت الشاشة، أو الرجوع من تطبيق آخر)
