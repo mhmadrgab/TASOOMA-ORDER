@@ -11,6 +11,7 @@
     buys    المستلم من الموردين       sku, place, day, qty
     money   المبيعات بالريال          pair, place, day, amt, gross, ret, list, free   (لا مقاس في مصدرها)
     ins     وصل بالتحويلات            sku, place, from, day, qty, ship  (ship = ما أُرسل منه، و sent يوم إرساله)
+    undone  أُلغي بعد استلامه        مثل ins، ولا يدخل في أي رقم
     outs    خرج بالتحويلات            sku, place, to, day, qty
     way     سندات في الطريق           sku, place, from, day, qty, slip
     orders  أوامر الشراء المفتوحة     sku, place, day, qty, po
@@ -100,7 +101,8 @@ export class Model {
 
     this.info = [];                    // لكل كود: { name, vendor, dept, cls, price, created }
     this.barcodes = new Map();         // صنف ← UPC
-    this.tables = { stock: [], sales: [], buys: [], money: [], ins: [], outs: [], way: [], orders: [], bills: [], adjusts: [] };
+    this.tables = { stock: [], sales: [], buys: [], money: [], ins: [], outs: [], undone: [], way: [], orders: [], bills: [], adjusts: [] };
+    this.moves = {};                   // تحويلات كل شهر كما وصلت، قبل إخراج الملغى منها
     this.loaded = {};                  // شهور كل نوع التي دخلت الذاكرة
     this.prices = new Map(); this.ordered = [];
     this.lastDay = -1;                 // آخر يوم فيه مبيعات
@@ -291,8 +293,54 @@ export class Model {
       if (from >= 0) outs.push([sku, from, to, sent, num("sent")]);
       if (to >= 0 && num("st") === 4) ins.push([sku, to, from, arrived < 0 ? sent : arrived, num("rcvd"), num("sent"), arrived < 0 ? -1 : sent]);
     });
-    this.put("ins", ym, columns(ins, ["sku", "place", "from", "day"], ["qty", "ship"], { sent: 6 }));
-    this.put("outs", ym, columns(outs, ["sku", "place", "to", "day"], ["qty"]));
+    this.moves[ym] = { ins: columns(ins, INS, ["qty", "ship"], { sent: 6 }), outs: columns(outs, OUTS, ["qty"]) };
+    this.settleMoves();
+  }
+
+  /**
+   * سند أُلغي بعد استلامه يبقى في النظام، ومعه نسخة ثانية بنفس الأصناف والكميات بلا يوم استلام، يومها يوم استلام الأصل.
+   * الرصيد لا يتغيّر بهما، فيخرج الاثنان من ins و outs إلى undone (يُعرض «أُلغي» في «الاستلامات»، ولا يُعدّ في أي رقم).
+   * يُحسب من الشهور كلها مع كل شهر يصل: الأصل قد يكون في شهر والنسخة في الذي بعده.
+   */
+  settleMoves() {
+    const months = Object.keys(this.moves), copies = new Map(), firsts = new Map(), undone = [], ins = new Map(), outs = new Map();
+    const where = (c, i) => (c.day[i] * 1000 + c.from[i]) * 1000 + c.place[i];   // من ← إلى ويوم الوصول، رقماً واحداً
+    const each = (table, visit) => months.forEach(ym => { const c = this.moves[ym][table]; for (let i = 0; i < c.n; i++) visit(c, i, ym) });
+    each("ins", (c, i, ym) => { if (c.sent[i] < 0) { const key = where(c, i); if (!copies.has(key)) copies.set(key, []); copies.get(key).push({ c, i, ym }) } });
+    if (copies.size) each("ins", (c, i, ym) => {
+      const key = where(c, i);
+      if (c.sent[i] < 0 || !copies.has(key)) return;
+      if (!firsts.has(key)) firsts.set(key, new Map());
+      const bySent = firsts.get(key), slip = bySent.get(c.sent[i]) || new Map();
+      bySent.set(c.sent[i], slip); slip.set(c.sku[i], { c, i, ym });
+    });
+    /* left = نسخة من عمود القطع لكل شهر يتغيّر، والسطر الذي يصل صفراً يُحذف */
+    const left = (map, table, ym) => { if (!map.has(ym)) { const c = this.moves[ym][table]; map.set(ym, { qty: c.qty.slice(), ship: c.ship && c.ship.slice(), gone: new Uint8Array(c.n) }) } return map.get(ym) };
+    const take = (map, table, { i, ym }, qty, ship) => { const x = left(map, table, ym); x.qty[i] -= qty; if (x.ship) x.ship[i] = Math.max(0, x.ship[i] - ship); if (x.qty[i] <= 0) x.gone[i] = 1 };
+    const sentOut = [];
+    copies.forEach((rows, key) => {
+      const slip = Array.from(firsts.get(key) || []).find(([, lines]) => rows.every(({ c, i }) => { const line = lines.get(c.sku[i]); return line && line.c.qty[line.i] >= c.qty[i] }));
+      if (!slip) return;
+      rows.forEach(row => {
+        const { c, i } = row, line = slip[1].get(c.sku[i]);
+        undone.push([c.sku[i], c.place[i], c.from[i], c.day[i], c.qty[i], c.ship[i], slip[0]]);
+        take(ins, "ins", row, c.qty[i], c.ship[i]); take(ins, "ins", line, c.qty[i], c.ship[i]);
+        sentOut.push([c.sku[i], c.from[i], c.place[i], c.day[i], c.ship[i]], [c.sku[i], c.from[i], c.place[i], slip[0], line.c.ship[line.i] > c.ship[i] ? c.ship[i] : line.c.ship[line.i]]);
+      });
+    });
+    if (sentOut.length) {
+      const wanted = new Map(), skus = new Set(); sentOut.forEach(x => { wanted.set(x.slice(0, 4).join("|"), x[4]); skus.add(x[0]) });
+      each("outs", (c, i, ym) => { if (!skus.has(c.sku[i])) return; const key = [c.sku[i], c.place[i], c.to[i], c.day[i]].join("|"), n = wanted.get(key); if (n !== undefined && c.qty[i] >= n) { wanted.delete(key); take(outs, "outs", { i, ym }, n, 0) } });
+    }
+    const settled = (map, table, dims) => months.map(ym => {
+      const c = this.moves[ym][table], x = map.get(ym); let chunk = c;
+      if (x) { const rows = []; for (let i = 0; i < c.n; i++) if (!x.gone[i]) rows.push(dims.map(d => c[d][i]).concat(x.qty[i], x.ship ? [x.ship[i], c.sent[i]] : [])); chunk = columns(rows, dims, x.ship ? ["qty", "ship"] : ["qty"], x.ship && { sent: 6 }) }
+      chunk.id = ym; (this.loaded[table] = this.loaded[table] || {})[ym] = 1;
+      return chunk;
+    });
+    this.tables.ins = settled(ins, "ins", INS); this.tables.outs = settled(outs, "outs", OUTS);
+    this.tables.undone = undone.length ? [columns(undone, INS, ["qty", "ship"], { sent: 6 })] : [];
+    this.touch();
   }
 
   loadWay(table) {
@@ -351,6 +399,7 @@ export class Model {
 }
 
 /** صفوف ← مصفوفات متوازية: الأبعاد أعداد صحيحة ثم القيم. extra = أعمدة صحيحة إضافية ومكانها في الصف */
+const INS = ["sku", "place", "from", "day"], OUTS = ["sku", "place", "to", "day"];
 function columns(rows, dims, values, extra) {
   const n = rows.length, chunk = { n };
   const fill = (name, at, Type) => { const list = new Type(n); for (let i = 0; i < n; i++) list[i] = rows[i][at]; chunk[name] = list };

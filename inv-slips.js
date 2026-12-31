@@ -53,30 +53,13 @@ function gather(model, table, s, keep) {
   return list;
 }
 
-/**
- * استلام عُكس في النظام: يبقى مسجّلاً، ومعه نسخة ثانية بنفس الأصناف والكميات بلا يوم استلام، في يوم الاستلام نفسه.
- * الرصيد لا يتغيّر بهما (قورن برصيد Prism: 230 مقاساً من 259 مطابقة تماماً بلا الاثنين، وصفر بأحدهما)، فيصيران سطراً واحداً off لا يدخل في العدد.
- */
-function pairReversed(list, codeOf) {
-  const take = (x, sku, n) => { const l = x.items.get(sku); if (l.got > n) { l.got -= n; l.ship = Math.max(0, l.ship - n) } else x.items.delete(sku) };
-  const out = [];
-  list.filter(x => x.sent < 0).forEach(copy => {
-    const own = Array.from(copy.items.values()), first = list.find(x => x.sent >= 0 && x.came === copy.came && x.from === copy.from && x.to === copy.to && own.every(l => { const there = x.items.get(l.sku); return there && there.got >= l.got }));
-    if (!first) return;
-    own.forEach(l => take(first, l.sku, l.got));
-    copy.off = true; copy.key += "|off"; copy.sent = first.sent; copy.days = first.days; out.push(first);
-  });
-  out.forEach(x => { x.got = 0; x.ship = 0; x.less = 0; x.codes = new Set(); x.items.forEach(l => { x.got += l.got; x.ship += l.ship; x.less += Math.max(0, l.ship - l.got) }); x.lines = Array.from(x.items.values()); x.lines.forEach(l => x.codes.add(codeOf(l.sku))) });
-  return list.filter(x => x.items.size);
-}
-
 /** { wait, done, less, older }. done و less = null وبياناتها تُحمَّل. older = معلّقة قبل بداية الفترة */
 export function slipLists(app) {
   const { model, state } = app, s = state.slips, { from, to } = spanOf(app), key = JSON.stringify([s.places, s.from, s.to, s.items, s.color, s.size]);
   const wait = model.memo("slips:way:" + key, () => gather(model, "way", s, () => true).sort((a, b) => a.sent - b.sent || b.ship - a.ship));
   /* التقرير لا يُستعمل رقمه: به تُطلب شهور التحويلات التي تلزم الفترة */
   const ready = app.report({ rows: ["place"], values: ["got"], only: onlyOf(Object.assign({}, s, { places: [] })) }, { period: s.period, compare: "", filters: {} });
-  const done = !ready ? null : model.memo("slips:in:" + key + from + "-" + to, () => pairReversed(gather(model, "ins", s, day => day >= from && day <= to), sku => model.sku.code[sku]).sort((a, b) => b.came - a.came || b.got - a.got));
+  const done = !ready ? null : model.memo("slips:in:" + key + from + "-" + to, () => { const inside = day => day >= from && day <= to; return gather(model, "ins", s, inside).concat(gather(model, "undone", s, inside).map(x => Object.assign(x, { off: true, key: x.key + "|off" }))).sort((a, b) => b.came - a.came || b.got - a.got) });
   return { wait: wait.filter(x => x.sent >= from && x.sent <= to), older: wait.filter(x => x.sent < from), done, less: done && done.filter(x => x.less > 0) };
 }
 
