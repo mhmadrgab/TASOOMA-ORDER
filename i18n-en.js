@@ -15091,4 +15091,21 @@ export default {
 /* ▼ v602 */
 "الجنسية":"Nationality",
 /* ▲ v602 */
+"السيرفر لا يرد الآن":"The server is not responding now",
+"يمكنك بدء الرحلة":"You can start the trip",
+"شغّل التتبع بنفسك قبل التحرك.":"Turn tracking on yourself before driving off.",
+"لا تبدأ الرحلة والتتبع متوقف":"The trip cannot start while tracking is off",
+"شغّل التتبع ثم ارجع إلى هنا":"Start tracking, then come back here",
+"يُفتح زر البدء وحده عند وصول أول إشارة، غالباً خلال دقيقة.":"The start button unlocks by itself when the first signal arrives, usually within a minute.",
+"إشارة تطبيق التتبع":"Tracking app signal",
+"الإشارة تصل الآن":"The signal is arriving now",
+"تعذّر الاتصال، نعيد المحاولة":"Could not connect, trying again",
+"تعذّر التحقق منها":"Could not be checked",
+"لم تصل، ننتظرها الآن":"Not received yet, waiting for it",
+"شغّلته ولم تصل الإشارة؟":"Started it but no signal?",
+"1. أول مرة على هذا الجوال: حمّل التطبيق ثم اضبطه.":"1. First time on this phone: download the app, then set it up.",
+"2. من إعدادات الآيفون اسمح للتطبيق بالموقع «دائماً».":"2. In iPhone settings, allow the app's location \"Always\".",
+"3. تأكد أن الإنترنت يعمل.":"3. Make sure the internet works.",
+"جاري التحقق من التتبع...":"Checking tracking...",
+/* ▲ v606 */
 };

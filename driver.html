@@ -179,6 +179,7 @@ body.dv-kb #dvn{display:none}body.dv-kb .dv-dock{bottom:0}
 .dv-ip .dv-ips small{color:var(--mut);font-size:13px;line-height:1.7}
 #app .dv-ipb{display:block;text-align:center;text-decoration:none;margin:0}#app .dv-ipb:not(.g){color:var(--ink)}
 .dv-ip details{border-top:1px solid var(--line);padding-top:10px;color:var(--mut);font-size:13px;line-height:1.9}
+.mdl .dv-rd a.dv-ipb{display:block;box-sizing:border-box;width:100%;text-align:center;text-decoration:none}.mdl .dv-rd a.dv-ipb:not(.g){color:var(--ink)}
 </style>
 <link rel="stylesheet" href="./ui.css"><script src="./ui.js" defer></script>
 </head>
@@ -590,6 +591,40 @@ function rdyPaint(){
 }
 function rdyClose(){RDY.open=false;clearInterval(RDY.t);RDY.t=0}
 function rdyOpen(){RDY.open=true;clearInterval(RDY.t);RDY.t=setInterval(()=>{if(RDY.open&&!document.hidden)rdyPaint()},3000);rdyPaint()}
+// ---------- 🍎 (v606) الآيفون: لا رحلة بلا تتبع (طلب محمد). الصفحة لا ترى تطبيق التتبع، فتسأل السيرفر: متى وصلت آخر إشارة منه؟ (الوقت فقط) ----------
+// التطبيق يرسل كل نصف دقيقة ما دام يعمل، والسيرفر يحفظ الوقت كل دقيقة. أقدم من 3 دقائق = متوقف. لو السيرفر نفسه لا يرد 5 مرات متتالية لا نوقف العمل.
+const IPG={open:false,pass:false,t:0,miss:0,st:"",busy:false},IP_FRESH=180,IPHONE=!NAT&&!DROID&&(IOS||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+async function ipAsk(){
+ try{const r=await withTimeout(fetch(GPS_URL+"on",{method:"POST",body:String(me.gps||"")}),8000);if(!r.ok)return "err";const j=await r.json();return j.ago!=null&&N(j.ago)<=IP_FRESH?"on":"off"}catch(e){return "err"}
+}
+function ipClose(){IPG.open=false;clearInterval(IPG.t);IPG.t=0}
+function ipPaint(){
+ const on=IPG.st==="on",sys=IPG.st==="sys",c=CARS.find(x=>x.id===lsGet("drv_car"));
+ g("md").innerHTML=`<div class="card dv-rd"><h3>جاهزية التتبع</h3><div class="dv-rds">${c?E(c.name)+" · ":""}قبل بدء الرحلة</div>
+ <div class="dv-rdh">${on?`<small>كل شيء جاهز</small><b>تطبيق التتبع يعمل</b><small>يصل مكانك إلى المستودع والفروع أثناء الرحلة فقط.</small>`:sys?`<small>السيرفر لا يرد الآن</small><b>يمكنك بدء الرحلة</b><small>شغّل التتبع بنفسك قبل التحرك.</small>`:`<small>لا تبدأ الرحلة والتتبع متوقف</small><b>شغّل التتبع ثم ارجع إلى هنا</b><small>يُفتح زر البدء وحده عند وصول أول إشارة، غالباً خلال دقيقة.</small>`}</div>
+ <div class="dv-rdi${on?"":" bad"}"><i>${on?RDY_OK:RDY_NO}</i><span><b>إشارة تطبيق التتبع</b><small>${on?"الإشارة تصل الآن":IPG.st==="err"?"تعذّر الاتصال، نعيد المحاولة":sys?"تعذّر التحقق منها":"لم تصل، ننتظرها الآن"}</small></span></div>
+ ${on?"":`<a class="b g dv-ipb" data-ipon style="margin-bottom:10px" href="${IP_ON}">شغّل التتبع</a>`}
+ <button class="b${on||sys?" g":""}" id="ipg" type="button" ${on||sys?"":"disabled"}>ابدأ الرحلة</button>
+ ${on||sys?"":`<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">شغّلته ولم تصل الإشارة؟</summary><div class="mut" style="margin:8px 0">1. أول مرة على هذا الجوال: حمّل التطبيق ثم اضبطه.<br>2. من إعدادات الآيفون اسمح للتطبيق بالموقع «دائماً».<br>3. تأكد أن الإنترنت يعمل.</div><a class="b dv-ipb" style="margin-bottom:8px" href="${IP_STORE}" target="_blank" rel="noopener">حمّل تطبيق التتبع</a><a class="b dv-ipb" href="${E(ipCfg())}">اضبط التطبيق تلقائياً</a></details>`}
+ <div class="row"><button class="b" id="ipb" type="button">رجوع</button></div></div>`;
+ g("md").className="mdl on";wireCpy(g("md"));
+ g("ipb").onclick=()=>{ipClose();closeM()};
+ g("ipg").onclick=()=>{ipClose();IPG.pass=true;closeM();startTrip()};
+}
+async function ipTick(){
+ if(!IPG.open||IPG.busy||document.hidden)return;IPG.busy=true;let s=await ipAsk();IPG.busy=false;if(!IPG.open)return;
+ if(s==="err"){if(++IPG.miss>=5)s="sys"}else IPG.miss=0;
+ if(s!==IPG.st){IPG.st=s;ipPaint()}
+}
+// true = الرحلة تنتظر التحقق من التتبع
+function ipGate(){
+ if(IPG.pass){IPG.pass=false;return false}if(!IPHONE||!me||!me.gps)return false;if(IPG.busy)return true;
+ const b=g("bs"),old=b.textContent;b.disabled=true;b.textContent="جاري التحقق من التتبع...";IPG.busy=true;
+ ipAsk().then(s=>{IPG.busy=false;const x=g("bs");if(x){x.disabled=false;x.textContent=old}
+  if(s==="on"){IPG.pass=true;startTrip();return}
+  IPG.miss=s==="err"?1:0;IPG.st=s;IPG.open=true;clearInterval(IPG.t);IPG.t=setInterval(ipTick,4000);ipPaint()});
+ return true;
+}
 // true = الرحلة تنتظر شاشة الجاهزية
 function rdyGate(){if(RDY.pass){RDY.pass=false;return false}const h=rdyInfo();if(!h||rdyItems(h).every(x=>x.ok))return false;rdyOpen();return true}
 async function startTrip(){
@@ -599,7 +634,7 @@ async function startTrip(){
  const lo0=lastCarOdo(c.id);if(lo0&&odo<lo0){toast(`يجب أن تكون قراءة العداد ${lo0} أو أكثر (آخر قراءة لهذه السيارة)`,"er");return}
  if(lo0&&odo-lo0>MAXLEG){toast(`الرقم كبير جداً (${odo-lo0} كم من آخر قراءة). راجع العداد`,"er");return}
  if(!sel.length){toast("اختر توصيلة واحدة على الأقل","er");return}
- if(rdyGate())return;
+ if(rdyGate()||ipGate())return;
  g("bs").disabled=true;g("bs").textContent="جاري تحديد الموقع...";
  // الوقت المتوقع من مكانه الحقيقي حالياً (والتحويل بيعدّي على الفرع اللي هيستلم منه)
  const loc=await here(),ts=Date.now(),rs=order(sel,loc),et=etas(rs.map(r=>({rid:r.id,brn:r.brn,fr:r.tr&&r.tr.fr,pk:N(r.pk)})),ts,"WH",loc);
