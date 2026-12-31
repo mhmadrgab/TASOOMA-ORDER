@@ -66,7 +66,7 @@ const rootOf = page => { let tab = page; while (PARENT[tab]) tab = PARENT[tab]; 
 const NO_FILTERS = { alerts: 1, settings: 1, home: 1, short: 1, piles: 1, move: 1, slips: 1, sales: 1, purch: 1, reports: 1, report: 1 }, OWN_ITEMS = { order: 1 }, TIMED = { summary: 1, why: 1, branches: 1, branch: 1, items: 1, item: 1, report: 1 };      // صفحات أرقامها لفترة
 const KEPT_PIVOTS = 6;
 const SLIP_REPORTS = { "m-slip": 1, "m-old": 1 };                               // أسئلة لها قسم «الاستلامات»
-const EVERY = 60e3, CLOSED_EVERY = 10 * 60e3, REMEMBERED = 30, DATED = /\d{4}-\d\d$/;      // والقسم مقفول يكفي ذيبَ تحديثٌ كل عشر دقائق
+const EVERY = 60e3, SLIPS_EVERY = 15e3, SLIPS_ON = ["slips", "home"], CLOSED_EVERY = 10 * 60e3, REMEMBERED = 30, DATED = /\d{4}-\d\d$/;      // والقسم مقفول يكفي ذيبَ تحديثٌ كل عشر دقائق
 const PAGE_TIPS = {
   home: "كل بطاقة تفتح صفحتها. ابدأ بالفروع التي ينقصها الأكثر مبيعاً.",
   short: "اختر الفرع، حدّد الأصناف، ثم راجع الطلب قبل اعتماده.",
@@ -278,7 +278,7 @@ class App {
 
   async begin() {
     this.ticked = Date.now();
-    if (!this.timer) this.timer = setInterval(() => this.tick(), EVERY);
+    if (!this.timer) { this.timer = setInterval(() => this.tick(), EVERY); this.slipsTimer = setInterval(() => this.quick(), SLIPS_EVERY) }
     this.lexicon.load().then(() => this.redraw()).catch(() => {});
     this.alerts.load().then(changed => changed && this.redraw());
     await this.source.start();
@@ -294,6 +294,12 @@ class App {
     const changed = await Promise.all([this.source.tick(), this.alerts.load()]);
     if (changed.some(Boolean)) this.redraw();
     this.source.keepHistory().catch(() => {});
+  }
+
+  /** والشاشة على السندات: ما يُستلم يظهر خلال لحظات، لا مع الدقيقة التالية */
+  async quick() {
+    if (document.hidden || !this.shown || SLIPS_ON.indexOf(this.state.page) < 0) return;
+    if (await this.source.quick()) this.redraw();
   }
 
   redraw() {
@@ -356,7 +362,7 @@ class App {
 
   stop() {
     this.source.stop();
-    clearInterval(this.timer);
+    clearInterval(this.timer); clearInterval(this.slipsTimer);
     if (this.off) this.off();
     if (this.offGrid) this.offGrid();
     if (this.onResize) window.removeEventListener("resize", this.onResize);

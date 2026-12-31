@@ -43,9 +43,10 @@ function gather(model, table, s, keep) {
     if ((places && !places.has(a) && !places.has(b)) || (from && !from.has(a)) || (to && !to.has(b)) || !keep(c.day[i]) || !wanted(sku)) continue;
     const sent = waits ? c.day[i] : c.sent[i], came = waits ? -1 : c.day[i], slip = waits ? model.slips.list[c.slip[i]] : "", key = [slip, a, b, sent, came].join("|");
     let one = by.get(key);
-    if (!one) by.set(key, one = { key, slip, from: a, to: b, sent, came, days: waits ? model.today - sent : sent < 0 ? null : came - sent, ship: 0, got: 0, less: 0, codes: new Set(), items: new Map() });
+    if (!one) by.set(key, one = { key, slip, from: a, to: b, sent, came, days: waits ? model.today - sent : sent < 0 ? null : came - sent, ship: 0, got: 0, less: 0, codes: new Set(), items: new Map(), slips: new Set() });
     const ship = waits ? c.qty[i] : c.ship[i], got = waits ? 0 : c.qty[i], line = one.items.get(sku) || { sku, ship: 0, got: 0 };
     line.ship += ship; line.got += got; one.items.set(sku, line); one.ship += ship; one.got += got; one.codes.add(model.sku.code[sku]);
+    if (!waits && c.slip && c.slip[i] >= 0) one.slips.add(model.slips.list[c.slip[i]]);
   }
   const list = Array.from(by.values());
   /* النقص يُجمع من الأصناف الناقصة وحدها: زيادة في صنف لا تخفي نقصاً في آخر */
@@ -68,7 +69,7 @@ export function slipLists(app) {
 const real = list => list.filter(x => !x.off), sum = (list, field) => list.reduce((n, x) => n + x[field], 0);
 const placeOf = (app, id) => name(app.model.places[id] ? app.model.places[id].name : "غير محدد");
 const ago = n => n <= 0 ? "اليوم" : n === 1 ? "أمس" : "منذ " + countWord(n, "يوم", "يومين", "أيام", "يوماً");
-const dayText = (model, day) => day < 0 ? "—" : toIso(day).slice(0, 4) === toIso(model.today).slice(0, 4) ? dayLabel(day) : dayLong(day);
+const dayText = (model, day) => day < 0 ? "—" : day === model.today ? "اليوم" : toIso(day).slice(0, 4) === toIso(model.today).slice(0, 4) ? dayLabel(day) : dayLong(day);
 
 function headline(app, tab, lists) {
   const list = lists[tab] && real(lists[tab]);
@@ -86,7 +87,7 @@ const HEADS = { wait: ["رقم السند", "يوم الإرسال", "من", "إ
 function linesView(app, x, tab) {
   const { model } = app, waits = tab === "wait", short = x.less > 0, text = sku => model.skuText[sku], nameOf = sku => model.nameOf(model.sku.code[sku]);
   const lines = (tab === "less" ? x.lines.filter(l => l.ship > l.got) : x.lines).slice().sort((a, b) => text(a.sku)[0].localeCompare(text(b.sku)[0], "en", { numeric: true }) || text(a.sku)[1].localeCompare(text(b.sku)[1]) || sizeOrder(text(a.sku)[2]) - sizeOrder(text(b.sku)[2]));
-  return html`<div class="ivs-lines" data-key="${"t" + x.key}"><table class="iv-table">
+  return html`<div class="ivs-lines" data-key="${"t" + x.key}">${x.slips.size > 0 && html`<p class="ivd-snote">${x.slips.size === 1 ? "رقم السند:" : "أرقام السندات:"} <b data-notr>${name(Array.from(x.slips).join("، "))}</b></p>`}<table class="iv-table">
     <thead><tr><th>الكود</th><th>الوصف</th><th>اللون</th><th>المقاس</th><th class="n">${short ? "أُرسل" : "القطع"}</th>${short && html`<th class="n">المستلم فعلاً</th>`}</tr></thead>
     <tbody>${lines.map(l => { const [code, color, size] = text(l.sku); return html`<tr data-key="${l.sku}"><td><button class="ivs-code" data-do="app.item" data-arg="${code}" data-notr>${code}</button></td><td data-notr>${nameOf(l.sku) || "—"}</td><td data-notr>${color || "—"}</td><td data-notr>${size || "—"}</td><td class="n"><b>${comma(waits || short ? l.ship : l.got)}</b></td>${short && html`<td class="n${l.got < l.ship ? " iv-bad" : ""}"><b>${comma(l.got)}</b></td>`}</tr>` })}</tbody>
   </table></div>`;
@@ -121,7 +122,7 @@ function table(app, lists) {
             ${list.length > shown.length && html`<button class="iv-link ivd-smore" data-do="slips.more">اعرض ${comma(Math.min(PAGE, list.length - shown.length))} أخرى (من ${comma(list.length)})</button>`}`}
       ${tab === "wait" && lists.older.length > 0 && html`<p class="ivd-snote">ومعلّق في النظام قبل هذه الفترة: ${slipsText(lists.older.length)}. <button class="ivd-inline" data-do="slips.older">اعرضها</button></p>`}
       ${shown.some(x => x.off) && html`<p class="ivd-snote">«أُلغي»: سند سُجّل استلامه ثم أُلغي في النظام، فلم يتغيّر به الرصيد ولا يدخل في العدد.</p>`}
-      ${tab !== "wait" && html`<p class="ivd-snote">ما يُستلم اليوم يظهر هنا غداً، والنظام لا يرسل رقم السند بعد استلامه.</p>`}
+      ${tab !== "wait" && html`<p class="ivd-snote">${app.model.recent ? "ما يُستلم يظهر هنا خلال لحظات في ساعات العمل. اضغط على الاستلام لترى أصنافه، ورقم سنده لو كان من آخر 3 أيام." : "ما يُستلم اليوم يظهر هنا غداً، والنظام لا يرسل رقم السند بعد استلامه."}</p>`}
     </section>`;
 }
 

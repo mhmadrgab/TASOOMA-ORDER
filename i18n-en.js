@@ -15108,4 +15108,8 @@ export default {
 "3. تأكد أن الإنترنت يعمل.":"3. Make sure the internet works.",
 "جاري التحقق من التتبع...":"Checking tracking...",
 /* ▲ v606 */
+"رقم السند:":"Voucher number:",
+"أرقام السندات:":"Voucher numbers:",
+"ما يُستلم يظهر هنا خلال لحظات في ساعات العمل. اضغط على الاستلام لترى أصنافه، ورقم سنده لو كان من آخر 3 أيام.":"What is received appears here within moments during working hours. Press a delivery to see its items, and its voucher number if it is from the last 3 days.",
+/* ▲ v608 */
 };

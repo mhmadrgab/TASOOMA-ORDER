@@ -102,6 +102,7 @@ export class Model {
     this.info = [];                    // لكل كود: { name, vendor, dept, cls, price, created }
     this.barcodes = new Map();         // صنف ← UPC
     this.tables = { stock: [], sales: [], buys: [], money: [], ins: [], outs: [], undone: [], way: [], orders: [], bills: [], adjusts: [] };
+    this.recent = null;                // آخر الاستلامات كما وصلت قبل لحظات (stk/xgot)
     this.moves = {};                   // تحويلات كل شهر كما وصلت، قبل إخراج الملغى منها
     this.loaded = {};                  // شهور كل نوع التي دخلت الذاكرة
     this.prices = new Map(); this.ordered = [];
@@ -285,7 +286,7 @@ export class Model {
   }
 
   /** تحويلات شهر الإرسال. حالة 4 = استُلم؛ المعلّق منها يظهر في way. sent = يوم الإرسال، أو -1 لو يوم الاستلام غير مسجّل */
-  loadMoves(ym, table) {
+  loadMoves(ym, table, at) {
     const ins = [], outs = [];
     eachRawRow(table, ({ num, text }) => {
       const from = this.placeId(text("from")), to = this.placeId(text("to")), sku = this.skuId(text("code"), text("color"), text("size"));
@@ -293,8 +294,39 @@ export class Model {
       if (from >= 0) outs.push([sku, from, to, sent, num("sent")]);
       if (to >= 0 && num("st") === 4) ins.push([sku, to, from, arrived < 0 ? sent : arrived, num("rcvd"), num("sent"), arrived < 0 ? -1 : sent]);
     });
-    this.moves[ym] = { ins: columns(ins, INS, ["qty", "ship"], { sent: 6 }), outs: columns(outs, OUTS, ["qty"]) };
+    this.moves[ym] = { ins: columns(ins, INS, ["qty", "ship"], { sent: 6 }), outs: columns(outs, OUTS, ["qty"]), at: at || 0 };
     this.settleMoves();
+  }
+
+  /**
+   * ما استُلم من يوم from حتى الآن، يصل فور الاستلام. ملفات الشهور تصل مرة كل ليلة، فالأحدث وقتاً (at) هو المعتمد:
+   * شهر أقدم منه تُترك استلاماته من يوم from ويُؤخذ مكانها ما هنا، وشهر أحدث منه فيه كل شيء فيُترك ما هنا منه.
+   */
+  loadRecent(table, from, at) {
+    const rows = [];
+    eachRawRow(table, ({ num, text }) => {
+      const to = this.placeId(text("to")), sent = toDay(text("day")), arrived = text("rday") ? toDay(text("rday")) : -1;
+      if (to >= 0) rows.push({ ym: text("day").slice(0, 7), line: [this.skuId(text("code"), text("color"), text("size")), to, this.placeId(text("from")), arrived < 0 ? sent : arrived, num("rcvd"), num("sent"), arrived < 0 ? -1 : sent, text("slip") ? this.slips.add(text("slip")) : -1] });
+    });
+    this.recent = { from, at, rows };
+    this.settleMoves();
+  }
+
+  /** الشهور ومعها آخر الاستلامات: { ym: { ins, outs } } */
+  freshMoves() {
+    const { recent } = this;
+    if (!recent) return this.moves;
+    const all = {}, older = ym => !this.moves[ym] || this.moves[ym].at < recent.at;
+    for (const ym in this.moves) {
+      const { ins, outs } = this.moves[ym];
+      if (!older(ym) || !(ins.last >= recent.from)) { all[ym] = { ins, outs }; continue }
+      const rows = [];
+      for (let i = 0; i < ins.n; i++) if (ins.day[i] < recent.from) rows.push(INS.map(d => ins[d][i]).concat(ins.qty[i], ins.ship[i], ins.sent[i]));
+      all[ym] = { ins: columns(rows, INS, ["qty", "ship"], { sent: 6 }), outs };
+    }
+    const rows = recent.rows.filter(r => older(r.ym)).map(r => r.line);
+    if (rows.length) all.now = { ins: columns(rows, INS, ["qty", "ship"], { sent: 6, slip: 7 }), outs: columns([], OUTS, ["qty"]) };
+    return all;
   }
 
   /**
@@ -303,9 +335,9 @@ export class Model {
    * يُحسب من الشهور كلها مع كل شهر يصل: الأصل قد يكون في شهر والنسخة في الذي بعده.
    */
   settleMoves() {
-    const months = Object.keys(this.moves), copies = new Map(), firsts = new Map(), undone = [], ins = new Map(), outs = new Map();
+    const all = this.freshMoves(), months = Object.keys(all), copies = new Map(), firsts = new Map(), undone = [], ins = new Map(), outs = new Map();
     const where = (c, i) => (c.day[i] * 1000 + c.from[i]) * 1000 + c.place[i];   // من ← إلى ويوم الوصول، رقماً واحداً
-    const each = (table, visit) => months.forEach(ym => { const c = this.moves[ym][table]; for (let i = 0; i < c.n; i++) visit(c, i, ym) });
+    const each = (table, visit) => months.forEach(ym => { const c = all[ym][table]; for (let i = 0; i < c.n; i++) visit(c, i, ym) });
     each("ins", (c, i, ym) => { if (c.sent[i] < 0) { const key = where(c, i); if (!copies.has(key)) copies.set(key, []); copies.get(key).push({ c, i, ym }) } });
     if (copies.size) each("ins", (c, i, ym) => {
       const key = where(c, i);
@@ -315,7 +347,7 @@ export class Model {
       bySent.set(c.sent[i], slip); slip.set(c.sku[i], { c, i, ym });
     });
     /* left = نسخة من عمود القطع لكل شهر يتغيّر، والسطر الذي يصل صفراً يُحذف */
-    const left = (map, table, ym) => { if (!map.has(ym)) { const c = this.moves[ym][table]; map.set(ym, { qty: c.qty.slice(), ship: c.ship && c.ship.slice(), gone: new Uint8Array(c.n) }) } return map.get(ym) };
+    const left = (map, table, ym) => { if (!map.has(ym)) { const c = all[ym][table]; map.set(ym, { qty: c.qty.slice(), ship: c.ship && c.ship.slice(), gone: new Uint8Array(c.n) }) } return map.get(ym) };
     const take = (map, table, { i, ym }, qty, ship) => { const x = left(map, table, ym); x.qty[i] -= qty; if (x.ship) x.ship[i] = Math.max(0, x.ship[i] - ship); if (x.qty[i] <= 0) x.gone[i] = 1 };
     const sentOut = [];
     copies.forEach((rows, key) => {
@@ -333,8 +365,8 @@ export class Model {
       each("outs", (c, i, ym) => { if (!skus.has(c.sku[i])) return; const key = [c.sku[i], c.place[i], c.to[i], c.day[i]].join("|"), n = wanted.get(key); if (n !== undefined && c.qty[i] >= n) { wanted.delete(key); take(outs, "outs", { i, ym }, n, 0) } });
     }
     const settled = (map, table, dims) => months.map(ym => {
-      const c = this.moves[ym][table], x = map.get(ym); let chunk = c;
-      if (x) { const rows = []; for (let i = 0; i < c.n; i++) if (!x.gone[i]) rows.push(dims.map(d => c[d][i]).concat(x.qty[i], x.ship ? [x.ship[i], c.sent[i]] : [])); chunk = columns(rows, dims, x.ship ? ["qty", "ship"] : ["qty"], x.ship && { sent: 6 }) }
+      const c = all[ym][table], x = map.get(ym); let chunk = c;
+      if (x) { const rows = []; for (let i = 0; i < c.n; i++) if (!x.gone[i]) rows.push(dims.map(d => c[d][i]).concat(x.qty[i], x.ship ? [x.ship[i], c.sent[i], c.slip ? c.slip[i] : -1] : [])); chunk = columns(rows, dims, x.ship ? ["qty", "ship"] : ["qty"], x.ship && { sent: 6, slip: 7 }) }
       chunk.id = ym; (this.loaded[table] = this.loaded[table] || {})[ym] = 1;
       return chunk;
     });

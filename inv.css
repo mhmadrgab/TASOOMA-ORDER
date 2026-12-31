@@ -1248,6 +1248,7 @@ body:has(.ivd-basket) #theeb{z-index:5}
 .iv button.ivs-r.off>:not(.ivd-plus){color:var(--mut);opacity:.75}
 .ivs-r.off strong{text-decoration:line-through;font-weight:600}
 .ivs-lines{margin:2px 0 14px;overflow-x:auto;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}
+.ivs-lines>.ivd-snote{margin:0;padding:12px 22px 4px}
 .iv button.ivs-code{min-height:32px;font-weight:700;color:var(--iv-main)}
 
 @media (max-width:700px){

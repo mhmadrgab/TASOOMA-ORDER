@@ -22,6 +22,7 @@ export const riyadhToday = () => new Date(Date.now() + 3 * 36e5).toISOString().s
 
 /** طلب مفتوح في stk/sent: [كود، لون، مقاس، إلى، من، كمية، تحرّك] */
 const SENT_MOST = 3000;
+const GOT_DAYS = 2;                       // آخر الاستلامات: اليوم ويومان قبله (since في prism-sql.mjs)
 const SETTINGS_BYTES = 19000;              // القاعدة ترفض stk/cfg فوق 20 ألف بايت
 
 const number = value => { const n = +value; return isFinite(n) ? n : 0 };
@@ -128,7 +129,7 @@ export class Source {
   /** ما يدخل في الحساب الأساسي دائماً: بطاقات الأصناف، ما في الطريق، مبيعات نافذة المعدل (و60 يوماً على الأقل، بها يُعرف الراكد)، وتحويلات دورة التوريد */
   baseIds(model) {
     const yesterday = model.today - 1;
-    return ["items", "transit"].concat(
+    return ["items", "transit", "got"].concat(
       monthsBetween(yesterday - Math.max(this.rules.win, DEAD_DAYS) + 1, yesterday).map(ym => "d" + ym),
       monthsBetween(yesterday - CYCLE_DAYS, yesterday).map(ym => "trf" + ym));
   }
@@ -144,7 +145,7 @@ export class Source {
 
   /* ───────────── تحميل مستند عند الحاجة ───────────── */
 
-  /** أسماء: items · transit · po · d2026-12 (مبيعات ومشتريات) · trf2026-12 (تحويلات) · sales2026-12 (ريال) · bills2026-12 (فواتير) · adj2026-12 (تسويات) */
+  /** أسماء: items · transit · got (آخر الاستلامات) · po · d2026-12 (مبيعات ومشتريات) · trf2026-12 (تحويلات) · sales2026-12 (ريال) · bills2026-12 (فواتير) · adj2026-12 (تسويات) */
   need(id) {
     const version = this.versionOf(id);
     if (!version || this.have[id] === version) return null;
@@ -168,9 +169,10 @@ export class Source {
       } else {
         const money = dated && dated[1] === "sales", entry = money ? this.moneyMeta[id] : this.extra[id];
         const table = await this.readPacked(money ? "stkv" : "stk", entry.parts, i => partId("x" + id, i));
-        if (dated) target[{ sales: "loadMoney", trf: "loadMoves", bills: "loadBills", adj: "loadAdjusts" }[dated[1]]](dated[2], table);
+        if (dated) target[{ sales: "loadMoney", trf: "loadMoves", bills: "loadBills", adj: "loadAdjusts" }[dated[1]]](dated[2], table, version);
         else if (id === "items") target.loadItems(table);
         else if (id === "transit") target.loadWay(table);
+        else if (id === "got") target.loadRecent(table, toDay(new Date(version + 3 * 36e5).toISOString().slice(0, 10)) - GOT_DAYS, version);
         else if (id === "po") target.loadOrders(table);
       }
       this.have[id] = version;
@@ -231,6 +233,19 @@ export class Source {
     try { meta = await this.read("stk", "meta") } catch (error) { /* انقطاع مؤقت: المحاولة التالية بعد دقيقة */ }
     if (meta && meta.q && number(meta.q.at)) await this.start();
     return false;
+  }
+
+  /** ما يتغيّر مع كل استلام وحده: السندات المعلّقة وآخر الاستلامات. قراءة صغيرة واحدة لو لم يتغيّر شيء. يرجع true لو تغيّر */
+  async quick() {
+    if (this.status !== "ready" || this.ticking || this.asking) return false;
+    this.asking = true;
+    const before = this.model.version;
+    try {
+      const extra = await this.read("stk", "xmeta");
+      if (extra && extra.k && !this.ticking) { this.extra = extra.k; await Promise.all(["transit", "got"].map(id => this.need(id))) }
+    } catch (error) { /* انقطاع مؤقت: المحاولة التالية بعد لحظات */ }
+    this.asking = false;
+    return !!this.model && this.model.version !== before;
   }
 
   /** يرجع true لو تغيّر شيء */
