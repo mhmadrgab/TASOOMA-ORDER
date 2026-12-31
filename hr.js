@@ -9,7 +9,7 @@ import {zoomOpen} from "./zoom.js";
 import {printStmt} from "./cust.js";
 import {hpDoc,hpCss} from "./hrprint.js";// 🖨 (v399) قالب الطباعة بالألوان
 import {multiPick,saveExtras,loadAtts,putAtt,dropAtt,openRef,attMs} from "./att.js";
-import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON,ENTF,ENT_ROWS,ENT_MAX,entNeed,entEmp,entMiss,entRec,entBad,dayRate,emOk,isDob,RET_MAX,FILEX,ibanOf,ibanOk} from "./hrcore.js";
+import {N,LT,LHINT,LDOC,STG,SN,SK,STL,isDate,addD,diffD,daysOf,today,ymAdd,r2,nextOf,track,lastAt,realDays,leaveBal,svcYears,overlaps,sameEmp,eff,undoOf,undoFor,nrm,plan,paid,nextIns,checks,dmy,mName,telOf,telOk,staffRows,brMatch,noFin,KN,NOTICE,notice,pbOf,PB_MAX,PB_SOON,ENTF,ENT_ROWS,ENT_MAX,entNeed,entEmp,entMiss,entRec,entBad,dayRate,emOk,isDob,RET_MAX,FILEX,NATS,natSa,ibanOf,ibanOk} from "./hrcore.js";
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const g=id=>document.getElementById(id);
 const V=id=>{const e=g(id);return e?String(e.value||"").trim():""};
@@ -329,8 +329,8 @@ async function emForm(e,from){
  <div><label class="hl" for="em-iqn">رقم الإقامة أو الهوية</label><input id="em-iqn" maxlength="10" inputmode="numeric" dir="ltr" value="${E(f.iqn||"")}"${d}></div><div><label class="hl" for="em-mob">رقم الجوال</label><input id="em-mob" maxlength="20" inputmode="tel" dir="ltr" value="${E(f.mob||"")}"${d}></div>
  <div><label class="hl" for="em-dob">تاريخ الميلاد</label><input id="em-dob" type="date" value="${E(f.dob||"")}"${d}></div><div><label class="hl" for="em-em">البريد الإلكتروني</label><input id="em-em" type="email" maxlength="80" dir="ltr" value="${E(f.em||"")}"${d}></div>
  <div><label class="hl" for="em-wh">ساعات العمل</label><input id="em-wh" maxlength="40" placeholder="مثال: 8 ساعات يومياً" value="${E(f.wh||"")}"${d}></div>${finSee()?`<div><label class="hl" for="em-sal">الراتب الإجمالي (ريال)</label><input id="em-sal" inputmode="decimal" dir="ltr" value="${f.sal===undefined?"":N(f.sal)}"${d}></div>`:""}
- <div><label class="hl" for="em-edu">آخر مؤهل دراسي</label><input id="em-edu" maxlength="60" value="${E(f.edu||"")}"${d}></div><div><label class="hl" for="em-maj">التخصص الدراسي</label><input id="em-maj" maxlength="60" value="${E(f.maj||"")}"${d}></div>
- <div><label class="hl" for="em-mgr">المدير المباشر</label><input id="em-mgr" maxlength="60" value="${E(f.mgr||"")}"${d}></div>${finSee()?`<div><label class="hl" for="em-ibn">الآيبان البنكي</label><input id="em-ibn" maxlength="42" dir="ltr" value="${E(f.ibn||"")}"${d}></div>`:""}
+ <div><label class="hl" for="em-nat">الجنسية</label><input id="em-nat" maxlength="40" list="em-natl" autocomplete="off" value="${E(f.nat||"")}"${d}><datalist id="em-natl" data-notr>${NATS.map(x=>`<option value="${x}"></option>`).join("")}</datalist></div><div><label class="hl" for="em-edu">آخر مؤهل دراسي</label><input id="em-edu" maxlength="60" value="${E(f.edu||"")}"${d}></div>
+ <div><label class="hl" for="em-maj">التخصص الدراسي</label><input id="em-maj" maxlength="60" value="${E(f.maj||"")}"${d}></div><div><label class="hl" for="em-mgr">المدير المباشر</label><input id="em-mgr" maxlength="60" value="${E(f.mgr||"")}"${d}></div>${finSee()?`<div style="grid-column:1/-1"><label class="hl" for="em-ibn">الآيبان البنكي</label><input id="em-ibn" maxlength="42" dir="ltr" value="${E(f.ibn||"")}"${d}></div>`:""}
  <div style="grid-column:1/-1"><label class="hl" for="em-adr">العنوان الوطني</label><input id="em-adr" maxlength="160" value="${E(f.adr||"")}"${d}></div>
  <div><label class="hl" for="em-iq">انتهاء الإقامة</label><input id="em-iq" type="date" value="${E(f.iq||"")}"${d}></div><div><label class="hl" for="em-ps">انتهاء الجواز</label><input id="em-ps" type="date" value="${E(f.ps||"")}"${d}></div></div>
  ${pbBox(f,e,ed,d)}
@@ -370,7 +370,7 @@ function pbInfo(){const o=FM&&FM.pb||{},dd=num(V("em-pbd")),s=V("em-pbs");
  const base=N(o.d0)||N(o.d);return pbInfoOf(pbOf({pb:Object.assign({},o,{s,d:dd,d0:base&&dd>base?base:0})},today()))}
 function pbInfoOf(p){if(!p)return "";
  return `<div>من <b data-notr dir="ltr">${E(dmy(p.s))}</b> إلى <b data-notr dir="ltr">${E(dmy(p.end))}</b> (<span data-notr>${p.d}</span> ${uD(p.d)})${p.d0&&p.d0<p.d?` · مُدِّدت من <span data-notr>${p.d0}</span> ${uD(p.d0)}`:""}</div><div style="margin-top:6px">${pbTag(p)}${p.r&&p.rd?` <span style="color:var(--mut);font-size:13.5px">${p.rn?`<span data-notr>${E(p.rn)}</span> · `:""}<span data-notr dir="ltr">${E(dmy(p.rd))}</span></span>`:""}</div>`}
-function pbLive(id){const s=g("em-pbs");if(id==="em-pbs"&&s)s.dataset.auto="";if(id==="em-hd"&&s&&s.dataset.auto==="1")s.value=V("em-hd");const b=g("em-pbi");if(b)b.innerHTML=pbInfo()}
+function pbLive(id){if(id==="em-nat"){const n=V("em-nat").trim(),c=g("em-sa");if(n&&c)c.checked=natSa(n);return}const s=g("em-pbs");if(id==="em-pbs"&&s)s.dataset.auto="";if(id==="em-hd"&&s&&s.dataset.auto==="1")s.value=V("em-hd");const b=g("em-pbi");if(b)b.innerHTML=pbInfo()}
 async function emSave(t,dec){
  const n=clean(V("em-n"),60),br=V("em-br"),op=V("em-op"),opv=op===""?null:num(op),ent=Math.round(num(V("em-ent")));
  if(n.length<3){X.toast("اكتب اسم الموظف كاملاً","er");return}if(!br){X.toast("اختر الفرع أو القسم","er");return}
@@ -379,7 +379,7 @@ async function emSave(t,dec){
  const a=Object.assign({n,br,on:g("em-on").checked,sa:g("em-sa").checked,by:w,ts:FM.ts||now,upd:now},V("em-job")?{job:clean(V("em-job"),40)}:{},V("em-no")?{no:clean(V("em-no"),20)}:{});
  const f={by:w,ts:now};if(isDate(V("em-hd")))f.hd=V("em-hd");if(ent>=0&&ent<=90)f.ent=ent;if(opv!==null){f.op=opv;f.opd=V("em-opd")}const iqn=V("em-iqn").replace(/\s/g,"");if(iqn&&!/^[12]\d{9}$/.test(iqn)){X.toast("رقم الإقامة أو الهوية 10 أرقام يبدأ بـ 1 أو 2","er");return}if(iqn)f.iqn=iqn;const mob=telOf(V("em-mob"));if(!telOk(mob)){X.toast("رقم الجوال أرقام فقط (من 5 إلى 15 رقماً)","er");return}if(mob)f.mob=mob;if(isDob(V("em-dob")))f.dob=V("em-dob");const em=V("em-em").trim();if(!emOk(em)){X.toast("البريد الإلكتروني غير صحيح","er");return}if(em)f.em=em;if(V("em-wh").trim())f.wh=clean(V("em-wh"),40);
  if(g("em-sal")){const sv=V("em-sal").trim();if(sv!==""){const n=num(sv);if(!(n>0&&n<=1000000)){X.toast("الراتب الإجمالي مبلغ أكبر من صفر","er");return}f.sal=r2(n)}}else{const o=FL.get(FM.id);if(o&&o.sal!==undefined)f.sal=o.sal}// 💰 (v434)
- FILEX.forEach(x=>{const v=clean(V("em-"+x[0]),x[2]);if(v)f[x[0]]=v});// 🧾 (v596) المؤهل والتخصص والمدير المباشر والعنوان الوطني
+ FILEX.forEach(x=>{const v=clean(V("em-"+x[0]),x[2]);if(v)f[x[0]]=v});// 🧾 (v596) الجنسية (v602) والمؤهل والتخصص والمدير المباشر والعنوان الوطني
  if(g("em-ibn")){const ib=ibanOf(V("em-ibn"));if(!ibanOk(ib)){X.toast("رقم الآيبان غير صحيح. اكتبه كاملاً بلا رموز (مثال: SA ثم 22 رقماً)","er");return}if(ib)f.ibn=ib}else{const o=FL.get(FM.id);if(o&&o.ibn!==undefined)f.ibn=o.ibn}// 🧾 (v596) الآيبان مثل الراتب
  if(isDate(V("em-iq")))f.iq=V("em-iq");if(isDate(V("em-ps")))f.ps=V("em-ps");if(V("em-nt"))f.nt=clean(V("em-nt"),400);
  {const o=FM.pb||{},pd=V("em-pbd");// ⏳ (v364) فترة التجربة
@@ -706,7 +706,7 @@ function onChange(e){
  if(t.id==="hre-f"){if(t.files&&t.files[0])impPick(t.files[0]);return}
  if(t.closest&&t.closest("#hrm")){if(FM)FM.t=1;
   if(FM&&FM.k==="imp"){const i=t.dataset.hrimp!==undefined?+t.dataset.hrimp:t.dataset.hrimb!==undefined?+t.dataset.hrimb:-1,r=FM.L[i];if(r){if(t.dataset.hrimp!==undefined)r.on=t.checked;else{r.br=t.value;if(t.value)r.on=true;const c=g("hrm").querySelector('[data-hrimp="'+i+'"]');if(c)c.checked=r.on}impFoot()}return}
-  if(FM&&FM.k==="emp"&&/^em-(pbd|pbs|hd)$/.test(t.id))pbLive(t.id);
+  if(FM&&FM.k==="emp"&&/^em-(pbd|pbs|hd|nat)$/.test(t.id))pbLive(t.id);
   if(t.id==="em-br"&&g("em-onh"))g("em-onh").style.display=depN(t.value)?"none":"";
   if(t.id==="hq-e"){const w=g("hq-ow");if(w)w.hidden=t.value!=="_"}
   if(t.id==="ha-nv"){const b=g("ha-ent");if(b)b.hidden=!t.checked;return}

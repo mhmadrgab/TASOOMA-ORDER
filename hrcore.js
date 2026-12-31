@@ -207,14 +207,17 @@ export function retFile(f,rec){const n=Object.assign({},f||{});n.ret=retAdd(n.re
 //   «حفظ في ملف الموظف» في نموذج «مباشرة عمل» ينشئ ملف الموظف (hremp + hrfile) إن لم يكن له ملف، أو يحدّث ملفه، بكل خانات النموذج.
 //   الجديد في hrfile: ibn الآيبان البنكي (للموارد والمالية فقط، مثل الراتب) · adr العنوان الوطني · edu آخر مؤهل · maj التخصص · mgr المدير المباشر.
 //   نفس فحص hr_write في القواعد. الموظف الموجود: اسمه وفرعه لا يتغيّران من النموذج، والخانة الفارغة لا تمسح ما في ملفه.
-export const FILEX=[["edu","آخر مؤهل دراسي",60],["maj","التخصص الدراسي",60],["mgr","المدير المباشر",60],["adr","العنوان الوطني",160]];
+//   🌍 (v602) nat الجنسية: من النموذج ومن «ملف الموظف»، و«سعودي الجنسية» (hremp.sa) يتبعها.
+export const NATS=["سعودي","مصري","يمني","سوداني","سوري","أردني","لبناني","فلسطيني","تونسي","مغربي","هندي","باكستاني","بنغلاديشي","نيبالي","فلبيني","إندونيسي","سريلانكي","إثيوبي","تركي"];
+export const natSa=s=>/^(ال)?سعودي(ة|ه)?$|^saudi/i.test(String(s||"").trim());
+export const FILEX=[["nat","الجنسية",40],["edu","آخر مؤهل دراسي",60],["maj","التخصص الدراسي",60],["mgr","المدير المباشر",60],["adr","العنوان الوطني",160]];
 export const ibanOf=s=>String(s==null?"":s).replace(/[\s\u200e\u200f\u202a-\u202e\u2066-\u2069-]/g,"").toUpperCase();
 export const ibanOk=s=>!s||(/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)&&(s.slice(0,2)!=="SA"||s.length===24));
 // فحص الصحة (mod 97): تنبيه فقط، لا يمنع الحفظ
 export function ibanSum(s){s=ibanOf(s);if(!s||!ibanOk(s))return false;const t=s.slice(4)+s.slice(0,4);let r=0;
  for(let i=0;i<t.length;i++){const c=t.charCodeAt(i),v=c>=65?String(c-55):t[i];for(let j=0;j<v.length;j++)r=(r*10+ +v[j])%97}return r===1}
 const retTx=s=>String(s==null?"":s).replace(/[<>\u0000-\u001f]/g," ").replace(/\s+/g," ").trim();
-// خانات النموذج (en,eno,job,iqn,mob,eml,ibn,edu,maj,mgr,adr) + كود الفرع ← بيانات نظيفة بمفاتيح الملف
+// خانات النموذج (en,eno,job,nat,iqn,mob,eml,ibn,edu,maj,mgr,adr) + كود الفرع ← بيانات نظيفة بمفاتيح الملف
 export function retEmpIn(v,br){v=v||{};const o={n:retTx(v.en),br:String(br||""),job:retTx(v.job),no:retTx(v.eno),iqn:String(v.iqn==null?"":v.iqn).replace(/\s/g,""),mob:telOf(v.mob),em:String(v.eml==null?"":v.eml).trim(),ibn:ibanOf(v.ibn)};
  FILEX.forEach(x=>{o[x[0]]=retTx(v[x[0]])});return o}
 export function retEmpBad(p,isNew){
@@ -230,5 +233,6 @@ export function retEmpBad(p,isNew){
 export function retEmp(p,e,o,rec){const a={};
  if(e){["n","br","job","no","ts"].forEach(k=>{if(e[k]!==undefined&&e[k]!==null)a[k]=e[k]});if(typeof e.sa==="boolean")a.sa=e.sa;a.on=e.on!==false}
  else{a.n=p.n;a.br=p.br;a.on=true;a.sa=/^1/.test(p.iqn)}
+ if(p.nat)a.sa=natSa(p.nat);// 🌍 (v602)
  if(p.job)a.job=p.job;if(p.no)a.no=p.no;
  const f=retFile(o,rec);["iqn","mob","em","ibn"].concat(FILEX.map(x=>x[0])).forEach(k=>{if(p[k])f[k]=p[k]});return {a,f}}
