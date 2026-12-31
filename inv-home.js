@@ -8,8 +8,9 @@
 import { branchName } from "./branch-names.js";
 import { toDate } from "./inv-model.js";
 import { OLD_SLIP } from "./inv-rules.js";
+import { waiting as slipsWaiting } from "./inv-slips.js";
 import { dayLabel, lastFullDay } from "./inv-query.js";
-import { change, changeText, comma, countWord, READY } from "./inv-report.js";
+import { change, changeText, comma, countWord } from "./inv-report.js";
 import { codeRows, deskIndex, pendingSlips, shortBranches, shortSummary } from "./inv-desk.js";
 import { arrow, html, icon, loadingLine, name } from "./inv-ui.js";
 import { agoText } from "./inv-link.js";
@@ -188,7 +189,7 @@ export const actions = {
   alert(app, id) { app.open("alerts", { alerts: Object.assign({}, app.state.alerts, { focus: id }) }) },
   go(app, where) {
     const [page, arg] = where.split(":");
-    if (page === "slips") { app.openReport(READY.find(r => r.id === "m-slip")); return }
+    if (page === "slips") { app.open("slips", { slips: slipsWaiting() }); return }
     if (page === "sales") { app.open("sales", { sales: Object.assign({}, app.state.sales, { period: { days: arg === "day" ? 1 : arg === "week" ? 7 : 30 } }) }); return }
     if (page === "piles") { app.open("piles", { piles: Object.assign({}, app.state.piles, { only: arg || "" }) }); return }
     app.go(page);

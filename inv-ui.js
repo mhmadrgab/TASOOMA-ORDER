@@ -227,72 +227,6 @@ function showTip(target) {
 }
 const hideTip = () => { if (tip) tip.classList.remove("on") };
 
-/* ───────────── السحب ───────────── */
-
-const EDGE = 56, GLIDE = 14;      // قرب الحافة بهذا القدر (بكسل) يبدأ التمرير التلقائي، وهذه سرعته في كل إطار
-
-/** أقرب أب يتمرر رأسياً وفيه ما يُمرَّر */
-function scrollerOf(el) {
-  for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
-    if (box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY)) return box;
-  }
-  return null;
-}
-
-/**
- * سحب عنصر عليه data-drag إلى مكان عليه data-drop. على شاشات اللمس الضغطة تكفي، فلا يتعطل تمرير الصفحة.
- * المكان البعيد يُوصَل إليه: المؤشر قرب حافة القائمة أو الشاشة يمرّرها.
- * onDrop(ما سُحب، المكان)
- */
-class Dragger {
-  constructor(onDrop) { this.onDrop = onDrop; this.item = null; this.ghost = null; this.zone = null; this.at = [0, 0]; this.frame = 0 }
-
-  down(e) {
-    const item = e.button === 0 && e.pointerType !== "touch" && e.target.closest(".iv [data-drag]");
-    if (item) { this.item = item; this.x = e.clientX; this.y = e.clientY }
-  }
-  move(e) {
-    if (!this.item) return;
-    if (!this.ghost) {
-      if (Math.hypot(e.clientX - this.x, e.clientY - this.y) < 6) return;
-      this.ghost = document.createElement("div");
-      this.ghost.className = "iv iv-ghost"; this.ghost.textContent = this.item.textContent;
-      document.body.appendChild(this.ghost); document.documentElement.classList.add("iv-dragging");
-    }
-    this.ghost.style.transform = `translate(${e.clientX + 12}px,${e.clientY + 12}px)`;
-    this.at = [e.clientX, e.clientY];
-    this.aim();
-    if (!this.frame) this.frame = requestAnimationFrame(() => this.glide());
-  }
-  /** المكان الذي تحت المؤشر الآن: يتغيّر بالحركة وبالتمرير */
-  aim() {
-    const under = document.elementFromPoint(this.at[0], this.at[1]), zone = under && under.closest(".iv [data-drop]");
-    if (zone !== this.zone) { if (this.zone) this.zone.classList.remove("over"); if (zone) zone.classList.add("over"); this.zone = zone }
-  }
-  /** إطار من التمرير التلقائي: قائمة المسحوب أولاً إن بقي فيها ما يُمرَّر، وإلا الصفحة */
-  glide() {
-    this.frame = 0;
-    if (!this.ghost) return;
-    // لا تمرير إلا نحو الجهة التي تحرّك إليها المؤشر: من يبدأ السحب قرب حافة لا يقصد التمرير إليها
-    const [x, y] = this.at, pull = (top, bottom) => y < top + EDGE && y < this.y ? -GLIDE : y > bottom - EDGE && y > this.y ? GLIDE : 0;
-    const box = scrollerOf(this.item), view = box && box.getBoundingClientRect(), inside = view && x >= view.left && x <= view.right ? pull(view.top, view.bottom) : 0;
-    if (inside && (inside < 0 ? box.scrollTop > 0 : box.scrollTop + box.clientHeight < box.scrollHeight - 1)) box.scrollTop += inside;
-    else { const step = pull(0, window.innerHeight); if (step) window.scrollBy(0, step) }
-    this.aim();
-    this.frame = requestAnimationFrame(() => this.glide());
-  }
-  /** يرجع true لو كان سحباً لا ضغطة */
-  up() {
-    const { item, ghost, zone } = this;
-    this.item = this.ghost = this.zone = null;
-    cancelAnimationFrame(this.frame); this.frame = 0;
-    if (!ghost) return false;
-    ghost.remove(); document.documentElement.classList.remove("iv-dragging");
-    if (zone) { zone.classList.remove("over"); this.onDrop(item.getAttribute("data-drag"), zone.getAttribute("data-drop")) }
-    return true;
-  }
-}
-
 /* ───────────── المستمعون ───────────── */
 
 /**
@@ -302,12 +236,10 @@ class Dragger {
  * يرجع دالة تلغي كل شيء
  */
 export function listen(handlers) {
-  const dragger = new Dragger(handlers.drop), off = [];
-  let dragged = false;
+  const off = [];
   const on = (target, type, fn, options) => { target.addEventListener(type, fn, options); off.push(() => target.removeEventListener(type, fn, options)) };
 
   on(document, "click", e => {
-    if (dragged) { dragged = false; return }
     if (menu && !menu.box.contains(e.target) && !menu.anchor.contains(e.target)) closeMenu();
     const el = e.target.closest(".iv [data-do]");
     if (!el || el.disabled) return;
@@ -329,9 +261,6 @@ export function listen(handlers) {
   }, true);
   on(document, "pointerover", e => { const el = e.target.closest && e.target.closest(".iv [data-tip]"); if (el) showTip(el); else hideTip() });
   on(document, "focusin", e => { const el = e.target.closest && e.target.closest(".iv [data-tip]"); if (el) showTip(el) });
-  on(document, "pointerdown", e => { dragged = false; dragger.down(e) });
-  on(document, "pointermove", e => dragger.move(e));
-  on(document, "pointerup", () => { dragged = dragger.up() });
   on(window, "scroll", e => { hideTip(); if (menu && !isSmall() && !menu.box.contains(e.target)) placeUnder(menu.box, menu.anchor) }, { capture: true, passive: true });
   on(window, "resize", () => { if (menu) redrawMenu() });
 

@@ -52,7 +52,7 @@ function rulesView(app) {
   const sheet = app.state.settings.sheet, min = sheet.min === undefined ? app.source.settings.min : sheet.min, days = sheet.cov === undefined ? saved(app, "cov").min === undefined ? 14 : saved(app, "cov").min : sheet.cov;
   return html`
     ${rulesCard(app)}
-    <details class="ivd-more-rules"${app.state.settings.more && html` open`}><summary data-do="settings.more">قواعد خطة الشراء والجدول المحوري وورقة طلب الفرع</summary>
+    <details class="ivd-more-rules"${app.state.settings.more && html` open`}><summary data-do="settings.more">قواعد خطة الشراء والتقارير وورقة طلب الفرع</summary>
     <section class="iv-card">
       ${RULES.map(([id, title, unit]) => line(id, title, unit, values[id], RULE_LIMITS[id][1], RULE_LIMITS[id][2], "rule"))}
       ${changed && effect(app, draft)}

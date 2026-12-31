@@ -10,7 +10,7 @@
     sales   المبيعات اليومية          sku, place, day, qty            (بعد خصم المرتجع)
     buys    المستلم من الموردين       sku, place, day, qty
     money   المبيعات بالريال          pair, place, day, amt, gross, ret, list, free   (لا مقاس في مصدرها)
-    ins     وصل بالتحويلات            sku, place, from, day, qty
+    ins     وصل بالتحويلات            sku, place, from, day, qty, ship  (ship = ما أُرسل منه، و sent يوم إرساله)
     outs    خرج بالتحويلات            sku, place, to, day, qty
     way     سندات في الطريق           sku, place, from, day, qty, slip
     orders  أوامر الشراء المفتوحة     sku, place, day, qty, po
@@ -289,9 +289,9 @@ export class Model {
       const from = this.placeId(text("from")), to = this.placeId(text("to")), sku = this.skuId(text("code"), text("color"), text("size"));
       const sent = toDay(text("day")), arrived = text("rday") ? toDay(text("rday")) : -1;
       if (from >= 0) outs.push([sku, from, to, sent, num("sent")]);
-      if (to >= 0 && num("st") === 4) ins.push([sku, to, from, arrived < 0 ? sent : arrived, num("rcvd"), arrived < 0 ? -1 : sent]);
+      if (to >= 0 && num("st") === 4) ins.push([sku, to, from, arrived < 0 ? sent : arrived, num("rcvd"), num("sent"), arrived < 0 ? -1 : sent]);
     });
-    this.put("ins", ym, columns(ins, ["sku", "place", "from", "day"], ["qty"], { sent: 5 }));
+    this.put("ins", ym, columns(ins, ["sku", "place", "from", "day"], ["qty", "ship"], { sent: 6 }));
     this.put("outs", ym, columns(outs, ["sku", "place", "to", "day"], ["qty"]));
   }
 
