@@ -15011,4 +15011,26 @@ export default {
 "يُفتح الزر بعد إصلاح ما سبق":"The button unlocks after fixing the above",
 "لم أستطع الإصلاح، ابدأ الرحلة على أي حال":"I could not fix it, start the trip anyway",
 /* ▲ v600 */
+"تتبع الآيفون (مرة واحدة فقط)":"iPhone tracking (one time only)",
+"بعد هذه الخطوات الثلاث يصل مكانك للفروع أثناء الرحلة حتى والجوال في جيبك.":"After these three steps your location reaches the branches during the trip, even with the phone in your pocket.",
+"حمّل تطبيق التتبع":"Download the tracking app",
+"تطبيق مجاني اسمه Traccar Client. ثبّته ثم ارجع إلى هنا.":"A free app called Traccar Client. Install it, then come back here.",
+"اضبط التطبيق تلقائياً":"Set up the app automatically",
+"يُفتح التطبيق ويسألك عن الإعدادات الجديدة: اضغط OK، ثم ارجع إلى هنا.":"The app opens and asks about the new settings: tap OK, then come back here.",
+"شغّل التتبع":"Start tracking",
+"اسمح بالموقع، ثم من إعدادات الآيفون ← التطبيقات ← Traccar Client ← الموقع: اختر «دائماً» وشغّل «الموقع الدقيق».":"Allow location, then in iPhone Settings → Apps → Traccar Client → Location: choose \"Always\" and turn on \"Precise Location\".",
+"لا تغلق تطبيق التتبع بالسحب إلى أعلى، فالآيفون يوقفه.":"Do not close the tracking app by swiping it up, because the iPhone stops it.",
+"أوقف التتبع بعد انتهاء عملك (لتوفير البطارية)":"Stop tracking after your work ends (to save battery)",
+"أوقف التتبع":"Stop tracking",
+"شغّله من جديد قبل أول رحلة.":"Start it again before the first trip.",
+"لم يعمل الضبط التلقائي؟ اكتبه بنفسك":"Automatic setup did not work? Enter it yourself",
+"ثم شغّل Continuous tracking من الصفحة الأولى.":"Then turn on Continuous tracking on the first page.",
+"لم يصل مكانك من تطبيق التتبع بعد. اضغط «شغّل التتبع» ثم ارجع إلى هنا، وقد يتأخر ظهوره دقيقة. إلى أن يعمل:":"Your location has not arrived from the tracking app yet. Tap \"Start tracking\" then come back here; it may take a minute to appear. Until it works:",
+"يفتح السائق صفحته من الآيفون، وفي أعلاها كارت «تتبع الآيفون» بثلاثة أزرار: تحميل التطبيق، وضبطه تلقائياً، وتشغيل التتبع. ثم يختار من إعدادات الآيفون الموقع «دائماً».":"The driver opens their page on the iPhone; at the top is the \"iPhone tracking\" card with three buttons: download the app, set it up automatically, and start tracking. Then they choose Location \"Always\" in iPhone Settings.",
+"الضبط اليدوي (إن لم يعمل التلقائي)":"Manual setup (if the automatic one does not work)",
+"ثم يشغّل Continuous tracking من الصفحة الأولى في التطبيق.":"Then they turn on Continuous tracking on the app's first page.",
+/* ▲ v601 */
+/* ▼ v602 */
+"الجنسية":"Nationality",
+/* ▲ v602 */
 };

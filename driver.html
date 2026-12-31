@@ -171,6 +171,14 @@ body.dv-kb #dvn{display:none}body.dv-kb .dv-dock{bottom:0}
 .mdl .dv-rd .dv-rdx{background:transparent;border:0;color:var(--mut);font-size:14px;text-decoration:underline;padding:8px;margin-top:4px}
 .mdl .dv-rd .b.g{background:#5f3a59!important;border-color:#5f3a59!important;color:#fffaf3!important}.mdl .dv-rd .b.g:disabled{opacity:.45}
 :root[data-theme=dark] .mdl .dv-rd .b.g{background:#8a5a83!important;border-color:#8a5a83!important}
+
+/* (v601) إعداد تتبع الآيفون */
+.dv-ip summary{cursor:pointer;font-weight:800}
+.dv-ip .dv-ips{display:grid;grid-template-columns:34px minmax(0,1fr);gap:4px 10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.dv-ip .dv-ips i{font-style:normal;width:32px;height:32px;border-radius:50%;background:var(--sft);color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:800;grid-row:span 2}
+.dv-ip .dv-ips small{color:var(--mut);font-size:13px;line-height:1.7}
+#app .dv-ipb{display:block;text-align:center;text-decoration:none;margin:0}#app .dv-ipb:not(.g){color:var(--ink)}
+.dv-ip details{border-top:1px solid var(--line);padding-top:10px;color:var(--mut);font-size:13px;line-height:1.9}
 </style>
 <link rel="stylesheet" href="./ui.css"><script src="./ui.js" defer></script>
 </head>
@@ -345,18 +353,28 @@ const natFix=s=>s==="noperm"||s==="nogps"?`<div class="mut" style="color:#c4362b
 const natLine=()=>{const s=natSt();return s==="on"?`<div class="mut" style="color:#6f7d45;font-weight:700">📡 التتبع يعمل ✅ يصل مكانك تلقائياً حتى مع إغلاق الجوال، وتعرف الفروع موعد وصولك.</div>`
  :natFix(s)||`<div class="mut">⏳ جارٍ تشغيل التتبع...</div>`};
 const wireNat=el=>el.querySelectorAll("[data-nfix]").forEach(b=>b.onclick=()=>{try{NAT.fix()}catch(e){}});
+// 🍎 (v601) آيفون: تطبيق Traccar Client 10 يقبل ضبطه وتشغيله من رابط. stop_detection=false = لا ينام أثناء الوقوف عند الفرع
+const IP_STORE="https://apps.apple.com/sa/app/traccar-client/id843156974",IP_ON="org.traccar.client://action/start",IP_OFF="org.traccar.client://action/stop";
+const ipCfg=()=>"org.traccar.client://config?"+[["url",GPS_URL],["id",me.gps],["accuracy","high"],["distance","50"],["interval","30"],["angle","0"],["buffer","true"],["stop_detection","false"]].map(x=>x[0]+"="+encodeURIComponent(x[1])).join("&");
+const ipCard=()=>{const step=(n,h,b)=>`<div class="dv-ips"><i>${n}</i>${b}<small>${h}</small></div>`,cp=v=>`<b dir="ltr" style="word-break:break-all" data-notr>${E(v)}</b> <button class="b it" data-cpy="${E(v)}" type="button">نسخ</button>`;
+ return `<details class="card dv-ip" ${lsGet("tz_ipon")?"":"open"}><summary>📡 تتبع الآيفون (مرة واحدة فقط)</summary>
+ <div class="mut" style="margin:8px 0">بعد هذه الخطوات الثلاث يصل مكانك للفروع أثناء الرحلة حتى والجوال في جيبك.</div>
+ ${step(1,"تطبيق مجاني اسمه Traccar Client. ثبّته ثم ارجع إلى هنا.",`<a class="b dv-ipb" href="${IP_STORE}" target="_blank" rel="noopener">حمّل تطبيق التتبع</a>`)}
+ ${step(2,"يُفتح التطبيق ويسألك عن الإعدادات الجديدة: اضغط OK، ثم ارجع إلى هنا.",`<a class="b dv-ipb" href="${E(ipCfg())}">اضبط التطبيق تلقائياً</a>`)}
+ ${step(3,"اسمح بالموقع، ثم من إعدادات الآيفون ← التطبيقات ← Traccar Client ← الموقع: اختر «دائماً» وشغّل «الموقع الدقيق».",`<a class="b g dv-ipb" data-ipon href="${IP_ON}">شغّل التتبع</a>`)}
+ <div class="mut" style="margin:4px 0 10px">لا تغلق تطبيق التتبع بالسحب إلى أعلى، فالآيفون يوقفه.</div>
+ <details><summary>أوقف التتبع بعد انتهاء عملك (لتوفير البطارية)</summary><a class="b dv-ipb" style="margin:8px 0" href="${IP_OFF}">أوقف التتبع</a>شغّله من جديد قبل أول رحلة.</details>
+ <details><summary>لم يعمل الضبط التلقائي؟ اكتبه بنفسك</summary>Device identifier: ${cp(me.gps)}<br>Server URL: ${cp(GPS_URL)}<br>Location accuracy: <b dir="ltr">High</b><br>Distance: <b>50</b><br>Advanced settings ← Stop detection: <b dir="ltr">OFF</b><br>ثم شغّل Continuous tracking من الصفحة الأولى.</details></details>`};
 const gpsCard=()=>{
  if(NAT){const f=natFix(natSt());return f?`<div class="card">${f}</div>`:""}
  if(DROID)return `<details class="card"><summary style="cursor:pointer;font-weight:800">📲 حمّل تطبيق TASOOMA للسائقين (مهم)</summary>
  <div class="mut" style="margin:8px 0">حمّله مرة واحدة وادخل بنفس اسم المستخدم وكلمة المرور: يصل مكانك للفروع تلقائياً وأنت في رحلة <b>حتى والجوال في جيبك</b>، وتصلك الإشعارات والتطبيق مغلق، ومن دون أي إعدادات.</div>
  <a class="b g" style="display:block;text-align:center;text-decoration:none" href="${E(APK_URL)}">⬇️ حمّل التطبيق</a><div class="mut" style="margin-top:6px">إن سألك الجوال، اسمح بالتثبيت من هذا المصدر.</div></details>`;
- return me&&me.gps?`<details class="card"><summary style="cursor:pointer;font-weight:800">📡 تطبيق التتبع (لتعرف الفروع موعد وصولك)</summary>
- <div class="mut" style="margin:8px 0">ثبّته مرة واحدة فقط، وهو يرسل مكانك للمنصة وأنت في رحلة حتى مع إغلاق الجوال، فلا حاجة لإبقاء هذا التطبيق مفتوحاً.</div>
- <ol class="mut" style="padding-inline-start:18px;line-height:1.9;margin:0"><li>حمّل <b>Traccar Client</b> من App Store (مجاناً)</li><li>افتحه واكتب:<br>Device identifier: <b dir="ltr">${E(me.gps)}</b> <button class="b it" data-cpy="${E(me.gps)}" type="button">نسخ</button><br>Server URL: <b dir="ltr" style="word-break:break-all">${GPS_URL}</b> <button class="b it" data-cpy="${GPS_URL}" type="button">نسخ</button><br>Frequency: <b>20</b></li><li>شغّل <b>Service status</b></li><li>اسمح بالموقع <b>طوال الوقت (Always)</b></li></ol></details>`:"";
+ return me&&me.gps?ipCard():"";
 };
-const wireCpy=el=>el.querySelectorAll("[data-cpy]").forEach(b=>b.onclick=async e=>{e.preventDefault();try{await navigator.clipboard.writeText(b.dataset.cpy);toast("تم النسخ ✅")}catch(x){prompt("انسخ:",b.dataset.cpy)}});
-// تطبيق التتبع في الخلفية (Traccar Client) بيبعت مكانه للسيرفر؟ (آخر مكان من "bg" من أقل من 5 دقائق)
-const bgOn=a=>!!(a&&a.loc&&a.loc.src==="bg"&&Date.now()-N(a.loc.ts)<5*6e4);
+const wireCpy=el=>{el.querySelectorAll("[data-ipon]").forEach(b=>b.addEventListener("click",()=>lsSet("tz_ipon","1")));el.querySelectorAll("[data-cpy]").forEach(b=>b.onclick=async e=>{e.preventDefault();try{await navigator.clipboard.writeText(b.dataset.cpy);toast("تم النسخ ✅")}catch(x){prompt("انسخ:",b.dataset.cpy)}})};
+// تطبيق التتبع في الخلفية (Traccar Client) بيبعت مكانه للسيرفر؟ (آخر مكان من "bg" من أقل من 7 دقائق: السيرفر يكتبه كل 5 دقائق عند الوقوف)
+const bgOn=a=>!!(a&&a.loc&&a.loc.src==="bg"&&Date.now()-N(a.loc.ts)<7*6e4);
 async function onPos(pt){
  const a=active();if(!a||LIVE.busy||bgOn(a))return;const now=Date.now();// التتبع في الخلفية شغّال: السيرفر بيحسب لوحده
  if(now-LIVE.last<3*6e4&&(LIVE.lastPt?km2(LIVE.lastPt,pt):99)<1)return;
@@ -494,7 +512,7 @@ function draw(){
  if(a){
   const st=Array.isArray(a.stops)?a.stops:[],done=st.filter(s=>s.arr).length,pend=st.filter(s=>!s.arr),ml=mapLink(pend);
   mn.innerHTML=dvNext(a,st,pend,ml)+`<div class="card dv-trk"><h3>🚚 رحلة جارية <span class="pill">${E(a.carn)}</span></h3><div class="kp"><span>بدأت ${hm(a.start)}</span><span id="el">${dur(Date.now()-N(a.start))}</span><span>سلّمت ${done} من ${st.length}</span></div>${NAT?natLine():bgOn(a)?`<div class="mut" style="color:#6f7d45;font-weight:700">📡 تطبيق التتبع يعمل ✅ يصل مكانك تلقائياً حتى مع إغلاق الجوال، وتعرف الفروع موعد وصولك.</div>`
-   :`<div class="mut">📍 ${me.gps&&!DROID?"تطبيق التتبع (Traccar Client) لم يرسل مكانك بعد. تأكد أنه يعمل (Service status). إلى أن يعمل: ":""}ما دام هذا التطبيق مفتوحاً أمامك نحدّث مكانك والوقت المتوقع للفروع.</div><label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="wk" type="checkbox" style="width:22px;height:22px" ${wakeOn()?"checked":""}> 🔆 أبقِ الشاشة مضاءة أثناء الرحلة</label>`}</div><div id="dmap-slot"></div>
+   :`<div class="mut">📍 ${me.gps&&!DROID?"لم يصل مكانك من تطبيق التتبع بعد. اضغط «شغّل التتبع» ثم ارجع إلى هنا، وقد يتأخر ظهوره دقيقة. إلى أن يعمل: ":""}ما دام هذا التطبيق مفتوحاً أمامك نحدّث مكانك والوقت المتوقع للفروع.</div>${me.gps&&!DROID?`<a class="b g dv-ipb" data-ipon style="margin-top:10px" href="${IP_ON}">شغّل التتبع</a>`:""}<label class="mut" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="wk" type="checkbox" style="width:22px;height:22px" ${wakeOn()?"checked":""}> 🔆 أبقِ الشاشة مضاءة أثناء الرحلة</label>`}</div><div id="dmap-slot"></div>
   ${(()=>{let no=0;const NO=()=>`<span class="sno">${++no}</span>`;return st.map(s=>{
     // 🔄 (v367) التحويل بين فرعين = محطتان منفصلتان بالترتيب: «استلم من الفرع المُرسِل» ثم «سلّم للمستلم» (كان كارتاً واحداً فيه مكانان فيلتبس على السائق)
     const sh=shipOf(s),tr=!!s.fr,rq=tr?REQ.find(r=>r.id===s.rid):null,rdy=!rq||N(rq.rdy)>0,fn=E(s.frn||s.fr),wait=tr&&!s.pk&&!s.arr;
@@ -526,7 +544,7 @@ function draw(){
  g("sc").onchange=()=>{lsSet("drv_car",g("sc").value);odoV=null;draw()};g("so").oninput=()=>{odoV=g("so").value;odoHint()};
  mn.querySelectorAll("[data-r]").forEach(c=>c.onchange=()=>{c.checked?off.delete(c.dataset.r):off.add(c.dataset.r);const so=g("sord");if(so)so.innerHTML=ordPreview(rs.filter(r=>!off.has(r.id)))});
  mn.querySelectorAll("[data-ct]").forEach(i=>i.oninput=()=>{const v=ctV(i.value);if(v)CT[i.dataset.ct]=v;else delete CT[i.dataset.ct];ctSave()});
- mn.insertAdjacentHTML("beforeend",gpsCard());wireCpy(mn);wireNat(mn);
+ mn.insertAdjacentHTML(!NAT&&!DROID&&!lsGet("tz_ipon")?"afterbegin":"beforeend",gpsCard());wireCpy(mn);wireNat(mn);
  g("bs").onclick=startTrip;odoHint();wireIt(mn);
 }
 // محتوى الطلب (الأصناف والكميات) علشان السائق يراجع وهو بيحمّل
